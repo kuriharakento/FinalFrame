@@ -147,7 +147,7 @@ def main():
         os.system("")
 
     default_projects = [
-        "application/GameTemplate.vcxproj",
+        "application/FinalFrame.vcxproj",
         "engine/KentoCompoEngine.vcxproj"
     ]
     

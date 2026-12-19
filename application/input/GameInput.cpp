@@ -133,13 +133,13 @@ namespace KCE
 		AddBinding(GameAction::Push, {Device::Keyboard, DIK_J});
 		AddBinding(GameAction::Push, {Device::Mouse, kMouseLeft});
 		AddBinding(GameAction::Push, {Device::Gamepad, XINPUT_GAMEPAD_A});
-		AddBinding(GameAction::Push, InputBinding::FromSensor(GameTemplate::SensorName::kPress, kPressThreshold));
+		AddBinding(GameAction::Push, InputBinding::FromSensor(FinalFrame::SensorName::kPress, kPressThreshold));
 
 		AddBinding(GameAction::Slap, {Device::Keyboard, DIK_SPACE});
 		AddBinding(GameAction::Slap, {Device::Keyboard, DIK_J});
 		AddBinding(GameAction::Slap, {Device::Mouse, kMouseLeft});
 		AddBinding(GameAction::Slap, {Device::Gamepad, XINPUT_GAMEPAD_A});
-		AddBinding(GameAction::Slap, InputBinding::FromSensor(GameTemplate::SensorName::kSlap, kPressThreshold));
+		AddBinding(GameAction::Slap, InputBinding::FromSensor(FinalFrame::SensorName::kSlap, kPressThreshold));
 
 		// ポーズはロック中でも開け閉めできるようにしておく
 		AddBinding(GameAction::Pause, {Device::Keyboard, DIK_ESCAPE});

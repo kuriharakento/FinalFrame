@@ -123,7 +123,7 @@ void MyGame::Initialize()
 GameConfig MyGame::CreateGameConfig() const
 {
 	GameConfig config;
-	config.windowTitle = L"GameTemplate";
+	config.windowTitle = L"FinalFrame";
 	config.startSceneName = "TitleScene";
 	return config;
 }

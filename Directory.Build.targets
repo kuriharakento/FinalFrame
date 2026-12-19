@@ -1,5 +1,5 @@
 <Project>
-  <PropertyGroup Condition="'$(SolutionFileName)' == 'GameTemplate.sln' and '$(ProjectName)' != 'GameTemplate'">
+  <PropertyGroup Condition="'$(SolutionFileName)' == 'FinalFrame.sln' and '$(ProjectName)' != 'FinalFrame'">
     <OutDir>$(SolutionDir)generated\outputs\$(Configuration)\</OutDir>
     <IntDir>$(SolutionDir)generated\obj\$(ProjectName)\$(Configuration)\</IntDir>
     <TargetDir>$(OutDir)</TargetDir>

@@ -63,14 +63,14 @@ struct InputBinding
 	Device device;
 	uint32_t code = 0;
 
-	// Sensor で使う。名前は GameTemplate::SensorName の定数を渡す（文字列の中身は持たないので、寿命の長いものに限る）
+	// Sensor で使う。名前は FinalFrame::SensorName の定数を渡す（文字列の中身は持たないので、寿命の長いものに限る）
 	const char* sensorName = nullptr;
 	// Sensor で使う。この値以上で押下扱い。0 / 1 のスイッチなら 0.5 のままでよい
 	float threshold = 0.5f;
 
 	/**
 	 * @brief センサー用の割り当てを作る。
-	 * @param name センサーの名前（GameTemplate::SensorName の定数）
+	 * @param name センサーの名前（FinalFrame::SensorName の定数）
 	 * @param threshold この値以上で押下扱い
 	 * @return 割り当て
 	 */

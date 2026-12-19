@@ -1,13 +1,13 @@
-# GameTemplate
+# FinalFrame
 
 自作の DirectX 12 ゲームエンジン [KentoCompoEngine](https://github.com/kuriharakento/KentoCompoEngine) を使って、ゲームを作り始めるためのテンプレートです。
 エンジンは `engine/` に Git サブモジュールとして入っています。
 
 ## ビルドステータス
 
-GameTemplate
+FinalFrame
 
-[![windows_build_test](https://github.com/kuriharakento/GameTemplate/actions/workflows/windows_build_test.yml/badge.svg)](https://github.com/kuriharakento/GameTemplate/actions/workflows/windows_build_test.yml)
+[![windows_build_test](https://github.com/kuriharakento/FinalFrame/actions/workflows/windows_build_test.yml/badge.svg)](https://github.com/kuriharakento/FinalFrame/actions/workflows/windows_build_test.yml)
 
 KentoCompoEngine
 
@@ -30,7 +30,7 @@ KentoCompoEngine
 1. サブモジュールごと clone します。
 
    ```bash
-   git clone --recursive https://github.com/kuriharakento/GameTemplate.git
+   git clone --recursive https://github.com/kuriharakento/FinalFrame.git
    ```
 
    `--recursive` を付けずに clone した場合は、リポジトリの中で次を実行してください。
@@ -39,13 +39,13 @@ KentoCompoEngine
    git submodule update --init
    ```
 
-2. リポジトリ直下の `GameTemplate.sln` を Visual Studio で開きます。
+2. リポジトリ直下の `FinalFrame.sln` を Visual Studio で開きます。
 3. 構成を `Debug`、プラットフォームを `x64` にします。
 4. **[ビルド] → [ソリューションのビルド]** を実行します。
 5. `F5`（デバッグ開始）で起動します。
 
 - `Debug` はエディタ（ImGui）付き、`Release` はゲーム画面だけで起動します。
-- 実行ファイルは `generated/outputs/<構成>/GameTemplate.exe` に出力されます。
+- 実行ファイルは `generated/outputs/<構成>/FinalFrame.exe` に出力されます。
 
 ## 操作方法
 
@@ -74,14 +74,14 @@ KentoCompoEngine
 ## フォルダ構成
 
 ```
-GameTemplate/
+FinalFrame/
 ├─ application/        ゲーム側のコード
 │  ├─ MyGame.cpp       ゲーム全体の設定と、毎フレームの流れ
 │  ├─ input/           GameInput（アクションとキーの対応）
 │  ├─ scene/           シーン
 │  └─ Resources/       モデル・テクスチャ・音・json
 ├─ engine/             KentoCompoEngine（サブモジュール）
-└─ GameTemplate.sln
+└─ FinalFrame.sln
 ```
 
 ## ゲームごとの設定

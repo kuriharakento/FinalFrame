@@ -1,6 +1,6 @@
 #pragma once
 
-namespace GameTemplate::SensorName
+namespace FinalFrame::SensorName
 {
 // 自作コントローラーから届く値の名前（KCE::SensorInput で読む）。
 // Arduino のスケッチ（arduino/SensorSender）は、ピン名をそのまま名前にして送る。
@@ -32,4 +32,4 @@ inline constexpr const char* kA5 = "A5"; // I2C のコネクタの SCL
 // ---- ゲームでの役割。配線を変えたらここだけ直す ----
 inline constexpr const char* kPress = kA5; // 心臓マッサージの感圧センサー
 inline constexpr const char* kSlap = kA2;  // ビンタのセンサー
-} // namespace GameTemplate::SensorName
+} // namespace FinalFrame::SensorName
