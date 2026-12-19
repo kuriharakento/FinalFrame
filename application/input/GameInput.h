@@ -15,8 +15,8 @@ namespace KCE
  */
 enum class GameAction
 {
-	Push,
-	Slap,
+	Primary,   // メインの操作（決定・攻撃など。ゲームごとに意味を決める）
+	Secondary, // サブの操作
 	Pause,
 	Select,
 	Count

@@ -30,6 +30,6 @@ inline constexpr const char* kA4 = "A4"; // I2C のコネクタの SDA
 inline constexpr const char* kA5 = "A5"; // I2C のコネクタの SCL
 
 // ---- ゲームでの役割。配線を変えたらここだけ直す ----
-inline constexpr const char* kPress = kA5; // 心臓マッサージの感圧センサー
-inline constexpr const char* kSlap = kA2;  // ビンタのセンサー
+inline constexpr const char* kPrimary = kA5;   // メイン操作（GameAction::Primary）のセンサー
+inline constexpr const char* kSecondary = kA2; // サブ操作（GameAction::Secondary）のセンサー
 } // namespace FinalFrame::SensorName

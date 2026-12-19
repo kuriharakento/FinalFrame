@@ -335,3 +335,6 @@ imgui.ini
 
 # 計測シーンの書き出し（コミットしない）
 crowd_bench.log
+
+# ビルドの出力ログ（コミットしない）
+/build*.log

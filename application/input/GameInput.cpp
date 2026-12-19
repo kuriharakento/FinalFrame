@@ -52,7 +52,7 @@ namespace KCE
 		}
 
 		// デバッグ表示用の名前。enum の並びと合わせる
-		constexpr const char* kActionNames[] = {"Push", "Slap", "Pause", "Select"};
+		constexpr const char* kActionNames[] = {"Primary", "Secondary", "Pause", "Select"};
 		static_assert(std::size(kActionNames) == static_cast<size_t>(GameAction::Count), "アクション名の数が合わない");
 
 		constexpr const char* kLockNames[] = {"Intro", "Pause", "DebugCamera"};
@@ -128,18 +128,18 @@ namespace KCE
 
 		using Axis = InputBinding::GamepadAxis;
 
-		// 1 つの入力を Push と Slap の両方に付けない（両方が同時に押された扱いになる）
-		AddBinding(GameAction::Push, {Device::Keyboard, DIK_SPACE});
-		AddBinding(GameAction::Push, {Device::Keyboard, DIK_J});
-		AddBinding(GameAction::Push, {Device::Mouse, kMouseLeft});
-		AddBinding(GameAction::Push, {Device::Gamepad, XINPUT_GAMEPAD_A});
-		AddBinding(GameAction::Push, InputBinding::FromSensor(FinalFrame::SensorName::kPress, kPressThreshold));
+		// 1 つの入力を Primary と Secondary の両方に付けない（両方が同時に押された扱いになる）
+		AddBinding(GameAction::Primary, {Device::Keyboard, DIK_SPACE});
+		AddBinding(GameAction::Primary, {Device::Keyboard, DIK_J});
+		AddBinding(GameAction::Primary, {Device::Mouse, kMouseLeft});
+		AddBinding(GameAction::Primary, {Device::Gamepad, XINPUT_GAMEPAD_A});
+		AddBinding(GameAction::Primary, InputBinding::FromSensor(FinalFrame::SensorName::kPrimary, kPressThreshold));
 
-		AddBinding(GameAction::Slap, {Device::Keyboard, DIK_SPACE});
-		AddBinding(GameAction::Slap, {Device::Keyboard, DIK_J});
-		AddBinding(GameAction::Slap, {Device::Mouse, kMouseLeft});
-		AddBinding(GameAction::Slap, {Device::Gamepad, XINPUT_GAMEPAD_A});
-		AddBinding(GameAction::Slap, InputBinding::FromSensor(FinalFrame::SensorName::kSlap, kPressThreshold));
+		AddBinding(GameAction::Secondary, {Device::Keyboard, DIK_SPACE});
+		AddBinding(GameAction::Secondary, {Device::Keyboard, DIK_J});
+		AddBinding(GameAction::Secondary, {Device::Mouse, kMouseLeft});
+		AddBinding(GameAction::Secondary, {Device::Gamepad, XINPUT_GAMEPAD_A});
+		AddBinding(GameAction::Secondary, InputBinding::FromSensor(FinalFrame::SensorName::kSecondary, kPressThreshold));
 
 		// ポーズはロック中でも開け閉めできるようにしておく
 		AddBinding(GameAction::Pause, {Device::Keyboard, DIK_ESCAPE});

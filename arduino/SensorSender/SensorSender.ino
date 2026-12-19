@@ -26,8 +26,8 @@ struct Pin
 
 // ---- 使うピン。つないだセンサーに合わせて書き換える ----
 const Pin kPins[] = {
-	{ "A5", A5, Mode::Analog },  // 心臓マッサージの感圧センサー（SensorName::kPress）。I2C のコネクタの SCL
-	{ "A2", A2, Mode::Analog },  // ビンタのセンサー（SensorName::kSlap）
+	{ "A5", A5, Mode::Analog },  // メイン操作の感圧センサー（SensorName::kPrimary）。I2C のコネクタの SCL
+	{ "A2", A2, Mode::Analog },  // サブ操作のセンサー（SensorName::kSecondary）
 	// { "D2", 2, Mode::Digital },
 	// { "D3", 3, Mode::Digital },
 	// { "D4", 4, Mode::Digital },
