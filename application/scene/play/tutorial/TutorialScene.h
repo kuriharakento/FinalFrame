@@ -1,0 +1,219 @@
+#pragma once
+#include <array>
+#include <string>
+
+#include "math/Vector3.h"
+#include "math/Vector4.h"
+#include "scene/interface/BaseScene.h"
+#include "scene/play/arena/ArenaTuning.h"
+#include "TutorialDirector.h"
+#include "TutorialTuning.h"
+#include "combat/ComboTuning.h"
+#include "combat/DodgeTuning.h"
+#include "combat/JustDodgeEffect.h"
+#include "combat/NoiseSoldier.h"
+#include "combat/ParryTuning.h"
+#include "combat/PlayerCombat.h"
+#include "combat/PlayerDodge.h"
+#include "combat/PlayerParry.h"
+#include "feedback/HitFeedbackPlayer.h"
+#include "feedback/HitFeedbackProfile.h"
+
+namespace KCE
+{
+class Camera;
+class GameObject;
+namespace GameObjectComponent
+{
+class PhysicsComponent;
+class StatusComponent;
+} // namespace GameObjectComponent
+} // namespace KCE
+
+/**
+ * @brief チュートリアル（ステージ0）。アリーナより小さな部屋で、移動・攻撃・回避・ジャスト回避・反撃・パリィを1つずつ教える。
+ *
+ * - 手順は TutorialDirector（JSON の表）が持つ。このシーンは「起きたこと」を Notify するだけで、手順の中身は知らない
+ * - 戦闘の部品（PlayerCombat / PlayerDodge / PlayerParry / JustDodgeEffect / NoiseSoldierField / HitFeedbackPlayer）は
+ *   アリーナと同じものを使う。判定の接続部分だけ、チュートリアルに要る分を ArenaScene から写している（ArenaScene は触らない）
+ * - 訓練用の値（敵の予兆の長さ・攻撃の弱さ・窓の甘さ）は TutorialTuning から毎フレーム上書きする
+ * - プレイヤーは倒れない（HP が減ったら回復する）
+ * - 出口が開いて入ると kNextSceneName のシーンへ移る。Tab / Start の長押しで出口まで飛べる
+ */
+class TutorialScene : public KCE::BaseScene
+{
+public:
+	void Initialize() override;
+	void CommonUpdate() override;
+	void Draw3D() override;
+	void Draw2D() override;
+
+protected:
+	void OnFinalize() override;
+
+private:
+	/** @brief 入力から速度を決める。部屋の外に出る分は削る */
+	void UpdatePlayerMove(float dt);
+	/** @brief 三人称カメラをプレイヤーに追従させる */
+	void UpdateFollowCamera(float dt);
+	/** @brief コンボの状態を進める */
+	void UpdatePlayerCombat(float dt);
+	/** @brief 攻撃・回避・パリィの状態に合わせて、体の形と色を変える */
+	void ApplyPlayerPose();
+	/** @brief 判定が出ているとき、ノイズ兵（的を含む）に当たったか調べる。当たれば AttackHit / CounterHit を知らせる */
+	void ProcessPlayerAttackHits();
+	/** @brief 敵の殴りがプレイヤーに届いたとき、ダメージとヒット演出を出す */
+	void ProcessEnemyAttackHits();
+	/** @brief 回避の入力・状態を進める */
+	void UpdatePlayerDodge(float dt);
+	/** @brief 回避が最後まで通ったか見て、Dodge を知らせる */
+	void TrackDodge();
+	/** @brief 無敵の最中に敵の攻撃の窓が重なっていたらジャスト回避にする */
+	void ProcessJustDodge();
+	/** @brief ジャスト回避が成立した。スロー・ズーム・演出・反撃の窓を始めて、JustDodge を知らせる */
+	void TriggerJustDodge();
+	/** @brief パリィの入力・状態を進める */
+	void UpdatePlayerParry(float dt);
+	/** @brief 構えの最中に敵の攻撃の窓が重なっていたらパリィ成立にする */
+	void ProcessParry();
+	/**
+	 * @brief パリィが成立した。後隙・反撃の窓・演出を始めて、Parry を知らせる。
+	 * @param enemy 受け止めた敵。所有しない
+	 * @param direction プレイヤーから敵への向き（水平）
+	 */
+	void TriggerParrySuccess(KCE::GameObject* enemy, const KCE::Vector3& direction);
+
+	/** @brief 反撃の窓（ジャスト回避かパリィ）が開いているか */
+	bool IsCounterActive() const;
+	/** @brief 反撃の窓の間のダメージ倍率。窓の外なら 1 */
+	float GetCounterMultiplier() const;
+	/** @brief 反撃の窓の残り（0〜1。表示用） */
+	float GetCounterRatio() const;
+	/** @brief 反撃の窓の残り秒（表示用） */
+	float GetCounterRemainingSec() const;
+
+	/** @brief 訓練用の値を、敵・回避・パリィの調整値へ上書きする（毎フレーム） */
+	void ApplyTrainingTuning();
+	/** @brief 手順の切り替えで敵を入れ替え、敵が足りなければ補充する */
+	void UpdateEnemies(float realDt);
+	/** @brief プレイヤーから一番遠い候補の位置へ、敵を1体出す */
+	void SpawnEnemy();
+	/** @brief HP が減ったら全回復する（チュートリアルでは倒れない） */
+	void HealPlayer();
+	/** @brief 光る床と出口への到達を調べて、出来事を知らせる */
+	void UpdateStageEvents();
+	/** @brief 手順を進め、スキップを見て、成功の演出と出口への遷移を行う */
+	void UpdateProgress(float realDt);
+	/** @brief 成功の演出（輪・文字）を始める */
+	void PlaySuccessEffect(const TutorialStepDef& step);
+	/** @brief キーボードとパッドのどちらを使っているか見る（ボタン表示の切り替え用） */
+	void UpdateInputDevice();
+	/** @brief 敵の予兆に回避・パリィの対象となる敵がいるか */
+	bool IsEnemyThreatNear() const;
+
+	/** @brief 部屋の床のグリッドと外周を線で描く */
+	void DrawRoomLines() const;
+	/** @brief 光る床と出口の扉を線で描く */
+	void DrawGoalLines() const;
+	/** @brief 攻撃の判定・敵の予兆・頭上の HP バーを線で描く */
+	void DrawCombatLines() const;
+	/** @brief ジャスト回避の輪と、反撃の窓を線で描く */
+	void DrawJustDodgeLines() const;
+	/** @brief パリィの輪を線で描く */
+	void DrawParryLines() const;
+	/** @brief 成功の演出の輪を線で描く */
+	void DrawBurstLines() const;
+
+	/** @brief 指示・進み具合・スキップのゲージ・成功の文字を ImGui の前景に描く */
+	void DrawTutorialHud() const;
+	/** @brief Settings の「ゲーム」区画に出す内容 */
+	void DrawDebugImGui();
+
+	// プレイヤー。所有は GameObjectManager（シーンの切り替えで片付く）。このシーンの間は生きている
+	KCE::GameObject* player_ = nullptr;
+	// プレイヤーの物理。所有は player_。同じく寿命はシーンの間
+	KCE::GameObjectComponent::PhysicsComponent* physics_ = nullptr;
+	// プレイヤーの HP。所有は player_。同じく寿命はシーンの間
+	KCE::GameObjectComponent::StatusComponent* playerStatus_ = nullptr;
+	// 描画に使うカメラ。所有は CameraManager。シーンより長く生きる
+	KCE::Camera* camera_ = nullptr;
+
+	// 手順と調整値
+	TutorialDirector director_;
+	TutorialTuning tuning_;
+
+	// 戦闘。調整値はアリーナと同じ JSON を読む（窓・敵の値はこのシーンが上書きする）
+	ComboTuning comboTuning_;
+	PlayerCombat combat_;
+	DodgeTuning dodgeTuning_;
+	PlayerDodge dodge_;
+	JustDodgeEffect justDodge_;
+	ParryTuning parryTuning_;
+	PlayerParry parry_;
+	// 敵（的を含む）の置き場
+	NoiseSoldierField soldiers_;
+	// ヒット演出の実行側と、弱・中・強のプロファイル
+	HitFeedbackPlayer hitPlayer_;
+	static constexpr size_t kHitProfileCount = 3;
+	std::array<HitFeedbackProfile, kHitProfileCount> hitProfiles_{};
+	HitFeedbackProfile justDodgeProfile_;
+	HitFeedbackProfile parryProfile_;
+
+	PlayerMoveTuning moveTuning_;
+	FollowCameraTuning cameraTuning_;
+	KCE::Vector3 cameraPosition_ = { 0.0f, 0.0f, 0.0f };
+	float playerYaw_ = 0.0f;
+
+	// 色を切り替えるために、前フレームの状態を覚えておく
+	AttackPhase lastPhase_ = AttackPhase::Idle;
+	bool lastDodgeInvincible_ = false;
+	ParryPhase lastParryPhase_ = ParryPhase::Idle;
+	bool lastParryWhiff_ = false;
+
+	// 回避の成否の見張り。回避を始めたときに敵の攻撃が近くにあったか／回避の間に被弾したか／前フレームの段階
+	bool dodgeThreat_ = false;
+	bool dodgeHurt_ = false;
+	DodgePhase lastDodgePhase_ = DodgePhase::Idle;
+
+	// 今場に出している敵の種類（手順が変わって種類が違えば入れ替える）
+	TutorialEnemyKind spawnedKind_ = TutorialEnemyKind::None;
+	// 敵がいなくなってからの経過（補充のタイマー。実時間）
+	float respawnTimer_ = 0.0f;
+	// 次の手順に入ったとき、種類が同じでも敵を入れ替えるか（ImGui で手順を飛んだとき）
+	bool forceEnemyClear_ = false;
+
+	// 成功の演出の輪。固定数を使い回す
+	struct Burst
+	{
+		bool active = false;
+		KCE::Vector3 center = { 0.0f, 0.0f, 0.0f };
+		float age = 0.0f;
+		float duration = 0.5f;
+		float maxRadius = 3.0f;
+		KCE::Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
+	};
+	static constexpr size_t kBurstCount = 6;
+	std::array<Burst, kBurstCount> bursts_{};
+	size_t nextBurst_ = 0;
+	// 成功の文字（手順の successText のコピー。固定長）と、出してからの経過（実時間）
+	static constexpr size_t kSuccessTextLength = 32;
+	std::array<char, kSuccessTextLength> successText_{};
+	float successTextAge_ = 1000.0f;
+	// 出口の扉が光った（door_glow）あとの経過（実時間）
+	float doorFlashAge_ = 1000.0f;
+	// 光る床が光った（floor_glow）あとの経過（実時間）
+	float goalFlashAge_ = 1000.0f;
+	// 光る床の脈動などに使う、シーン開始からの経過（実時間）
+	float sceneTime_ = 0.0f;
+
+	// 出口から次のシーンへ移る指示を出したか
+	bool leaving_ = false;
+	// ボタン表示を出し分ける（true ならパッド）
+	bool usingGamepad_ = false;
+
+	// 判定の線（攻撃判定・窓の可視化）を出すか。ImGui で切り替える
+	bool showDebugLines_ = false;
+	// 敵の元の調整値。的（動かない敵）にするとき上書きして、訓練用のノイズ兵へ戻すときに使う
+	float baseDetectRange_ = 40.0f;
+	float baseAttackRange_ = 2.2f;
+};

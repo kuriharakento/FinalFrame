@@ -1,0 +1,705 @@
+#include "NoiseSoldier.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "CombatDebugDraw.h"
+#include "feedback/GameClockNames.h"
+#include "feedback/HitFeedbackPlayer.h"
+#include "gameobject/base/GameObject.h"
+#include "gameobject/component/action/common/PhysicsComponent.h"
+#include "gameobject/component/action/common/StatusComponent.h"
+#include "gameobject/manager/GameObjectManager.h"
+
+namespace
+{
+using KCE::Vector3;
+using KCE::Vector4;
+
+// 調整値の置き場（application/Resources からの相対）
+constexpr char kTuningPath[] = "json/arena/noise_soldier.json";
+
+// ノイズ兵（仮のキューブ）。scale は半分の大きさ。足元が y=0 になるように置く
+constexpr Vector3 kSoldierScale = { 0.6f, 0.9f, 0.6f };
+constexpr float kSoldierHeight = kSoldierScale.y;
+// 基本色（バグった魔物っぽい紫）、予兆の色、殴りの瞬間の色。後ろ2つは HDR で光らせる
+constexpr Vector4 kBaseColor = { 0.7f, 0.15f, 0.85f, 1.0f };
+constexpr Vector4 kTelegraphColor = { 3.0f, 0.5f, 0.3f, 1.0f };
+constexpr Vector4 kStrikeColor = { 3.0f, 2.5f, 1.0f, 1.0f };
+// パリィで崩れている間の色（HDR の冷たい白）。叩きどきが分かるようにする
+constexpr Vector4 kParryBreakColor = { 1.2f, 2.2f, 3.0f, 1.0f };
+// ノックバックの減り方（1フレームあたりの残り率）。床との当たりが無いので既定の 0.98 だと滑りすぎる
+constexpr float kAirResistance = 0.92f;
+// プレイヤーの体の半径（m）。殴りの球との重なりに使う
+constexpr float kPlayerBodyRadius = 0.5f;
+// 向きの長さがほぼ 0 とみなす値
+constexpr float kDirectionEpsilon = 0.001f;
+// 0 割りを避ける秒の下限
+constexpr float kMinDuration = 1e-4f;
+// 出したばかりの位置の余白（アリーナの端から。m）
+constexpr float kSpawnMargin = 1.0f;
+
+// 破片
+constexpr Vector3 kDebrisHiddenPosition = { 0.0f, -100.0f, 0.0f };
+constexpr float kDebrisMinSize = 0.10f;
+constexpr float kDebrisMaxSize = 0.22f;
+constexpr float kDebrisMinLife = 0.6f;
+constexpr float kDebrisMaxLife = 1.0f;
+constexpr float kDebrisOutSpeedMin = 2.0f;
+constexpr float kDebrisOutSpeedMax = 5.0f;
+constexpr float kDebrisUpSpeedMin = 3.0f;
+constexpr float kDebrisUpSpeedMax = 6.5f;
+constexpr float kDebrisSpinMax = 12.0f;
+constexpr float kDebrisGravity = 16.0f;
+// 床で跳ねる強さ（縦）と、跳ねたときの横の残り率
+constexpr float kDebrisBounce = 0.35f;
+constexpr float kDebrisGroundFriction = 0.7f;
+// 寿命の最後のこの割合で縮んで消える
+constexpr float kDebrisShrinkRatio = 0.4f;
+// 破片の色。本体の色を少し明るくして、はじけた感じを出す
+constexpr float kDebrisBrighten = 1.6f;
+
+// 敵同士の押し離し。体の半径の合計より近いと、重なりの半分ずつ離す
+constexpr float kSeparationStrength = 1.0f;
+
+// 擬似乱数（0〜1）。毎回同じ並びで再現しやすいように LCG にする
+constexpr unsigned int kLcgMul = 1664525u;
+constexpr unsigned int kLcgAdd = 1013904223u;
+constexpr float kLcgToUnit = 1.0f / 4294967296.0f;
+float Rand01(unsigned int& seed)
+{
+	seed = seed * kLcgMul + kLcgAdd;
+	return static_cast<float>(seed) * kLcgToUnit;
+}
+float RandRange(unsigned int& seed, float lo, float hi)
+{
+	return lo + (hi - lo) * Rand01(seed);
+}
+
+Vector4 Lerp(const Vector4& a, const Vector4& b, float t)
+{
+	return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t };
+}
+} // namespace
+
+// ------------------------------------------------------------
+// NoiseSoldierTuning
+// ------------------------------------------------------------
+NoiseSoldierTuning::NoiseSoldierTuning()
+{
+	Register("maxHp", &maxHp);
+	Register("moveSpeed", &moveSpeed);
+	Register("detectRange", &detectRange);
+	Register("attackRange", &attackRange);
+	Register("telegraphSec", &telegraphSec);
+	Register("telegraphScaleUp", &telegraphScaleUp);
+	Register("attackActiveSec", &attackActiveSec);
+	Register("attackRecoverySec", &attackRecoverySec);
+	Register("attackReach", &attackReach);
+	Register("attackRadius", &attackRadius);
+	Register("lungeDistance", &lungeDistance);
+	Register("damage", &damage);
+	Register("hitProfile", &hitProfile);
+	Register("hitIntensity", &hitIntensity);
+	Register("hitStunSec", &hitStunSec);
+	Register("deathDelaySec", &deathDelaySec);
+	Register("bodyRadius", &bodyRadius);
+	Register("debrisCount", &debrisCount);
+}
+
+// ------------------------------------------------------------
+// NoiseSoldier
+// ------------------------------------------------------------
+Vector4 NoiseSoldier::GetBaseColor()
+{
+	return kBaseColor;
+}
+
+void NoiseSoldier::Create(KCE::GameObjectManager* manager, size_t index)
+{
+	object_ = manager->CreateGameObject("NoiseSoldier_" + std::to_string(index));
+	if (!object_)
+	{
+		return;
+	}
+	object_->SetClock(GameClockNames::kEnemy);
+	object_->SetScale(kSoldierScale);
+	object_->SetColor(kBaseColor);
+	physics_ = object_->AddComponent<KCE::GameObjectComponent::PhysicsComponent>();
+	if (physics_)
+	{
+		physics_->SetUseGravity(false);
+		physics_->SetExternalAirResistance(kAirResistance);
+	}
+	status_ = object_->AddComponent<KCE::GameObjectComponent::StatusComponent>();
+
+	// 空き枠は隠して、更新も止める
+	object_->SetVisible(false);
+	object_->SetUpdateEnabled(false);
+	state_ = State::Inactive;
+}
+
+void NoiseSoldier::Spawn(const NoiseSoldierTuning& tuning, const Vector3& position)
+{
+	if (!object_)
+	{
+		return;
+	}
+	object_->SetPosition({ position.x, kSoldierHeight, position.z });
+	object_->SetRotation({ 0.0f, 0.0f, 0.0f });
+	object_->SetScale(kSoldierScale);
+	object_->SetColor(kBaseColor);
+	if (physics_)
+	{
+		physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+		physics_->SetExternalVelocity({ 0.0f, 0.0f, 0.0f });
+	}
+	if (status_)
+	{
+		status_->SetMaxHp(tuning.maxHp);
+		status_->SetHp(tuning.maxHp);
+		status_->SetAlive(true);
+		status_->SetInvincibleTimer(0.0f);
+	}
+	facing_ = { 0.0f, 0.0f, 1.0f };
+	attackHitChecked_ = false;
+	pendingPlayerHit_ = false;
+	pendingShatter_ = false;
+	parryStunSec_ = 0.0f;
+	object_->SetVisible(true);
+	object_->SetUpdateEnabled(true);
+	state_ = State::Idle;
+	timer_ = 0.0f;
+}
+
+void NoiseSoldier::Despawn(HitFeedbackPlayer& feedback)
+{
+	if (!object_)
+	{
+		return;
+	}
+	// 隠す前にフラッシュを止める（保持ポインタを残さない）
+	feedback.CancelTarget(object_);
+	object_->SetVisible(false);
+	object_->SetUpdateEnabled(false);
+	if (physics_)
+	{
+		physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+		physics_->SetExternalVelocity({ 0.0f, 0.0f, 0.0f });
+	}
+	pendingPlayerHit_ = false;
+	pendingShatter_ = false;
+	state_ = State::Inactive;
+}
+
+Vector3 NoiseSoldier::GetPosition() const
+{
+	return object_ ? object_->GetPosition() : Vector3{ 0.0f, 0.0f, 0.0f };
+}
+
+int NoiseSoldier::GetHp() const
+{
+	return status_ ? status_->GetHp() : 0;
+}
+
+void NoiseSoldier::FaceToward(const Vector3& direction)
+{
+	facing_ = direction;
+	object_->SetRotation({ 0.0f, std::atan2(direction.x, direction.z), 0.0f });
+}
+
+void NoiseSoldier::EnterState(State next)
+{
+	state_ = next;
+	timer_ = 0.0f;
+	switch (next)
+	{
+	case State::Telegraph:
+		attackHitChecked_ = false;
+		attackNegated_ = false;
+		break;
+	case State::Attack:
+		// 殴りの瞬間は明るく大きく
+		object_->SetColor(kStrikeColor);
+		break;
+	default:
+		// 予兆・殴りで変えた見た目を戻す
+		object_->SetColor(kBaseColor);
+		object_->SetScale(kSoldierScale);
+		break;
+	}
+}
+
+NoiseSoldier::HitResult NoiseSoldier::TakeHit(const NoiseSoldierTuning& tuning, int damage)
+{
+	(void)tuning;
+	if (!IsAlive() || !status_)
+	{
+		return HitResult::Ignored;
+	}
+	if (!status_->ApplyDamage(damage))
+	{
+		return HitResult::Ignored;
+	}
+	if (status_->GetHp() <= 0)
+	{
+		EnterState(State::Dead);
+		if (physics_)
+		{
+			physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+		}
+		return HitResult::Killed;
+	}
+	// パリィで崩れている間は、叩いてものけぞりを延ばさない（永久に固まるのを防ぐ）
+	if (state_ == State::Hit && parryStunSec_ > 0.0f)
+	{
+		return HitResult::Hurt;
+	}
+	EnterState(State::Hit);
+	if (physics_)
+	{
+		physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+	}
+	return HitResult::Hurt;
+}
+
+bool NoiseSoldier::GetAttackSphere(const NoiseSoldierTuning& tuning, Vector3& outCenter, float& outRadius) const
+{
+	if (!object_ || !IsAttacking())
+	{
+		return false;
+	}
+	const Vector3 pos = object_->GetPosition();
+	outCenter = { pos.x + facing_.x * tuning.attackReach, pos.y, pos.z + facing_.z * tuning.attackReach };
+	outRadius = tuning.attackRadius;
+	return true;
+}
+
+bool NoiseSoldier::GetThreat(const NoiseSoldierTuning& tuning, float& outTimeToActive, Vector3& outCenter, float& outRadius) const
+{
+	if (!object_ || attackNegated_)
+	{
+		return false;
+	}
+	if (state_ == State::Telegraph)
+	{
+		outTimeToActive = tuning.telegraphSec - timer_;
+	}
+	else if (state_ == State::Attack && timer_ < tuning.attackActiveSec)
+	{
+		outTimeToActive = -timer_;
+	}
+	else
+	{
+		return false;
+	}
+	return GetAttackSphere(tuning, outCenter, outRadius);
+}
+
+void NoiseSoldier::NegateCurrentAttack()
+{
+	attackNegated_ = true;
+	attackHitChecked_ = true;
+	pendingPlayerHit_ = false;
+}
+
+void NoiseSoldier::ApplyParryBreak(float stunSec)
+{
+	if (!IsAlive() || !object_)
+	{
+		return;
+	}
+	NegateCurrentAttack();
+	EnterState(State::Hit);
+	parryStunSec_ = (std::max)(stunSec, 0.0f);
+	// 崩れている間は色で分かるようにする（EnterState が戻した色を上書き）
+	object_->SetColor(kParryBreakColor);
+	if (physics_)
+	{
+		physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+	}
+}
+
+void NoiseSoldier::Update(const NoiseSoldierTuning& tuning, const Vector3& playerPosition, float arenaLimit)
+{
+	if (state_ == State::Inactive || !object_)
+	{
+		return;
+	}
+	const float dt = object_->GetDeltaTime();
+	timer_ += dt;
+
+	// アリーナの外へ出ていたら戻す（ノックバック対策）
+	Vector3 pos = object_->GetPosition();
+	pos.x = std::clamp(pos.x, -arenaLimit, arenaLimit);
+	pos.z = std::clamp(pos.z, -arenaLimit, arenaLimit);
+	object_->SetPosition(pos);
+
+	// プレイヤーへの向きと距離（水平）
+	Vector3 toPlayer = { playerPosition.x - pos.x, 0.0f, playerPosition.z - pos.z };
+	const float distance = std::sqrt(toPlayer.x * toPlayer.x + toPlayer.z * toPlayer.z);
+	const Vector3 direction = distance > kDirectionEpsilon ? Vector3{ toPlayer.x / distance, 0.0f, toPlayer.z / distance } : facing_;
+
+	Vector3 move = { 0.0f, 0.0f, 0.0f };
+	switch (state_)
+	{
+	case State::Idle:
+		if (distance <= tuning.detectRange)
+		{
+			EnterState(State::Chase);
+		}
+		break;
+
+	case State::Chase:
+		FaceToward(direction);
+		if (distance <= tuning.attackRange)
+		{
+			// 向きはここで固定する。予兆のあいだに動けば避けられる
+			EnterState(State::Telegraph);
+		}
+		else
+		{
+			move = direction * tuning.moveSpeed;
+		}
+		break;
+
+	case State::Telegraph:
+	{
+		// 色は基本→予兆色へ、大きさは膨らむ。t=1 で殴りへ
+		const float t = std::clamp(timer_ / (std::max)(tuning.telegraphSec, kMinDuration), 0.0f, 1.0f);
+		object_->SetColor(Lerp(kBaseColor, kTelegraphColor, t));
+		const float scale = 1.0f + tuning.telegraphScaleUp * t;
+		object_->SetScale({ kSoldierScale.x * scale, kSoldierScale.y * scale, kSoldierScale.z * scale });
+		if (t >= 1.0f)
+		{
+			EnterState(State::Attack);
+			object_->SetScale({ kSoldierScale.x * (1.0f + tuning.telegraphScaleUp), kSoldierScale.y * (1.0f - tuning.telegraphScaleUp * 0.5f), kSoldierScale.z * (1.0f + tuning.telegraphScaleUp) });
+		}
+		break;
+	}
+
+	case State::Attack:
+	{
+		if (timer_ < tuning.attackActiveSec)
+		{
+			// 判定が出ている間だけ前へ出る。判定は1回だけ調べる（多段ヒットしない）
+			move = facing_ * (tuning.lungeDistance / (std::max)(tuning.attackActiveSec, kMinDuration));
+			Vector3 center;
+			float radius = 0.0f;
+			if (!attackHitChecked_ && GetAttackSphere(tuning, center, radius))
+			{
+				const float dx = playerPosition.x - center.x;
+				const float dy = playerPosition.y - center.y;
+				const float dz = playerPosition.z - center.z;
+				if (std::sqrt(dx * dx + dy * dy + dz * dz) <= radius + kPlayerBodyRadius)
+				{
+					attackHitChecked_ = true;
+					pendingPlayerHit_ = true;
+					pendingHitDirection_ = direction;
+				}
+			}
+		}
+		else if (timer_ >= tuning.attackActiveSec + tuning.attackRecoverySec)
+		{
+			EnterState(State::Chase);
+		}
+		break;
+	}
+
+	case State::Hit:
+		if (timer_ >= (parryStunSec_ > 0.0f ? parryStunSec_ : tuning.hitStunSec))
+		{
+			parryStunSec_ = 0.0f;
+			EnterState(State::Chase);
+		}
+		break;
+
+	case State::Dead:
+		if (timer_ >= tuning.deathDelaySec && !pendingShatter_)
+		{
+			pendingShatter_ = true;
+		}
+		break;
+
+	case State::Inactive:
+		break;
+	}
+
+	if (physics_)
+	{
+		physics_->SetMovementVelocity(move);
+	}
+}
+
+bool NoiseSoldier::ConsumePlayerHit(Vector3& outDirection)
+{
+	if (!pendingPlayerHit_)
+	{
+		return false;
+	}
+	pendingPlayerHit_ = false;
+	outDirection = pendingHitDirection_;
+	return true;
+}
+
+bool NoiseSoldier::ConsumeShatter(Vector3& outPosition)
+{
+	if (!pendingShatter_)
+	{
+		return false;
+	}
+	pendingShatter_ = false;
+	outPosition = GetPosition();
+	return true;
+}
+
+const char* NoiseSoldier::GetStateName() const
+{
+	switch (state_)
+	{
+	case State::Inactive: return "Inactive";
+	case State::Idle: return "Idle";
+	case State::Chase: return "Chase";
+	case State::Telegraph: return "Telegraph";
+	case State::Attack: return "Attack";
+	case State::Hit: return "Hit";
+	case State::Dead: return "Dead";
+	}
+	return "?";
+}
+
+// ------------------------------------------------------------
+// NoiseSoldierField
+// ------------------------------------------------------------
+void NoiseSoldierField::Initialize(KCE::GameObjectManager* manager, HitFeedbackPlayer* feedback, float arenaLimit)
+{
+	feedback_ = feedback;
+	arenaLimit_ = arenaLimit;
+	tuning_.Load(kTuningPath);
+	for (size_t i = 0; i < soldiers_.size(); ++i)
+	{
+		soldiers_[i].Create(manager, i);
+	}
+	for (size_t i = 0; i < debris_.size(); ++i)
+	{
+		Debris& d = debris_[i];
+		d.object = manager->CreateGameObject("NoiseDebris_" + std::to_string(i));
+		if (d.object)
+		{
+			d.object->SetClock(GameClockNames::kEnemy);
+			d.object->SetPosition(kDebrisHiddenPosition);
+			d.object->SetVisible(false);
+		}
+	}
+}
+
+void NoiseSoldierField::Finalize()
+{
+	// GameObject はマネージャーが片付ける。枠の中の参照だけ捨てる
+	soldiers_ = {};
+	debris_ = {};
+	feedback_ = nullptr;
+	playerHitCount_ = 0;
+}
+
+bool NoiseSoldierField::Spawn(const Vector3& position)
+{
+	const float limit = arenaLimit_ - kSpawnMargin;
+	for (NoiseSoldier& s : soldiers_)
+	{
+		if (!s.IsActive() && s.GetGameObject())
+		{
+			s.Spawn(tuning_, { std::clamp(position.x, -limit, limit), 0.0f, std::clamp(position.z, -limit, limit) });
+			return true;
+		}
+	}
+	return false;
+}
+
+void NoiseSoldierField::ClearAll()
+{
+	for (NoiseSoldier& s : soldiers_)
+	{
+		if (s.IsActive() && feedback_)
+		{
+			s.Despawn(*feedback_);
+		}
+	}
+	for (Debris& d : debris_)
+	{
+		if (d.active && d.object)
+		{
+			d.object->SetVisible(false);
+			d.object->SetPosition(kDebrisHiddenPosition);
+		}
+		d.active = false;
+	}
+}
+
+size_t NoiseSoldierField::GetAliveCount() const
+{
+	return static_cast<size_t>(std::count_if(soldiers_.begin(), soldiers_.end(), [](const NoiseSoldier& s) { return s.IsAlive(); }));
+}
+
+void NoiseSoldierField::GetPlayerHit(size_t i, size_t& outSoldierIndex, Vector3& outDirection) const
+{
+	outSoldierIndex = hitSoldier_[i];
+	outDirection = hitDirection_[i];
+}
+
+void NoiseSoldierField::Update(const Vector3& playerPosition)
+{
+	playerHitCount_ = 0;
+	for (size_t i = 0; i < soldiers_.size(); ++i)
+	{
+		NoiseSoldier& s = soldiers_[i];
+		s.Update(tuning_, playerPosition, arenaLimit_);
+
+		Vector3 direction;
+		if (s.ConsumePlayerHit(direction))
+		{
+			hitSoldier_[playerHitCount_] = i;
+			hitDirection_[playerHitCount_] = direction;
+			++playerHitCount_;
+		}
+		Vector3 shatterPosition;
+		if (s.ConsumeShatter(shatterPosition))
+		{
+			SpawnDebris(shatterPosition);
+			if (feedback_)
+			{
+				s.Despawn(*feedback_);
+			}
+		}
+	}
+	SeparateSoldiers();
+	UpdateDebris();
+}
+
+void NoiseSoldierField::SeparateSoldiers()
+{
+	const float minDistance = tuning_.bodyRadius * 2.0f;
+	for (size_t i = 0; i < soldiers_.size(); ++i)
+	{
+		if (!soldiers_[i].IsAlive())
+		{
+			continue;
+		}
+		for (size_t j = i + 1; j < soldiers_.size(); ++j)
+		{
+			if (!soldiers_[j].IsAlive())
+			{
+				continue;
+			}
+			Vector3 a = soldiers_[i].GetPosition();
+			Vector3 b = soldiers_[j].GetPosition();
+			float dx = b.x - a.x;
+			float dz = b.z - a.z;
+			float dist = std::sqrt(dx * dx + dz * dz);
+			if (dist >= minDistance)
+			{
+				continue;
+			}
+			if (dist < kDirectionEpsilon)
+			{
+				// ぴったり重なったら、番号で決まる向きへ逃がす
+				dx = 1.0f;
+				dz = 0.0f;
+				dist = 1.0f;
+			}
+			const float push = (minDistance - dist) * 0.5f * kSeparationStrength;
+			const float nx = dx / dist;
+			const float nz = dz / dist;
+			soldiers_[i].GetGameObject()->SetPosition({ a.x - nx * push, a.y, a.z - nz * push });
+			soldiers_[j].GetGameObject()->SetPosition({ b.x + nx * push, b.y, b.z + nz * push });
+		}
+	}
+}
+
+void NoiseSoldierField::SpawnDebris(const Vector3& position)
+{
+	const Vector4 base = NoiseSoldier::GetBaseColor();
+	const Vector4 color = { base.x * kDebrisBrighten, base.y * kDebrisBrighten, base.z * kDebrisBrighten, 1.0f };
+	int remaining = tuning_.debrisCount;
+	for (Debris& d : debris_)
+	{
+		if (remaining <= 0)
+		{
+			break;
+		}
+		if (d.active || !d.object)
+		{
+			continue;
+		}
+		const float angle = Rand01(debrisSeed_) * 6.2831853f;
+		const float outSpeed = RandRange(debrisSeed_, kDebrisOutSpeedMin, kDebrisOutSpeedMax);
+		d.velocity = { std::cos(angle) * outSpeed, RandRange(debrisSeed_, kDebrisUpSpeedMin, kDebrisUpSpeedMax), std::sin(angle) * outSpeed };
+		d.spin = { RandRange(debrisSeed_, -kDebrisSpinMax, kDebrisSpinMax), RandRange(debrisSeed_, -kDebrisSpinMax, kDebrisSpinMax), RandRange(debrisSeed_, -kDebrisSpinMax, kDebrisSpinMax) };
+		d.rotation = { 0.0f, 0.0f, 0.0f };
+		d.size = RandRange(debrisSeed_, kDebrisMinSize, kDebrisMaxSize);
+		d.lifeMax = RandRange(debrisSeed_, kDebrisMinLife, kDebrisMaxLife);
+		d.life = 0.0f;
+		d.active = true;
+		d.object->SetPosition(position);
+		d.object->SetRotation(d.rotation);
+		d.object->SetScale({ d.size, d.size, d.size });
+		d.object->SetColor(color);
+		d.object->SetVisible(true);
+		--remaining;
+	}
+}
+
+void NoiseSoldierField::UpdateDebris()
+{
+	for (Debris& d : debris_)
+	{
+		if (!d.active || !d.object)
+		{
+			continue;
+		}
+		const float dt = d.object->GetDeltaTime();
+		d.life += dt;
+		if (d.life >= d.lifeMax)
+		{
+			d.active = false;
+			d.object->SetVisible(false);
+			d.object->SetPosition(kDebrisHiddenPosition);
+			continue;
+		}
+		d.velocity.y -= kDebrisGravity * dt;
+		Vector3 pos = d.object->GetPosition() + d.velocity * dt;
+		if (pos.y < d.size)
+		{
+			// 床で跳ねる
+			pos.y = d.size;
+			d.velocity.y = -d.velocity.y * kDebrisBounce;
+			d.velocity.x *= kDebrisGroundFriction;
+			d.velocity.z *= kDebrisGroundFriction;
+		}
+		d.object->SetPosition(pos);
+		d.rotation += d.spin * dt;
+		d.object->SetRotation(d.rotation);
+
+		// 寿命の終わり際に縮む
+		const float shrinkStart = d.lifeMax * (1.0f - kDebrisShrinkRatio);
+		const float k = d.life > shrinkStart ? 1.0f - (d.life - shrinkStart) / (d.lifeMax - shrinkStart) : 1.0f;
+		const float s = d.size * (std::max)(k, 0.0f);
+		d.object->SetScale({ s, s, s });
+	}
+}
+
+void NoiseSoldierField::DrawDebug() const
+{
+	// 予兆は薄い赤、殴りは明るい黄
+	constexpr Vector4 kTelegraphLine = { 1.0f, 0.2f, 0.1f, 1.0f };
+	constexpr Vector4 kAttackLine = { 2.0f, 1.8f, 0.4f, 1.0f };
+	for (const NoiseSoldier& s : soldiers_)
+	{
+		Vector3 center;
+		float radius = 0.0f;
+		if (s.GetAttackSphere(tuning_, center, radius))
+		{
+			CombatDebug::DrawWireSphere(center, radius, s.GetState() == NoiseSoldier::State::Attack ? kAttackLine : kTelegraphLine);
+		}
+	}
+}

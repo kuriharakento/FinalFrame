@@ -1,0 +1,21 @@
+{
+  "roomHalfSize": 7.5,
+  "moveGoalRadius": 1.0,
+  "exitHalfWidth": 1.6,
+  "exitDepth": 1.4,
+  "successHoldSec": 1.0,
+  "textFadeSec": 0.35,
+  "skipHoldSec": 1.0,
+  "trainTelegraphSec": 1.3,
+  "trainRecoverySec": 1.2,
+  "trainDamage": 3,
+  "trainMoveSpeed": 1.8,
+  "dummyHp": 60,
+  "respawnDelaySec": 1.0,
+  "trainJustBeforeSec": 0.35,
+  "trainJustAfterSec": 0.15,
+  "trainParryBeforeSec": 0.35,
+  "trainParryAfterSec": 0.15,
+  "trainParryStanceSec": 0.45,
+  "healBelowRatio": 0.4
+}

@@ -1,0 +1,19 @@
+{
+  "maxHp": 60,
+  "moveSpeed": 3.5,
+  "detectRange": 40.0,
+  "telegraphRange": 10.0,
+  "telegraphSec": 0.9,
+  "telegraphLockSec": 0.35,
+  "telegraphShrink": 0.4,
+  "rushSpeed": 22.0,
+  "rushDistance": 11.0,
+  "rushHitRadius": 1.0,
+  "recoverySec": 1.6,
+  "damage": 20,
+  "hitProfile": "strong",
+  "hitIntensity": 0.8,
+  "hitStunSec": 0.25,
+  "deathDelaySec": 0.2,
+  "bodyRadius": 0.8
+}

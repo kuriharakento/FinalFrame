@@ -1,0 +1,278 @@
+#pragma once
+#include <array>
+#include <string>
+
+#include "base/ShakeProfile.h"
+#include "math/Vector3.h"
+#include "scene/interface/BaseScene.h"
+#include "ArenaTuning.h"
+#include "combat/BossEncounter.h"
+#include "combat/ComboTuning.h"
+#include "combat/Companion.h"
+#include "combat/DodgeTuning.h"
+#include "combat/JustDodgeEffect.h"
+#include "combat/NoiseSoldier.h"
+#include "combat/ParryTuning.h"
+#include "combat/PlayerCombat.h"
+#include "combat/PlayerDodge.h"
+#include "combat/PlayerParry.h"
+#include "combat/RushEnemy.h"
+#include "feedback/HitFeedbackPlayer.h"
+#include "feedback/HitFeedbackProfile.h"
+
+namespace KCE
+{
+class Camera;
+class GameObject;
+namespace GameObjectComponent
+{
+class PhysicsComponent;
+class StatusComponent;
+}
+} // namespace KCE
+
+/**
+ * @brief 電脳空間のアリーナ。移動と三人称カメラの手触りを確かめる場所。
+ *
+ * - 床はグリッド線、プレイヤーは仮のキューブ。端は見えない壁ではなく、速度を絞って範囲から出さない
+ * - 移動・カメラの調整値は JSON（Resources/json/arena/）。Settings の「ゲーム」区画から遊びながら変えられる
+ * - デバッグ用に、数字キー 1〜3 でカメラシェイク（弱・中・強）を出せる
+ * - 的（動かないキューブ）に、数字キー 4〜6 でヒット演出（弱・中・強）を一括で撃てる
+ * - J / マウス左 / パッド X で近接コンボ（3段）。当たり判定は自前の球の重なりで、当たったら HitFeedbackPlayer を呼ぶ
+ * - ノイズ兵（敵）が追ってきて殴る。B / N でスポーン、K で全消し、H でプレイヤー全回復
+ * - スペース / 左シフト / パッド A で回避（無敵つき）。敵の攻撃が当たる直前に無敵が重なるとジャスト回避（敵だけスロー＋反撃の窓）
+ * - V で突進型の敵をスポーン
+ * - K / マウス右 / パッド B・LB でパリィ。敵の攻撃の窓に構えが重なると成立（敵が崩れて、反撃の窓が開く）
+ * - G でボス（バグの親玉）をスポーン。攻撃の表は JSON、崩しゲージでダウン、体力半分でフェーズ2、撃破で砕ける演出
+ * - お供（光の精霊）。構えると一緒にガードし、パリィ成立で連携の反撃を入れる。Q / パッド Y で支援スキル
+ */
+class ArenaScene : public KCE::BaseScene
+{
+public:
+	void Initialize() override;
+	void CommonUpdate() override;
+	void Draw3D() override;
+	void Draw2D() override;
+
+protected:
+	void OnFinalize() override;
+
+private:
+	/** @brief プレイヤーの速度を入力から決める。アリーナの外に出る分は削る */
+	void UpdatePlayerMove(float dt);
+
+	/** @brief 三人称カメラをプレイヤーに追従させる */
+	void UpdateFollowCamera(float dt);
+
+	/** @brief 数字キーでシェイクを出す */
+	void UpdateShakeDebug();
+
+	/** @brief 数字キー 4〜6 でヒット演出を的に撃つ */
+	void UpdateHitDebug();
+
+	/** @brief ヒット演出を的に撃つ。プレイヤーから的への向きで飛ぶ */
+	void TriggerHit(size_t index);
+
+	/** @brief 的を初期位置に戻す */
+	void ResetTarget();
+
+	/** @brief コンボの状態を進める。攻撃中は向きをコンボ側が決める */
+	void UpdatePlayerCombat(float dt);
+
+	/** @brief 攻撃の状態に合わせて、プレイヤーの体を伸ばす・縮める・光らせる */
+	void ApplyPlayerPose();
+
+	/** @brief 判定が出ているとき、ノイズ兵に当たったか調べて、当たったらダメージとヒット演出を出す */
+	void ProcessPlayerAttackHits();
+
+	/** @brief ノイズ兵の殴りがプレイヤーに届いたとき、ダメージとヒット演出を出す */
+	void ProcessEnemyAttackHits();
+
+	/** @brief 回避の入力・状態を進める。向きと攻撃キャンセルもここで決める */
+	void UpdatePlayerDodge(float dt);
+
+	/** @brief 残像（ゴースト）を進める。回避中は一定間隔で足す */
+	void UpdateGhosts(float dt);
+
+	/** @brief 残像を1つ、今のプレイヤーの位置に置く（固定数を使い回す） */
+	void SpawnGhost();
+
+	/** @brief 無敵の最中に、敵の攻撃の窓が重なっていたらジャスト回避にする */
+	void ProcessJustDodge();
+
+	/** @brief ジャスト回避が成立した。スロー・ズーム・ヒット演出・反撃の窓を始める */
+	void TriggerJustDodge();
+
+	/** @brief ジャスト回避の窓の可視化と、成立の演出（輪）を線で描く */
+	void DrawJustDodgeLines() const;
+
+	/** @brief パリィの入力・状態を進める。構えの開始と、攻撃を始められるかの制限もここで決める */
+	void UpdatePlayerParry(float dt);
+
+	/** @brief 構えの最中に、敵の攻撃の窓が重なっていたらパリィ成立にする */
+	void ProcessParry();
+
+	/**
+	 * @brief パリィが成立した。後隙・反撃の窓・ヒット演出を始める。
+	 * @param enemy 受け止めた敵。所有しない。nullptr なら敵への演出（フラッシュ・ヒットストップ・ノックバック）なし
+	 * @param direction プレイヤーから敵への向き（水平）。ゼロなら向きなし
+	 */
+	void TriggerParrySuccess(KCE::GameObject* enemy, const KCE::Vector3& direction);
+
+	/** @brief パリィの窓の可視化と、構え・成立の演出（輪）を線で描く */
+	void DrawParryLines() const;
+
+	/** @brief ジャスト回避かパリィの反撃の窓が開いているか */
+	bool IsCounterActive() const;
+	/** @brief 反撃の窓の間のダメージ倍率。ジャスト回避とパリィの強いほう。窓の外なら 1 */
+	float GetCounterMultiplier() const;
+	/** @brief 反撃の窓の残り秒。長いほう */
+	float GetCounterRemainingSec() const;
+	/** @brief 反撃の窓の残り（0〜1。表示用）。大きいほう */
+	float GetCounterRatio() const;
+
+	/** @brief お供に状況を渡して進める。支援の入力もここで受ける。攻撃の知らせが出ていれば当てる */
+	void UpdateCompanion(float dt);
+
+	/**
+	 * @brief お供の攻撃を、範囲内の敵に当てる（ダメージとヒット演出）。反撃の窓の倍率は掛けない。
+	 * @param strike お供が出した攻撃の知らせ
+	 */
+	void ProcessCompanionStrike(const CompanionStrike& strike);
+
+	/**
+	 * @brief プレイヤーに最も近い、生きている敵を探す。
+	 * @param outPosition 見つかった敵の位置
+	 * @return 見つかれば true
+	 */
+	bool FindNearestEnemy(KCE::Vector3& outPosition) const;
+
+	/** @brief 移動入力をカメラ基準のワールド方向にする（長さは入力の大きさ） */
+	KCE::Vector3 ComputeMoveWish() const;
+
+	/** @brief B / N / K / H / V のデバッグ操作 */
+	void UpdateEnemyDebug();
+
+	/** @brief プレイヤーを中心にした遠めの輪の上へ、突進型を1体出す */
+	void SpawnRusher();
+
+	/** @brief プレイヤーを中心にした輪の上へ、ノイズ兵を count 体出す */
+	void SpawnSoldiers(int count);
+
+	/**
+	 * @brief プロファイル名（weak / medium / strong）を hitProfiles_ の番号にする。
+	 * @return 見つからなければ 0（弱）
+	 */
+	size_t ResolveHitProfile(const std::string& name) const;
+
+	/** @brief 攻撃の判定範囲と、頭上の HP バーを線で描く */
+	void DrawCombatLines() const;
+
+	/** @brief 床のグリッドと外周を線で描く */
+	void DrawArenaLines() const;
+
+	/** @brief シェイクの JSON を読み直して出す。読めなければ前の値のまま */
+	void TriggerShake(size_t index);
+
+	/** @brief Settings の「ゲーム」区画に出す内容 */
+	void DrawDebugImGui();
+
+	// プレイヤー。所有は GameObjectManager（シーンの切り替えで片付く）。このシーンの間は生きている
+	KCE::GameObject* player_ = nullptr;
+	// プレイヤーの物理。所有は player_。同じく寿命はシーンの間
+	KCE::GameObjectComponent::PhysicsComponent* physics_ = nullptr;
+	// 描画に使うカメラ。所有は CameraManager。シーンより長く生きる
+	KCE::Camera* camera_ = nullptr;
+
+	// プレイヤーの HP。所有は player_。同じく寿命はシーンの間
+	KCE::GameObjectComponent::StatusComponent* playerStatus_ = nullptr;
+	// HP が 0 になったことをログに出したか（毎フレーム出さないため）
+	bool playerDownLogged_ = false;
+
+	// 近接コンボ。調整値は JSON、状態機械は PlayerCombat
+	ComboTuning comboTuning_;
+	PlayerCombat combat_;
+	// 色を切り替えるために、前フレームの攻撃段階を覚えておく
+	AttackPhase lastPhase_ = AttackPhase::Idle;
+	// ノイズ兵と破片の置き場
+	NoiseSoldierField soldiers_;
+	// 突進型の置き場
+	RushEnemyField rushers_;
+	// ボス（バグの親玉）。1体だけ。本体・演出・HUD・ImGui は BossEncounter が持つ（G でスポーン）
+	BossEncounter boss_;
+
+	// 回避とジャスト回避。調整値は JSON（dodge.json）、状態機械は PlayerDodge / JustDodgeEffect
+	DodgeTuning dodgeTuning_;
+	PlayerDodge dodge_;
+	JustDodgeEffect justDodge_;
+	// ジャスト回避の演出（振動・軽いシェイク）。JSON は hit/just_dodge.json
+	HitFeedbackProfile justDodgeProfile_;
+	static constexpr size_t kJustDodgePathLength = 128;
+	std::array<char, kJustDodgePathLength> justDodgePath_{};
+	// 無敵の色を切り替えるために、前フレームの無敵状態を覚えておく
+	bool lastDodgeInvincible_ = false;
+
+	// パリィ。調整値は JSON（parry.json）、状態機械は PlayerParry
+	ParryTuning parryTuning_;
+	PlayerParry parry_;
+	// パリィの演出（強めのヒットストップ・白いフラッシュ・シェイク・振動）。JSON は hit/parry.json
+	HitFeedbackProfile parryProfile_;
+	static constexpr size_t kParryPathLength = 128;
+	std::array<char, kParryPathLength> parryPath_{};
+	// 色を切り替えるために、前フレームのパリィの段階を覚えておく
+	ParryPhase lastParryPhase_ = ParryPhase::Idle;
+	// 前フレームの後隙が空振りのものだったか（色の切り替え用）
+	bool lastParryWhiff_ = false;
+
+	// お供。調整値は JSON（companion.json）、状態機械は Companion。ダメージを当てるのはこのシーン
+	CompanionTuning companionTuning_;
+	Companion companion_;
+	// 連携の反撃の演出。JSON は hit/companion.json
+	HitFeedbackProfile companionProfile_;
+	static constexpr size_t kCompanionPathLength = 128;
+	std::array<char, kCompanionPathLength> companionPath_{};
+
+	// 残像。固定数を使い回す（毎フレームの確保をしない）
+	static constexpr size_t kGhostCount = 10;
+	struct Ghost
+	{
+		bool active = false;
+		// 所有は GameObjectManager。シーンの間は生きている（枠を使い回すので Destroy しない）
+		KCE::GameObject* object = nullptr;
+		float life = 0.0f;
+		KCE::Vector3 baseScale = { 1.0f, 1.0f, 1.0f };
+	};
+	std::array<Ghost, kGhostCount> ghosts_{};
+	// 次に使う残像の枠（輪になって上書きする）
+	size_t nextGhost_ = 0;
+	// 残像を足す間隔のタイマー（プレイヤーの時計）
+	float ghostTimer_ = 0.0f;
+	// スポーン位置を散らすための連番
+	int spawnCounter_ = 0;
+
+	// 的。所有は GameObjectManager。このシーンの間は生きている
+	KCE::GameObject* target_ = nullptr;
+	// 的の物理。所有は target_。同じく寿命はシーンの間
+	KCE::GameObjectComponent::PhysicsComponent* targetPhysics_ = nullptr;
+
+	// ヒット演出の実行側
+	HitFeedbackPlayer hitPlayer_;
+	// ヒット演出の調整値（弱・中・強）と、読み書きするパス（ImGui で書き換えて Before/After を切り替えられる）
+	static constexpr size_t kHitProfileCount = 3;
+	static constexpr size_t kHitPathLength = 128;
+	std::array<HitFeedbackProfile, kHitProfileCount> hitProfiles_{};
+	std::array<std::array<char, kHitPathLength>, kHitProfileCount> hitPaths_{};
+	// 撃つときの強さ（0〜1）
+	float hitIntensity_ = 1.0f;
+
+	PlayerMoveTuning moveTuning_;
+	FollowCameraTuning cameraTuning_;
+
+	// 追従カメラの今の位置（lag 用）
+	KCE::Vector3 cameraPosition_ = { 0.0f, 0.0f, 0.0f };
+	// プレイヤーの今の向き（Y 回転、ラジアン）
+	float playerYaw_ = 0.0f;
+
+	// 直近に読んだシェイクの調整値（ImGui 表示用）
+	std::array<KCE::ShakeProfile, 3> shakeProfiles_{};
+};

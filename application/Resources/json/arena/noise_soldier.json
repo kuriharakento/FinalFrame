@@ -1,0 +1,20 @@
+{
+  "maxHp": 45,
+  "moveSpeed": 3.0,
+  "detectRange": 40.0,
+  "attackRange": 2.2,
+  "telegraphSec": 0.6,
+  "telegraphScaleUp": 0.3,
+  "attackActiveSec": 0.12,
+  "attackRecoverySec": 0.6,
+  "attackReach": 1.2,
+  "attackRadius": 1.0,
+  "lungeDistance": 0.8,
+  "damage": 10,
+  "hitProfile": "weak",
+  "hitIntensity": 0.5,
+  "hitStunSec": 0.35,
+  "deathDelaySec": 0.15,
+  "bodyRadius": 0.7,
+  "debrisCount": 8
+}

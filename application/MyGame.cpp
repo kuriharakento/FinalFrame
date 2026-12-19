@@ -26,6 +26,8 @@
 #include "manager/graphics/ResourceManifest.h"
 #include "gameobject/component/collision/GameObjectCollisionManager.h"
 #include "gameobject/manager/GameObjectManager.h"
+#include "time/TimeManager.h"
+#include "feedback/GameClockNames.h"
 
 namespace KCE
 {
@@ -40,6 +42,10 @@ void MyGame::Initialize()
 
 	// フレームワークの初期化
 	Framework::Initialize();
+
+	// ゲーム固有の時計。攻撃側と被弾側を別々にヒットストップするため、起動時に作っておく（どのシーンからも名前で使える）
+	TimeManager::GetInstance().CreateClock(std::string(GameClockNames::kPlayer));
+	TimeManager::GetInstance().CreateClock(std::string(GameClockNames::kEnemy));
 
 	// 影の範囲をカメラのファークリップ(100m)に合わせる。広すぎると遠いカスケードが粗くなって影が消える
 	constexpr float kShadowNearPlane = 0.1f;

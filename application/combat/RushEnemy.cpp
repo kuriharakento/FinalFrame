@@ -1,0 +1,575 @@
+#include "RushEnemy.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "CombatDebugDraw.h"
+#include "feedback/GameClockNames.h"
+#include "feedback/HitFeedbackPlayer.h"
+#include "gameobject/base/GameObject.h"
+#include "gameobject/component/action/common/PhysicsComponent.h"
+#include "gameobject/component/action/common/StatusComponent.h"
+#include "gameobject/manager/GameObjectManager.h"
+#include "manager/graphics/LineManager.h"
+
+namespace
+{
+using KCE::Vector3;
+using KCE::Vector4;
+
+// 調整値の置き場（application/Resources からの相対）
+constexpr char kTuningPath[] = "json/arena/rush_enemy.json";
+
+// 突進型（仮のキューブ）。scale は半分の大きさ。足元が y=0 になるように置く
+constexpr Vector3 kRusherScale = { 0.7f, 0.8f, 0.7f };
+constexpr float kRusherHeight = kRusherScale.y;
+// 基本色（ノイズ兵の紫と区別できる深い赤）、予兆の色、突進中の色、隙の色。HDR で光らせる
+constexpr Vector4 kBaseColor = { 0.8f, 0.1f, 0.15f, 1.0f };
+constexpr Vector4 kTelegraphColor = { 4.0f, 0.4f, 0.2f, 1.0f };
+constexpr Vector4 kRushColor = { 4.0f, 3.5f, 2.0f, 1.0f };
+// 隙は「叩ける」合図に、冷たい青に光らせる
+constexpr Vector4 kRecoverColor = { 0.3f, 1.0f, 2.5f, 1.0f };
+// 予兆で体が横へ広がる量（縮む分の逆）
+constexpr float kTelegraphWiden = 0.25f;
+// 突進中の体の伸び縮み（前後に伸びて、横は細くなる）
+constexpr Vector3 kRushScaleRatio = { 0.7f, 0.7f, 2.0f };
+// ノックバックの減り方（1フレームあたりの残り率）
+constexpr float kAirResistance = 0.92f;
+// プレイヤーの体の半径（m）。突進の球との重なりに使う
+constexpr float kPlayerBodyRadius = 0.5f;
+// 向きの長さがほぼ 0 とみなす値
+constexpr float kDirectionEpsilon = 0.001f;
+// 0 割りを避ける秒の下限
+constexpr float kMinDuration = 1e-4f;
+// 出したばかりの位置の余白（アリーナの端から。m）
+constexpr float kSpawnMargin = 1.0f;
+// 突進の線を地面から少し浮かせる（Z ファイト防止）
+constexpr float kLineLift = 0.03f;
+// 予兆の線の色。進むほど明るくなる。幅は線を2本並べて表す
+constexpr Vector4 kLineColorStart = { 1.0f, 0.15f, 0.1f, 1.0f };
+constexpr Vector4 kLineColorEnd = { 4.0f, 0.5f, 0.3f, 1.0f };
+// 線を何本の横ずらしで描くか（真ん中＋左右。判定の幅を見せる）
+constexpr int kLineOffsetCount = 3;
+// 先端に出す「×」の大きさ（m）
+constexpr float kLineEndMarkSize = 0.6f;
+// 突進の判定の線の色
+constexpr Vector4 kRushHitboxColor = { 2.0f, 1.8f, 0.4f, 1.0f };
+
+Vector4 Lerp(const Vector4& a, const Vector4& b, float t)
+{
+	return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t };
+}
+} // namespace
+
+// ------------------------------------------------------------
+// RushEnemyTuning
+// ------------------------------------------------------------
+RushEnemyTuning::RushEnemyTuning()
+{
+	Register("maxHp", &maxHp);
+	Register("moveSpeed", &moveSpeed);
+	Register("detectRange", &detectRange);
+	Register("telegraphRange", &telegraphRange);
+	Register("telegraphSec", &telegraphSec);
+	Register("telegraphLockSec", &telegraphLockSec);
+	Register("telegraphShrink", &telegraphShrink);
+	Register("rushSpeed", &rushSpeed);
+	Register("rushDistance", &rushDistance);
+	Register("rushHitRadius", &rushHitRadius);
+	Register("recoverySec", &recoverySec);
+	Register("damage", &damage);
+	Register("hitProfile", &hitProfile);
+	Register("hitIntensity", &hitIntensity);
+	Register("hitStunSec", &hitStunSec);
+	Register("deathDelaySec", &deathDelaySec);
+	Register("bodyRadius", &bodyRadius);
+}
+
+// ------------------------------------------------------------
+// RushEnemy
+// ------------------------------------------------------------
+Vector4 RushEnemy::GetBaseColor()
+{
+	return kBaseColor;
+}
+
+void RushEnemy::Create(KCE::GameObjectManager* manager, size_t index)
+{
+	object_ = manager->CreateGameObject("RushEnemy_" + std::to_string(index));
+	if (!object_)
+	{
+		return;
+	}
+	object_->SetClock(GameClockNames::kEnemy);
+	object_->SetScale(kRusherScale);
+	object_->SetColor(kBaseColor);
+	physics_ = object_->AddComponent<KCE::GameObjectComponent::PhysicsComponent>();
+	if (physics_)
+	{
+		physics_->SetUseGravity(false);
+		physics_->SetExternalAirResistance(kAirResistance);
+	}
+	status_ = object_->AddComponent<KCE::GameObjectComponent::StatusComponent>();
+
+	// 空き枠は隠して、更新も止める
+	object_->SetVisible(false);
+	object_->SetUpdateEnabled(false);
+	state_ = State::Inactive;
+}
+
+void RushEnemy::Spawn(const RushEnemyTuning& tuning, const Vector3& position)
+{
+	if (!object_)
+	{
+		return;
+	}
+	object_->SetPosition({ position.x, kRusherHeight, position.z });
+	object_->SetRotation({ 0.0f, 0.0f, 0.0f });
+	object_->SetScale(kRusherScale);
+	object_->SetColor(kBaseColor);
+	if (physics_)
+	{
+		physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+		physics_->SetExternalVelocity({ 0.0f, 0.0f, 0.0f });
+	}
+	if (status_)
+	{
+		status_->SetMaxHp(tuning.maxHp);
+		status_->SetHp(tuning.maxHp);
+		status_->SetAlive(true);
+		status_->SetInvincibleTimer(0.0f);
+	}
+	facing_ = { 0.0f, 0.0f, 1.0f };
+	attackHitChecked_ = false;
+	attackNegated_ = false;
+	pendingPlayerHit_ = false;
+	pendingVanish_ = false;
+	parryRecoverSec_ = 0.0f;
+	object_->SetVisible(true);
+	object_->SetUpdateEnabled(true);
+	state_ = State::Idle;
+	timer_ = 0.0f;
+}
+
+void RushEnemy::Despawn(HitFeedbackPlayer& feedback)
+{
+	if (!object_)
+	{
+		return;
+	}
+	// 隠す前にフラッシュを止める（保持ポインタを残さない）
+	feedback.CancelTarget(object_);
+	object_->SetVisible(false);
+	object_->SetUpdateEnabled(false);
+	if (physics_)
+	{
+		physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+		physics_->SetExternalVelocity({ 0.0f, 0.0f, 0.0f });
+	}
+	pendingPlayerHit_ = false;
+	pendingVanish_ = false;
+	state_ = State::Inactive;
+}
+
+Vector3 RushEnemy::GetPosition() const
+{
+	return object_ ? object_->GetPosition() : Vector3{ 0.0f, 0.0f, 0.0f };
+}
+
+int RushEnemy::GetHp() const
+{
+	return status_ ? status_->GetHp() : 0;
+}
+
+void RushEnemy::FaceToward(const Vector3& direction)
+{
+	facing_ = direction;
+	object_->SetRotation({ 0.0f, std::atan2(direction.x, direction.z), 0.0f });
+}
+
+void RushEnemy::EnterState(State next)
+{
+	state_ = next;
+	timer_ = 0.0f;
+	switch (next)
+	{
+	case State::Telegraph:
+		attackHitChecked_ = false;
+		attackNegated_ = false;
+		break;
+	case State::Rush:
+		rushStart_ = object_->GetPosition();
+		object_->SetColor(kRushColor);
+		object_->SetScale({ kRusherScale.x * kRushScaleRatio.x, kRusherScale.y * kRushScaleRatio.y, kRusherScale.z * kRushScaleRatio.z });
+		break;
+	case State::Recover:
+		// 隙。見た目を戻して、冷たい色にする
+		object_->SetColor(kRecoverColor);
+		object_->SetScale(kRusherScale);
+		break;
+	default:
+		object_->SetColor(kBaseColor);
+		object_->SetScale(kRusherScale);
+		break;
+	}
+}
+
+RushEnemy::HitResult RushEnemy::TakeHit(const RushEnemyTuning& tuning, int damage)
+{
+	(void)tuning;
+	if (!IsAlive() || !status_)
+	{
+		return HitResult::Ignored;
+	}
+	if (!status_->ApplyDamage(damage))
+	{
+		return HitResult::Ignored;
+	}
+	if (status_->GetHp() <= 0)
+	{
+		EnterState(State::Dead);
+		if (physics_)
+		{
+			physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+		}
+		return HitResult::Killed;
+	}
+	// 突進中と隙は怯まない（隙が長くなる／突進が止まるのを避ける）。それ以外はのけぞって追跡へ戻る
+	if (state_ == State::Idle || state_ == State::Chase || state_ == State::Telegraph || state_ == State::Hit)
+	{
+		EnterState(State::Hit);
+		if (physics_)
+		{
+			physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+		}
+	}
+	return HitResult::Hurt;
+}
+
+float RushEnemy::GetTelegraphProgress(const RushEnemyTuning& tuning) const
+{
+	if (state_ != State::Telegraph)
+	{
+		return 0.0f;
+	}
+	return std::clamp(timer_ / (std::max)(tuning.telegraphSec, kMinDuration), 0.0f, 1.0f);
+}
+
+bool RushEnemy::GetThreat(const RushEnemyTuning& tuning, float& outTimeToActive, Vector3& outA, Vector3& outB, float& outRadius) const
+{
+	if (!object_ || attackNegated_)
+	{
+		return false;
+	}
+	const Vector3 pos = object_->GetPosition();
+	if (state_ == State::Telegraph)
+	{
+		outTimeToActive = tuning.telegraphSec - timer_;
+		outA = { pos.x, 0.0f, pos.z };
+		outB = { pos.x + facing_.x * tuning.rushDistance, 0.0f, pos.z + facing_.z * tuning.rushDistance };
+	}
+	else if (state_ == State::Rush)
+	{
+		outTimeToActive = -timer_;
+		outA = { pos.x, 0.0f, pos.z };
+		outB = { rushStart_.x + facing_.x * tuning.rushDistance, 0.0f, rushStart_.z + facing_.z * tuning.rushDistance };
+	}
+	else
+	{
+		return false;
+	}
+	outRadius = tuning.rushHitRadius;
+	return true;
+}
+
+void RushEnemy::NegateCurrentAttack()
+{
+	attackNegated_ = true;
+	attackHitChecked_ = true;
+	pendingPlayerHit_ = false;
+}
+
+void RushEnemy::ApplyParryBreak(float recoverSec)
+{
+	// 予兆か突進の最中だけ崩れる（それ以外は崩す攻撃が無い）
+	if (!object_ || (state_ != State::Telegraph && state_ != State::Rush))
+	{
+		return;
+	}
+	NegateCurrentAttack();
+	// 予兆で縮めた高さを戻してから隙へ入る
+	const Vector3 pos = object_->GetPosition();
+	object_->SetPosition({ pos.x, kRusherHeight, pos.z });
+	EnterState(State::Recover);
+	parryRecoverSec_ = (std::max)(recoverSec, 0.0f);
+	if (physics_)
+	{
+		physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+	}
+}
+
+void RushEnemy::Update(const RushEnemyTuning& tuning, const Vector3& playerPosition, float arenaLimit)
+{
+	if (state_ == State::Inactive || !object_)
+	{
+		return;
+	}
+	const float dt = object_->GetDeltaTime();
+	timer_ += dt;
+
+	// アリーナの外へ出ていたら戻す（ノックバック・突進の突き当たり対策）
+	Vector3 pos = object_->GetPosition();
+	pos.x = std::clamp(pos.x, -arenaLimit, arenaLimit);
+	pos.z = std::clamp(pos.z, -arenaLimit, arenaLimit);
+	object_->SetPosition(pos);
+
+	// プレイヤーへの向きと距離（水平）
+	const Vector3 toPlayer = { playerPosition.x - pos.x, 0.0f, playerPosition.z - pos.z };
+	const float distance = std::sqrt(toPlayer.x * toPlayer.x + toPlayer.z * toPlayer.z);
+	const Vector3 direction = distance > kDirectionEpsilon ? Vector3{ toPlayer.x / distance, 0.0f, toPlayer.z / distance } : facing_;
+
+	Vector3 move = { 0.0f, 0.0f, 0.0f };
+	switch (state_)
+	{
+	case State::Idle:
+		if (distance <= tuning.detectRange)
+		{
+			EnterState(State::Chase);
+		}
+		break;
+
+	case State::Chase:
+		FaceToward(direction);
+		if (distance <= tuning.telegraphRange)
+		{
+			EnterState(State::Telegraph);
+		}
+		else
+		{
+			move = direction * tuning.moveSpeed;
+		}
+		break;
+
+	case State::Telegraph:
+	{
+		// 最後の telegraphLockSec だけ向きを固定する。それまではプレイヤーを追って向く
+		const float lockStart = tuning.telegraphSec - tuning.telegraphLockSec;
+		if (timer_ < lockStart)
+		{
+			FaceToward(direction);
+		}
+		// 体が縮んで（高さ）横に広がり、色が赤く光る
+		const float t = GetTelegraphProgress(tuning);
+		object_->SetColor(Lerp(kBaseColor, kTelegraphColor, t));
+		object_->SetScale({ kRusherScale.x * (1.0f + kTelegraphWiden * t), kRusherScale.y * (1.0f - tuning.telegraphShrink * t), kRusherScale.z * (1.0f + kTelegraphWiden * t) });
+		// 縮んだぶん、足元が浮かないように高さを合わせる
+		object_->SetPosition({ pos.x, kRusherHeight * (1.0f - tuning.telegraphShrink * t), pos.z });
+		if (t >= 1.0f)
+		{
+			object_->SetPosition({ pos.x, kRusherHeight, pos.z });
+			EnterState(State::Rush);
+		}
+		break;
+	}
+
+	case State::Rush:
+	{
+		const float rushSec = tuning.rushDistance / (std::max)(tuning.rushSpeed, kMinDuration);
+		if (timer_ < rushSec)
+		{
+			move = facing_ * tuning.rushSpeed;
+			// 判定は体の球。1回の突進で1回だけ
+			if (!attackHitChecked_ && distance <= tuning.rushHitRadius + kPlayerBodyRadius)
+			{
+				attackHitChecked_ = true;
+				pendingPlayerHit_ = true;
+				pendingHitDirection_ = facing_;
+			}
+		}
+		else
+		{
+			EnterState(State::Recover);
+		}
+		break;
+	}
+
+	case State::Recover:
+		if (timer_ >= (parryRecoverSec_ > 0.0f ? parryRecoverSec_ : tuning.recoverySec))
+		{
+			parryRecoverSec_ = 0.0f;
+			EnterState(State::Chase);
+		}
+		break;
+
+	case State::Hit:
+		if (timer_ >= tuning.hitStunSec)
+		{
+			EnterState(State::Chase);
+		}
+		break;
+
+	case State::Dead:
+		if (timer_ >= tuning.deathDelaySec && !pendingVanish_)
+		{
+			pendingVanish_ = true;
+		}
+		break;
+
+	case State::Inactive:
+		break;
+	}
+
+	if (physics_)
+	{
+		physics_->SetMovementVelocity(move);
+	}
+}
+
+bool RushEnemy::ConsumePlayerHit(Vector3& outDirection)
+{
+	if (!pendingPlayerHit_)
+	{
+		return false;
+	}
+	pendingPlayerHit_ = false;
+	outDirection = pendingHitDirection_;
+	return true;
+}
+
+bool RushEnemy::ConsumeVanish()
+{
+	if (!pendingVanish_)
+	{
+		return false;
+	}
+	pendingVanish_ = false;
+	return true;
+}
+
+const char* RushEnemy::GetStateName() const
+{
+	switch (state_)
+	{
+	case State::Inactive: return "Inactive";
+	case State::Idle: return "Idle";
+	case State::Chase: return "Chase";
+	case State::Telegraph: return "Telegraph";
+	case State::Rush: return "Rush";
+	case State::Recover: return "Recover";
+	case State::Hit: return "Hit";
+	case State::Dead: return "Dead";
+	}
+	return "?";
+}
+
+// ------------------------------------------------------------
+// RushEnemyField
+// ------------------------------------------------------------
+void RushEnemyField::Initialize(KCE::GameObjectManager* manager, HitFeedbackPlayer* feedback, float arenaLimit)
+{
+	feedback_ = feedback;
+	arenaLimit_ = arenaLimit;
+	tuning_.Load(kTuningPath);
+	for (size_t i = 0; i < rushers_.size(); ++i)
+	{
+		rushers_[i].Create(manager, i);
+	}
+}
+
+void RushEnemyField::Finalize()
+{
+	// GameObject はマネージャーが片付ける。枠の中の参照だけ捨てる
+	rushers_ = {};
+	feedback_ = nullptr;
+	playerHitCount_ = 0;
+}
+
+bool RushEnemyField::Spawn(const Vector3& position)
+{
+	const float limit = arenaLimit_ - kSpawnMargin;
+	for (RushEnemy& r : rushers_)
+	{
+		if (!r.IsActive() && r.GetGameObject())
+		{
+			r.Spawn(tuning_, { std::clamp(position.x, -limit, limit), 0.0f, std::clamp(position.z, -limit, limit) });
+			return true;
+		}
+	}
+	return false;
+}
+
+void RushEnemyField::ClearAll()
+{
+	for (RushEnemy& r : rushers_)
+	{
+		if (r.IsActive() && feedback_)
+		{
+			r.Despawn(*feedback_);
+		}
+	}
+}
+
+size_t RushEnemyField::GetAliveCount() const
+{
+	return static_cast<size_t>(std::count_if(rushers_.begin(), rushers_.end(), [](const RushEnemy& r) { return r.IsAlive(); }));
+}
+
+void RushEnemyField::GetPlayerHit(size_t i, size_t& outRusherIndex, Vector3& outDirection) const
+{
+	outRusherIndex = hitRusher_[i];
+	outDirection = hitDirection_[i];
+}
+
+void RushEnemyField::Update(const Vector3& playerPosition)
+{
+	playerHitCount_ = 0;
+	for (size_t i = 0; i < rushers_.size(); ++i)
+	{
+		RushEnemy& r = rushers_[i];
+		r.Update(tuning_, playerPosition, arenaLimit_);
+
+		Vector3 direction;
+		if (r.ConsumePlayerHit(direction))
+		{
+			hitRusher_[playerHitCount_] = i;
+			hitDirection_[playerHitCount_] = direction;
+			++playerHitCount_;
+		}
+		if (r.ConsumeVanish() && feedback_)
+		{
+			r.Despawn(*feedback_);
+		}
+	}
+}
+
+void RushEnemyField::DrawTelegraph(bool showHitbox) const
+{
+	KCE::LineManager* lines = KCE::LineManager::GetInstance();
+	for (const RushEnemy& r : rushers_)
+	{
+		if (r.IsTelegraphing())
+		{
+			// 突進の通り道。判定の幅の両端と真ん中に、床の線を引く。進むほど明るくなる
+			const float t = r.GetTelegraphProgress(tuning_);
+			const Vector4 color = Lerp(kLineColorStart, kLineColorEnd, t);
+			const Vector3 pos = r.GetPosition();
+			const Vector3 f = r.GetFacing();
+			const Vector3 side = { f.z, 0.0f, -f.x };
+			for (int k = 0; k < kLineOffsetCount; ++k)
+			{
+				const float offset = (static_cast<float>(k) - 1.0f) * tuning_.rushHitRadius;
+				const Vector3 a = { pos.x + side.x * offset, kLineLift, pos.z + side.z * offset };
+				const Vector3 b = { a.x + f.x * tuning_.rushDistance, kLineLift, a.z + f.z * tuning_.rushDistance };
+				lines->DrawLine(a, b, color);
+			}
+			// 終点に ×
+			const Vector3 end = { pos.x + f.x * tuning_.rushDistance, kLineLift, pos.z + f.z * tuning_.rushDistance };
+			lines->DrawLine({ end.x - kLineEndMarkSize, kLineLift, end.z - kLineEndMarkSize }, { end.x + kLineEndMarkSize, kLineLift, end.z + kLineEndMarkSize }, color);
+			lines->DrawLine({ end.x - kLineEndMarkSize, kLineLift, end.z + kLineEndMarkSize }, { end.x + kLineEndMarkSize, kLineLift, end.z - kLineEndMarkSize }, color);
+		}
+		else if (showHitbox && r.GetState() == RushEnemy::State::Rush)
+		{
+			CombatDebug::DrawWireSphere(r.GetPosition(), tuning_.rushHitRadius, kRushHitboxColor);
+		}
+	}
+}

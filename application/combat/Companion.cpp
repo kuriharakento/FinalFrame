@@ -1,0 +1,507 @@
+#include "Companion.h"
+
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+
+#include "gameobject/base/GameObject.h"
+#include "gameobject/manager/GameObjectManager.h"
+#include "graphics/3d/IRenderable3d.h"
+#include "manager/graphics/LineManager.h"
+#include "math/Vector4.h"
+
+namespace
+{
+using KCE::Vector3;
+using KCE::Vector4;
+
+constexpr float kTwoPi = std::numbers::pi_v<float> * 2.0f;
+
+// 見た目（仮の発光する小さなキューブ）。ヒットフラッシュと同じく、Forward・ライト無しで HDR の色を出す
+constexpr float kBodySize = 0.16f;
+constexpr Vector4 kFollowColor = { 0.5f, 2.0f, 2.8f, 1.0f };
+constexpr Vector4 kGuardColor = { 2.4f, 2.9f, 4.0f, 1.0f };
+constexpr Vector4 kDashColor = { 4.0f, 3.2f, 1.2f, 1.0f };
+// 受け止め・攻撃の瞬間の光。ヒットフラッシュ（hit/parry.json）の白橙に揃える
+constexpr Vector3 kFlashRgb = { 9.0f, 8.0f, 6.0f };
+constexpr float kReactFlashSec = 0.25f;
+constexpr float kStrikeFlashSec = 0.22f;
+// 光の戻り方。ヒットフラッシュの Smooth と同じ、なめらかに戻る
+constexpr float kFlashFadePower = 2.0f;
+// 状態ごとの大きさの倍率
+constexpr float kGuardScale = 1.35f;
+constexpr float kDashScale = 0.8f;
+constexpr float kStrikeScale = 1.8f;
+
+// 攻撃を出す距離（m）。目標にこれだけ近づいたら当てる
+constexpr float kStrikeTriggerMeters = 0.9f;
+// 戻りの到着とみなす距離（m）
+constexpr float kReturnArriveMeters = 0.6f;
+// 飛ぶときの高さ（敵の体の中心あたり）
+constexpr float kDashFallbackHeight = 1.0f;
+// 向きがほぼ無いとみなす長さ
+constexpr float kDirectionEpsilon = 1e-4f;
+// 位置の更新を止める dt の下限
+constexpr float kMinDelta = 1e-5f;
+
+// 輪の演出
+constexpr int kRingSegments = 32;
+constexpr float kRingHeight = 0.05f;
+constexpr float kGuardRingRadius = 0.7f;
+constexpr float kReactRingSec = 0.4f;
+constexpr float kReactRingStartRadius = 0.6f;
+constexpr float kReactRingGrow = 2.4f;
+constexpr float kShockSec = 0.35f;
+constexpr float kShockStartRatio = 0.25f;
+constexpr Vector4 kGuardRingColor = { 1.6f, 2.2f, 3.4f, 1.0f };
+constexpr Vector4 kReactRingColor = { 4.0f, 3.6f, 2.4f, 1.0f };
+constexpr Vector4 kShockRingColor = { 4.0f, 3.2f, 1.0f, 1.0f };
+// デバッグ表示
+constexpr Vector4 kDebugTargetColor = { 1.8f, 0.6f, 2.4f, 1.0f };
+constexpr Vector4 kDebugLineColor = { 2.4f, 1.2f, 0.4f, 1.0f };
+constexpr float kDebugCrossSize = 0.25f;
+
+/** @brief 主人公の向きから、前と右（XZ 平面）を出す。シーンの移動と同じ並び */
+void ForwardRight(float yaw, Vector3& forward, Vector3& right)
+{
+	forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
+	right = { std::cos(yaw), 0.0f, -std::sin(yaw) };
+}
+
+/** @brief 水平の単位ベクトルにする。ゼロに近ければ fallback を返す */
+Vector3 NormalizeXZ(const Vector3& v, const Vector3& fallback)
+{
+	const float length = std::sqrt(v.x * v.x + v.z * v.z);
+	if (length < kDirectionEpsilon)
+	{
+		return fallback;
+	}
+	return { v.x / length, 0.0f, v.z / length };
+}
+
+/** @brief 色を a から b へ t（0〜1）で混ぜる */
+Vector4 Mix(const Vector4& a, const Vector4& b, float t)
+{
+	return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w };
+}
+
+/** @brief 色の明るさを k 倍する（フェード用） */
+Vector4 Scaled(const Vector4& c, float k)
+{
+	return { c.x * k, c.y * k, c.z * k, 1.0f };
+}
+
+/** @brief 地面（XZ）に円を描く */
+void DrawCircleXZ(const Vector3& center, float radius, const Vector4& color)
+{
+	KCE::LineManager* lines = KCE::LineManager::GetInstance();
+	const float step = kTwoPi / static_cast<float>(kRingSegments);
+	for (int i = 0; i < kRingSegments; ++i)
+	{
+		const float a0 = step * static_cast<float>(i);
+		const float a1 = step * static_cast<float>(i + 1);
+		lines->DrawLine({ center.x + std::cos(a0) * radius, center.y, center.z + std::sin(a0) * radius },
+			{ center.x + std::cos(a1) * radius, center.y, center.z + std::sin(a1) * radius }, color);
+	}
+}
+
+/** @brief 主人公の向きに正対する縦の輪（盾）を描く。right 方向と上方向の面 */
+void DrawShieldRing(const Vector3& center, const Vector3& right, float radius, const Vector4& color)
+{
+	KCE::LineManager* lines = KCE::LineManager::GetInstance();
+	const float step = kTwoPi / static_cast<float>(kRingSegments);
+	for (int i = 0; i < kRingSegments; ++i)
+	{
+		const float a0 = step * static_cast<float>(i);
+		const float a1 = step * static_cast<float>(i + 1);
+		const Vector3 p0 = center + right * (std::cos(a0) * radius) + Vector3{ 0.0f, std::sin(a0) * radius, 0.0f };
+		const Vector3 p1 = center + right * (std::cos(a1) * radius) + Vector3{ 0.0f, std::sin(a1) * radius, 0.0f };
+		lines->DrawLine(p0, p1, color);
+	}
+}
+} // namespace
+
+void Companion::Initialize(KCE::GameObjectManager* manager, const CompanionTuning* tuning, float arenaLimit)
+{
+	tuning_ = tuning;
+	arenaLimit_ = arenaLimit;
+	object_ = manager ? manager->CreateGameObject("Arena_Companion") : nullptr;
+	if (!object_)
+	{
+		return;
+	}
+	object_->SetScale({ kBodySize, kBodySize, kBodySize });
+	object_->SetColor(kFollowColor);
+	if (KCE::IRenderable3d* renderable = object_->GetRenderable3d())
+	{
+		renderable->SetRenderingType(KCE::RenderingType::Forward);
+		renderable->SetEnableLighting(false);
+	}
+}
+
+void Companion::Finalize()
+{
+	object_ = nullptr;
+	tuning_ = nullptr;
+}
+
+void Companion::Reset(const Vector3& playerPosition)
+{
+	state_ = CompanionState::Follow;
+	lastContext_ = {};
+	lastContext_.playerPosition = playerPosition;
+	position_ = ComputeFollowTarget(lastContext_);
+	braceRemaining_ = 0.0f;
+	strikeRemaining_ = 0.0f;
+	hasStrike_ = false;
+	cooldownRemaining_ = 0.0f;
+	sinceReact_ = 1000.0f;
+	sinceShock_ = 1000.0f;
+	sinceStrike_ = 1000.0f;
+	ApplyVisual();
+}
+
+void Companion::Update(float dt, const CompanionContext& context)
+{
+	if (!tuning_)
+	{
+		return;
+	}
+	lastContext_ = context;
+	facingYaw_ = context.playerYaw;
+	// 揺れは常に進める（止まっているときもふわふわさせる）
+	bobPhase_ = std::fmod(bobPhase_ + tuning_->bobSpeed * dt, kTwoPi);
+	lastFollowTarget_ = ComputeFollowTarget(context);
+
+	switch (state_)
+	{
+	case CompanionState::Follow:
+		if (context.guarding)
+		{
+			state_ = CompanionState::Guard;
+		}
+		else
+		{
+			SmoothTo(lastFollowTarget_, tuning_->followSharpness, dt);
+		}
+		break;
+	case CompanionState::Guard:
+		if (!context.guarding)
+		{
+			// 空振りや被弾で構えが終わった
+			state_ = CompanionState::Follow;
+		}
+		else
+		{
+			SmoothTo(ComputeGuardTarget(context), tuning_->guardSharpness, dt);
+		}
+		break;
+	case CompanionState::Brace:
+		// 構えが終わっても、溜めの間は主人公の前にいる
+		SmoothTo(ComputeGuardTarget(context), tuning_->guardSharpness, dt);
+		braceRemaining_ -= dt;
+		if (braceRemaining_ <= 0.0f)
+		{
+			if (context.hasEnemy)
+			{
+				BeginDash(pendingKind_, context);
+			}
+			else
+			{
+				// 敵がいなければ飛ばない（受け止めの演出だけ）
+				state_ = CompanionState::Return;
+			}
+		}
+		break;
+	case CompanionState::Dash:
+		// 敵が見えている間は追い続ける。見えなくなったら最後の位置へ
+		if (context.hasEnemy && dashKind_ == CompanionStrikeKind::Counter)
+		{
+			dashTarget_ = context.enemyPosition;
+		}
+		if (MoveTowards(dashTarget_, tuning_->dashSpeed, dt) || (dashTarget_ - position_).Length() <= kStrikeTriggerMeters)
+		{
+			EmitStrike(context);
+		}
+		break;
+	case CompanionState::Strike:
+		strikeRemaining_ -= dt;
+		if (strikeRemaining_ <= 0.0f)
+		{
+			state_ = CompanionState::Return;
+		}
+		break;
+	case CompanionState::Return:
+		if (MoveTowards(lastFollowTarget_, tuning_->returnSpeed, dt) || (lastFollowTarget_ - position_).Length() <= kReturnArriveMeters)
+		{
+			state_ = CompanionState::Follow;
+		}
+		break;
+	}
+
+	ClampToArena();
+	ApplyVisual();
+}
+
+void Companion::UpdateRealTime(float realDt)
+{
+	cooldownRemaining_ = (std::max)(0.0f, cooldownRemaining_ - realDt);
+	sinceReact_ += realDt;
+	sinceShock_ += realDt;
+	sinceStrike_ += realDt;
+}
+
+void Companion::OnParrySuccess()
+{
+	// 受け止めの光と輪は、状態にかかわらず出す
+	sinceReact_ = 0.0f;
+	if (tuning_ && IsIdleState())
+	{
+		pendingKind_ = CompanionStrikeKind::Counter;
+		pendingDamage_ = tuning_->counterDamage;
+		BeginBrace();
+	}
+}
+
+void Companion::OnJustDodge()
+{
+	if (tuning_ && tuning_->justDodgeSupport && IsIdleState())
+	{
+		pendingKind_ = CompanionStrikeKind::Counter;
+		pendingDamage_ = tuning_->justDodgeSupportDamage;
+		BeginBrace();
+	}
+}
+
+bool Companion::RequestAssist()
+{
+	if (!tuning_ || !IsIdleState() || cooldownRemaining_ > 0.0f)
+	{
+		return false;
+	}
+	cooldownRemaining_ = tuning_->assistCooldownSec;
+	BeginDash(CompanionStrikeKind::Assist, lastContext_);
+	return true;
+}
+
+bool Companion::ConsumeStrike(CompanionStrike& outStrike)
+{
+	if (!hasStrike_)
+	{
+		return false;
+	}
+	outStrike = strike_;
+	hasStrike_ = false;
+	return true;
+}
+
+float Companion::GetCooldownRatio() const
+{
+	if (!tuning_ || tuning_->assistCooldownSec <= 0.0f)
+	{
+		return 0.0f;
+	}
+	return std::clamp(cooldownRemaining_ / tuning_->assistCooldownSec, 0.0f, 1.0f);
+}
+
+void Companion::BeginBrace()
+{
+	state_ = CompanionState::Brace;
+	braceRemaining_ = tuning_->counterDelaySec;
+}
+
+void Companion::BeginDash(CompanionStrikeKind kind, const CompanionContext& context)
+{
+	dashKind_ = kind;
+	dashDamage_ = kind == CompanionStrikeKind::Assist ? tuning_->assistDamage : pendingDamage_;
+
+	Vector3 forward;
+	Vector3 right;
+	ForwardRight(context.playerYaw, forward, right);
+	if (context.hasEnemy)
+	{
+		dashTarget_ = context.enemyPosition;
+	}
+	else
+	{
+		// 敵がいなければ主人公の前方へ（支援のときだけ。反撃は飛ばない）
+		dashTarget_ = context.playerPosition + forward * tuning_->assistFallbackDistance;
+		dashTarget_.y = kDashFallbackHeight;
+	}
+	dashDirection_ = NormalizeXZ(dashTarget_ - position_, forward);
+	state_ = CompanionState::Dash;
+}
+
+void Companion::EmitStrike(const CompanionContext& context)
+{
+	(void)context;
+	strike_.kind = dashKind_;
+	strike_.center = position_;
+	strike_.radius = dashKind_ == CompanionStrikeKind::Assist ? tuning_->assistRadius : tuning_->counterRadius;
+	strike_.damage = dashDamage_;
+	strike_.direction = dashDirection_;
+	hasStrike_ = true;
+
+	// 衝撃波の輪と攻撃の光
+	shockCenter_ = { position_.x, kRingHeight, position_.z };
+	shockRadius_ = strike_.radius;
+	sinceShock_ = 0.0f;
+	sinceStrike_ = 0.0f;
+
+	strikeRemaining_ = tuning_->strikeHoldSec;
+	state_ = CompanionState::Strike;
+}
+
+void Companion::SmoothTo(const Vector3& target, float sharpness, float dt)
+{
+	if (sharpness <= 0.0f)
+	{
+		position_ = target;
+		return;
+	}
+	if (dt <= kMinDelta)
+	{
+		// ヒットストップ中は動かさない
+		return;
+	}
+	const float t = 1.0f - std::exp(-sharpness * dt);
+	position_ += (target - position_) * t;
+}
+
+bool Companion::MoveTowards(const Vector3& target, float speed, float dt)
+{
+	const Vector3 diff = target - position_;
+	const float distance = diff.Length();
+	const float step = speed * dt;
+	if (distance <= step || distance < kDirectionEpsilon)
+	{
+		position_ = target;
+		return true;
+	}
+	position_ += diff * (step / distance);
+	return false;
+}
+
+void Companion::ClampToArena()
+{
+	position_.x = std::clamp(position_.x, -arenaLimit_, arenaLimit_);
+	position_.z = std::clamp(position_.z, -arenaLimit_, arenaLimit_);
+	position_.y = (std::max)(position_.y, kBodySize);
+}
+
+Vector3 Companion::ComputeFollowTarget(const CompanionContext& context) const
+{
+	Vector3 forward;
+	Vector3 right;
+	ForwardRight(context.playerYaw, forward, right);
+	const Vector3 ground = { context.playerPosition.x, 0.0f, context.playerPosition.z };
+	const float bob = tuning_ ? std::sin(bobPhase_) * tuning_->bobAmplitude : 0.0f;
+	const float distance = tuning_ ? tuning_->followDistance : 0.0f;
+	const float side = tuning_ ? tuning_->followSideMeters : 0.0f;
+	const float height = tuning_ ? tuning_->followHeight : 0.0f;
+	return ground - forward * distance + right * side + Vector3{ 0.0f, height + bob, 0.0f };
+}
+
+Vector3 Companion::ComputeGuardTarget(const CompanionContext& context) const
+{
+	Vector3 forward;
+	Vector3 right;
+	ForwardRight(context.playerYaw, forward, right);
+	const Vector3 ground = { context.playerPosition.x, 0.0f, context.playerPosition.z };
+	const float bob = std::sin(bobPhase_) * tuning_->bobAmplitude;
+	return ground + forward * tuning_->guardDistance + Vector3{ 0.0f, tuning_->guardHeight + bob, 0.0f };
+}
+
+void Companion::ApplyVisual()
+{
+	if (!object_)
+	{
+		return;
+	}
+	object_->SetPosition(position_);
+
+	// 状態ごとの基本色と大きさ
+	Vector4 color = kFollowColor;
+	float scale = 1.0f;
+	switch (state_)
+	{
+	case CompanionState::Follow:
+	case CompanionState::Return:
+		break;
+	case CompanionState::Guard:
+	case CompanionState::Brace:
+		color = kGuardColor;
+		scale = kGuardScale;
+		break;
+	case CompanionState::Dash:
+		color = kDashColor;
+		scale = kDashScale;
+		break;
+	case CompanionState::Strike:
+		color = kDashColor;
+		scale = kStrikeScale;
+		break;
+	}
+
+	// 受け止め・攻撃の光（なめらかに戻る）。強いほうを使う
+	const auto flash = [](float since, float duration)
+	{
+		return since < duration ? std::pow(1.0f - since / duration, kFlashFadePower) : 0.0f;
+	};
+	const float flashMix = (std::max)(flash(sinceReact_, kReactFlashSec), flash(sinceStrike_, kStrikeFlashSec));
+	if (flashMix > 0.0f)
+	{
+		color = Mix(color, { kFlashRgb.x, kFlashRgb.y, kFlashRgb.z, 1.0f }, flashMix);
+		scale *= 1.0f + flashMix * 0.5f;
+	}
+	object_->SetColor(color);
+	const float size = kBodySize * scale;
+	object_->SetScale({ size, size, size });
+}
+
+void Companion::DrawLines() const
+{
+	if (!tuning_ || !object_)
+	{
+		return;
+	}
+	KCE::LineManager* lines = KCE::LineManager::GetInstance();
+	Vector3 forward;
+	Vector3 right;
+	ForwardRight(facingYaw_, forward, right);
+
+	// ガードの輪（盾のように主人公の前で正面を向く）
+	if (state_ == CompanionState::Guard || state_ == CompanionState::Brace)
+	{
+		DrawShieldRing(position_, right, kGuardRingRadius, kGuardRingColor);
+	}
+	// 受け止めの輪（PARRY! に添える。広がりながら消える）
+	if (sinceReact_ < kReactRingSec)
+	{
+		const float t = sinceReact_ / kReactRingSec;
+		DrawShieldRing(position_, right, kReactRingStartRadius + kReactRingGrow * t, Scaled(kReactRingColor, 1.0f - t));
+	}
+	// 衝撃波の輪（攻撃の地点から、当たり範囲まで広がる）
+	if (sinceShock_ < kShockSec)
+	{
+		const float t = sinceShock_ / kShockSec;
+		const float radius = shockRadius_ * (kShockStartRatio + (1.0f - kShockStartRatio) * t);
+		DrawCircleXZ(shockCenter_, radius, Scaled(kShockRingColor, 1.0f - t));
+	}
+
+	if (!tuning_->showDebug)
+	{
+		return;
+	}
+	// 追従の目標位置（十字）
+	const Vector3 c = lastFollowTarget_;
+	lines->DrawLine({ c.x - kDebugCrossSize, c.y, c.z }, { c.x + kDebugCrossSize, c.y, c.z }, kDebugTargetColor);
+	lines->DrawLine({ c.x, c.y - kDebugCrossSize, c.z }, { c.x, c.y + kDebugCrossSize, c.z }, kDebugTargetColor);
+	lines->DrawLine({ c.x, c.y, c.z - kDebugCrossSize }, { c.x, c.y, c.z + kDebugCrossSize }, kDebugTargetColor);
+	// 飛ぶ先への線
+	if (state_ == CompanionState::Dash)
+	{
+		lines->DrawLine(position_, dashTarget_, kDebugLineColor);
+		DrawCircleXZ({ dashTarget_.x, kRingHeight, dashTarget_.z }, kStrikeTriggerMeters, kDebugLineColor);
+	}
+}

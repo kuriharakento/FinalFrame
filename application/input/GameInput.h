@@ -19,6 +19,15 @@ enum class GameAction
 	Secondary, // サブの操作
 	Pause,
 	Select,
+	MoveForward, // 移動。スティックのアナログ入力は GetMoveVector で取る
+	MoveBack,
+	MoveLeft,
+	MoveRight,
+	Attack, // 近接攻撃（コンボ）
+	Dodge,  // 回避（ステップ）
+	Parry,  // パリィ（構え）
+	Assist, // お供の支援スキル
+	Skip,   // チュートリアルのスキップ（長押しで使う）
 	Count
 };
 
@@ -89,7 +98,7 @@ struct InputBinding
  * - デバイスの読み取りは KCE::Input に任せる。KCE::Input::Update の後に Update を1回呼ぶ前提
  * - 1つのアクションに複数の入力を割り当てられる。どれか押されていれば押している扱い
  * - ロック中はアクションが全部「押されていない」になる。ロックを無視するアクションだけは通す
- * - ゲームパッドは0番だけを見る
+ * - ゲームパッドは、つながっている最初の1台だけを見る（使っている台が抜けたら、残っている先頭の台に移る）
  */
 class GameInput
 {
@@ -181,7 +190,13 @@ public:
 	 * ロック中は (0,0) になる。
 	 * @return x: 右方向プラス、y: 前方向プラス。斜め入力は正規化される
 	 */
-	//KCE::Vector2 GetMoveVector() const;
+	KCE::Vector2 GetMoveVector() const;
+
+	/**
+	 * @brief 今使っているゲームパッドの番号（XInput の 0〜3）。どの台もつながっていなければ 0。
+	 * @return 番号。振動を出す・止める側もこの番号を使う
+	 */
+	uint32_t GetGamepadIndex() const { return gamepadIndex_; }
 
 	/**
 	 * @brief ゲームパッドの振動を設定する。
@@ -234,6 +249,9 @@ private:
 	static constexpr size_t kActionCount = static_cast<size_t>(GameAction::Count);
 	static_assert(static_cast<size_t>(InputLockReason::Count) <= 32, "lockMask_ に入りきらない");
 
+	/** @brief 見るゲームパッドを決め直す。今の台がつながっていれば変えず、抜けていたら先頭のつながっている台にする */
+	void ResolveGamepad();
+
 	/** @brief 既定のキーとボタンを割り当てる */
 	void SetDefaultBindings();
 
@@ -261,6 +279,9 @@ private:
 	std::array<bool, kActionCount> previous_{};
 	// 前フレームにロックで止められていたか。解除した瞬間の誤判定を防ぐのに使う
 	std::array<bool, kActionCount> wasBlocked_{};
+
+	// 見ているゲームパッドの番号。Update で、つながっている台に合わせる
+	uint32_t gamepadIndex_ = 0;
 
 	// InputLockReason ごとのビット
 	uint32_t lockMask_ = 0;

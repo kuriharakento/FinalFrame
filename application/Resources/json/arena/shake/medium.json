@@ -1,0 +1,9 @@
+{
+  "positionIntensity": 0.2,
+  "rotationIntensity": 0.5,
+  "duration": 0.25,
+  "frequency": 25.0,
+  "falloff": "EaseOutQuad",
+  "directionBias": 0.0,
+  "clock": "Real"
+}

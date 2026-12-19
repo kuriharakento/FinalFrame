@@ -1,0 +1,11 @@
+{
+  "steps": [
+    { "id": "move", "text": "光る床まで歩こう", "successText": "NICE!", "action": "move", "event": "move", "count": 1, "effect": "floor_glow", "enemy": "none", "x": 0.0, "z": 2.5 },
+    { "id": "attack", "text": "的を攻撃しよう", "successText": "SMASH!", "action": "attack", "event": "attack", "count": 3, "effect": "shatter", "enemy": "dummy", "x": 0.0, "z": 0.0 },
+    { "id": "dodge", "text": "敵の予兆を見て回避しよう", "successText": "DODGE!", "action": "dodge", "event": "dodge", "count": 2, "effect": "afterimage", "enemy": "soldier", "x": 0.0, "z": 0.0 },
+    { "id": "just_dodge", "text": "攻撃が当たる直前に回避しよう", "successText": "JUST!", "action": "dodge", "event": "just_dodge", "count": 1, "effect": "slow", "enemy": "soldier", "x": 0.0, "z": 0.0 },
+    { "id": "counter", "text": "ジャスト回避のあと、すぐ攻撃しよう", "successText": "COUNTER!", "action": "attack", "event": "counter", "count": 1, "effect": "shatter", "enemy": "soldier", "x": 0.0, "z": 0.0 },
+    { "id": "parry", "text": "敵の攻撃に合わせてパリィしよう", "successText": "PARRY!", "action": "parry", "event": "parry", "count": 2, "effect": "sparks", "enemy": "soldier", "x": 0.0, "z": 0.0 },
+    { "id": "exit", "text": "光る扉から先へ進もう", "successText": "GO!", "action": "move", "event": "exit", "count": 1, "effect": "door_glow", "enemy": "none", "x": 0.0, "z": 0.0 }
+  ]
+}

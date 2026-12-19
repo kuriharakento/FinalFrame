@@ -1,0 +1,9 @@
+{
+  "positionIntensity": 0.45,
+  "rotationIntensity": 1.5,
+  "duration": 0.45,
+  "frequency": 20.0,
+  "falloff": "Exponential",
+  "directionBias": 0.0,
+  "clock": "Real"
+}

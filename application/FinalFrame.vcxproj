@@ -135,7 +135,29 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="scene\debug\DebugScene.cpp" />
     <ClCompile Include="scene\debug\LiveEditScene.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="combat\Companion.cpp" />
+    <ClCompile Include="combat\CompanionTuning.cpp" />
+    <ClCompile Include="combat\Boss.cpp" />
+    <ClCompile Include="combat\BossAttackTable.cpp" />
+    <ClCompile Include="combat\BossEncounter.cpp" />
+    <ClCompile Include="combat\BossTuning.cpp" />
+    <ClCompile Include="combat\ComboTuning.cpp" />
+    <ClCompile Include="combat\DodgeTuning.cpp" />
+    <ClCompile Include="combat\JustDodgeEffect.cpp" />
+    <ClCompile Include="combat\NoiseSoldier.cpp" />
+    <ClCompile Include="combat\ParryTuning.cpp" />
+    <ClCompile Include="combat\PlayerCombat.cpp" />
+    <ClCompile Include="combat\PlayerDodge.cpp" />
+    <ClCompile Include="combat\PlayerParry.cpp" />
+    <ClCompile Include="combat\RushEnemy.cpp" />
+    <ClCompile Include="feedback\HitFeedbackPlayer.cpp" />
+    <ClCompile Include="feedback\HitFeedbackProfile.cpp" />
+    <ClCompile Include="scene\play\arena\ArenaScene.cpp" />
+    <ClCompile Include="scene\play\arena\ArenaTuning.cpp" />
     <ClCompile Include="scene\play\title\TitleScene.cpp" />
+    <ClCompile Include="scene\play\tutorial\TutorialDirector.cpp" />
+    <ClCompile Include="scene\play\tutorial\TutorialScene.cpp" />
+    <ClCompile Include="scene\play\tutorial\TutorialTuning.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="gameobject\GameObjectTag.h" />
@@ -148,7 +170,31 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="gameobject\component\action\common\StatusComponent.h" />
     <ClInclude Include="scene\debug\DebugScene.h" />
     <ClInclude Include="scene\debug\LiveEditScene.h" />
+    <ClInclude Include="combat\Companion.h" />
+    <ClInclude Include="combat\CompanionTuning.h" />
+    <ClInclude Include="combat\Boss.h" />
+    <ClInclude Include="combat\BossAttackTable.h" />
+    <ClInclude Include="combat\BossEncounter.h" />
+    <ClInclude Include="combat\BossTuning.h" />
+    <ClInclude Include="combat\ComboTuning.h" />
+    <ClInclude Include="combat\DodgeTuning.h" />
+    <ClInclude Include="combat\JustDodgeEffect.h" />
+    <ClInclude Include="combat\CombatDebugDraw.h" />
+    <ClInclude Include="combat\NoiseSoldier.h" />
+    <ClInclude Include="combat\ParryTuning.h" />
+    <ClInclude Include="combat\PlayerCombat.h" />
+    <ClInclude Include="combat\PlayerDodge.h" />
+    <ClInclude Include="combat\PlayerParry.h" />
+    <ClInclude Include="combat\RushEnemy.h" />
+    <ClInclude Include="feedback\GameClockNames.h" />
+    <ClInclude Include="feedback\HitFeedbackPlayer.h" />
+    <ClInclude Include="feedback\HitFeedbackProfile.h" />
+    <ClInclude Include="scene\play\arena\ArenaScene.h" />
+    <ClInclude Include="scene\play\arena\ArenaTuning.h" />
     <ClInclude Include="scene\play\title\TitleScene.h" />
+    <ClInclude Include="scene\play\tutorial\TutorialDirector.h" />
+    <ClInclude Include="scene\play\tutorial\TutorialScene.h" />
+    <ClInclude Include="scene\play\tutorial\TutorialTuning.h" />
   </ItemGroup>
   <ItemGroup>
   </ItemGroup>
