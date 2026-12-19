@@ -1,0 +1,959 @@
+{
+  "formatVersion": 2,
+  "moduleSchemaVersion": 1,
+  "name": "ParticleExpressionTest",
+  "position": {
+    "x": 0.0,
+    "y": 1.0,
+    "z": 0.0
+  },
+  "deltaTimeType": 0,
+  "emitters": [
+    {
+      "name": "DissolveTest",
+      "maxParticles": 256,
+      "simulationMode": 0,
+      "position": {
+        "x": -6.0,
+        "y": 1.0,
+        "z": 0.0
+      },
+      "followOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followEmitterIndex": -1,
+      "gpuEventSourceEmitterIndex": -1,
+      "gpuEventTrigger": 0,
+      "gpuEventProbability": 1.0,
+      "gpuEventInheritVelocity": false,
+      "gpuEventVelocityScale": 1.0,
+      "gpuEventInheritColor": false,
+      "parameters": [],
+      "spawnOnlyWhenMoving": false,
+      "minMoveDistance": 0.01,
+      "duration": 0.0,
+      "startDelay": 0.0,
+      "loopBehavior": 1,
+      "loopCount": 1,
+      "inactiveResponse": 0,
+      "modules": [
+        {
+          "type": "SpawnRate",
+          "version": 1,
+          "rate": 3.0
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 2.5,
+          "max": 2.5
+        },
+        {
+          "type": "InitialVelocity",
+          "version": 1,
+          "min": {
+            "x": 0,
+            "y": 0.3,
+            "z": 0
+          },
+          "max": {
+            "x": 0,
+            "y": 0.3,
+            "z": 0
+          }
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 1.4,
+            "y": 1.4,
+            "z": 1.4
+          },
+          "max": {
+            "x": 1.4,
+            "y": 1.4,
+            "z": 1.4
+          }
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/textures/effects/circle2.png",
+        "blendMode": 0,
+        "billboard": true,
+        "use2DAlignment": false,
+        "dissolve": {
+          "enabled": true,
+          "startAge": 0.2,
+          "endAge": 1.0,
+          "edgeWidth": 0.08,
+          "edgeColor": {
+            "r": 1.0,
+            "g": 0.5,
+            "b": 0.1
+          },
+          "edgeIntensity": 2.0,
+          "noiseScale": 2.0,
+          "randomOffset": true,
+          "noiseTexture": "./Resources/textures/effects/simplexNoise.png"
+        }
+      }
+    },
+    {
+      "name": "UvScrollTest",
+      "maxParticles": 256,
+      "simulationMode": 0,
+      "position": {
+        "x": -3.0,
+        "y": 1.0,
+        "z": 0.0
+      },
+      "followOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followEmitterIndex": -1,
+      "gpuEventSourceEmitterIndex": -1,
+      "gpuEventTrigger": 0,
+      "gpuEventProbability": 1.0,
+      "gpuEventInheritVelocity": false,
+      "gpuEventVelocityScale": 1.0,
+      "gpuEventInheritColor": false,
+      "parameters": [],
+      "spawnOnlyWhenMoving": false,
+      "minMoveDistance": 0.01,
+      "duration": 0.0,
+      "startDelay": 0.0,
+      "loopBehavior": 1,
+      "loopCount": 1,
+      "inactiveResponse": 0,
+      "modules": [
+        {
+          "type": "SpawnRate",
+          "version": 1,
+          "rate": 2.0
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 3.0,
+          "max": 3.0
+        },
+        {
+          "type": "InitialVelocity",
+          "version": 1,
+          "min": {
+            "x": 0,
+            "y": 0.2,
+            "z": 0
+          },
+          "max": {
+            "x": 0,
+            "y": 0.2,
+            "z": 0
+          }
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 1.6,
+            "y": 1.6,
+            "z": 1.6
+          },
+          "max": {
+            "x": 1.6,
+            "y": 1.6,
+            "z": 1.6
+          }
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/textures/effects/noise.png",
+        "blendMode": 0,
+        "billboard": true,
+        "use2DAlignment": false,
+        "uvScroll": {
+          "enabled": true,
+          "speedU": 2.0,
+          "speedV": 0.0
+        }
+      }
+    },
+    {
+      "name": "ColorRampTest",
+      "maxParticles": 256,
+      "simulationMode": 0,
+      "position": {
+        "x": 0.0,
+        "y": 1.0,
+        "z": 0.0
+      },
+      "followOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followEmitterIndex": -1,
+      "gpuEventSourceEmitterIndex": -1,
+      "gpuEventTrigger": 0,
+      "gpuEventProbability": 1.0,
+      "gpuEventInheritVelocity": false,
+      "gpuEventVelocityScale": 1.0,
+      "gpuEventInheritColor": false,
+      "parameters": [],
+      "spawnOnlyWhenMoving": false,
+      "minMoveDistance": 0.01,
+      "duration": 0.0,
+      "startDelay": 0.0,
+      "loopBehavior": 1,
+      "loopCount": 1,
+      "inactiveResponse": 0,
+      "modules": [
+        {
+          "type": "SpawnRate",
+          "version": 1,
+          "rate": 3.0
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 2.5,
+          "max": 2.5
+        },
+        {
+          "type": "InitialVelocity",
+          "version": 1,
+          "min": {
+            "x": 0,
+            "y": 0.4,
+            "z": 0
+          },
+          "max": {
+            "x": 0,
+            "y": 0.4,
+            "z": 0
+          }
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 1.2,
+            "y": 1.2,
+            "z": 1.2
+          },
+          "max": {
+            "x": 1.2,
+            "y": 1.2,
+            "z": 1.2
+          }
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/textures/effects/circle2.png",
+        "blendMode": 0,
+        "billboard": true,
+        "use2DAlignment": false,
+        "colorRamp": {
+          "enabled": true,
+          "mode": "Replace",
+          "strength": 1.0,
+          "texture": "./Resources/textures/effects/gradation.png"
+        }
+      },
+      "light": {
+        "enabled": true,
+        "color": {
+          "r": 1.0,
+          "g": 0.6,
+          "b": 0.2
+        },
+        "intensity": 3.0,
+        "radius": 5.0,
+        "decay": 1.0,
+        "offset": {
+          "x": 0,
+          "y": 0.5,
+          "z": 0
+        },
+        "followParticleCentroid": true,
+        "fullCount": 3
+      }
+    },
+    {
+      "name": "SoftParticleTest",
+      "maxParticles": 256,
+      "simulationMode": 0,
+      "position": {
+        "x": 3.0,
+        "y": 0.4,
+        "z": 0.0
+      },
+      "followOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followEmitterIndex": -1,
+      "gpuEventSourceEmitterIndex": -1,
+      "gpuEventTrigger": 0,
+      "gpuEventProbability": 1.0,
+      "gpuEventInheritVelocity": false,
+      "gpuEventVelocityScale": 1.0,
+      "gpuEventInheritColor": false,
+      "parameters": [],
+      "spawnOnlyWhenMoving": false,
+      "minMoveDistance": 0.01,
+      "duration": 0.0,
+      "startDelay": 0.0,
+      "loopBehavior": 1,
+      "loopCount": 1,
+      "inactiveResponse": 0,
+      "modules": [
+        {
+          "type": "SpawnRate",
+          "version": 1,
+          "rate": 1.5
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 4.0,
+          "max": 4.0
+        },
+        {
+          "type": "InitialVelocity",
+          "version": 1,
+          "min": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "max": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 3.5,
+            "y": 3.5,
+            "z": 3.5
+          },
+          "max": {
+            "x": 3.5,
+            "y": 3.5,
+            "z": 3.5
+          }
+        },
+        {
+          "type": "InitialColor",
+          "version": 1,
+          "min": {
+            "r": 1,
+            "g": 1,
+            "b": 1,
+            "a": 0.8
+          },
+          "max": {
+            "r": 1,
+            "g": 1,
+            "b": 1,
+            "a": 0.8
+          }
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/textures/effects/circle2.png",
+        "blendMode": 0,
+        "billboard": true,
+        "use2DAlignment": false,
+        "softParticle": {
+          "enabled": true,
+          "distance": 1.0
+        }
+      }
+    },
+    {
+      "name": "DistortionTest",
+      "maxParticles": 256,
+      "simulationMode": 0,
+      "position": {
+        "x": 6.0,
+        "y": 1.0,
+        "z": 0.0
+      },
+      "followOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followEmitterIndex": -1,
+      "gpuEventSourceEmitterIndex": -1,
+      "gpuEventTrigger": 0,
+      "gpuEventProbability": 1.0,
+      "gpuEventInheritVelocity": false,
+      "gpuEventVelocityScale": 1.0,
+      "gpuEventInheritColor": false,
+      "parameters": [],
+      "spawnOnlyWhenMoving": false,
+      "minMoveDistance": 0.01,
+      "duration": 0.0,
+      "startDelay": 0.0,
+      "loopBehavior": 1,
+      "loopCount": 1,
+      "inactiveResponse": 0,
+      "modules": [
+        {
+          "type": "SpawnRate",
+          "version": 1,
+          "rate": 0.8
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 1.5,
+          "max": 1.5
+        },
+        {
+          "type": "InitialVelocity",
+          "version": 1,
+          "min": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "max": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "max": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          }
+        },
+        {
+          "type": "ScaleOverLifetime",
+          "version": 1,
+          "start": {
+            "x": 0.3,
+            "y": 0.3,
+            "z": 0.3
+          },
+          "end": {
+            "x": 3.0,
+            "y": 3.0,
+            "z": 3.0
+          },
+          "easingType": 0
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/textures/effects/wave_ring.png",
+        "blendMode": 0,
+        "billboard": true,
+        "use2DAlignment": false,
+        "distortion": {
+          "enabled": true,
+          "mode": "Radial",
+          "strength": 0.08,
+          "texture": ""
+        }
+      }
+    },
+    {
+      "name": "SortTest",
+      "maxParticles": 256,
+      "simulationMode": 0,
+      "position": {
+        "x": 0.0,
+        "y": 1.5,
+        "z": -5.0
+      },
+      "followOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followEmitterIndex": -1,
+      "gpuEventSourceEmitterIndex": -1,
+      "gpuEventTrigger": 0,
+      "gpuEventProbability": 1.0,
+      "gpuEventInheritVelocity": false,
+      "gpuEventVelocityScale": 1.0,
+      "gpuEventInheritColor": false,
+      "parameters": [],
+      "spawnOnlyWhenMoving": false,
+      "minMoveDistance": 0.01,
+      "duration": 0.0,
+      "startDelay": 0.0,
+      "loopBehavior": 1,
+      "loopCount": 1,
+      "inactiveResponse": 0,
+      "modules": [
+        {
+          "type": "SpawnRate",
+          "version": 1,
+          "rate": 8.0
+        },
+        {
+          "type": "SpawnShape",
+          "version": 1,
+          "shapeType": 1,
+          "innerRadius": 0.0,
+          "outerRadius": 1.0,
+          "boxSize": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "coneHeight": 2.0,
+          "lineStart": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "lineEnd": {
+            "x": 0,
+            "y": 1,
+            "z": 0
+          },
+          "emitFromSurface": false,
+          "initialSpeed": 0.0,
+          "spawnLocation": 1,
+          "arcAngle": 360.0
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 3.0,
+          "max": 3.0
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 2.0,
+            "y": 2.0,
+            "z": 2.0
+          },
+          "max": {
+            "x": 2.0,
+            "y": 2.0,
+            "z": 2.0
+          }
+        },
+        {
+          "type": "InitialColor",
+          "version": 1,
+          "min": {
+            "r": 1.0,
+            "g": 0.2,
+            "b": 0.2,
+            "a": 0.6
+          },
+          "max": {
+            "r": 0.2,
+            "g": 0.4,
+            "b": 1.0,
+            "a": 0.6
+          }
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/textures/effects/circle2.png",
+        "blendMode": 0,
+        "billboard": true,
+        "use2DAlignment": false,
+        "sortByDistance": true
+      }
+    },
+    {
+      "name": "CustomDataTest",
+      "maxParticles": 256,
+      "simulationMode": 0,
+      "position": {
+        "x": -6.0,
+        "y": 1.0,
+        "z": -2.5
+      },
+      "followOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followEmitterIndex": -1,
+      "gpuEventSourceEmitterIndex": -1,
+      "gpuEventTrigger": 0,
+      "gpuEventProbability": 1.0,
+      "gpuEventInheritVelocity": false,
+      "gpuEventVelocityScale": 1.0,
+      "gpuEventInheritColor": false,
+      "parameters": [],
+      "spawnOnlyWhenMoving": false,
+      "minMoveDistance": 0.01,
+      "duration": 0.0,
+      "startDelay": 0.0,
+      "loopBehavior": 1,
+      "loopCount": 1,
+      "inactiveResponse": 0,
+      "modules": [
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 2.5,
+          "max": 2.5
+        },
+        {
+          "type": "InitialVelocity",
+          "version": 1,
+          "min": {
+            "x": 0,
+            "y": 0.3,
+            "z": 0
+          },
+          "max": {
+            "x": 0,
+            "y": 0.3,
+            "z": 0
+          }
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 1.4,
+            "y": 1.4,
+            "z": 1.4
+          },
+          "max": {
+            "x": 1.4,
+            "y": 1.4,
+            "z": 1.4
+          }
+        },
+        {
+          "type": "InitialCustomData",
+          "version": 1,
+          "minX": -0.3,
+          "maxX": 0.3,
+          "minY": 0.0,
+          "maxY": 0.0
+        },
+        {
+          "type": "SpawnRate",
+          "version": 1,
+          "rate": 6.0
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/textures/effects/circle2.png",
+        "blendMode": 0,
+        "billboard": true,
+        "use2DAlignment": false,
+        "dissolve": {
+          "enabled": true,
+          "startAge": 0.4,
+          "endAge": 1.0,
+          "edgeWidth": 0.08,
+          "edgeColor": {
+            "r": 1.0,
+            "g": 0.5,
+            "b": 0.1
+          },
+          "edgeIntensity": 2.0,
+          "noiseScale": 2.0,
+          "randomOffset": true,
+          "noiseTexture": "./Resources/textures/effects/simplexNoise.png"
+        }
+      }
+    },
+    {
+      "name": "MeshSurfaceTest",
+      "maxParticles": 2048,
+      "simulationMode": 0,
+      "position": {
+        "x": 9.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "followOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followEmitterIndex": -1,
+      "gpuEventSourceEmitterIndex": -1,
+      "gpuEventTrigger": 0,
+      "gpuEventProbability": 1.0,
+      "gpuEventInheritVelocity": false,
+      "gpuEventVelocityScale": 1.0,
+      "gpuEventInheritColor": false,
+      "parameters": [],
+      "spawnOnlyWhenMoving": false,
+      "minMoveDistance": 0.01,
+      "duration": 0.0,
+      "startDelay": 0.0,
+      "loopBehavior": 1,
+      "loopCount": 1,
+      "inactiveResponse": 0,
+      "modules": [
+        {
+          "type": "SpawnRate",
+          "version": 1,
+          "rate": 300.0
+        },
+        {
+          "type": "SpawnShape",
+          "version": 1,
+          "shapeType": 6,
+          "innerRadius": 0.0,
+          "outerRadius": 1.0,
+          "boxSize": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "coneHeight": 2.0,
+          "lineStart": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "lineEnd": {
+            "x": 0,
+            "y": 1,
+            "z": 0
+          },
+          "emitFromSurface": true,
+          "initialSpeed": 0.3,
+          "spawnLocation": 0,
+          "arcAngle": 360.0,
+          "meshPath": "./Resources/models/Patient/Patient.obj",
+          "meshScale": 1.0
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 0.8,
+          "max": 1.2
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 0.04,
+            "y": 0.04,
+            "z": 0.04
+          },
+          "max": {
+            "x": 0.04,
+            "y": 0.04,
+            "z": 0.04
+          }
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/textures/effects/circle2.png",
+        "blendMode": 1,
+        "billboard": true,
+        "use2DAlignment": false
+      }
+    },
+    {
+      "name": "DepthCollisionTest",
+      "maxParticles": 4096,
+      "simulationMode": 1,
+      "position": {
+        "x": 12.0,
+        "y": 4.0,
+        "z": 0.0
+      },
+      "followOffset": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "followEmitterIndex": -1,
+      "gpuEventSourceEmitterIndex": -1,
+      "gpuEventTrigger": 0,
+      "gpuEventProbability": 1.0,
+      "gpuEventInheritVelocity": false,
+      "gpuEventVelocityScale": 1.0,
+      "gpuEventInheritColor": false,
+      "parameters": [],
+      "spawnOnlyWhenMoving": false,
+      "minMoveDistance": 0.01,
+      "duration": 0.0,
+      "startDelay": 0.0,
+      "loopBehavior": 1,
+      "loopCount": 1,
+      "inactiveResponse": 0,
+      "modules": [
+        {
+          "type": "SpawnRate",
+          "version": 1,
+          "rate": 300.0
+        },
+        {
+          "type": "SpawnShape",
+          "version": 1,
+          "shapeType": 0,
+          "innerRadius": 0.2,
+          "outerRadius": 1.5,
+          "boxSize": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+          },
+          "coneHeight": 2.0,
+          "lineStart": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "lineEnd": {
+            "x": 0.0,
+            "y": 1.0,
+            "z": 0.0
+          },
+          "emitFromSurface": false,
+          "initialSpeed": 0.0,
+          "spawnLocation": 1,
+          "arcAngle": 360.0
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 3.0,
+          "max": 4.0
+        },
+        {
+          "type": "InitialVelocity",
+          "version": 1,
+          "min": {
+            "x": -1.5,
+            "y": 0.0,
+            "z": -1.5
+          },
+          "max": {
+            "x": 1.5,
+            "y": 1.0,
+            "z": 1.5
+          }
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 0.015,
+            "y": 0.015,
+            "z": 0.015
+          },
+          "max": {
+            "x": 0.035,
+            "y": 0.035,
+            "z": 0.035
+          }
+        },
+        {
+          "type": "InitialColor",
+          "version": 1,
+          "min": {
+            "r": 0.1,
+            "g": 0.55,
+            "b": 1.0,
+            "a": 1.0
+          },
+          "max": {
+            "r": 0.7,
+            "g": 0.95,
+            "b": 1.0,
+            "a": 1.0
+          }
+        },
+        {
+          "type": "Gravity",
+          "version": 1,
+          "min": {
+            "x": 0,
+            "y": -9.8,
+            "z": 0
+          },
+          "max": {
+            "x": 0,
+            "y": -9.8,
+            "z": 0
+          }
+        },
+        {
+          "type": "Drag",
+          "version": 1,
+          "min": 0.0,
+          "max": 0.0
+        },
+        {
+          "type": "DepthCollision",
+          "version": 1,
+          "bounce": 0.5,
+          "friction": 0.2,
+          "thickness": 0.5,
+          "killOnCollision": false
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/textures/effects/circle2.png",
+        "blendMode": 1,
+        "billboard": true,
+        "use2DAlignment": false,
+        "emissive": {
+          "enabled": true,
+          "source": "BaseTextureMask",
+          "color": {
+            "r": 0.4,
+            "g": 0.8,
+            "b": 2.0
+          },
+          "intensity": 3.0,
+          "bloomContribution": 1.0
+        }
+      }
+    }
+  ]
+}

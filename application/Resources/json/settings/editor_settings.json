@@ -1,0 +1,134 @@
+{
+    "depthOfField": {
+        "enabled": false,
+        "focusDistance": 10.0,
+        "focusRange": 4.0,
+        "maxBlurPixels": 8.0
+    },
+    "fog": {
+        "baseHeight": 0.0,
+        "color": [
+            0.550000011920929,
+            0.6000000238418579,
+            0.75
+        ],
+        "density": 0.019999999552965164,
+        "enabled": false,
+        "heightFalloff": 0.10000000149011612,
+        "maxOpacity": 0.8999999761581421,
+        "skyAmount": 0.30000001192092896
+    },
+    "fxaa": {
+        "edgeThreshold": 0.16599999368190765,
+        "edgeThresholdMin": 0.08330000191926956,
+        "enabled": true,
+        "subpixel": 0.75
+    },
+    "grid": {
+        "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "enabled": false,
+        "size": 40.0,
+        "spacing": 2.0
+    },
+    "outline": {
+        "color": [
+            0.0,
+            0.0,
+            0.0
+        ],
+        "enabled": true,
+        "width": 4.199999809265137
+    },
+    "postProcess": {
+        "bloom": {
+            "enabled": false,
+            "intensity": 0.699999988079071,
+            "knee": 0.5,
+            "radius": 0.699999988079071,
+            "selective": false,
+            "threshold": 0.7799999713897705
+        },
+        "colorGrading": {
+            "contrast": 1.0,
+            "enabled": false,
+            "gain": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "gamma": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "lift": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "saturation": 1.0
+        },
+        "crt": {
+            "chromaticAberration": false,
+            "chromaticAberrationOffset": 0.05000000074505806,
+            "distortion": false,
+            "distortionStrength": 0.10000000149011612,
+            "enabled": false,
+            "scanline": false,
+            "scanlineCount": 10.0,
+            "scanlineIntensity": 0.5
+        },
+        "diffusion": {
+            "enabled": false,
+            "intensity": 0.3499999940395355,
+            "radius": 4.0
+        },
+        "gaussianBlur": {
+            "enabled": false,
+            "radius": 2.0,
+            "strength": 1.0
+        },
+        "grayscale": {
+            "enabled": false,
+            "intensity": 1.0
+        },
+        "noise": {
+            "enabled": false,
+            "grainSize": 1.0,
+            "intensity": 0.20000000298023224,
+            "luminanceAffect": 0.0
+        },
+        "radialBlur": {
+            "blend": 1.0,
+            "center": [
+                0.5,
+                0.5
+            ],
+            "enabled": false,
+            "samples": 8,
+            "strength": 0.05000000074505806
+        },
+        "tonemap": {
+            "enabled": true,
+            "exposure": 0.9300000071525574,
+            "mode": 0
+        },
+        "vignette": {
+            "color": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "enabled": false,
+            "intensity": 1.0,
+            "radius": 0.6000000238418579,
+            "softness": 0.30000001192092896
+        }
+    },
+    "version": 1
+}

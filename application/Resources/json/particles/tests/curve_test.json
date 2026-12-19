@@ -1,0 +1,721 @@
+{
+  "formatVersion": 2,
+  "moduleSchemaVersion": 1,
+  "name": "CurveTest",
+  "position": {
+    "x": 0.0,
+    "y": 4.0,
+    "z": 0.0
+  },
+  "deltaTimeType": 0,
+  "emitters": [
+    {
+      "name": "AlphaCurve_CPU",
+      "maxParticles": 256,
+      "simulationMode": 0,
+      "loopBehavior": 1,
+      "loopCount": 1,
+      "modules": [
+        {
+          "type": "SpawnRate",
+          "version": 1,
+          "rate": 0.6
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 1.5,
+          "max": 1.5
+        },
+        {
+          "type": "InitialPosition",
+          "version": 1,
+          "min": {
+            "x": -5.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "max": {
+            "x": -5.0,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 0.7,
+            "y": 0.7,
+            "z": 0.7
+          },
+          "max": {
+            "x": 0.7,
+            "y": 0.7,
+            "z": 0.7
+          }
+        },
+        {
+          "type": "InitialColor",
+          "version": 1,
+          "min": {
+            "r": 1,
+            "g": 1,
+            "b": 1,
+            "a": 1
+          },
+          "max": {
+            "r": 1,
+            "g": 1,
+            "b": 1,
+            "a": 1
+          }
+        },
+        {
+          "type": "AlphaFade",
+          "version": 1,
+          "startAlpha": 0.0,
+          "endAlpha": 1.0,
+          "easeIn": false,
+          "easeOut": false,
+          "curve": [
+            {
+              "time": 0.0,
+              "value": 0.0
+            },
+            {
+              "time": 0.1,
+              "value": 1.0
+            },
+            {
+              "time": 0.7,
+              "value": 1.0
+            },
+            {
+              "time": 1.0,
+              "value": 0.0
+            }
+          ]
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/uvChecker.png",
+        "blendMode": 0,
+        "billboard": true
+      }
+    },
+    {
+      "name": "VelocityCurve_CPU",
+      "maxParticles": 256,
+      "simulationMode": 0,
+      "loopBehavior": 1,
+      "loopCount": 1,
+      "modules": [
+        {
+          "type": "SpawnRate",
+          "version": 1,
+          "rate": 4.0
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 1.5,
+          "max": 1.5
+        },
+        {
+          "type": "InitialPosition",
+          "version": 1,
+          "min": {
+            "x": -1.7,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "max": {
+            "x": -1.7,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 0.3,
+            "y": 0.3,
+            "z": 0.3
+          },
+          "max": {
+            "x": 0.3,
+            "y": 0.3,
+            "z": 0.3
+          }
+        },
+        {
+          "type": "InitialColor",
+          "version": 1,
+          "min": {
+            "r": 0.4,
+            "g": 1.0,
+            "b": 0.5,
+            "a": 1
+          },
+          "max": {
+            "r": 0.4,
+            "g": 1.0,
+            "b": 0.5,
+            "a": 1
+          }
+        },
+        {
+          "type": "InitialVelocity",
+          "version": 1,
+          "min": {
+            "x": 0.0,
+            "y": 4.0,
+            "z": 0.0
+          },
+          "max": {
+            "x": 0.0,
+            "y": 4.0,
+            "z": 0.0
+          }
+        },
+        {
+          "type": "VelocityOverLifetime",
+          "version": 1,
+          "startMultiplier": 1.0,
+          "endMultiplier": -9.0,
+          "curve": [
+            {
+              "time": 0.0,
+              "value": 0.0
+            },
+            {
+              "time": 0.3,
+              "value": 0.0
+            },
+            {
+              "time": 0.35,
+              "value": 1.0
+            },
+            {
+              "time": 1.0,
+              "value": 1.0
+            }
+          ]
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/uvChecker.png",
+        "blendMode": 0,
+        "billboard": true
+      }
+    },
+    {
+      "name": "RotationCurve_CPU",
+      "maxParticles": 256,
+      "simulationMode": 0,
+      "loopBehavior": 1,
+      "loopCount": 1,
+      "modules": [
+        {
+          "type": "SpawnRate",
+          "version": 1,
+          "rate": 0.6
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 1.5,
+          "max": 1.5
+        },
+        {
+          "type": "InitialPosition",
+          "version": 1,
+          "min": {
+            "x": 1.7,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "max": {
+            "x": 1.7,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 0.7,
+            "y": 0.7,
+            "z": 0.7
+          },
+          "max": {
+            "x": 0.7,
+            "y": 0.7,
+            "z": 0.7
+          }
+        },
+        {
+          "type": "InitialColor",
+          "version": 1,
+          "min": {
+            "r": 1,
+            "g": 0.7,
+            "b": 0.3,
+            "a": 1
+          },
+          "max": {
+            "r": 1,
+            "g": 0.7,
+            "b": 0.3,
+            "a": 1
+          }
+        },
+        {
+          "type": "RotationOverLifetime",
+          "version": 1,
+          "startSpeed": 0.0,
+          "endSpeed": 720.0,
+          "curve": [
+            {
+              "time": 0.0,
+              "value": 1.0
+            },
+            {
+              "time": 0.5,
+              "value": 0.0
+            },
+            {
+              "time": 1.0,
+              "value": 0.0
+            }
+          ]
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/uvChecker.png",
+        "blendMode": 0,
+        "billboard": true
+      }
+    },
+    {
+      "name": "ForceCurve",
+      "maxParticles": 256,
+      "simulationMode": 0,
+      "loopBehavior": 1,
+      "loopCount": 1,
+      "modules": [
+        {
+          "type": "SpawnRate",
+          "version": 1,
+          "rate": 8.0
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 1.5,
+          "max": 1.5
+        },
+        {
+          "type": "InitialPosition",
+          "version": 1,
+          "min": {
+            "x": 4.5,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "max": {
+            "x": 4.5,
+            "y": 0.0,
+            "z": 0.0
+          }
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 0.25,
+            "y": 0.25,
+            "z": 0.25
+          },
+          "max": {
+            "x": 0.25,
+            "y": 0.25,
+            "z": 0.25
+          }
+        },
+        {
+          "type": "InitialColor",
+          "version": 1,
+          "min": {
+            "r": 0.4,
+            "g": 0.7,
+            "b": 1.0,
+            "a": 1
+          },
+          "max": {
+            "r": 0.4,
+            "g": 0.7,
+            "b": 1.0,
+            "a": 1
+          }
+        },
+        {
+          "type": "InitialVelocity",
+          "version": 1,
+          "min": {
+            "x": 0.0,
+            "y": 1.5,
+            "z": 0.0
+          },
+          "max": {
+            "x": 0.0,
+            "y": 1.5,
+            "z": 0.0
+          }
+        },
+        {
+          "type": "ForceOverLifetime",
+          "version": 1,
+          "direction": {
+            "x": 1.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "startStrength": 0.0,
+          "endStrength": 15.0,
+          "curve": [
+            {
+              "time": 0.0,
+              "value": 0.0
+            },
+            {
+              "time": 0.5,
+              "value": 0.0
+            },
+            {
+              "time": 0.6,
+              "value": 1.0
+            },
+            {
+              "time": 1.0,
+              "value": 1.0
+            }
+          ]
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/uvChecker.png",
+        "blendMode": 0,
+        "billboard": true
+      }
+    },
+    {
+      "name": "AlphaCurve_GPU",
+      "maxParticles": 256,
+      "simulationMode": 1,
+      "loopBehavior": 1,
+      "loopCount": 1,
+      "modules": [
+        {
+          "type": "SpawnRate",
+          "version": 1,
+          "rate": 0.6
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 1.5,
+          "max": 1.5
+        },
+        {
+          "type": "InitialPosition",
+          "version": 1,
+          "min": {
+            "x": -5.0,
+            "y": -2.5,
+            "z": 0.0
+          },
+          "max": {
+            "x": -5.0,
+            "y": -2.5,
+            "z": 0.0
+          }
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 0.7,
+            "y": 0.7,
+            "z": 0.7
+          },
+          "max": {
+            "x": 0.7,
+            "y": 0.7,
+            "z": 0.7
+          }
+        },
+        {
+          "type": "InitialColor",
+          "version": 1,
+          "min": {
+            "r": 1,
+            "g": 1,
+            "b": 1,
+            "a": 1
+          },
+          "max": {
+            "r": 1,
+            "g": 1,
+            "b": 1,
+            "a": 1
+          }
+        },
+        {
+          "type": "AlphaFade",
+          "version": 1,
+          "startAlpha": 0.0,
+          "endAlpha": 1.0,
+          "easeIn": false,
+          "easeOut": false,
+          "curve": [
+            {
+              "time": 0.0,
+              "value": 0.0
+            },
+            {
+              "time": 0.1,
+              "value": 1.0
+            },
+            {
+              "time": 0.7,
+              "value": 1.0
+            },
+            {
+              "time": 1.0,
+              "value": 0.0
+            }
+          ]
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/uvChecker.png",
+        "blendMode": 0,
+        "billboard": true
+      }
+    },
+    {
+      "name": "VelocityCurve_GPU",
+      "maxParticles": 256,
+      "simulationMode": 1,
+      "loopBehavior": 1,
+      "loopCount": 1,
+      "modules": [
+        {
+          "type": "SpawnRate",
+          "version": 1,
+          "rate": 4.0
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 1.5,
+          "max": 1.5
+        },
+        {
+          "type": "InitialPosition",
+          "version": 1,
+          "min": {
+            "x": -1.7,
+            "y": -2.5,
+            "z": 0.0
+          },
+          "max": {
+            "x": -1.7,
+            "y": -2.5,
+            "z": 0.0
+          }
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 0.3,
+            "y": 0.3,
+            "z": 0.3
+          },
+          "max": {
+            "x": 0.3,
+            "y": 0.3,
+            "z": 0.3
+          }
+        },
+        {
+          "type": "InitialColor",
+          "version": 1,
+          "min": {
+            "r": 0.4,
+            "g": 1.0,
+            "b": 0.5,
+            "a": 1
+          },
+          "max": {
+            "r": 0.4,
+            "g": 1.0,
+            "b": 0.5,
+            "a": 1
+          }
+        },
+        {
+          "type": "InitialVelocity",
+          "version": 1,
+          "min": {
+            "x": 0.0,
+            "y": 4.0,
+            "z": 0.0
+          },
+          "max": {
+            "x": 0.0,
+            "y": 4.0,
+            "z": 0.0
+          }
+        },
+        {
+          "type": "VelocityOverLifetime",
+          "version": 1,
+          "startMultiplier": 1.0,
+          "endMultiplier": -9.0,
+          "curve": [
+            {
+              "time": 0.0,
+              "value": 0.0
+            },
+            {
+              "time": 0.3,
+              "value": 0.0
+            },
+            {
+              "time": 0.35,
+              "value": 1.0
+            },
+            {
+              "time": 1.0,
+              "value": 1.0
+            }
+          ]
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/uvChecker.png",
+        "blendMode": 0,
+        "billboard": true
+      }
+    },
+    {
+      "name": "RotationCurve_GPU",
+      "maxParticles": 256,
+      "simulationMode": 1,
+      "loopBehavior": 1,
+      "loopCount": 1,
+      "modules": [
+        {
+          "type": "SpawnRate",
+          "version": 1,
+          "rate": 0.6
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 1.5,
+          "max": 1.5
+        },
+        {
+          "type": "InitialPosition",
+          "version": 1,
+          "min": {
+            "x": 1.7,
+            "y": -2.5,
+            "z": 0.0
+          },
+          "max": {
+            "x": 1.7,
+            "y": -2.5,
+            "z": 0.0
+          }
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 0.7,
+            "y": 0.7,
+            "z": 0.7
+          },
+          "max": {
+            "x": 0.7,
+            "y": 0.7,
+            "z": 0.7
+          }
+        },
+        {
+          "type": "InitialColor",
+          "version": 1,
+          "min": {
+            "r": 1,
+            "g": 0.7,
+            "b": 0.3,
+            "a": 1
+          },
+          "max": {
+            "r": 1,
+            "g": 0.7,
+            "b": 0.3,
+            "a": 1
+          }
+        },
+        {
+          "type": "RotationOverLifetime",
+          "version": 1,
+          "startSpeed": 0.0,
+          "endSpeed": 720.0,
+          "curve": [
+            {
+              "time": 0.0,
+              "value": 1.0
+            },
+            {
+              "time": 0.5,
+              "value": 0.0
+            },
+            {
+              "time": 1.0,
+              "value": 0.0
+            }
+          ]
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/uvChecker.png",
+        "blendMode": 0,
+        "billboard": true
+      }
+    }
+  ]
+}

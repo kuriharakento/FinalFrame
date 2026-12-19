@@ -1,0 +1,24 @@
+﻿cmd : 'vswhere.exe' is not recognized as an internal or external command,
+At line:1 char:770
++ ... | Out-Null; cmd /c '"C:\Program Files\Microsoft Visual Studio\18\Comm ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ('vswhere.exe' i...ternal command,:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+operable program or batch file.
+MSBuild のバージョン 18.13.1-1.26561.2+ed0dd0e9b (.NET Framework)
+
+C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VC\v180\Microsoft.CppBuild.targets(560,5): warning MSB8029: 中間ディレクトリまたは出力ディレクトリを一時ディレクトリに置くことはできません。インクリメンタル ビルドで問題が発生する可能性があります。 [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VC\v180\Microsoft.CppBuild.targets(560,5): warning MSB8029: 中間ディレクトリまたは出力ディレクトリを一時ディレクトリに置くことはできません。インクリメンタル ビルドで問題が発生する可能性があります。 [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\ImGui\ImGui.vcxproj]
+C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VC\v180\Microsoft.CppBuild.targets(560,5): warning MSB8029: 中間ディレクトリまたは出力ディレクトリを一時ディレクトリに置くことはできません。インクリメンタル ビルドで問題が発生する可能性があります。 [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\KentoCompoEngine.vcxproj]
+  DirectXTex_Desktop_2022_Win10.vcxproj -> C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\generated\outputs\Debug\DirectXTex.lib
+C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VC\v180\Microsoft.CppBuild.targets(2629,5): warning : リモート配置が時間がかかるか、効率的ではない可能性があります。パス 'C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\generated\obj\DirectXTex\Debug\DirectXTex.lib.recipe' の一部が見つかりませんでした。 [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  ImGui.vcxproj -> C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\generated\outputs\Debug\ImGui.lib
+C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VC\v180\Microsoft.CppBuild.targets(2629,5): warning : リモート配置が時間がかかるか、効率的ではない可能性があります。パス 'C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\Generated\obj\ImGui\Debug\ImGui.lib.recipe' の一部が見つかりませんでした。 [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\ImGui\ImGui.vcxproj]
+  KentoCompoEngine.vcxproj -> C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\generated\outputs\Debug\KentoCompoEngine.lib
+C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VC\v180\Microsoft.CppBuild.targets(2629,5): warning : リモート配置が時間がかかるか、効率的ではない可能性があります。パス 'C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\generated\obj\KentoCompoEngine\Debug\KentoCompoEngine.lib.recipe' の一部が見つかりませんでした。 [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\KentoCompoEngine.vcxproj]
+C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VC\v180\Microsoft.CppBuild.targets(560,5): warning MSB8029: 中間ディレクトリまたは出力ディレクトリを一時ディレクトリに置くことはできません。インクリメンタル ビルドで問題が発生する可能性があります。 [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\application\GameTemplate.vcxproj]
+  MyGame.cpp
+  GameTemplate.vcxproj -> C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\generated\outputs\Debug\GameTemplate.exe
+          1 個のファイルをコピーしました。
+          1 個のファイルをコピーしました。

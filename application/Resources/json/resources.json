@@ -1,0 +1,93 @@
+{
+    "version": 1,
+    "models": [
+        {
+            "name": "cube",
+            "type": ".obj",
+            "lifetime": "Resident"
+        },
+        {
+            "name": "skydome",
+            "type": ".obj",
+            "lifetime": "Resident"
+        },
+        {
+            "name": "plane",
+            "type": ".gltf",
+            "lifetime": "Resident"
+        }
+    ],
+    "textures": [
+        {
+            "path": "./Resources/textures/common/black.png",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
+            "path": "./Resources/textures/common/red.png",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
+            "path": "./Resources/textures/common/testSprite.png",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
+            "path": "./Resources/textures/effects/gradationLine.png",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
+            "path": "./Resources/textures/effects/gradation.png",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
+            "path": "./Resources/textures/effects/circle2.png",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
+            "path": "./Resources/textures/effects/flowerfun.png",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
+            "path": "./Resources/textures/effects/star.png",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
+            "path": "./Resources/textures/effects/simplexNoise.png",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
+            "path": "./Resources/textures/effects/flameEye.png",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
+            "path": "./Resources/textures/emissive_black_1x1.png",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
+            "path": "./Resources/textures/effects/basi.png",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
+            "path": "./Resources/textures/effects/bisi.png",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
+            "path": "./Resources/skybox.dds",
+            "lifetime": "Resident",
+            "linear": false
+        }
+    ],
+    "audio": []
+}

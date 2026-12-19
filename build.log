@@ -1,0 +1,414 @@
+﻿cmd : 'vswhere.exe' is not recognized as an internal or external command,
+At line:1 char:743
++ ... ocation $t; cmd /c '"C:\Program Files\Microsoft Visual Studio\18\Comm ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ('vswhere.exe' i...ternal command,:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+operable program or batch file.
+MSBuild のバージョン 18.13.1-1.26561.2+ed0dd0e9b (.NET Framework)
+
+C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VC\v180\Microsoft.CppBuild.targets(560,5): warning MSB8029: 中間ディレクトリまたは出力ディレクトリを一時ディレクトリに置くことはできません。インクリメンタル ビルドで問題が発生する可能性があります。 [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\ImGui\ImGui.vcxproj]
+C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VC\v180\Microsoft.CppBuild.targets(560,5): warning MSB8029: 中間ディレクトリまたは出力ディレクトリを一時ディレクトリに置くことはできません。インクリメンタル ビルドで問題が発生する可能性があります。 [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VC\v180\Microsoft.CppBuild.targets(560,5): warning MSB8029: 中間ディレクトリまたは出力ディレクトリを一時ディレクトリに置くことはできません。インクリメンタル ビルドで問題が発生する可能性があります。 [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\KentoCompoEngine.vcxproj]
+  DirectXTexUtil.cpp
+  imgui.cpp
+  imgui_demo.cpp
+  imgui_draw.cpp
+  imgui_impl_dx12.cpp
+  imgui_impl_win32.cpp
+  imgui_tables.cpp
+  imgui_widgets.cpp
+  ImGuizmo.cpp
+  AnimationPoseCache.cpp
+  Animator.cpp
+  Audio.cpp
+  Camera.cpp
+  D3DResourceLeakChecker.cpp
+  DirectXCommon.cpp
+  PathManager.cpp
+  Logger.cpp
+  ObjectPool.cpp
+  PostProcessPass.cpp
+  JobSystem.cpp
+  RenderTexture.cpp
+  StringUtility.cpp
+  WinApp.cpp
+  DebugCamera.cpp
+  FollowCamera.cpp
+  OrbitCameraWork.cpp
+  EditorOrbitCamera.cpp
+  Spline.cpp
+  SplineCamera.cpp
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winuser.h(6872,14): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'tagFEEDBACK_TYPE'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winuser.h(6884,5):
+      'FEEDBACK_MAX': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winuser.h(15519,14): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'tagPOINTER_DEVICE_TYPE'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winuser.h(15526,5):
+      'POINTER_DEVICE_TYPE_MAX': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winuser.h(15550,14): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'tagPOINTER_DEVICE_CURSOR_TYPE'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\winuser.h(15554,5):
+      'POINTER_DEVICE_CURSOR_TYPE_MAX': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\wtypesbase.h(367,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'tagCLSCTX'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\wtypesbase.h(398,9):
+      'CLSCTX_PS_DLL': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\objidlbase.h(7906,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'CO_MARSHALING_CONTEXT_ATTRIBUTES'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\objidlbase.h(7909,9):
+      'CO_MARSHALING_CONTEXT_ATTRIBUTE_RESERVED_1': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\urlmon.h(1362,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると '__MIDL_IBindStatusCallback_0003'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\urlmon.h(1388,9):
+      'BINDF_RESERVED_2': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\urlmon.h(1806,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると '__MIDL_IBindStatusCallbackEx_0001'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\urlmon.h(1838,9):
+      'BINDF2_RESERVED_1': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\dxgicommon.h(27,14): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'DXGI_COLOR_SPACE_TYPE'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\dxgicommon.h(57,5):
+      'DXGI_COLOR_SPACE_CUSTOM': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\dxgiformat.h(11,14): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'DXGI_FORMAT'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\dxgiformat.h(141,5):
+      'DXGI_FORMAT_FORCE_UINT': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d12.h(2233,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'D3D12_STANDARD_MULTISAMPLE_QUALITY_LEVELS'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d12.h(2235,9):
+      'D3D12_STANDARD_MULTISAMPLE_PATTERN': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d12.h(3234,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'D3D12_RESOURCE_STATES'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d12.h(3257,9):
+      'D3D12_RESOURCE_STATE_RESERVED_INTERNAL_80000000': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d12.h(10146,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'D3D12_RESIDENCY_PRIORITY'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d12.h(10151,9):
+      'D3D12_RESIDENCY_PRIORITY_HIGH': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d12.h(14807,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'D3D12_SERIALIZED_RAYTRACING_ACCELERATION_STRUCTURE_HEADER_POSTAMBLE_TYPE'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d12.h(14811,9):
+      'D3D12_SERIALIZED_RAYTRACING_ACCELERATION_STRUCTURE_HEADER_POSTAMBLE_TYPE_BLOCKS': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d12.h(15919,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'D3D12_DRED_ALLOCATION_TYPE'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d12.h(15949,9):
+      'D3D12_DRED_ALLOCATION_TYPE_INVALID': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d12.h(22128,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'D3D12_BARRIER_LAYOUT'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d12.h(22130,9):
+      'D3D12_BARRIER_LAYOUT_UNDEFINED': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d12.h(22166,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'D3D12_BARRIER_SYNC'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d12.h(22191,9):
+      'D3D12_BARRIER_SYNC_SPLIT': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d12.h(22196,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'D3D12_BARRIER_ACCESS'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d12.h(22223,9):
+      'D3D12_BARRIER_ACCESS_NO_ACCESS': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\dxgi.h(2508,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'DXGI_ADAPTER_FLAG'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\dxgi.h(2513,9):
+      'DXGI_ADAPTER_FLAG_FORCE_DWORD': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\dxgi1_2.h(542,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'DXGI_ALPHA_MODE'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\shared\dxgi1_2.h(548,9):
+      'DXGI_ALPHA_MODE_FORCE_DWORD': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d11.h(7005,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'D3D11_STANDARD_MULTISAMPLE_QUALITY_LEVELS'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d11.h(7007,9):
+      'D3D11_STANDARD_MULTISAMPLE_PATTERN': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d11.h(10444,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'D3D11_VIDEO_PROCESSOR_ITELECINE_CAPS'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d11.h(10455,9):
+      'D3D11_VIDEO_PROCESSOR_ITELECINE_CAPS_OTHER': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d11.h(11375,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'D3D11_BUS_TYPE'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d11.h(11387,9):
+      'D3D11_BUS_IMPL_MODIFIER_NON_STANDARD': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d10.h(3974,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'D3D10_FILTER'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d10.h(3994,9):
+      'D3D10_FILTER_TEXT_1BIT': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d10_1.h(511,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'D3D10_STANDARD_MULTISAMPLE_QUALITY_LEVELS'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\d3d10_1.h(513,9):
+      'D3D10_STANDARD_MULTISAMPLE_PATTERN': この列挙子には型が必要です
+  
+C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\ImGui\imgui_impl_win32.cpp(1066,1): warning C4819: ファイルは、現在のコード ページ (932) で表示できない文字を含んでいます。データの損失を防ぐために、ファイルを Unicode 形式で保存してください。 [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\ImGui\ImGui.vcxproj]
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\dcommon.h(132,14): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'D2D1_ALPHA_MODE'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\dcommon.h(156,9):
+      'D2D1_ALPHA_MODE_FORCE_DWORD': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\wincodec.h(723,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'WICComponentEnumerateOptions'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\wincodec.h(727,9):
+      'WICComponentEnumerateDisabled': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\wincodec.h(839,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'WICProgressNotification'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\wincodec.h(844,9):
+      'WICProgressNotificationAll': この列挙子には型が必要です
+  
+C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\wincodec.h(849,6): warning C4865: コマンド ラインで '/Zc:enumTypes' を指定すると 'WICComponentSigning'、'int' の基底型が変わります [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  (ソース ファイル 'DirectXTexUtil.cpp' をコンパイルしています)
+      C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\um\wincodec.h(854,9):
+      'WICComponentDisabled': この列挙子には型が必要です
+  
+C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\ImGui\imgui_impl_dx12.cpp(594,1): warning C4819: ファイルは、現在のコード ページ (932) で表示できない文字を含んでいます。データの損失を防ぐために、ファイルを Unicode 形式で保存してください。 [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\ImGui\ImGui.vcxproj]
+  SplineData.cpp
+  TopDownCamera.cpp
+  EcsInspector.cpp
+  EcsDebugViewer.cpp
+  Registry.cpp
+  CollisionSystem.cpp
+  BC.cpp
+  BC4BC5.cpp
+  BC6HBC7.cpp
+  BCDirectCompute.cpp
+  DirectXTexCompress.cpp
+  DirectXTexCompressGPU.cpp
+  DirectXTexConvert.cpp
+  DirectXTexD3D11.cpp
+  DirectXTexD3D12.cpp
+  DirectXTexDDS.cpp
+  DirectXTexFlipRotate.cpp
+  DirectXTexHDR.cpp
+  DirectXTexImage.cpp
+  DirectXTexMipMaps.cpp
+  DirectXTexMisc.cpp
+  DirectXTexNormalMaps.cpp
+  DirectXTexPMAlpha.cpp
+  DirectXTexResize.cpp
+  DirectXTexTGA.cpp
+  HierarchySystem.cpp
+  DirectXTexWIC.cpp
+  InstancedRenderSystem.cpp
+  LifetimeSystem.cpp
+  MovementSystem.cpp
+  Object3dSystem.cpp
+  ImGui.vcxproj -> C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\generated\outputs\Debug\ImGui.lib
+  SystemManager.cpp
+C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VC\v180\Microsoft.CppBuild.targets(2629,5): warning : リモート配置が時間がかかるか、効率的ではない可能性があります。パス 'C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\Generated\obj\ImGui\Debug\ImGui.lib.recipe' の一部が見つかりませんでした。 [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\ImGui\ImGui.vcxproj]
+  ParticleEditor.cpp
+  ParticlePreview.cpp
+  GPUParticlePipeline.cpp
+  GPUSimulator.cpp
+  ParticleDiagnostics.cpp
+  ModuleRuntime.cpp
+  SubEmitterModule.cpp
+  ParticleEffect.cpp
+  DirectXTex_Desktop_2022_Win10.vcxproj -> C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\generated\outputs\Debug\DirectXTex.lib
+C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VC\v180\Microsoft.CppBuild.targets(2629,5): warning : リモート配置が時間がかかるか、効率的ではない可能性があります。パス 'C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\generated\obj\DirectXTex\Debug\DirectXTex.lib.recipe' の一部が見つかりませんでした。 [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj]
+  ParticleEmitter.cpp
+  ParticleManager.cpp
+  PrimitiveGenerator.cpp
+  MeshRenderer.cpp
+  SpriteRenderer.cpp
+  TrailRenderer.cpp
+  ParticleEffectSerializer.cpp
+  BasePostEffect.cpp
+  BloomEffect.cpp
+  ColorGradingEffect.cpp
+  CRTEffect.cpp
+  DiffusionEffect.cpp
+  GaussianBlurEffect.cpp
+  GrayscaleEffect.cpp
+  NoiseEffect.cpp
+  RadialBlurEffect.cpp
+  VignetteEffect.cpp
+  Fade.cpp
+  Framework.cpp
+  GameObject.cpp
+  Collider.cpp
+  Component.cpp
+  AABBCollider.cpp
+  MotionComponents.cpp
+  RatioLink.cpp
+  CollisionAlgorithm.cpp
+  GameObjectCollisionManager.cpp
+  CollisionUtils.cpp
+  OBBCollider.cpp
+  RayCollider.cpp
+  SphereCollider.cpp
+  GameObjectManager.cpp
+  ModelRendererComponent.cpp
+  SkinnedModelRendererComponent.cpp
+  SpriteRendererComponent.cpp
+  GaugeComponent.cpp
+  NumberDisplay.cpp
+  SpriteSheetComponent.cpp
+  GameObjectInstancing.cpp
+  GameObjectRenderer.cpp
+  FontSprite.cpp
+  NumberSprite.cpp
+  Sprite.cpp
+  SpriteLayer.cpp
+  UIElement.cpp
+  UICanvas.cpp
+  UIImage.cpp
+  UILabel.cpp
+  UIButton.cpp
+  UIGauge.cpp
+  AnimatedSprite.cpp
+  SpriteAnimationClip.cpp
+  SpriteAnimator.cpp
+  SpriteCommon.cpp
+  InstancedModelRenderer.cpp
+  Model.cpp
+  ModelCommon.cpp
+  Object3d.cpp
+  Object3dCommon.cpp
+  SkinnedModel.cpp
+  SkinnedObject3d.cpp
+  SkinningCompute.cpp
+  Skybox.cpp
+  DeferredRenderer.cpp
+  GBuffer.cpp
+  GBufferPipeline.cpp
+  LightPassPipeline.cpp
+  ShadowMapPipeline.cpp
+  ShadowSystem.cpp
+  Input.cpp
+  SensorInput.cpp
+  SerialPort.cpp
+  JsonEditableBase.cpp
+  JsonEditorImGuiUtils.cpp
+  JsonSerialization.cpp
+  Line.cpp
+  LineCommon.cpp
+  ConsoleLog.cpp
+  DebugUIManager.cpp
+  EditorWindow.cpp
+  CommandPalette.cpp
+  EditorWidgets.cpp
+  GameObjectEditor.cpp
+  ImGuiManager.cpp
+  JsonEditor.cpp
+  ParticlePipelineManager.cpp
+  PostProcessManager.cpp
+  InstancedModelPipelineManager.cpp
+  LineManager.cpp
+  ModelManager.cpp
+  ShadowMapManager.cpp
+  SkinnedModelManager.cpp
+  SkinningPipelineManager.cpp
+  TextureManager.cpp
+  CameraManager.cpp
+  LightManager.cpp
+  SrvManager.cpp
+  MathUtils.cpp
+  SceneFactory.cpp
+  SceneManager.cpp
+  TimeManager.cpp
+  Timer.cpp
+  TimerManager.cpp
+  Guid.cpp
+  TonemapEffect.cpp
+  FrameConstantAllocator.cpp
+  TextMesh3D.cpp
+  Text3DRenderer.cpp
+  Text3DTrack.cpp
+  SpriteTrack.cpp
+  UITrack.cpp
+  GlyphAtlas.cpp
+  TextOverlay.cpp
+  TextSprite.cpp
+  TextSpritePipeline.cpp
+  RenderPipeline.cpp
+  RenderProfiler.cpp
+  StandardRenderPasses.cpp
+  RenderView.cpp
+  StageMonitor.cpp
+  PlanarReflection.cpp
+  FullscreenPass.cpp
+  FxaaRenderer.cpp
+  DepthOfFieldRenderer.cpp
+  VolumetricLightRenderer.cpp
+  BeamRenderer.cpp
+  FogRenderer.cpp
+  OutlineRenderer.cpp
+  ShaderHotReload.cpp
+  EditorContext.cpp
+  SceneGizmo.cpp
+  Scene2DGizmo.cpp
+  UIEditor.cpp
+  UIMotion.cpp
+  UIWidgetDesc.cpp
+  UILayoutBuilder.cpp
+  UILayout.cpp
+  SceneViewContext.cpp
+  SceneViewPicker.cpp
+  SettingsStore.cpp
+  ResourceManifest.cpp
+  CameraPreviewEditor.cpp
+  SpriteAnimationEditor.cpp
+  SelectionContext.cpp
+  CommandHistory.cpp
+  BindingContext.cpp
+  ITrack.cpp
+  Sequence.cpp
+  SequencePlayer.cpp
+  TrackFactory.cpp
+  SequencerCommands.cpp
+  SequencerEditor.cpp
+  SequencerUIPreview.cpp
+  CameraTrack.cpp
+  ComponentTrack.cpp
+  EventTrack.cpp
+  CutsceneManager.cpp
+  SequenceTriggers.cpp
+  LightTrack.cpp
+  ParticleTrack.cpp
+  PostProcessTrack.cpp
+  ScreenTrack.cpp
+  TextTrack.cpp
+  TransformTrack.cpp
+  CameraElement.cpp
+  LightElement.cpp
+  ModelElement.cpp
+  MonitorElement.cpp
+  Level.cpp
+  TextElement.cpp
+  SpriteElement.cpp
+  LevelManager.cpp
+  KentoCompoEngine.vcxproj -> C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\generated\outputs\Debug\KentoCompoEngine.lib
+C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VC\v180\Microsoft.CppBuild.targets(2629,5): warning : リモート配置が時間がかかるか、効率的ではない可能性があります。パス 'C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\generated\obj\KentoCompoEngine\Debug\KentoCompoEngine.lib.recipe' の一部が見つかりませんでした。 [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\engine\KentoCompoEngine.vcxproj]
+C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VC\v180\Microsoft.CppBuild.targets(560,5): warning MSB8029: 中間ディレクトリまたは出力ディレクトリを一時ディレクトリに置くことはできません。インクリメンタル ビルドで問題が発生する可能性があります。 [C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\application\GameTemplate.vcxproj]
+  PhysicsComponent.cpp
+  StatusComponent.cpp
+  GameInput.cpp
+  MyGame.cpp
+  DebugScene.cpp
+  LiveEditScene.cpp
+  main.cpp
+  TitleScene.cpp
+  GameTemplate.vcxproj -> C:\Users\kurih\AppData\Local\Temp\claude\s\456807731725\scratchpad\tmpl\generated\outputs\Debug\GameTemplate.exe
+          1 個のファイルをコピーしました。
+          1 個のファイルをコピーしました。

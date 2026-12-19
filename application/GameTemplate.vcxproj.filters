@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
+  <ItemGroup>
+    <Filter Include="collision">
+      <UniqueIdentifier>{238A5ECB-9EEC-A846-5837-2247AF29A414}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="event">
+      <UniqueIdentifier>{90631941-E692-552C-EA8B-E348E4D9260D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="gameobject">
+      <UniqueIdentifier>{5242FE77-4E2F-0251-6545-8111A6DB2382}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="gameobject\component">
+      <UniqueIdentifier>{27DE8F67-50F5-62C8-3050-C8AD830AB54F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="gameobject\component\action">
+      <UniqueIdentifier>{FC3F862F-77E3-D871-89DA-01F2AD6F1555}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="gameobject\component\action\common">
+      <UniqueIdentifier>{53C6C3B6-B541-9B75-5C99-ACB29017302B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="input">
+      <UniqueIdentifier>{0A1B3CA4-3AA5-900C-8810-C06AB1FF3967}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="scene">
+      <UniqueIdentifier>{4B607F1E-4186-DE5A-94E1-5FEF8627609B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="scene\debug">
+      <UniqueIdentifier>{6E9A3A04-7520-F685-1633-A6DA8AC323DB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="scene\play">
+      <UniqueIdentifier>{14975470-86C4-D18B-27AB-5E9361D090E7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="scene\play\title">
+      <UniqueIdentifier>{10579E04-AA6D-ABB6-07A8-40C40F20C526}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="MyGame.cpp" />
+    <ClCompile Include="gameobject\component\action\common\PhysicsComponent.cpp">
+      <Filter>gameobject\component\action\common</Filter>
+    </ClCompile>
+    <ClCompile Include="gameobject\component\action\common\StatusComponent.cpp">
+      <Filter>gameobject\component\action\common</Filter>
+    </ClCompile>
+    <ClCompile Include="input\GameInput.cpp">
+      <Filter>input</Filter>
+    </ClCompile>
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="scene\debug\DebugScene.cpp">
+      <Filter>scene\debug</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\debug\LiveEditScene.cpp">
+      <Filter>scene\debug</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\play\title\TitleScene.cpp">
+      <Filter>scene\play\title</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="MyGame.h" />
+    <ClInclude Include="collision\CollisionLayer.h">
+      <Filter>collision</Filter>
+    </ClInclude>
+    <ClInclude Include="event\Event.h">
+      <Filter>event</Filter>
+    </ClInclude>
+    <ClInclude Include="gameobject\GameObjectTag.h">
+      <Filter>gameobject</Filter>
+    </ClInclude>
+    <ClInclude Include="gameobject\component\action\common\PhysicsComponent.h">
+      <Filter>gameobject\component\action\common</Filter>
+    </ClInclude>
+    <ClInclude Include="gameobject\component\action\common\StatusComponent.h">
+      <Filter>gameobject\component\action\common</Filter>
+    </ClInclude>
+    <ClInclude Include="input\GameInput.h">
+      <Filter>input</Filter>
+    </ClInclude>
+    <ClInclude Include="input\SensorNames.h">
+      <Filter>input</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\debug\DebugScene.h">
+      <Filter>scene\debug</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\debug\LiveEditScene.h">
+      <Filter>scene\debug</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\title\TitleScene.h">
+      <Filter>scene\play\title</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>
