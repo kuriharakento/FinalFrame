@@ -5,6 +5,7 @@
 #include <nlohmann/json.hpp>
 
 #include "base/Logger.h"
+#include "input/GameInput.h"
 #include "engine/base/PathManager.h"
 
 #ifdef USE_IMGUI
@@ -93,4 +94,36 @@ FollowCameraTuning::FollowCameraTuning()
 	Register("followSharpness", &followSharpness);
 	Register("yawDegrees", &yawDegrees);
 	Register("fovDegrees", &fovDegrees);
+	Register("turnSpeedDegPerSec", &turnSpeedDegPerSec);
+	Register("mouseDegPerPixel", &mouseDegPerPixel);
+	Register("invertTurn", &invertTurn);
+}
+
+float AdvanceCameraYaw(const FollowCameraTuning& tuning, float yawRadians, float dt)
+{
+	constexpr float kDegToRadians = 3.14159265358979f / 180.0f;
+	constexpr float kPi = 3.14159265358979f;
+	constexpr float kTwoPi = 2.0f * kPi;
+
+	KCE::GameInput* input = KCE::GameInput::GetInstance();
+	// マウス視点の状態（ポーズ・F1）を反映してから読む
+	input->UpdateMouseLook();
+	// スティックと Q/E は「速さ × 時間」、マウスのドラッグは「移動量 × 感度」で、どちらも度で足す
+	float deltaDegrees = input->GetCameraTurn() * tuning.turnSpeedDegPerSec * dt;
+	deltaDegrees += input->GetCameraMouseDelta() * tuning.mouseDegPerPixel;
+	if (tuning.invertTurn)
+	{
+		deltaDegrees = -deltaDegrees;
+	}
+	float yaw = yawRadians + deltaDegrees * kDegToRadians;
+	// 回し続けても値が大きくならないよう、-π〜π に戻す
+	while (yaw > kPi)
+	{
+		yaw -= kTwoPi;
+	}
+	while (yaw < -kPi)
+	{
+		yaw += kTwoPi;
+	}
+	return yaw;
 }

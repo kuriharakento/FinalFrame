@@ -272,6 +272,8 @@ private:
 	KCE::Vector3 cameraPosition_ = { 0.0f, 0.0f, 0.0f };
 	// プレイヤーの今の向き（Y 回転、ラジアン）
 	float playerYaw_ = 0.0f;
+	// カメラの今の向き（ラジアン）。調整値の yawDegrees で始まり、入力で回る。移動の「前」もこの向き
+	float cameraYaw_ = 0.0f;
 
 	// 直近に読んだシェイクの調整値（ImGui 表示用）
 	std::array<KCE::ShakeProfile, 3> shakeProfiles_{};

@@ -163,6 +163,8 @@ private:
 	FollowCameraTuning cameraTuning_;
 	KCE::Vector3 cameraPosition_ = { 0.0f, 0.0f, 0.0f };
 	float playerYaw_ = 0.0f;
+	// カメラの今の向き（ラジアン）。調整値の yawDegrees で始まり、入力で回る。移動の「前」もこの向き
+	float cameraYaw_ = 0.0f;
 
 	// 色を切り替えるために、前フレームの状態を覚えておく
 	AttackPhase lastPhase_ = AttackPhase::Idle;

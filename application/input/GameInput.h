@@ -193,6 +193,39 @@ public:
 	KCE::Vector2 GetMoveVector() const;
 
 	/**
+	 * @brief カメラを横に回す入力をアナログで取得する。
+	 *
+	 * 右スティックの左右。スティックが無入力（デッドゾーン内）のときは、キーボードの Q（左）と E（右）で
+	 * -1 / 0 / 1 を返す。ロック中は 0。
+	 * @return -1〜1。右へ回すのがプラス
+	 */
+	float GetCameraTurn() const;
+
+	/**
+	 * @brief マウスを動かした横の量（ピクセル）を、カメラを回す入力として取得する。
+	 * @details マウス視点が有効（SetMouseLook(true)）で、ロック中・ImGui がマウスを使っている間・
+	 *          マウス入力を切っている間でなければ値を返す。それ以外は 0
+	 * @return 前フレームからの横の移動量。右へ動かすのがプラス
+	 */
+	float GetCameraMouseDelta() const;
+
+	/**
+	 * @brief マウス視点を有効／無効にする。有効の間はカーソルを隠して画面の中央に固定し、移動量だけを読む。
+	 * @details エンジンのマウス固定を使う。固定中だけマウスの移動量が取れるため。
+	 *          デバッグ用の解除は 3 つ: F1（切り替え）、左 Alt の押しっぱなし（一時解除）、ImGui のチェックボックス。
+	 *          シーンの開始で true、終了で必ず false にする（カーソルを隠したままにしない）
+	 * @param enabled 有効にするなら true
+	 */
+	void SetMouseLook(bool enabled);
+	bool IsMouseLook() const { return mouseLookWanted_; }
+
+	/**
+	 * @brief マウス視点の状態を、ポーズ・F1 に合わせてエンジンへ反映する。カメラを回す側が毎フレーム呼ぶ。
+	 * @details ポーズ中はカーソルを出す。F1 で固定が切り替わったら、こちらの希望も同じに揃える
+	 */
+	void UpdateMouseLook();
+
+	/**
 	 * @brief 今使っているゲームパッドの番号（XInput の 0〜3）。どの台もつながっていなければ 0。
 	 * @return 番号。振動を出す・止める側もこの番号を使う
 	 */
@@ -233,6 +266,11 @@ public:
 	bool IsMouseEnabled() const { return mouseEnabled_; }
 
 private:
+	// マウス視点を使いたいか。実際にエンジンへ反映しているかは mouseLookApplied_
+	bool mouseLookWanted_ = false;
+	bool mouseLookApplied_ = false;
+	/** @brief エンジンのマウス固定と、カーソルの表示を切り替える */
+	void ApplyMouseLook(bool active);
 	// 偽の間は、マウスのボタンの割り当てを押されていない扱いにする
 	bool mouseEnabled_ = true;
 	friend std::unique_ptr<GameInput> std::make_unique<GameInput>();

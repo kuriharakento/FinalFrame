@@ -346,11 +346,15 @@ void TutorialScene::Initialize()
 	// カメラを最初から追従位置に置く（初回に遠くから飛んでこないように）
 	camera_ = sceneManager_->GetCameraManager()->GetPrimaryCamera();
 	hitPlayer_.SetCamera(camera_);
-	playerYaw_ = cameraTuning_.yawDegrees * kDegToRad;
+	hitPlayer_.SetPostProcess(sceneManager_->GetPostProcessManager());
+	// マウスを動かすだけで視点が回るように、マウス視点を有効にする（F1 でカーソルを出せる）
+	KCE::GameInput::GetInstance()->SetMouseLook(true);
+	cameraYaw_ = cameraTuning_.yawDegrees * kDegToRad;
+	playerYaw_ = cameraYaw_;
 	cameraPosition_ = startPosition;
 	if (camera_)
 	{
-		const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+		const float yaw = cameraYaw_;
 		cameraPosition_ = { startPosition.x - std::sin(yaw) * cameraTuning_.distance, cameraTuning_.height, startPosition.z - std::cos(yaw) * cameraTuning_.distance };
 		UpdateFollowCamera(0.0f);
 	}
@@ -369,6 +373,9 @@ void TutorialScene::OnFinalize()
 	// 振動・スローを止める（時計はシーンより長く生きる）
 	hitPlayer_.Reset();
 	hitPlayer_.SetCamera(nullptr);
+	hitPlayer_.SetPostProcess(nullptr);
+	// カーソルを隠したまま次の画面へ行かないように、必ず戻す
+	KCE::GameInput::GetInstance()->SetMouseLook(false);
 	justDodge_.Reset();
 	dodge_.Reset();
 	parry_.Reset();
@@ -399,6 +406,7 @@ void TutorialScene::CommonUpdate()
 	UpdatePlayerDodge(dt);
 	UpdatePlayerParry(dt);
 	UpdatePlayerCombat(dt);
+	cameraYaw_ = AdvanceCameraYaw(cameraTuning_, cameraYaw_, KCE::RealClock().GetDeltaTime());
 	UpdatePlayerMove(dt);
 	UpdateFollowCamera(dt);
 	soldiers_.Update(player_->GetPosition());
@@ -531,7 +539,7 @@ void TutorialScene::HealPlayer()
 // ------------------------------------------------------------
 void TutorialScene::UpdatePlayerMove(float dt)
 {
-	const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+	const float yaw = cameraYaw_;
 	// カメラ基準の前と右（XZ 平面）
 	const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
 	const Vector3 right = { std::cos(yaw), 0.0f, -std::sin(yaw) };
@@ -621,7 +629,7 @@ void TutorialScene::UpdateFollowCamera(float dt)
 	{
 		return;
 	}
-	const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+	const float yaw = cameraYaw_;
 	const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
 
 	// 足元を基準に、後ろへ distance、上へ height
@@ -655,7 +663,7 @@ void TutorialScene::UpdateFollowCamera(float dt)
 // ------------------------------------------------------------
 void TutorialScene::UpdatePlayerCombat(float dt)
 {
-	const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+	const float yaw = cameraYaw_;
 	const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
 	const Vector3 right = { std::cos(yaw), 0.0f, -std::sin(yaw) };
 	KCE::GameInput* input = KCE::GameInput::GetInstance();
@@ -859,7 +867,7 @@ void TutorialScene::UpdatePlayerDodge(float dt)
 	{
 		// 向き: 移動入力があればその向き、なければ今の向き
 		Vector3 direction = { std::sin(playerYaw_), 0.0f, std::cos(playerYaw_) };
-		const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+		const float yaw = cameraYaw_;
 		const KCE::Vector2 move = input->GetMoveVector();
 		const Vector3 wish = Vector3{ std::cos(yaw), 0.0f, -std::sin(yaw) } * move.x + Vector3{ std::sin(yaw), 0.0f, std::cos(yaw) } * move.y;
 		const float length = std::sqrt(wish.x * wish.x + wish.z * wish.z);

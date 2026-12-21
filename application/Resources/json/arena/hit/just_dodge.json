@@ -15,5 +15,8 @@
   "vibrationDurationSec": 0.2,
   "soundName": "",
   "particleName": "",
+  "shockwaveName": "",
+  "chromaticOffset": 4.0,
+  "chromaticDurationSec": 0.25,
   "intensityExponent": 1.0
 }

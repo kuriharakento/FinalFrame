@@ -14,6 +14,9 @@
   "vibrationRight": 65535,
   "vibrationDurationSec": 0.3,
   "soundName": "",
-  "particleName": "",
+  "particleName": "hit_spark",
+  "shockwaveName": "hit_shockwave",
+  "chromaticOffset": 4.0,
+  "chromaticDurationSec": 0.15,
   "intensityExponent": 1.0
 }

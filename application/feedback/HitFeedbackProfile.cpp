@@ -27,6 +27,7 @@ constexpr float kMaxShakeDegree = 20.0f;
 constexpr float kMaxShakeHz = 60.0f;
 constexpr float kMaxKnockbackSpeed = 40.0f;
 constexpr float kMaxExponent = 4.0f;
+constexpr float kMaxChromaticOffset = 20.0f;
 constexpr int kMaxMotor = 65535;
 constexpr const char* kFalloffNames[] = { "Linear", "EaseOutQuad", "Exponential" };
 constexpr const char* kFlashFadeNames[] = { "Instant（急に戻す）", "Smooth（なめらか）" };
@@ -111,8 +112,15 @@ void DrawHitFeedbackProfileImGui(HitFeedbackProfile& profile)
 	ImGui::SliderInt("右モーター", &profile.vibrationRight, 0, kMaxMotor);
 	ImGui::DragFloat("振動秒", &profile.vibrationDurationSec, kDragSpeedSec, 0.0f, kMaxDurationSec, "%.3f");
 
-	ImGui::SeparatorText("SE・パーティクル（未実装。JSON で名前だけ持つ）");
-	ImGui::TextDisabled("sound: %s / particle: %s", profile.soundName.c_str(), profile.particleName.c_str());
+	ImGui::SeparatorText("パーティクル（名前は JSON で決める）");
+	ImGui::TextDisabled("火花: %s / 衝撃波: %s", profile.particleName.c_str(), profile.shockwaveName.c_str());
+
+	ImGui::SeparatorText("色収差パルス（0 なら無し）");
+	ImGui::DragFloat("ずれ量", &profile.chromaticOffset, kDragSpeedColor, 0.0f, kMaxChromaticOffset, "%.2f");
+	ImGui::DragFloat("戻る秒##chromatic", &profile.chromaticDurationSec, kDragSpeedSec, 0.0f, kMaxDurationSec, "%.3f");
+
+	ImGui::SeparatorText("SE（未実装。JSON で名前だけ持つ）");
+	ImGui::TextDisabled("sound: %s", profile.soundName.c_str());
 
 	ImGui::SeparatorText("強さのスケール");
 	ImGui::DragFloat("指数(1=線形)", &profile.intensityExponent, kDragSpeedSec, 0.1f, kMaxExponent, "%.2f");

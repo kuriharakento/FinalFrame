@@ -67,11 +67,21 @@ struct HitFeedbackProfile
 	// 振動の秒数（実時間）。0 なら振動しない
 	float vibrationDurationSec = 0.0f;
 
-	// --- SE・パーティクル（枠だけ。再生は未実装） ---
+	// --- パーティクル（火花・衝撃波） ---
+	// 火花のパーティクルの名前。application/Resources/json/particles/hit/<名前>.json を読む。空なら出さない
+	std::string particleName;
+	// 衝撃波の輪のパーティクルの名前。置き場所は火花と同じ。空なら出さない
+	std::string shockwaveName;
+
+	// --- 色収差パルス（画面の RGB が一瞬ずれる） ---
+	// ずれの最大量。シェーダーは UV に 0.001 を掛けて使うので、3〜8 でやっと見える。0 ならしない
+	float chromaticOffset = 0.0f;
+	// 元に戻るまでの秒数（実時間）。0 ならしない
+	float chromaticDurationSec = 0.0f;
+
+	// --- SE（枠だけ。再生は未実装） ---
 	// 鳴らすサウンドの名前（Audio の登録名）
 	std::string soundName;
-	// 出すパーティクルの名前（ParticleManager の登録名）
-	std::string particleName;
 
 	// --- 強さのスケール ---
 	// 強さ（0〜1）に掛ける指数。1 で線形、1 より大きいと弱い当たりがより弱く、1 より小さいと弱い当たりも強め
@@ -92,7 +102,8 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(HitFeedbackProfile,
 	hitStopAttackerSec, hitStopTargetSec, slowScale, slowDurationSec, shake,
 	flashColor, flashDurationSec, flashFade, flashUsesRealClock,
 	knockbackSpeed, knockbackUpSpeed, vibrationLeft, vibrationRight, vibrationDurationSec,
-	soundName, particleName, intensityExponent)
+	particleName, shockwaveName, chromaticOffset, chromaticDurationSec,
+	soundName, intensityExponent)
 
 /**
  * @brief JSON からプロファイルを読む。

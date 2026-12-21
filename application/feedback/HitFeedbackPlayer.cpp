@@ -9,11 +9,25 @@
 #include "graphics/3d/IRenderable3d.h"
 #include "input/GameInput.h"
 #include "input/Input.h"
+#include "effects/particle/ParticleManager.h"
+#include "manager/effect/PostProcessManager.h"
 #include "time/TimeManager.h"
+#include "engine/base/PathManager.h"
 
 namespace
 {
 using KCE::Vector3;
+
+// パーティクル定義の置き場（application/Resources からの相対）。名前に .json を付けて探す
+constexpr char kParticleFolder[] = "json/particles/hit/";
+// 位置が無いとき、被弾側の足元からこれだけ上（胸の高さ）に出す
+constexpr float kDefaultHitHeight = 1.0f;
+// 衝撃波を出す強さの下限。弱い当たりは火花だけにして、画面をうるさくしない
+constexpr float kShockwaveMinScale = 0.35f;
+// 色収差がなめらかに戻るときの指数。2 で最初に大きく、最後にゆっくり戻る
+constexpr float kChromaticFadePower = 2.0f;
+// 色収差のずれ量が、これ以下になったら終わりとみなす
+constexpr float kChromaticEpsilon = 1e-3f;
 
 // モーターの上限（XInput の仕様）
 constexpr int kMaxMotor = 65535;
@@ -57,8 +71,98 @@ void HitFeedbackPlayer::Play(const HitFeedbackProfile& profile, const HitContext
 	PlayFlash(profile, context, scale);
 	PlayKnockback(profile, context, scale);
 	PlayVibration(profile, scale);
-	// SE・パーティクルは枠だけ（soundName / particleName）。
-	// 足すときは Audio::PlayWave(name) と ParticleManager::Play(name, 位置) をここから呼ぶ
+	PlayParticles(profile, context, scale);
+	PlayChromatic(profile, scale);
+	// SE は枠だけ（soundName）。足すときは Audio::PlayWave(name) をここから呼ぶ
+}
+
+void HitFeedbackPlayer::PlayParticles(const HitFeedbackProfile& profile, const HitContext& context, float scale) const
+{
+	if (profile.particleName.empty() && profile.shockwaveName.empty())
+	{
+		return;
+	}
+	// 出す場所。位置の指定があればそれ、無ければ被弾側の胸の高さ。どちらも無ければ出さない
+	Vector3 position;
+	if (context.hasPosition)
+	{
+		position = context.position;
+	}
+	else if (context.target)
+	{
+		position = context.target->GetPosition();
+		position.y += kDefaultHitHeight;
+	}
+	else
+	{
+		return;
+	}
+
+	auto* particles = KCE::ParticleManager::GetInstance();
+	const auto play = [&](const std::string& name)
+	{
+		// 登録は名前と場所を覚えるだけで軽い。毎回呼んで、シーンごとの登録漏れを防ぐ
+		particles->LoadEffectDefinition(name, KCE::PathManager::ResolveApplicationResource(kParticleFolder + name + ".json").string());
+		particles->Play(name, position);
+	};
+	if (!profile.particleName.empty())
+	{
+		play(profile.particleName);
+	}
+	if (!profile.shockwaveName.empty() && scale >= kShockwaveMinScale)
+	{
+		play(profile.shockwaveName);
+	}
+}
+
+void HitFeedbackPlayer::PlayChromatic(const HitFeedbackProfile& profile, float scale)
+{
+	if (!postProcess_ || profile.chromaticOffset <= 0.0f || profile.chromaticDurationSec <= 0.0f)
+	{
+		return;
+	}
+	const float peak = profile.chromaticOffset * scale;
+	KCE::CRTEffect& crt = *postProcess_->crtEffect_;
+	if (!chromaticActive_)
+	{
+		// 新しく始めるので、パルスの前の状態を覚える（保存済みの CRT 設定を壊さないため）
+		chromaticBaseEnabled_ = crt.IsEnabled();
+		chromaticBaseCrt_ = crt.IsCrtEnabled() ? 1 : 0;
+		chromaticBaseChroma_ = crt.IsChromaticAberrationEnabled() ? 1 : 0;
+		chromaticBaseOffset_ = crt.GetChromaticAberrationOffset();
+		chromaticActive_ = true;
+		chromaticPeak_ = peak;
+	}
+	else
+	{
+		// 続けて当たったときは、強いほうの量を残す
+		chromaticPeak_ = (std::max)(chromaticPeak_, peak);
+	}
+	chromaticDuration_ = profile.chromaticDurationSec;
+	chromaticRemaining_ = profile.chromaticDurationSec;
+	// 色収差はシェーダーで CRT の一部。走査線と歪みは触らないので、保存済みの設定のまま
+	crt.SetEnabled(true);
+	crt.SetCrtEnabled(1);
+	crt.SetChromaticAberrationEnabled(1);
+	crt.SetChromaticAberrationOffset(chromaticPeak_);
+}
+
+void HitFeedbackPlayer::RestoreChromatic()
+{
+	if (!chromaticActive_)
+	{
+		return;
+	}
+	chromaticActive_ = false;
+	if (!postProcess_)
+	{
+		return;
+	}
+	KCE::CRTEffect& crt = *postProcess_->crtEffect_;
+	crt.SetChromaticAberrationOffset(chromaticBaseOffset_);
+	crt.SetChromaticAberrationEnabled(chromaticBaseChroma_);
+	crt.SetCrtEnabled(chromaticBaseCrt_);
+	crt.SetEnabled(chromaticBaseEnabled_);
 }
 
 void HitFeedbackPlayer::PlayHitStop(const HitFeedbackProfile& profile, const HitContext& context, float scale) const
@@ -296,6 +400,22 @@ void HitFeedbackPlayer::Update()
 		}
 	}
 
+	// 色収差。ずれ量を 1→0 へなめらかに下げて、終わったら CRT を元に戻す
+	if (chromaticActive_)
+	{
+		chromaticRemaining_ -= realDt;
+		const float t = chromaticDuration_ > 0.0f ? std::clamp(chromaticRemaining_ / chromaticDuration_, 0.0f, 1.0f) : 0.0f;
+		const float offset = chromaticPeak_ * std::pow(t, kChromaticFadePower);
+		if (chromaticRemaining_ <= 0.0f || offset <= kChromaticEpsilon)
+		{
+			RestoreChromatic();
+		}
+		else if (postProcess_)
+		{
+			postProcess_->crtEffect_->SetChromaticAberrationOffset(offset);
+		}
+	}
+
 	// スロー
 	if (slowActive_)
 	{
@@ -328,6 +448,7 @@ void HitFeedbackPlayer::Reset()
 	{
 		slot = FlashSlot{};
 	}
+	RestoreChromatic();
 	if (slowActive_)
 	{
 		slowActive_ = false;

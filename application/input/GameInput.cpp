@@ -5,6 +5,7 @@
 #include "input/SensorNames.h"
 #include "base/Logger.h"
 #include "engine/base/PathManager.h"
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -410,6 +411,75 @@ namespace KCE
 		return !current_[i] && previous_[i];
 	}
 
+
+	float GameInput::GetCameraTurn() const
+	{
+		if (IsLocked())
+		{
+			return 0.0f;
+		}
+		const Input* input = Input::GetInstance();
+		const float stickX = input->GetRightStick(gamepadIndex_).x;
+		if (std::fabs(stickX) > kStickAnalogDeadZone)
+		{
+			return std::clamp(stickX, -1.0f, 1.0f);
+		}
+		float digital = 0.0f;
+		digital += input->PushKey(DIK_E) ? 1.0f : 0.0f;
+		digital -= input->PushKey(DIK_Q) ? 1.0f : 0.0f;
+		return digital;
+	}
+
+	float GameInput::GetCameraMouseDelta() const
+	{
+		if (!mouseLookWanted_ || !mouseLookApplied_ || IsLocked() || !mouseEnabled_)
+		{
+			return 0.0f;
+		}
+		const Input* input = Input::GetInstance();
+		if (input->IsUICapturingMouse())
+		{
+			return 0.0f;
+		}
+		return input->GetMouseDeltaX();
+	}
+
+	void GameInput::SetMouseLook(bool enabled)
+	{
+		mouseLookWanted_ = enabled;
+		ApplyMouseLook(enabled);
+	}
+
+	void GameInput::UpdateMouseLook()
+	{
+		const Input* input = Input::GetInstance();
+		// F1 を押したフレームは、エンジンがすでに固定を切り替えている（Input::Update が先に走る）。
+		// その実際の状態を、希望として受け取る。自分で F1 を数えて真似すると、食い違うことがある
+		if (input->TriggerKeyRaw(DIK_F1))
+		{
+			mouseLookWanted_ = input->IsMouseLockEnabled();
+		}
+
+		// デバッグ用: 左 Alt を押している間だけ、固定を外してカーソルを出す（離すと元に戻る）
+		const bool temporaryRelease = input->PushKey(DIK_LMENU);
+		// ポーズ中もカーソルを出す（メニューをマウスで選べるように）。それ以外は希望のとおり
+		const bool active = mouseLookWanted_ && !temporaryRelease && !IsLockedBy(InputLockReason::Pause);
+
+		// 固定にしたい間は毎フレーム反映する（デバッグカメラなど、他の処理が固定を外しても戻す）。
+		// 外すときは、変わった瞬間だけ反映する（いつも外し続けると、デバッグカメラが固定を使えなくなる）
+		if (active || active != mouseLookApplied_)
+		{
+			ApplyMouseLook(active);
+		}
+	}
+
+	void GameInput::ApplyMouseLook(bool active)
+	{
+		mouseLookApplied_ = active;
+		Input* input = Input::GetInstance();
+		input->SetMouseLockEnabled(active);
+		input->SetMouseVisible(!active);
+	}
 
 	Vector2 GameInput::GetMoveVector() const
 	{

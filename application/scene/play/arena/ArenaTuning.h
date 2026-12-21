@@ -72,8 +72,24 @@ public:
 	float lookAtHeight = 1.0f;
 	// 追従の速さ。大きいほどすぐ追いつく（lag が小さい）。0 以下は追いかけない
 	float followSharpness = 6.0f;
-	// カメラの向き（度）。0 で +Z 向き。移動はこの向きが「前」になる
+	// カメラの向き（度）の初期値。0 で +Z 向き。移動はこの向きが「前」になる。
+	// 遊んでいる間は入力で回るので、ここは開始時の向きになる
 	float yawDegrees = 0.0f;
 	// 縦の視野角（度）。小さいと望遠になって映る範囲が狭い。大きいと広く映るが端が歪む
 	float fovDegrees = 50.0f;
+	// 右スティック・Q/E でカメラを回す速さ（度/秒）。スティックを倒しきったときの値
+	float turnSpeedDegPerSec = 150.0f;
+	// マウスを動かしたとき、1 ピクセルあたり回る角度（度）
+	float mouseDegPerPixel = 0.15f;
+	// true なら回す向きを逆にする（スティックを右に倒すとカメラが左へ回る）
+	bool invertTurn = false;
 };
+
+/**
+ * @brief 入力に合わせてカメラの向き（ヨー）を進める。
+ * @param tuning 回す速さの調整値
+ * @param yawRadians 今の向き（ラジアン）
+ * @param dt 実時間の経過秒。ヒットストップ中も回せるように、プレイヤーの時計ではなく実時間を渡す
+ * @return 新しい向き（ラジアン）。-π〜π に丸める
+ */
+float AdvanceCameraYaw(const FollowCameraTuning& tuning, float yawRadians, float dt);

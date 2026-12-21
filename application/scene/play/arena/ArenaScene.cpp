@@ -388,12 +388,16 @@ void ArenaScene::Initialize()
 	// カメラを最初から追従位置に置く（初回に遠くから飛んでこないように）
 	camera_ = sceneManager_->GetCameraManager()->GetPrimaryCamera();
 	hitPlayer_.SetCamera(camera_);
+	hitPlayer_.SetPostProcess(sceneManager_->GetPostProcessManager());
+	// マウスを動かすだけで視点が回るように、マウス視点を有効にする（F1 でカーソルを出せる）
+	KCE::GameInput::GetInstance()->SetMouseLook(true);
 	boss_.Initialize(manager, &hitPlayer_, camera_, player_, kArenaHalfSize - kPlayerRadius);
-	playerYaw_ = cameraTuning_.yawDegrees * kDegToRad;
+	cameraYaw_ = cameraTuning_.yawDegrees * kDegToRad;
+	playerYaw_ = cameraYaw_;
 	cameraPosition_ = kPlayerStartPosition;
 	if (camera_)
 	{
-		const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+		const float yaw = cameraYaw_;
 		cameraPosition_ = { -std::sin(yaw) * cameraTuning_.distance, cameraTuning_.height, -std::cos(yaw) * cameraTuning_.distance };
 		UpdateFollowCamera(0.0f);
 	}
@@ -409,6 +413,9 @@ void ArenaScene::OnFinalize()
 	// 振動・スローを止める（フラッシュ対象はもう無いかもしれないので触らない）
 	hitPlayer_.Reset();
 	hitPlayer_.SetCamera(nullptr);
+	hitPlayer_.SetPostProcess(nullptr);
+	// カーソルを隠したまま次の画面へ行かないように、必ず戻す
+	KCE::GameInput::GetInstance()->SetMouseLook(false);
 	// ボスの撃破演出のスローも戻す（時計はシーンより長く生きる）
 	boss_.Finalize();
 	// 敵の時計のスローを必ず戻す（時計はシーンより長く生きる）
@@ -439,6 +446,7 @@ void ArenaScene::CommonUpdate()
 	UpdatePlayerDodge(dt);
 	UpdatePlayerParry(dt);
 	UpdatePlayerCombat(dt);
+	cameraYaw_ = AdvanceCameraYaw(cameraTuning_, cameraYaw_, KCE::RealClock().GetDeltaTime());
 	UpdatePlayerMove(dt);
 	UpdateFollowCamera(dt);
 	UpdateShakeDebug();
@@ -472,7 +480,7 @@ void ArenaScene::CommonUpdate()
 
 void ArenaScene::UpdatePlayerMove(float dt)
 {
-	const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+	const float yaw = cameraYaw_;
 	// カメラ基準の前と右（XZ 平面）
 	const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
 	const Vector3 right = { std::cos(yaw), 0.0f, -std::sin(yaw) };
@@ -565,7 +573,7 @@ void ArenaScene::UpdateFollowCamera(float dt)
 	{
 		return;
 	}
-	const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+	const float yaw = cameraYaw_;
 	const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
 
 	// 足元を基準に、後ろへ distance、上へ height
@@ -638,7 +646,7 @@ void ArenaScene::TriggerHit(size_t index)
 	}
 	else
 	{
-		const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+		const float yaw = cameraYaw_;
 		direction = { std::sin(yaw), 0.0f, std::cos(yaw) };
 	}
 
@@ -666,7 +674,7 @@ void ArenaScene::ResetTarget()
 void ArenaScene::UpdatePlayerCombat(float dt)
 {
 	// 移動入力をカメラ基準のワールド方向にする（UpdatePlayerMove と同じ）
-	const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+	const float yaw = cameraYaw_;
 	const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
 	const Vector3 right = { std::cos(yaw), 0.0f, -std::sin(yaw) };
 	KCE::GameInput* input = KCE::GameInput::GetInstance();
@@ -913,7 +921,7 @@ void ArenaScene::ProcessEnemyAttackHits()
 
 Vector3 ArenaScene::ComputeMoveWish() const
 {
-	const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+	const float yaw = cameraYaw_;
 	const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
 	const Vector3 right = { std::cos(yaw), 0.0f, -std::sin(yaw) };
 	const KCE::Vector2 move = KCE::GameInput::GetInstance()->GetMoveVector();
@@ -1935,6 +1943,12 @@ void ArenaScene::DrawDebugImGui()
 	if (ImGui::CollapsingHeader("三人称カメラ", ImGuiTreeNodeFlags_DefaultOpen))
 	{
 		ImGui::PushID("camera");
+		// デバッグ用: マウス視点（カーソル固定）の ON/OFF。固定中は左 Alt を押している間だけ外れる
+		bool mouseLook = KCE::GameInput::GetInstance()->IsMouseLook();
+		if (ImGui::Checkbox("マウス視点（F1 で切替 / 左Alt長押しで一時解除）", &mouseLook))
+		{
+			KCE::GameInput::GetInstance()->SetMouseLook(mouseLook);
+		}
 		cameraTuning_.DrawTuningImGui();
 		ImGui::PopID();
 	}
