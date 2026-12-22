@@ -6,6 +6,7 @@
 #include "math/Vector4.h"
 #include "scene/interface/BaseScene.h"
 #include "scene/play/arena/ArenaTuning.h"
+#include "camera/FollowCameraController.h"
 #include "TutorialDirector.h"
 #include "TutorialTuning.h"
 #include "combat/ComboTuning.h"
@@ -167,7 +168,8 @@ private:
 
 	// 画面の HUD（アリーナと共通）
 	GameHud hud_;
-	KCE::Vector3 cameraPosition_ = { 0.0f, 0.0f, 0.0f };
+	// カメラの操作と追従。向き（yaw）は移動の「前」にも使う
+	FollowCameraController cameraController_;
 	float playerYaw_ = 0.0f;
 
 	// 色を切り替えるために、前フレームの状態を覚えておく

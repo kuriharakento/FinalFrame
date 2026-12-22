@@ -5,6 +5,7 @@
 #include <numbers>
 
 #include "base/Camera.h"
+#include "camera/FollowCameraController.h"
 #include "base/Logger.h"
 #include "engine/base/PathManager.h"
 #include "engine/scene/factory/SceneFactory.h"
@@ -393,11 +394,9 @@ void ArenaScene::Initialize()
 	hitPlayer_.SetCamera(camera_);
 	boss_.Initialize(manager, &hitPlayer_, camera_, player_, kArenaHalfSize - kPlayerRadius);
 	playerYaw_ = cameraTuning_.yawDegrees * kDegToRad;
-	cameraPosition_ = kPlayerStartPosition;
+	cameraController_.Initialize(cameraTuning_, kPlayerStartPosition, kArenaHalfSize);
 	if (camera_)
 	{
-		const float yaw = cameraTuning_.yawDegrees * kDegToRad;
-		cameraPosition_ = { -std::sin(yaw) * cameraTuning_.distance, cameraTuning_.height, -std::cos(yaw) * cameraTuning_.distance };
 		UpdateFollowCamera(0.0f);
 	}
 
@@ -478,7 +477,7 @@ void ArenaScene::CommonUpdate()
 
 void ArenaScene::UpdatePlayerMove(float dt)
 {
-	const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+	const float yaw = cameraController_.GetYawRadians(cameraTuning_);
 	// カメラ基準の前と右（XZ 平面）
 	const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
 	const Vector3 right = { std::cos(yaw), 0.0f, -std::sin(yaw) };
@@ -571,34 +570,9 @@ void ArenaScene::UpdateFollowCamera(float dt)
 	{
 		return;
 	}
-	const float yaw = cameraTuning_.yawDegrees * kDegToRad;
-	const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
-
-	// 足元を基準に、後ろへ distance、上へ height
-	Vector3 base = player_->GetPosition();
-	base.y = 0.0f;
-	const Vector3 desired = { base.x - forward.x * cameraTuning_.distance, cameraTuning_.height, base.z - forward.z * cameraTuning_.distance };
-
-	// 指数で近づける。dt が変わっても追従の速さが変わらない
-	if (cameraTuning_.followSharpness <= 0.0f)
-	{
-		cameraPosition_ = desired;
-	}
-	else if (dt > 0.0f)
-	{
-		// dt が 0（ヒットストップなど）のときは動かさない
-		const float t = 1.0f - std::exp(-cameraTuning_.followSharpness * dt);
-		cameraPosition_ += (desired - cameraPosition_) * t;
-	}
-
-	// 注視点へ向ける（x は下向きが正。LiveEditScene のデバッグカメラと同じ向き）
-	const Vector3 lookAt = { base.x, cameraTuning_.lookAtHeight, base.z };
-	const Vector3 dir = lookAt - cameraPosition_;
-	const float horizontal = std::sqrt(dir.x * dir.x + dir.z * dir.z);
-	camera_->SetTranslate(cameraPosition_);
-	camera_->SetRotate({ std::atan2(-dir.y, horizontal), std::atan2(dir.x, dir.z), 0.0f });
-	// 視野角も調整値から毎フレーム反映する（ImGui で動かしてすぐ見える）
-	camera_->SetFovY(cameraTuning_.fovDegrees * kDegToRad);
+	// 回転の入力は実時間、プレイヤーへの追従の遅れはゲームの dt（ヒットストップ中は 0）で進める
+	cameraController_.Update(cameraTuning_, camera_, player_->GetPosition(), playerYaw_, dt, KCE::RealClock().GetDeltaTime(),
+		KCE::GameInput::GetInstance()->GetMoveVector());
 }
 
 void ArenaScene::UpdateShakeDebug()
@@ -644,7 +618,7 @@ void ArenaScene::TriggerHit(size_t index)
 	}
 	else
 	{
-		const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+		const float yaw = cameraController_.GetYawRadians(cameraTuning_);
 		direction = { std::sin(yaw), 0.0f, std::cos(yaw) };
 	}
 
@@ -672,7 +646,7 @@ void ArenaScene::ResetTarget()
 void ArenaScene::UpdatePlayerCombat(float dt)
 {
 	// 移動入力をカメラ基準のワールド方向にする（UpdatePlayerMove と同じ）
-	const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+	const float yaw = cameraController_.GetYawRadians(cameraTuning_);
 	const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
 	const Vector3 right = { std::cos(yaw), 0.0f, -std::sin(yaw) };
 	KCE::GameInput* input = KCE::GameInput::GetInstance();
@@ -922,7 +896,7 @@ void ArenaScene::ProcessEnemyAttackHits()
 
 Vector3 ArenaScene::ComputeMoveWish() const
 {
-	const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+	const float yaw = cameraController_.GetYawRadians(cameraTuning_);
 	const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
 	const Vector3 right = { std::cos(yaw), 0.0f, -std::sin(yaw) };
 	const KCE::Vector2 move = KCE::GameInput::GetInstance()->GetMoveVector();
@@ -1952,6 +1926,12 @@ void ArenaScene::DrawDebugImGui()
 	{
 		ImGui::PushID("camera");
 		cameraTuning_.DrawTuningImGui();
+		ImGui::Text("今の yaw: %.1f 度 / pitch: %.1f 度", cameraController_.GetYawDegrees(cameraTuning_), cameraController_.GetPitchDegrees(cameraTuning_));
+		if (ImGui::Button("カメラを背後へ戻す"))
+		{
+			cameraController_.RequestReset();
+		}
+		ImGui::TextUnformatted("回す: 右スティック / Z X T F / F2 でマウスカメラ。戻す: R / R3");
 		ImGui::PopID();
 	}
 	if (ImGui::CollapsingHeader("シェイク（JSON を編集して保存 → ボタンで再読込して再生）"))

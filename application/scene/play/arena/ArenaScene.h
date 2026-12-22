@@ -6,6 +6,7 @@
 #include "math/Vector3.h"
 #include "scene/interface/BaseScene.h"
 #include "ArenaTuning.h"
+#include "camera/FollowCameraController.h"
 #include "combat/BossEncounter.h"
 #include "combat/ComboTuning.h"
 #include "combat/Companion.h"
@@ -274,9 +275,8 @@ private:
 
 	// 画面の HUD（アリーナとチュートリアルで共通）
 	GameHud hud_;
-
-	// 追従カメラの今の位置（lag 用）
-	KCE::Vector3 cameraPosition_ = { 0.0f, 0.0f, 0.0f };
+	// カメラの操作と追従。向き（yaw）は移動の「前」にも使う
+	FollowCameraController cameraController_;
 	// プレイヤーの今の向き（Y 回転、ラジアン）
 	float playerYaw_ = 0.0f;
 

@@ -8,6 +8,7 @@
 #include <numbers>
 
 #include "base/Camera.h"
+#include "camera/FollowCameraController.h"
 #include "base/Logger.h"
 #include "combat/CombatDebugDraw.h"
 #include "engine/base/PathManager.h"
@@ -350,11 +351,9 @@ void TutorialScene::Initialize()
 	camera_ = sceneManager_->GetCameraManager()->GetPrimaryCamera();
 	hitPlayer_.SetCamera(camera_);
 	playerYaw_ = cameraTuning_.yawDegrees * kDegToRad;
-	cameraPosition_ = startPosition;
+	cameraController_.Initialize(cameraTuning_, startPosition, half);
 	if (camera_)
 	{
-		const float yaw = cameraTuning_.yawDegrees * kDegToRad;
-		cameraPosition_ = { startPosition.x - std::sin(yaw) * cameraTuning_.distance, cameraTuning_.height, startPosition.z - std::cos(yaw) * cameraTuning_.distance };
 		UpdateFollowCamera(0.0f);
 	}
 
@@ -537,7 +536,7 @@ void TutorialScene::HealPlayer()
 // ------------------------------------------------------------
 void TutorialScene::UpdatePlayerMove(float dt)
 {
-	const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+	const float yaw = cameraController_.GetYawRadians(cameraTuning_);
 	// カメラ基準の前と右（XZ 平面）
 	const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
 	const Vector3 right = { std::cos(yaw), 0.0f, -std::sin(yaw) };
@@ -627,33 +626,9 @@ void TutorialScene::UpdateFollowCamera(float dt)
 	{
 		return;
 	}
-	const float yaw = cameraTuning_.yawDegrees * kDegToRad;
-	const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
-
-	// 足元を基準に、後ろへ distance、上へ height
-	Vector3 base = player_->GetPosition();
-	base.y = 0.0f;
-	const Vector3 desired = { base.x - forward.x * cameraTuning_.distance, cameraTuning_.height, base.z - forward.z * cameraTuning_.distance };
-
-	// 指数で近づける。dt が変わっても追従の速さが変わらない（dt が 0 のヒットストップ中は動かさない）
-	if (cameraTuning_.followSharpness <= 0.0f)
-	{
-		cameraPosition_ = desired;
-	}
-	else if (dt > 0.0f)
-	{
-		const float t = 1.0f - std::exp(-cameraTuning_.followSharpness * dt);
-		cameraPosition_ += (desired - cameraPosition_) * t;
-	}
-
-	// 注視点へ向ける（x は下向きが正）
-	const Vector3 lookAt = { base.x, cameraTuning_.lookAtHeight, base.z };
-	const Vector3 dir = lookAt - cameraPosition_;
-	const float horizontal = std::sqrt(dir.x * dir.x + dir.z * dir.z);
-	camera_->SetTranslate(cameraPosition_);
-	camera_->SetRotate({ std::atan2(-dir.y, horizontal), std::atan2(dir.x, dir.z), 0.0f });
-	// 視野角も調整値から毎フレーム反映する（アリーナと同じ値を使う）
-	camera_->SetFovY(cameraTuning_.fovDegrees * kDegToRad);
+	// 回転の入力は実時間、プレイヤーへの追従の遅れはゲームの dt（ヒットストップ中は 0）で進める
+	cameraController_.Update(cameraTuning_, camera_, player_->GetPosition(), playerYaw_, dt, KCE::RealClock().GetDeltaTime(),
+		KCE::GameInput::GetInstance()->GetMoveVector());
 }
 
 // ------------------------------------------------------------
@@ -661,7 +636,7 @@ void TutorialScene::UpdateFollowCamera(float dt)
 // ------------------------------------------------------------
 void TutorialScene::UpdatePlayerCombat(float dt)
 {
-	const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+	const float yaw = cameraController_.GetYawRadians(cameraTuning_);
 	const Vector3 forward = { std::sin(yaw), 0.0f, std::cos(yaw) };
 	const Vector3 right = { std::cos(yaw), 0.0f, -std::sin(yaw) };
 	KCE::GameInput* input = KCE::GameInput::GetInstance();
@@ -866,7 +841,7 @@ void TutorialScene::UpdatePlayerDodge(float dt)
 	{
 		// 向き: 移動入力があればその向き、なければ今の向き
 		Vector3 direction = { std::sin(playerYaw_), 0.0f, std::cos(playerYaw_) };
-		const float yaw = cameraTuning_.yawDegrees * kDegToRad;
+		const float yaw = cameraController_.GetYawRadians(cameraTuning_);
 		const KCE::Vector2 move = input->GetMoveVector();
 		const Vector3 wish = Vector3{ std::cos(yaw), 0.0f, -std::sin(yaw) } * move.x + Vector3{ std::sin(yaw), 0.0f, std::cos(yaw) } * move.y;
 		const float length = std::sqrt(wish.x * wish.x + wish.z * wish.z);

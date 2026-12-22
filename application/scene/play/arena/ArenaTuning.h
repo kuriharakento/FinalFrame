@@ -76,4 +76,32 @@ public:
 	float yawDegrees = 0.0f;
 	// 縦の視野角（度）。小さいと望遠になって映る範囲が狭い。大きいと広く映るが端が歪む
 	float fovDegrees = 50.0f;
+
+	// ---- カメラ操作（FollowCameraController） ----
+	// パッド（右スティック・キーボード）の回す速さ（度/秒）。スティックを全部倒したとき
+	float padSensitivityDegPerSec = 150.0f;
+	// マウスの感度（度/ピクセル）
+	float mouseSensitivityDegPerPixel = 0.12f;
+	// 上下の反転。オンにすると、上へ倒すと下を向く
+	bool invertYPad = false;
+	bool invertYMouse = false;
+	// pitch（カメラが注視点から見て上にある角度）の下限と上限（度）。既定の角度は distance と height で決まる
+	float pitchMinDegrees = 5.0f;
+	float pitchMaxDegrees = 75.0f;
+	// 回転のなめらかさ。大きいほど入力にすぐ追いつく。0 でなめらかにしない
+	float rotationSmoothing = 18.0f;
+	// スティックを倒し続けると回転が速くなるか
+	bool padAcceleration = true;
+	// 加速しきったときの倍率
+	float padAccelerationScale = 1.8f;
+	// 倍率が最大になるまでの、倒し続ける時間（秒）
+	float padAccelerationTime = 0.6f;
+	// 前へ進んでいるとき、自動でカメラを背後へ回り込ませるか（既定はオフ）
+	bool autoRecenter = false;
+	// 自動の回り込みの速さ。大きいほど速い
+	float autoRecenterSharpness = 1.5f;
+	// リセット（R / R3）で背後へ戻る速さ。大きいほど速い
+	float resetSharpness = 8.0f;
+	// アリーナの半幅から、カメラの位置をこれだけ外まで許す（m）。今の distance なら届かない広さ
+	float cameraBoundaryMargin = 12.0f;
 };

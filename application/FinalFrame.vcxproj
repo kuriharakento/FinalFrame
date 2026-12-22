@@ -153,6 +153,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="feedback\HitFeedbackPlayer.cpp" />
     <ClCompile Include="feedback\HitFeedbackProfile.cpp" />
     <ClCompile Include="scene\play\arena\ArenaScene.cpp" />
+    <ClCompile Include="camera\FollowCameraController.cpp" />
     <ClCompile Include="scene\play\arena\ArenaTuning.cpp" />
     <ClCompile Include="scene\play\title\TitleScene.cpp" />
     <ClCompile Include="ui\GameHud.cpp" />
@@ -193,6 +194,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="feedback\HitFeedbackPlayer.h" />
     <ClInclude Include="feedback\HitFeedbackProfile.h" />
     <ClInclude Include="scene\play\arena\ArenaScene.h" />
+    <ClInclude Include="camera\FollowCameraController.h" />
     <ClInclude Include="scene\play\arena\ArenaTuning.h" />
     <ClInclude Include="scene\play\title\TitleScene.h" />
     <ClInclude Include="ui\GameHud.h" />
