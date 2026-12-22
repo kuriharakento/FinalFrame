@@ -14,6 +14,10 @@
   "vibrationRight": 50000,
   "vibrationDurationSec": 0.3,
   "soundName": "",
-  "particleName": "",
+  "particleName": "spark_boss_down",
+  "ringParticleName": "ring_boss_down",
+  "chromaOffset": 0.0,
+  "chromaDurationSec": 0,
+  "chromaCurve": "EaseOut",
   "intensityExponent": 1.0
 }

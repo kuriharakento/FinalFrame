@@ -30,6 +30,22 @@ constexpr float kMaxExponent = 4.0f;
 constexpr int kMaxMotor = 65535;
 constexpr const char* kFalloffNames[] = { "Linear", "EaseOutQuad", "Exponential" };
 constexpr const char* kFlashFadeNames[] = { "Instant（急に戻す）", "Smooth（なめらか）" };
+constexpr const char* kChromaCurveNames[] = { "EaseOut（最初が最大）", "Pulse（素早く立ち上がる）" };
+constexpr float kMaxChromaOffset = 30.0f;
+constexpr size_t kNameBufferSize = 64;
+#endif
+
+#ifdef USE_IMGUI
+/** @brief 名前の文字列を ImGui で編集する（変えたときだけ書き戻す） */
+void DrawNameInput(const char* label, std::string& name)
+{
+	char buffer[kNameBufferSize] = {};
+	name.copy(buffer, kNameBufferSize - 1);
+	if (ImGui::InputText(label, buffer, kNameBufferSize))
+	{
+		name = buffer;
+	}
+}
 #endif
 } // namespace
 
@@ -111,8 +127,21 @@ void DrawHitFeedbackProfileImGui(HitFeedbackProfile& profile)
 	ImGui::SliderInt("右モーター", &profile.vibrationRight, 0, kMaxMotor);
 	ImGui::DragFloat("振動秒", &profile.vibrationDurationSec, kDragSpeedSec, 0.0f, kMaxDurationSec, "%.3f");
 
-	ImGui::SeparatorText("SE・パーティクル（未実装。JSON で名前だけ持つ）");
-	ImGui::TextDisabled("sound: %s / particle: %s", profile.soundName.c_str(), profile.particleName.c_str());
+	ImGui::SeparatorText("パーティクル（json/arena/effects/<名前>.json。空なら出さない）");
+	DrawNameInput("火花", profile.particleName);
+	DrawNameInput("衝撃波の輪", profile.ringParticleName);
+
+	ImGui::SeparatorText("色収差パルス（ずれ 0 なら出さない）");
+	ImGui::DragFloat("ずれの最大量", &profile.chromaOffset, kDragSpeedColor, 0.0f, kMaxChromaOffset, "%.2f");
+	ImGui::DragFloat("パルス秒", &profile.chromaDurationSec, kDragSpeedSec, 0.0f, kMaxDurationSec, "%.3f");
+	int chromaCurve = static_cast<int>(profile.chromaCurve);
+	if (ImGui::Combo("カーブ", &chromaCurve, kChromaCurveNames, IM_ARRAYSIZE(kChromaCurveNames)))
+	{
+		profile.chromaCurve = static_cast<ChromaCurve>(chromaCurve);
+	}
+
+	ImGui::SeparatorText("SE（未実装。JSON で名前だけ持つ）");
+	ImGui::TextDisabled("sound: %s", profile.soundName.c_str());
 
 	ImGui::SeparatorText("強さのスケール");
 	ImGui::DragFloat("指数(1=線形)", &profile.intensityExponent, kDragSpeedSec, 0.1f, kMaxExponent, "%.2f");

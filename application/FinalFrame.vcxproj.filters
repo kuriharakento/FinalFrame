@@ -100,6 +100,9 @@
     <ClCompile Include="combat\RushEnemy.cpp">
       <Filter>combat</Filter>
     </ClCompile>
+    <ClCompile Include="feedback\ChromaticPulse.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
     <ClCompile Include="feedback\HitFeedbackPlayer.cpp">
       <Filter>feedback</Filter>
     </ClCompile>
@@ -210,6 +213,9 @@
       <Filter>event</Filter>
     </ClInclude>
     <ClInclude Include="feedback\GameClockNames.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\ChromaticPulse.h">
       <Filter>feedback</Filter>
     </ClInclude>
     <ClInclude Include="feedback\HitFeedbackPlayer.h">

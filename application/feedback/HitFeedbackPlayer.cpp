@@ -2,13 +2,17 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <string>
 
 #include "base/Camera.h"
+#include "effects/particle/ParticleManager.h"
 #include "gameobject/base/GameObject.h"
 #include "gameobject/component/action/common/PhysicsComponent.h"
 #include "graphics/3d/IRenderable3d.h"
 #include "input/GameInput.h"
 #include "input/Input.h"
+#include "engine/base/PathManager.h"
 #include "time/TimeManager.h"
 
 namespace
@@ -23,6 +27,29 @@ constexpr float kDirectionEpsilon = 1e-4f;
 constexpr float kSmoothFadePower = 2.0f;
 // 強さの下限。0 だと全部消えるので、ほぼ 0 は「出さない」扱いにする
 constexpr float kMinScale = 1e-3f;
+// パーティクル定義の置き場（application/Resources からの相対）と拡張子
+constexpr char kParticleDirectory[] = "json/arena/effects/";
+constexpr char kParticleExtension[] = ".json";
+// 初めて使うときに先に作っておくエフェクトの数（再生のたびにファイルを読まないため）
+constexpr size_t kParticleWarmupCount = 2;
+
+/** @brief パーティクルの定義を ParticleManager に登録する（登録済みなら何もしない）。使えるなら true */
+bool EnsureParticleDefinition(KCE::ParticleManager& particles, const std::string& name)
+{
+	if (particles.HasEffectDefinition(name))
+	{
+		return true;
+	}
+	std::error_code error;
+	const std::filesystem::path file = KCE::PathManager::ResolveApplicationResource(std::string(kParticleDirectory) + name + kParticleExtension);
+	if (!std::filesystem::exists(file, error))
+	{
+		return false;
+	}
+	particles.LoadEffectDefinition(name, file.string());
+	particles.Warmup(name, kParticleWarmupCount);
+	return true;
+}
 
 /** @brief 強さ（0〜1）にプロファイルの指数を掛けて、全体のスケールにする */
 float ComputeScale(float intensity, float exponent)
@@ -57,8 +84,50 @@ void HitFeedbackPlayer::Play(const HitFeedbackProfile& profile, const HitContext
 	PlayFlash(profile, context, scale);
 	PlayKnockback(profile, context, scale);
 	PlayVibration(profile, scale);
-	// SE・パーティクルは枠だけ（soundName / particleName）。
-	// 足すときは Audio::PlayWave(name) と ParticleManager::Play(name, 位置) をここから呼ぶ
+	PlayParticles(profile, context);
+	PlayChroma(profile, scale);
+	// SE は枠だけ（soundName）。足すときは Audio::PlayWave(name) をここから呼ぶ
+}
+
+void HitFeedbackPlayer::PlayParticles(const HitFeedbackProfile& profile, const HitContext& context) const
+{
+	if (profile.particleName.empty() && profile.ringParticleName.empty())
+	{
+		return;
+	}
+	// 出す位置: 指定があればそれ、無ければ被弾側、攻撃側の順
+	KCE::Vector3 position;
+	if (context.hasPosition)
+	{
+		position = context.position;
+	}
+	else if (context.target)
+	{
+		position = context.target->GetPosition();
+	}
+	else if (context.attacker)
+	{
+		position = context.attacker->GetPosition();
+	}
+	else
+	{
+		return;
+	}
+
+	KCE::ParticleManager& particles = *KCE::ParticleManager::GetInstance();
+	const std::string* names[] = { &profile.particleName, &profile.ringParticleName };
+	for (const std::string* name : names)
+	{
+		if (!name->empty() && EnsureParticleDefinition(particles, *name))
+		{
+			particles.Play(*name, position);
+		}
+	}
+}
+
+void HitFeedbackPlayer::PlayChroma(const HitFeedbackProfile& profile, float scale)
+{
+	chroma_.Start(profile.chromaOffset * scale, profile.chromaDurationSec, profile.chromaCurve);
 }
 
 void HitFeedbackPlayer::PlayHitStop(const HitFeedbackProfile& profile, const HitContext& context, float scale) const
@@ -296,6 +365,9 @@ void HitFeedbackPlayer::Update()
 		}
 	}
 
+	// 色収差パルス
+	chroma_.Update(realDt);
+
 	// スロー
 	if (slowActive_)
 	{
@@ -324,6 +396,7 @@ void HitFeedbackPlayer::Update()
 
 void HitFeedbackPlayer::Reset()
 {
+	chroma_.Reset();
 	for (FlashSlot& slot : flashes_)
 	{
 		slot = FlashSlot{};

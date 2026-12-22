@@ -14,6 +14,10 @@
   "vibrationRight": 40000,
   "vibrationDurationSec": 0.14,
   "soundName": "",
-  "particleName": "",
+  "particleName": "spark_medium",
+  "ringParticleName": "",
+  "chromaOffset": 0.0,
+  "chromaDurationSec": 0,
+  "chromaCurve": "EaseOut",
   "intensityExponent": 1.0
 }

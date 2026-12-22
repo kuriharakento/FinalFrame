@@ -392,6 +392,7 @@ void ArenaScene::Initialize()
 	// カメラを最初から追従位置に置く（初回に遠くから飛んでこないように）
 	camera_ = sceneManager_->GetCameraManager()->GetPrimaryCamera();
 	hitPlayer_.SetCamera(camera_);
+	hitPlayer_.SetPostProcess(sceneManager_->GetPostProcessManager());
 	boss_.Initialize(manager, &hitPlayer_, camera_, player_, kArenaHalfSize - kPlayerRadius);
 	playerYaw_ = cameraTuning_.yawDegrees * kDegToRad;
 	cameraController_.Initialize(cameraTuning_, kPlayerStartPosition, kArenaHalfSize);
@@ -413,6 +414,7 @@ void ArenaScene::OnFinalize()
 	// 振動・スローを止める（フラッシュ対象はもう無いかもしれないので触らない）
 	hitPlayer_.Reset();
 	hitPlayer_.SetCamera(nullptr);
+	hitPlayer_.SetPostProcess(nullptr);
 	// ボスの撃破演出のスローも戻す（時計はシーンより長く生きる）
 	boss_.Finalize();
 	// 敵の時計のスローを必ず戻す（時計はシーンより長く生きる）
@@ -1084,6 +1086,8 @@ void ArenaScene::TriggerJustDodge()
 	// 振動・軽いシェイク。相手も自分も指定しないので、ヒットストップ・フラッシュ・ノックバックは出ない
 	HitContext context;
 	context.intensity = dodgeTuning_.feedbackIntensity;
+	context.position = player_->GetPosition();
+	context.hasPosition = true;
 	hitPlayer_.Play(justDodgeProfile_, context);
 
 	// お供が反撃の窓の開始に合わせて援護する
