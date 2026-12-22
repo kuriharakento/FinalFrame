@@ -190,6 +190,29 @@ bool BossAttackTable::Save() const
 	return true;
 }
 
+void BossAttackTable::SetAll(const std::vector<BossAttackDef>& attacks)
+{
+	attacks_.assign(attacks.begin(), attacks.begin() + (std::min)(attacks.size(), kMaxAttacks));
+}
+
+bool BossAttackTable::Insert(size_t index, const BossAttackDef& def)
+{
+	if (attacks_.size() >= kMaxAttacks)
+	{
+		return false;
+	}
+	attacks_.insert(attacks_.begin() + (std::min)(index, attacks_.size()), def);
+	return true;
+}
+
+void BossAttackTable::Remove(size_t index)
+{
+	if (index < attacks_.size())
+	{
+		attacks_.erase(attacks_.begin() + index);
+	}
+}
+
 int BossAttackTable::FindIndex(const std::string& name) const
 {
 	for (size_t i = 0; i < attacks_.size(); ++i)

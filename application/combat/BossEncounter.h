@@ -136,6 +136,8 @@ public:
 	Boss& GetBoss() { return boss_; }
 	const Boss& GetBoss() const { return boss_; }
 	BossTuning& GetTuning() { return tuning_; }
+	// 攻撃の表。攻撃エディタが編集する（Boss は表を参照で読むので、変えるとそのまま反映される）
+	BossAttackTable& GetAttackTable() { return table_; }
 
 private:
 	/** @brief 撃破演出の段階 */

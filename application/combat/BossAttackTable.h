@@ -126,6 +126,22 @@ public:
 	const BossAttackDef& Get(size_t index) const { return attacks_[index]; }
 	BossAttackDef& Get(size_t index) { return attacks_[index]; }
 
+	/** @brief 表の全行（エディタの保存・復元用） */
+	const std::vector<BossAttackDef>& GetAll() const { return attacks_; }
+
+	/** @brief 表の全行を置き換える。kMaxAttacks を超えた分は捨てる（エディタの Undo 用） */
+	void SetAll(const std::vector<BossAttackDef>& attacks);
+
+	/**
+	 * @brief 行を挿入する。
+	 * @param index 入れる位置（範囲外なら末尾）
+	 * @return 入ったら true。kMaxAttacks に達していたら false
+	 */
+	bool Insert(size_t index, const BossAttackDef& def);
+
+	/** @brief 行を消す。範囲外なら何もしない */
+	void Remove(size_t index);
+
 	/**
 	 * @brief 名前から行の番号を探す。
 	 * @return 見つからなければ -1

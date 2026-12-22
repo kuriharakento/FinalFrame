@@ -407,6 +407,9 @@ void ArenaScene::Initialize()
 
 	hud_.Initialize(GetSceneManager());
 
+	// 攻撃エディタの編集対象をつなぐ（どれもこのシーンが持っているもの）
+	attackEditor_.SetContext({ &comboTuning_, &boss_.GetAttackTable(), &soldiers_.GetTuning(), &rushers_.GetTuning(), &parryTuning_, &dodgeTuning_, &attackCue_ });
+
 #ifdef USE_IMGUI
 	KCE::DebugUIManager::GetInstance()->RegisterGameSection(this, "アリーナ", [this]() { this->DrawDebugImGui(); });
 #endif
@@ -1520,6 +1523,10 @@ void ArenaScene::DrawCombatLines() const
 	// 突進の予兆の線はゲームの見た目なので常に描く
 	rushers_.DrawTelegraph(comboTuning_.showHitbox);
 	boss_.DrawLines(comboTuning_.showHitbox);
+	if (player_ && target_)
+	{
+		attackEditor_.DrawPreview(player_->GetPosition(), playerYaw_, target_->GetPosition());
+	}
 
 	// 頭上の HP バー
 	KCE::LineManager* lines = KCE::LineManager::GetInstance();
@@ -1760,6 +1767,7 @@ void ArenaScene::DrawDebugImGui()
 	ImGui::TextUnformatted("回避: スペース / 左シフト / パッド A（敵の攻撃の直前に避けるとジャスト回避）");
 	ImGui::TextUnformatted("パリィ: K / マウス右 / パッド B・LB（敵の攻撃の窓に構えを重ねる）   P=パリィの演出テスト");
 	ImGui::TextUnformatted("お供の支援: Q / パッド Y（最寄りの敵へ飛んで衝撃波。クールダウンあり）");
+	attackEditor_.DrawImGui();
 	if (ImGui::CollapsingHeader("戦闘（コンボ・ノイズ兵）", ImGuiTreeNodeFlags_DefaultOpen))
 	{
 		if (playerStatus_)

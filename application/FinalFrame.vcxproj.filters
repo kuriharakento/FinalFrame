@@ -40,6 +40,9 @@
     <Filter Include="camera">
       <UniqueIdentifier>{5B8C2E41-7A3D-4F6E-9C10-2D4A8E7F1B63}</UniqueIdentifier>
     </Filter>
+    <Filter Include="editor">
+      <UniqueIdentifier>{8C4E1A27-5D39-4B70-A6F2-1E9B3D7C0A45}</UniqueIdentifier>
+    </Filter>
     <Filter Include="scene\play\arena">
       <UniqueIdentifier>{D3A7C3D0-9EA4-80BD-BC4D-CC6F4331AFED}</UniqueIdentifier>
     </Filter>
@@ -130,6 +133,9 @@
     </ClCompile>
     <ClCompile Include="scene\play\arena\ArenaScene.cpp">
       <Filter>scene\play\arena</Filter>
+    </ClCompile>
+    <ClCompile Include="editor\AttackEditor.cpp">
+      <Filter>editor</Filter>
     </ClCompile>
     <ClCompile Include="camera\FollowCameraController.cpp">
       <Filter>camera</Filter>
@@ -253,6 +259,9 @@
     </ClInclude>
     <ClInclude Include="scene\play\arena\ArenaScene.h">
       <Filter>scene\play\arena</Filter>
+    </ClInclude>
+    <ClInclude Include="editor\AttackEditor.h">
+      <Filter>editor</Filter>
     </ClInclude>
     <ClInclude Include="camera\FollowCameraController.h">
       <Filter>camera</Filter>

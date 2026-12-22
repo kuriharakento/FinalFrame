@@ -18,6 +18,7 @@
 #include "combat/PlayerDodge.h"
 #include "combat/PlayerParry.h"
 #include "combat/RushEnemy.h"
+#include "editor/AttackEditor.h"
 #include "feedback/AttackCue.h"
 #include "feedback/HitFeedbackPlayer.h"
 #include "feedback/HitFeedbackProfile.h"
@@ -279,6 +280,8 @@ private:
 	GameHud hud_;
 	// 敵の攻撃の合図・縮む輪・足元の範囲（アリーナとチュートリアルで共通）
 	AttackCue attackCue_;
+	// 攻撃エディタ（コンボ・ボス・雑魚・突進の攻撃を時間軸で編集する。閉じているあいだは何もしない）
+	AttackEditor attackEditor_;
 	// カメラの操作と追従。向き（yaw）は移動の「前」にも使う
 	FollowCameraController cameraController_;
 	// プレイヤーの今の向き（Y 回転、ラジアン）
