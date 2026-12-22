@@ -3,7 +3,7 @@
   "moveSpeed": 3.0,
   "detectRange": 40.0,
   "attackRange": 2.2,
-  "telegraphSec": 0.6,
+  "telegraphSec": 0.8,
   "telegraphScaleUp": 0.3,
   "attackActiveSec": 0.12,
   "attackRecoverySec": 0.6,

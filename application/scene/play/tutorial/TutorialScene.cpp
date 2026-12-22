@@ -48,6 +48,7 @@ constexpr char kCameraTuningPath[] = "json/arena/follow_camera.json";
 constexpr char kComboPath[] = "json/arena/combo.json";
 constexpr char kDodgePath[] = "json/arena/dodge.json";
 constexpr char kParryPath[] = "json/arena/parry.json";
+constexpr char kAttackCuePath[] = "json/arena/attack_cue.json";
 constexpr char kJustDodgeHitPath[] = "json/arena/hit/just_dodge.json";
 constexpr char kParryHitPath[] = "json/arena/hit/parry.json";
 constexpr char kHitPaths[3][40] = {
@@ -349,6 +350,8 @@ void TutorialScene::Initialize()
 
 	// カメラを最初から追従位置に置く（初回に遠くから飛んでこないように）
 	camera_ = sceneManager_->GetCameraManager()->GetPrimaryCamera();
+	attackCue_.GetTuning().Load(kAttackCuePath);
+	attackCue_.SetCamera(camera_);
 	hitPlayer_.SetCamera(camera_);
 	hitPlayer_.SetPostProcess(sceneManager_->GetPostProcessManager());
 	playerYaw_ = cameraTuning_.yawDegrees * kDegToRad;
@@ -408,6 +411,9 @@ void TutorialScene::CommonUpdate()
 	UpdatePlayerMove(dt);
 	UpdateFollowCamera(dt);
 	soldiers_.Update(player_->GetPosition());
+	// 体の発光は、敵が色を決めたあとに上書きする
+	attackCue_.SetLeadSec((std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec));
+	soldiers_.ApplyCueGlow(attackCue_);
 
 	// 敵の攻撃が当たる前に、パリィとジャスト回避を判定する（成立したら、その攻撃は無かったことになる）
 	ProcessParry();
@@ -1208,6 +1214,9 @@ void TutorialScene::Draw3D()
 	DrawRoomLines();
 	DrawGoalLines();
 	DrawCombatLines();
+	// 合図は、パリィとジャスト回避の窓の始まり（大きいほう）に出す。窓は練習用の値に差し替わっている
+	attackCue_.SetLeadSec((std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec));
+	soldiers_.DrawCue(attackCue_);
 	DrawJustDodgeLines();
 	DrawParryLines();
 	DrawBurstLines();
@@ -1665,6 +1674,12 @@ void TutorialScene::DrawDebugImGui()
 	{
 		ImGui::PushID("hud");
 		hud_.DrawTuningImGui();
+		ImGui::PopID();
+	}
+	if (ImGui::CollapsingHeader("敵の攻撃の合図（「！」・縮む輪・足元の範囲）"))
+	{
+		ImGui::PushID("attackCue");
+		attackCue_.GetTuning().DrawTuningImGui();
 		ImGui::PopID();
 	}
 	if (ImGui::CollapsingHeader("調整値（部屋・訓練用の敵・窓・スキップ）"))

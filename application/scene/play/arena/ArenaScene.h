@@ -18,6 +18,7 @@
 #include "combat/PlayerDodge.h"
 #include "combat/PlayerParry.h"
 #include "combat/RushEnemy.h"
+#include "feedback/AttackCue.h"
 #include "feedback/HitFeedbackPlayer.h"
 #include "feedback/HitFeedbackProfile.h"
 #include "ui/GameHud.h"
@@ -169,6 +170,7 @@ private:
 
 	/** @brief 攻撃の判定範囲と、頭上の HP バーを線で描く */
 	void DrawCombatLines() const;
+	void DrawAttackCues();
 
 	/** @brief 床のグリッドと外周を線で描く */
 	void DrawArenaLines() const;
@@ -275,6 +277,8 @@ private:
 
 	// 画面の HUD（アリーナとチュートリアルで共通）
 	GameHud hud_;
+	// 敵の攻撃の合図・縮む輪・足元の範囲（アリーナとチュートリアルで共通）
+	AttackCue attackCue_;
 	// カメラの操作と追従。向き（yaw）は移動の「前」にも使う
 	FollowCameraController cameraController_;
 	// プレイヤーの今の向き（Y 回転、ラジアン）

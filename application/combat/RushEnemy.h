@@ -18,6 +18,7 @@ class StatusComponent;
 } // namespace GameObjectComponent
 } // namespace KCE
 class HitFeedbackPlayer;
+class AttackCue;
 
 /**
  * @brief 突進型の敵の調整値。JSON は Resources/json/arena/rush_enemy.json。
@@ -236,6 +237,12 @@ public:
 	 * @param showHitbox true なら、突進中の判定の球も描く（デバッグ）
 	 */
 	void DrawTelegraph(bool showHitbox) const;
+
+	/** @brief 予兆中の突進の「今だ」の合図・縮む輪・足元の範囲を描く。cue は所有しない */
+	void DrawCue(const AttackCue& cue) const;
+
+	/** @brief 予兆中の攻撃のとき、体を窓の始まりに一瞬光らせる（Update のあとに呼ぶ）。cue は所有しない */
+	void ApplyCueGlow(const AttackCue& cue);
 
 private:
 	RushEnemyTuning tuning_;

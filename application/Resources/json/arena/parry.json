@@ -2,7 +2,7 @@
   "stanceSec": 0.3,
   "whiffRecoverySec": 0.45,
   "successRecoverySec": 0.1,
-  "windowBeforeSec": 0.2,
+  "windowBeforeSec": 0.3,
   "windowAfterSec": 0.1,
   "rangeMarginMeters": 0.6,
   "rusherReachMeters": 4.0,

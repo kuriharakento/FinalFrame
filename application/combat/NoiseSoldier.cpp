@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "CombatDebugDraw.h"
+#include "feedback/AttackCue.h"
 #include "feedback/GameClockNames.h"
 #include "feedback/HitFeedbackPlayer.h"
 #include "gameobject/base/GameObject.h"
@@ -685,6 +686,44 @@ void NoiseSoldierField::UpdateDebris()
 		const float k = d.life > shrinkStart ? 1.0f - (d.life - shrinkStart) / (d.lifeMax - shrinkStart) : 1.0f;
 		const float s = d.size * (std::max)(k, 0.0f);
 		d.object->SetScale({ s, s, s });
+	}
+}
+
+void NoiseSoldierField::ApplyCueGlow(const AttackCue& cue)
+{
+	for (NoiseSoldier& s : soldiers_)
+	{
+		float timeToHit = 0.0f;
+		Vector3 center;
+		float radius = 0.0f;
+		if (s.IsAttacking() && s.GetThreat(tuning_, timeToHit, center, radius))
+		{
+			cue.ApplyBodyGlow(s.GetGameObject(), timeToHit);
+		}
+	}
+}
+
+void NoiseSoldierField::DrawCue(const AttackCue& cue) const
+{
+	if (!cue.GetTuning().enabled)
+	{
+		return;
+	}
+	for (const NoiseSoldier& s : soldiers_)
+	{
+		// 避けられた・パリィされた殴りは GetThreat が false を返すので、出ない
+		float timeToHit = 0.0f;
+		Vector3 center;
+		float radius = 0.0f;
+		if (!s.IsAttacking() || !s.GetThreat(tuning_, timeToHit, center, radius) || timeToHit <= 0.0f)
+		{
+			continue;
+		}
+		const Vector3 floorCenter = { center.x, 0.0f, center.z };
+		const float progress = 1.0f - timeToHit / (std::max)(tuning_.telegraphSec, kMinDuration);
+		cue.DrawCircleArea(floorCenter, radius, progress);
+		const Vector3 pos = s.GetPosition();
+		cue.DrawSignal(&s, { pos.x, 0.0f, pos.z }, floorCenter, radius, timeToHit);
 	}
 }
 

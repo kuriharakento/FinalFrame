@@ -5,6 +5,7 @@
 #include <numbers>
 
 #include "CombatDebugDraw.h"
+#include "feedback/AttackCue.h"
 #include "feedback/GameClockNames.h"
 #include "feedback/HitFeedbackPlayer.h"
 #include "gameobject/base/GameObject.h"
@@ -1319,6 +1320,69 @@ const char* Boss::GetStateName() const
 // ------------------------------------------------------------
 // 地面の表示
 // ------------------------------------------------------------
+void Boss::ApplyCueGlow(const AttackCue& cue)
+{
+	float timeToHit = 0.0f;
+	Vector3 a;
+	Vector3 b;
+	float radius = 0.0f;
+	if (object_ && GetCurrentAttack() && GetThreat(timeToHit, a, b, radius))
+	{
+		cue.ApplyBodyGlow(object_, timeToHit);
+	}
+}
+
+void Boss::DrawCue(const AttackCue& cue) const
+{
+	if (!cue.GetTuning().enabled || !object_)
+	{
+		return;
+	}
+	// 避けられた・パリィされた打撃は GetThreat が false を返すので、出ない
+	float timeToHit = 0.0f;
+	Vector3 a;
+	Vector3 b;
+	float radius = 0.0f;
+	const BossAttackDef* def = GetCurrentAttack();
+	if (!def || !GetThreat(timeToHit, a, b, radius) || timeToHit <= 0.0f)
+	{
+		return;
+	}
+	const Vector3 pos = object_->GetPosition();
+	const Vector3 origin = { pos.x, 0.0f, pos.z };
+	const float sm = phase2_ ? (std::max)(tuning_->phase2SpeedScale, kMinScale) : 1.0f;
+	// 予兆の進み。最初の打撃は予兆の長さ、連続攻撃の2発目以降は打撃の間隔で測る
+	const float total = (state_ == State::Telegraph ? def->telegraphSec : def->hitIntervalSec) / sm;
+	const float progress = 1.0f - timeToHit / (std::max)(total, kMinDuration);
+
+	switch (def->type)
+	{
+	case BossAttackType::Rush:
+		cue.DrawLaneArea(origin, facing_, def->range, def->width, progress);
+		cue.DrawSignal(this, origin, origin, tuning_->bodyRadius, timeToHit);
+		break;
+	case BossAttackType::Slam:
+		cue.DrawCircleArea(origin, def->range, progress);
+		cue.DrawSignal(this, origin, origin, tuning_->bodyRadius, timeToHit);
+		break;
+	case BossAttackType::Combo:
+		cue.DrawCircleArea(a, def->width, progress);
+		cue.DrawSignal(this, origin, a, def->width, timeToHit);
+		break;
+	case BossAttackType::Wave:
+	{
+		const size_t count = (std::min)(static_cast<size_t>((std::max)(def->hitCount, 1)), kMaxWaves);
+		for (size_t i = 0; i < count; ++i)
+		{
+			const float offset = (static_cast<float>(i) - static_cast<float>(count - 1) * 0.5f) * def->fanAngleDeg * kDegToRad;
+			cue.DrawLaneArea(origin, RotateY(facing_, offset), def->range, def->width, progress);
+		}
+		cue.DrawSignal(this, origin, origin, tuning_->bodyRadius, timeToHit);
+		break;
+	}
+	}
+}
+
 void Boss::DrawLines(bool showHitbox) const
 {
 	if (!object_ || state_ == State::Inactive)

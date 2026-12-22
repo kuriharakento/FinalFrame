@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "CombatDebugDraw.h"
+#include "feedback/AttackCue.h"
 #include "feedback/GameClockNames.h"
 #include "feedback/HitFeedbackPlayer.h"
 #include "gameobject/base/GameObject.h"
@@ -539,6 +540,44 @@ void RushEnemyField::Update(const Vector3& playerPosition)
 		{
 			r.Despawn(*feedback_);
 		}
+	}
+}
+
+void RushEnemyField::ApplyCueGlow(const AttackCue& cue)
+{
+	for (RushEnemy& r : rushers_)
+	{
+		float timeToHit = 0.0f;
+		Vector3 a;
+		Vector3 b;
+		float radius = 0.0f;
+		if (r.IsTelegraphing() && r.GetThreat(tuning_, timeToHit, a, b, radius))
+		{
+			cue.ApplyBodyGlow(r.GetGameObject(), timeToHit);
+		}
+	}
+}
+
+void RushEnemyField::DrawCue(const AttackCue& cue) const
+{
+	if (!cue.GetTuning().enabled)
+	{
+		return;
+	}
+	for (const RushEnemy& r : rushers_)
+	{
+		// 避けられた・パリィされた突進は GetThreat が false を返すので、出ない
+		float timeToHit = 0.0f;
+		Vector3 a;
+		Vector3 b;
+		float radius = 0.0f;
+		if (!r.IsTelegraphing() || !r.GetThreat(tuning_, timeToHit, a, b, radius) || timeToHit <= 0.0f)
+		{
+			continue;
+		}
+		const float progress = 1.0f - timeToHit / (std::max)(tuning_.telegraphSec, kMinDuration);
+		cue.DrawLaneArea(a, r.GetFacing(), tuning_.rushDistance, radius, progress);
+		cue.DrawSignal(&r, a, a, tuning_.bodyRadius, timeToHit);
 	}
 }
 
