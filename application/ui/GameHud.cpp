@@ -21,73 +21,83 @@ using KCE::Vector4;
 constexpr float kMaxDt = 0.1f;
 constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
 constexpr float kHalf = 0.5f;
+constexpr float kEpsilon = 0.0001f;
 
-// ---- 共通の色 ----
-const Vector4 kFrameColor = { 0.0f, 0.0f, 0.0f, 0.85f };
-const Vector4 kBarBackColor = { 0.1f, 0.11f, 0.14f, 0.9f };
-const Vector4 kTrailColor = { 1.0f, 1.0f, 1.0f, 0.9f };
-const Vector4 kTextColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-const Vector4 kPanelColor = { 0.03f, 0.055f, 0.11f, 1.0f };
-const Vector4 kDotEmptyColor = { 0.3f, 0.34f, 0.42f, 0.9f };
-const Vector4 kHintTextColor = { 0.78f, 0.86f, 0.94f, 1.0f };
-const Vector4 kSkipBarBackColor = { 0.08f, 0.09f, 0.14f, 0.85f };
+// ---- 共通の色（濃紺・シアン・白が基調。シアンなどは HudTuning） ----
+const Vector4 kWhite = { 1.0f, 1.0f, 1.0f, 1.0f };
+const Vector4 kBarBackAlpha = { 0.0f, 0.0f, 0.0f, 0.88f };
 
-// ---- プレイヤー ----
+// ゲージの塗りは、シアンから右端の白へ向かう段で作る
+constexpr int kFillStrips = 8;
+// 本体の上半分に重ねる白いハイライトの濃さと高さの割合
+constexpr float kHighlightAlpha = 0.28f;
+constexpr float kHighlightRatio = 0.4f;
+// 枠と塗りの間の隙間（px）
+constexpr float kInset = 2.0f;
 // 被弾のフラッシュの最大の白さ
 constexpr float kFlashStrength = 0.75f;
 // 低体力の点滅の明るさの幅（1 - これ 〜 1）
 constexpr float kLowBlinkDepth = 0.35f;
-constexpr float kHpTextFontSize = 22.0f;
 constexpr float kHpTextGap = 6.0f;
-// 体力の数字が消えても枠が出るように、割合の下限を掛けない（0 でも枠は出す）
-constexpr float kEpsilon = 0.0001f;
 
 // ---- ボス ----
 constexpr const char* kBossName = "バグの親玉";
 constexpr const char* kBossPhase2Label = "PHASE 2";
 constexpr float kBossAppearSec = 0.35f;
-// フェーズ2の枠は太くする
-constexpr float kPhase2BorderScale = 1.8f;
+constexpr float kPhase2LineScale = 1.6f;
 constexpr float kBossGap = 8.0f;
-constexpr float kBossMarkerWidth = 4.0f;
-constexpr float kBossNameGap = 10.0f;
+constexpr float kBossMarkerWidth = 3.0f;
+constexpr float kBossNameGap = 8.0f;
 constexpr float kBossDownFontSize = 34.0f;
 constexpr float kBossDownBlinkHz = 3.0f;
 constexpr float kBossDownBlinkBase = 0.6f;
 constexpr float kBossDownBlinkAmp = 0.4f;
-constexpr float kBossPhaseLabelFontSize = 24.0f;
-constexpr Vector3 kRiseWarningColor = { 1.0f, 0.6f, 0.25f };
-constexpr Vector3 kDownTextColor = { 0.52f, 0.92f, 1.0f };
+constexpr float kBossPhaseLabelFontSize = 22.0f;
+constexpr float kStaggerNearBlinkHz = 4.0f;
 
 // ---- お供 ----
-constexpr float kAssistTextGap = 8.0f;
+constexpr float kAssistTextGap = 6.0f;
+constexpr float kAssistKeyFontSize = 16.0f;
+constexpr float kAssistKeyHeight = 24.0f;
+constexpr float kAssistLabelWidth = 56.0f;
+constexpr float kAssistKeyGap = 6.0f;
 
 // ---- コンボ ----
 constexpr float kComboFadeSec = 0.4f;
 constexpr float kComboHitLabelRatio = 0.4f;
+constexpr float kComboLineGap = 4.0f;
 constexpr const char* kComboHitLabel = "HIT";
 
 // ---- チュートリアル ----
-constexpr float kPanelPadding = 24.0f;
-constexpr float kPanelAccentWidth = 8.0f;
-constexpr float kPanelLineGap = 8.0f;
-constexpr float kGlowStrength = 0.5f;
+constexpr float kPanelPadding = 28.0f;
+constexpr float kPanelAccentWidth = 6.0f;
+constexpr float kGlowStrength = 0.4f;
 constexpr float kSkipLabelGap = 6.0f;
 constexpr float kSkipLabelFontSize = 22.0f;
 constexpr float kScreenMargin = 40.0f;
+// 文字幅の見積もり（キーの絵の幅用）。英大文字の幅 ≒ 文字の大きさ × これ
+constexpr float kGlyphWidthRatio = 0.68f;
+constexpr float kKeyPadX = 12.0f;
+constexpr float kKeyMinWidth = 40.0f;
+constexpr float kKeyGap = 8.0f;
+// 角を落とす大きさ（キーの高さに対する割合）。キーボードは小さく、パッドのボタンは大きく（丸ふう）
+constexpr float kKeyChamfer = 0.18f;
+constexpr float kPadChamfer = 0.34f;
+// キーの下に敷く、立体感の濃い帯の高さ
+constexpr float kKeyDepth = 4.0f;
 
-/** @brief 操作の種類ごとのボタン表示（キーボード / パッド） */
-struct ActionLabel
+/** @brief 操作の種類ごとのボタン表示（キーボード / パッド）。nullptr で終わる */
+struct ActionKeys
 {
 	const char* action;
-	const char* keyboard;
-	const char* pad;
+	const char* keyboard[5];
+	const char* pad[4];
 };
-constexpr ActionLabel kActionLabels[] = {
-	{ "move", "[W] [A] [S] [D]", "[L-STICK]" },
-	{ "attack", "[J]  [CLICK]", "[X]" },
-	{ "dodge", "[SPACE]  [SHIFT]", "[A]" },
-	{ "parry", "[K]  [R-CLICK]", "[B]  [LB]" },
+constexpr ActionKeys kActionKeys[] = {
+	{ "move", { "W", "A", "S", "D", nullptr }, { "L-STICK", nullptr } },
+	{ "attack", { "J", "CLICK", nullptr }, { "X", nullptr } },
+	{ "dodge", { "SPACE", "SHIFT", nullptr }, { "A", nullptr } },
+	{ "parry", { "K", "R-CLICK", nullptr }, { "B", "LB", nullptr } },
 };
 
 Vector4 ColorOf(const Vector3& rgb, float alpha = 1.0f)
@@ -100,20 +110,84 @@ Vector4 Scaled(const Vector4& color, float scale)
 	return { color.x * scale, color.y * scale, color.z * scale, color.w };
 }
 
-/**
- * @brief 枠・背景・白い残り・本体・光りの順に重ねて、ゲージを1本描く。
- */
-void DrawBar(HudCanvas& canvas, float x, float y, float width, float height, float border,
-	float fill, float trail, const Vector4& fillColor, float flash01, const Vector4& frameColor)
+Vector4 Lerp(const Vector4& a, const Vector4& b, float t)
 {
-	canvas.Rect(x - border, y - border, width + border * 2.0f, height + border * 2.0f, frameColor);
-	canvas.Rect(x, y, width, height, kBarBackColor);
-	canvas.Rect(x, y, width * std::clamp(trail, 0.0f, 1.0f), height, kTrailColor);
-	canvas.Rect(x, y, width * std::clamp(fill, 0.0f, 1.0f), height, fillColor);
+	return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t };
+}
+
+/** @brief 枠線だけの四角（内側に太さを取る） */
+void Outline(HudCanvas& canvas, float x, float y, float w, float h, float t, const Vector4& color)
+{
+	canvas.Rect(x, y, w, t, color);
+	canvas.Rect(x, y + h - t, w, t, color);
+	canvas.Rect(x, y + t, t, h - t * 2.0f, color);
+	canvas.Rect(x + w - t, y + t, t, h - t * 2.0f, color);
+}
+
+/** @brief 四隅を c だけ落とした四角（矩形2枚の重ね。角丸ふう） */
+void Chamfer(HudCanvas& canvas, float x, float y, float w, float h, float c, const Vector4& color)
+{
+	canvas.Rect(x + c, y, w - c * 2.0f, h, color);
+	canvas.Rect(x, y + c, w, h - c * 2.0f, color);
+}
+
+/**
+ * @brief 線の枠と、濃紺の台と、シアンから白への塗り（と白い残り）で、ゲージを1本描く。
+ * @param accent 塗りの左端の色（右端は白。fillWhiteEnd が false なら全部この色）
+ */
+void DrawBar(HudCanvas& canvas, float x, float y, float width, float height, float line,
+	float fill, float trail, const Vector4& accent, bool fillWhiteEnd, float flash01, const Vector4& lineColor, const Vector4& navy)
+{
+	canvas.Rect(x, y, width, height, navy);
+	const float ix = x + kInset;
+	const float iy = y + kInset;
+	const float iw = width - kInset * 2.0f;
+	const float ih = height - kInset * 2.0f;
+	canvas.Rect(ix, iy, iw * std::clamp(trail, 0.0f, 1.0f), ih, kWhite);
+
+	// 塗り。段ごとにシアン→白へ色を変える
+	const float fillWidth = iw * std::clamp(fill, 0.0f, 1.0f);
+	const float stripWidth = iw / static_cast<float>(kFillStrips);
+	for (int i = 0; i < kFillStrips; ++i)
+	{
+		const float left = stripWidth * static_cast<float>(i);
+		if (left >= fillWidth)
+		{
+			break;
+		}
+		const float t = fillWhiteEnd ? static_cast<float>(i) / static_cast<float>(kFillStrips - 1) : 0.0f;
+		canvas.Rect(ix + left, iy, (std::min)(stripWidth, fillWidth - left) + (i + 1 < kFillStrips ? 1.0f : 0.0f), ih, Lerp(accent, kWhite, t * kHalf));
+	}
+	// 上半分のハイライト
+	canvas.Rect(ix, iy, fillWidth, ih * kHighlightRatio, { 1.0f, 1.0f, 1.0f, kHighlightAlpha });
 	if (flash01 > 0.0f)
 	{
-		canvas.Rect(x, y, width, height, { 1.0f, 1.0f, 1.0f, flash01 * kFlashStrength });
+		canvas.Rect(ix, iy, iw, ih, { 1.0f, 1.0f, 1.0f, flash01 * kFlashStrength });
 	}
+	Outline(canvas, x, y, width, height, line, lineColor);
+}
+
+/** @brief キー名の文字の幅の見積もり（TextSprite から幅は取れないので文字数で出す） */
+float EstimateTextWidth(const char* text, float fontSize)
+{
+	return static_cast<float>(std::strlen(text)) * fontSize * kGlyphWidthRatio;
+}
+
+/**
+ * @brief キーの絵（角を落とした四角に、枠線とキー名）を1つ描く。
+ * @param pad 真ならパッドのボタン（角を大きく落として丸ふうにする）
+ * @return 描いたキーの幅
+ */
+float DrawKey(HudCanvas& canvas, float x, float y, float height, float fontSize, const char* label, bool pad, float line, const Vector4& cyan, const Vector4& navy)
+{
+	const float width = (std::max)(EstimateTextWidth(label, fontSize) + kKeyPadX * 2.0f, pad ? height : kKeyMinWidth);
+	const float c = height * (pad ? kPadChamfer : kKeyChamfer);
+	// 立体感の帯 → 枠線 → 台 の順に重ねる
+	Chamfer(canvas, x, y + kKeyDepth, width, height, c, Scaled(cyan, kHalf));
+	Chamfer(canvas, x, y, width, height, c, cyan);
+	Chamfer(canvas, x + line, y + line, width - line * 2.0f, height - line * 2.0f, (std::max)(c - line, 0.0f), navy);
+	canvas.Text(label, x + width * kHalf, y + (height - fontSize) * kHalf, fontSize, kWhite, TextAlign::Center, false);
+	return width;
 }
 } // namespace
 
@@ -209,23 +283,24 @@ void GameHud::SubmitPlayer(const HudPlayerState& player, float dt)
 	playerFlash_ = (std::max)(playerFlash_ - dt, 0.0f);
 	UpdateDelayBar(playerBar_, ratio, dt);
 
-	// 低体力で色が変わって、点滅する
+	// 低体力は赤で点滅。そうでなければシアンから白
 	const bool low = ratio <= tuning_.lowHpRatio;
-	Vector4 color = ColorOf(low ? tuning_.playerLowHpColor : tuning_.playerHpColor);
+	Vector4 accent = ColorOf(low ? tuning_.danger : tuning_.cyan);
 	if (low && tuning_.lowHpBlinkHz > 0.0f)
 	{
 		const float wave = kHalf + kHalf * std::sin(time_ * tuning_.lowHpBlinkHz * kTwoPi);
-		color = Scaled(color, 1.0f - kLowBlinkDepth * wave);
+		accent = Scaled(accent, 1.0f - kLowBlinkDepth * wave);
 	}
 
 	const KCE::Vector2 origin = HudCanvas::Resolve(HudAnchor::BottomLeft, tuning_.playerBarMarginX, -tuning_.playerBarMarginY - tuning_.playerBarHeight);
 	const float flash01 = tuning_.hitFlashSec > 0.0f ? playerFlash_ / tuning_.hitFlashSec : 0.0f;
-	DrawBar(canvas_, origin.x, origin.y, tuning_.playerBarWidth, tuning_.playerBarHeight, tuning_.barBorder,
-		playerBar_.fill, playerBar_.trail, color, flash01, kFrameColor);
+	DrawBar(canvas_, origin.x, origin.y, tuning_.playerBarWidth, tuning_.playerBarHeight, tuning_.lineThickness,
+		playerBar_.fill, playerBar_.trail, accent, !low, flash01, ColorOf(low ? tuning_.danger : tuning_.cyan), ColorOf(tuning_.navy, kBarBackAlpha.w));
 
+	// 数字は小さく、右端に
 	char text[32];
-	std::snprintf(text, sizeof(text), "HP  %d / %d", (std::max)(player.hp, 0), player.maxHp);
-	canvas_.Text(text, origin.x, origin.y - kHpTextFontSize - kHpTextGap, kHpTextFontSize, kTextColor);
+	std::snprintf(text, sizeof(text), "%d / %d", (std::max)(player.hp, 0), player.maxHp);
+	canvas_.Text(text, origin.x + tuning_.playerBarWidth, origin.y - tuning_.hpTextFontSize - kHpTextGap, tuning_.hpTextFontSize, kWhite, TextAlign::Right);
 }
 
 // ------------------------------------------------------------
@@ -240,25 +315,31 @@ void GameHud::SubmitAssist(const HudAssistState& assist)
 	const bool ready = assist.remainingSec <= 0.0f;
 	const KCE::Vector2 origin = HudCanvas::Resolve(HudAnchor::BottomLeft, tuning_.playerBarMarginX,
 		-tuning_.playerBarMarginY - tuning_.playerBarHeight - tuning_.assistOffsetY);
-	const Vector4 color = ColorOf(ready ? tuning_.assistReadyColor : tuning_.assistCooldownColor);
+	const Vector4 cyan = ColorOf(tuning_.cyan);
+	const Vector4 color = ready ? cyan : ColorOf(tuning_.dim);
 
-	// 溜まっていくバー（満タンで READY）。READY の間はゆっくり脈打つ
+	// 細い線のバー。溜まって満タンで READY
 	const float fill = ready ? 1.0f : 1.0f - std::clamp(assist.remain01, 0.0f, 1.0f);
-	canvas_.Rect(origin.x - tuning_.barBorder, origin.y - tuning_.barBorder, tuning_.assistBarWidth + tuning_.barBorder * 2.0f,
-		tuning_.assistBarHeight + tuning_.barBorder * 2.0f, kFrameColor);
-	canvas_.Rect(origin.x, origin.y, tuning_.assistBarWidth, tuning_.assistBarHeight, kBarBackColor);
-	canvas_.Rect(origin.x, origin.y, tuning_.assistBarWidth * fill, tuning_.assistBarHeight, color);
+	canvas_.Rect(origin.x, origin.y, tuning_.assistBarWidth, tuning_.assistBarHeight, ColorOf(tuning_.navy, kBarBackAlpha.w));
+	canvas_.Rect(origin.x + kInset, origin.y + kInset, (tuning_.assistBarWidth - kInset * 2.0f) * fill, tuning_.assistBarHeight - kInset * 2.0f, color);
+	Outline(canvas_, origin.x, origin.y, tuning_.assistBarWidth, tuning_.assistBarHeight, 1.0f, color);
 
-	char text[48];
+	// 「支援」+ キー（Q / Y）+ 状態
+	const float textY = origin.y - tuning_.assistFontSize - kAssistTextGap;
+	canvas_.Text("支援", origin.x, textY, tuning_.assistFontSize, kWhite);
+	float kx = origin.x + kAssistLabelWidth;
+	kx += DrawKey(canvas_, kx, textY + (tuning_.assistFontSize - kAssistKeyHeight) * kHalf, kAssistKeyHeight, kAssistKeyFontSize, "Q", false, 1.0f, color, ColorOf(tuning_.navy)) + kAssistKeyGap;
+	DrawKey(canvas_, kx, textY + (tuning_.assistFontSize - kAssistKeyHeight) * kHalf, kAssistKeyHeight, kAssistKeyFontSize, "Y", true, 1.0f, color, ColorOf(tuning_.navy));
+	char text[24];
 	if (ready)
 	{
-		std::snprintf(text, sizeof(text), "支援 [Q / Y]  READY");
+		std::snprintf(text, sizeof(text), "READY");
 	}
 	else
 	{
-		std::snprintf(text, sizeof(text), "支援 [Q / Y]  %.1f s", assist.remainingSec);
+		std::snprintf(text, sizeof(text), "%.1f s", assist.remainingSec);
 	}
-	canvas_.Text(text, origin.x, origin.y - tuning_.assistFontSize - kAssistTextGap, tuning_.assistFontSize, color);
+	canvas_.Text(text, origin.x + tuning_.assistBarWidth, textY, tuning_.assistFontSize, color, TextAlign::Right);
 }
 
 // ------------------------------------------------------------
@@ -287,52 +368,50 @@ void GameHud::SubmitBoss(const HudBossState& boss, float dt)
 	const float width = tuning_.bossBarWidth;
 	const float x0 = (HudCanvas::kScreenWidth - width) * kHalf;
 	const float y0 = tuning_.bossBarTop;
-	const Vector4 phaseColor = ColorOf(boss.phase2 ? tuning_.bossPhase2Color : tuning_.bossPhase1Color);
-	// フェーズ2は枠が太くて、枠の色もフェーズの色になる
-	const float border = tuning_.barBorder * (boss.phase2 ? kPhase2BorderScale : 1.0f);
-	const Vector4 frameColor = boss.phase2 ? Vector4{ phaseColor.x, phaseColor.y, phaseColor.z, 1.0f } : kFrameColor;
+	const Vector4 navy = ColorOf(tuning_.navy, kBarBackAlpha.w);
+	// フェーズ2は枠も塗りも赤で、線が太くなる
+	const Vector4 phaseColor = ColorOf(boss.phase2 ? tuning_.bossPhase2Color : tuning_.cyan);
+	const float line = tuning_.lineThickness * (boss.phase2 ? kPhase2LineScale : 1.0f);
 
-	// 名前とフェーズ
-	canvas_.Text(kBossName, x0, y0 - tuning_.bossNameFontSize - kBossNameGap, tuning_.bossNameFontSize, boss.phase2 ? Vector4{ 1.0f, 0.55f, 0.7f, 1.0f } : Vector4{ 0.88f, 0.65f, 1.0f, 1.0f });
+	// 名前（白）とフェーズ
+	canvas_.Text(kBossName, x0, y0 - tuning_.bossNameFontSize - kBossNameGap, tuning_.bossNameFontSize, kWhite, TextAlign::Left, true, 0.0f, true);
 	if (boss.phase2)
 	{
 		canvas_.Text(kBossPhase2Label, x0 + width, y0 - kBossPhaseLabelFontSize - kBossNameGap, kBossPhaseLabelFontSize, phaseColor, TextAlign::Right);
 	}
 
 	// 体力バー。フェーズ移行の位置に目印
-	DrawBar(canvas_, x0, y0, width, tuning_.bossBarHeight, border, bossBar_.fill, bossBar_.trail, phaseColor, 0.0f, frameColor);
+	DrawBar(canvas_, x0, y0, width, tuning_.bossBarHeight, line, bossBar_.fill, bossBar_.trail, phaseColor, !boss.phase2, 0.0f, phaseColor, navy);
 	if (!boss.phase2)
 	{
-		canvas_.Rect(x0 + width * boss.phase2HpRatio - kBossMarkerWidth * kHalf, y0, kBossMarkerWidth, tuning_.bossBarHeight, { 1.0f, 1.0f, 1.0f, 0.8f });
+		canvas_.Rect(x0 + width * boss.phase2HpRatio - kBossMarkerWidth * kHalf, y0, kBossMarkerWidth, tuning_.bossBarHeight, { 1.0f, 1.0f, 1.0f, 0.9f });
 	}
 
-	// 崩しゲージ。ダウン中は残りの時間が減っていく
+	// 崩しゲージ（細い線）。ダウン中は残りの時間が減っていく。満タン近くは白く点滅
 	const float gy = y0 + tuning_.bossBarHeight + kBossGap;
-	float gaugeFill = 0.0f;
-	Vector4 gaugeColor = ColorOf(tuning_.staggerColor);
+	float gaugeFill = boss.stagger01;
+	Vector4 gaugeColor = ColorOf(tuning_.cyan);
 	if (boss.down)
 	{
 		gaugeFill = boss.downRemain01;
-		gaugeColor = ColorOf(boss.riseWarning ? kRiseWarningColor : kDownTextColor);
+		gaugeColor = boss.riseWarning ? ColorOf(tuning_.danger) : kWhite;
 	}
-	else
+	else if (boss.stagger01 >= tuning_.staggerNearRatio)
 	{
-		gaugeFill = boss.stagger01;
-		if (boss.stagger01 >= tuning_.staggerNearRatio)
-		{
-			gaugeColor = ColorOf(tuning_.staggerNearColor);
-		}
+		const float blink = kHalf + kHalf * std::sin(time_ * kStaggerNearBlinkHz * kTwoPi);
+		gaugeColor = Lerp(ColorOf(tuning_.cyan), kWhite, blink);
 	}
-	canvas_.Rect(x0 - tuning_.barBorder, gy - tuning_.barBorder, width + tuning_.barBorder * 2.0f, tuning_.bossGaugeHeight + tuning_.barBorder * 2.0f, kFrameColor);
-	canvas_.Rect(x0, gy, width, tuning_.bossGaugeHeight, kBarBackColor);
-	canvas_.Rect(x0, gy, width * std::clamp(gaugeFill, 0.0f, 1.0f), tuning_.bossGaugeHeight, gaugeColor);
+	canvas_.Rect(x0, gy, width, tuning_.bossGaugeHeight, navy);
+	canvas_.Rect(x0 + kInset, gy + kInset, (width - kInset * 2.0f) * std::clamp(gaugeFill, 0.0f, 1.0f), tuning_.bossGaugeHeight - kInset * 2.0f, gaugeColor);
+	Outline(canvas_, x0, gy, width, tuning_.bossGaugeHeight, 1.0f, phaseColor);
 
 	if (boss.down)
 	{
-		// DOWN! の点滅。復帰の予兆の間は暖色
+		// DOWN! の点滅。復帰の予兆の間は赤
 		const float blink = kBossDownBlinkBase + kBossDownBlinkAmp * std::sin(boss.downElapsed * kBossDownBlinkHz * kTwoPi);
-		const Vector4 textColor = ColorOf(boss.riseWarning ? kRiseWarningColor : kDownTextColor, blink);
-		canvas_.Text(boss.riseWarning ? "RECOVERING..." : "DOWN!", HudCanvas::kScreenWidth * kHalf, gy + tuning_.bossGaugeHeight + kBossGap, kBossDownFontSize, textColor, TextAlign::Center);
+		Vector4 textColor = boss.riseWarning ? ColorOf(tuning_.danger) : ColorOf(tuning_.cyan);
+		textColor.w = blink;
+		canvas_.Text(boss.riseWarning ? "RECOVERING..." : "DOWN!", HudCanvas::kScreenWidth * kHalf, gy + tuning_.bossGaugeHeight + kBossGap, kBossDownFontSize, textColor, TextAlign::Center, true, 0.0f, true);
 	}
 	canvas_.SetAlpha(1.0f);
 }
@@ -366,8 +445,13 @@ void GameHud::SubmitCombo(float dt)
 	const KCE::Vector2 pos = HudCanvas::Resolve(HudAnchor::TopRight, -tuning_.comboMarginX, HudCanvas::kScreenHeight * tuning_.comboYRatio);
 	char number[16];
 	std::snprintf(number, sizeof(number), "%d", comboCount_);
-	canvas_.Text(number, pos.x, pos.y, size, ColorOf(tuning_.comboColor), TextAlign::Right);
-	canvas_.Text(kComboHitLabel, pos.x, pos.y + size, size * kComboHitLabelRatio, kTextColor, TextAlign::Right);
+	// 数字は白で太く、下にシアンの線と HIT
+	canvas_.Text(number, pos.x, pos.y, size, kWhite, TextAlign::Right, true, 0.0f, true);
+	const float labelSize = size * kComboHitLabelRatio;
+	const float lineY = pos.y + size + kComboLineGap;
+	const float lineWidth = EstimateTextWidth(number, size);
+	canvas_.Rect(pos.x - lineWidth, lineY, lineWidth, tuning_.lineThickness, ColorOf(tuning_.cyan));
+	canvas_.Text(kComboHitLabel, pos.x, lineY + kComboLineGap, labelSize, ColorOf(tuning_.cyan), TextAlign::Right, true, 0.0f, true);
 	canvas_.SetAlpha(1.0f);
 }
 
@@ -381,9 +465,9 @@ void GameHud::SubmitTutorial(const HudTutorialState& tutorial, float dt)
 		prevTutorialStep_ = -1;
 		return;
 	}
-	// 成功（回数が増えた / 成功の間に入った）で光る。手順が変わった直後は光らせない
-	if (tutorial.stepIndex == prevTutorialStep_ &&
-		((tutorial.holding && !prevTutorialHolding_) || tutorial.progress > prevTutorialProgress_))
+	// 手順が変わったとき・成功したとき（回数が増えた / 成功の間に入った）に一瞬光る
+	if (tutorial.stepIndex != prevTutorialStep_ ||
+		(tutorial.holding && !prevTutorialHolding_) || tutorial.progress > prevTutorialProgress_)
 	{
 		tutorialGlow_ = 0.0f;
 	}
@@ -402,38 +486,48 @@ void GameHud::SubmitTutorial(const HudTutorialState& tutorial, float dt)
 	const float slide = (1.0f - alpha) * tuning_.tutorialSlide;
 	canvas_.SetAlpha(alpha);
 
+	const Vector4 cyan = ColorOf(tuning_.cyan);
+	const Vector4 navy = ColorOf(tuning_.navy);
 	const float width = tuning_.tutorialPanelWidth;
 	const float height = tuning_.tutorialPanelHeight;
 	const float px = (HudCanvas::kScreenWidth - width) * kHalf - slide;
 	const float py = tuning_.tutorialPanelTop;
 
-	// 半透明のパネルと、左の帯。成功の瞬間は全体が光る
-	canvas_.Rect(px, py, width, height, { kPanelColor.x, kPanelColor.y, kPanelColor.z, tuning_.tutorialPanelAlpha });
-	canvas_.Rect(px, py, kPanelAccentWidth, height, ColorOf(tuning_.tutorialAccentColor));
+	// ほぼ不透明の濃紺に、シアンの細い枠線と太い帯。光る間は白い光が走る
+	canvas_.Rect(px, py, width, height, { navy.x, navy.y, navy.z, tuning_.tutorialPanelAlpha });
+	Outline(canvas_, px, py, width, height, tuning_.lineThickness, cyan);
+	canvas_.Rect(px, py, kPanelAccentWidth, height, cyan);
 	const float glow01 = tuning_.tutorialGlowSec > 0.0f ? 1.0f - tutorialGlow_ / tuning_.tutorialGlowSec : 0.0f;
 	if (glow01 > 0.0f)
 	{
-		canvas_.Rect(px, py, width, height, ColorOf(tuning_.tutorialSuccessColor, glow01 * kGlowStrength));
+		canvas_.Rect(px, py, width, height, { 1.0f, 1.0f, 1.0f, glow01 * kGlowStrength });
 	}
 
-	// 手順の番号と、指示の文
+	// 手順の番号は右上に小さく薄く。指示の文は大きく太く、幅に合わせて折り返す
+	char label[16];
+	std::snprintf(label, sizeof(label), "%d/%d", tutorial.stepIndex + 1, tutorial.stepCount);
+	canvas_.Text(label, px + width - kPanelPadding * kHalf, py + kPanelPadding * kHalf, tuning_.tutorialStepFontSize, ColorOf(tuning_.dim), TextAlign::Right, false);
 	const float tx = px + kPanelAccentWidth + kPanelPadding;
-	float ty = py + kPanelPadding;
-	char label[32];
-	std::snprintf(label, sizeof(label), "STEP %d / %d", tutorial.stepIndex + 1, tutorial.stepCount);
-	canvas_.Text(label, tx, ty, tuning_.tutorialStepFontSize, ColorOf(tuning_.tutorialAccentColor));
-	ty += tuning_.tutorialStepFontSize + kPanelLineGap;
-	canvas_.Text(tutorial.text, tx, ty, tuning_.tutorialTextFontSize, kTextColor);
+	const float textWidth = width - kPanelAccentWidth - kPanelPadding * 2.0f;
+	canvas_.Text(tutorial.text, tx, py + kPanelPadding, tuning_.tutorialTextFontSize, kWhite, TextAlign::Left, true, textWidth, true);
 
-	// 下の段: 左にボタン表示（使っているデバイスに合わせる）、右に進み具合の四角
-	const float rowY = py + height - kPanelPadding - tuning_.tutorialHintFontSize;
-	for (const ActionLabel& entry : kActionLabels)
+	// 下の段: 左にキーの絵（使っているデバイスに合わせる）、右に進み具合の四角
+	const float rowY = py + height - kPanelPadding - tuning_.keyHeight;
+	for (const ActionKeys& entry : kActionKeys)
 	{
-		if (std::strcmp(tutorial.action, entry.action) == 0)
+		if (std::strcmp(tutorial.action, entry.action) != 0)
 		{
-			canvas_.Text(tutorial.usingGamepad ? entry.pad : entry.keyboard, tx, rowY, tuning_.tutorialHintFontSize, kHintTextColor);
-			break;
+			continue;
 		}
+		const char* const* labels = tutorial.usingGamepad ? entry.pad : entry.keyboard;
+		float kx = tx;
+		for (size_t i = 0; labels[i]; ++i)
+		{
+			// パッドの A / X / B / LB は丸ふうのボタン。スティックなど長い名前は四角
+			const bool button = tutorial.usingGamepad && std::strlen(labels[i]) <= 2;
+			kx += DrawKey(canvas_, kx, rowY, tuning_.keyHeight, tuning_.keyFontSize, labels[i], button, tuning_.lineThickness, cyan, navy) + kKeyGap;
+		}
+		break;
 	}
 	if (tutorial.requiredCount > 1)
 	{
@@ -441,11 +535,18 @@ void GameHud::SubmitTutorial(const HudTutorialState& tutorial, float dt)
 		const float gap = tuning_.tutorialDotGap;
 		const float total = dot * static_cast<float>(tutorial.requiredCount) + gap * static_cast<float>(tutorial.requiredCount - 1);
 		float dx = px + width - kPanelPadding - total;
-		const float dy = rowY + (tuning_.tutorialHintFontSize - dot) * kHalf;
-		const Vector4 doneColor = ColorOf(tutorial.holding ? tuning_.tutorialSuccessColor : tuning_.comboColor);
+		const float dy = rowY + (tuning_.keyHeight - dot) * kHalf;
 		for (int i = 0; i < tutorial.requiredCount; ++i)
 		{
-			canvas_.Rect(dx, dy, dot, dot, i < tutorial.progress ? doneColor : kDotEmptyColor);
+			// 済みはシアンの塗り、まだは線だけ
+			if (i < tutorial.progress)
+			{
+				canvas_.Rect(dx, dy, dot, dot, tutorial.holding ? kWhite : cyan);
+			}
+			else
+			{
+				Outline(canvas_, dx, dy, dot, dot, tuning_.lineThickness, ColorOf(tuning_.dim));
+			}
 			dx += dot + gap;
 		}
 	}
@@ -455,15 +556,16 @@ void GameHud::SubmitTutorial(const HudTutorialState& tutorial, float dt)
 	if (tutorial.skip01 > 0.0f)
 	{
 		const KCE::Vector2 bar = HudCanvas::Resolve(HudAnchor::BottomCenter, -tuning_.skipBarWidth * kHalf, -tuning_.skipBarBottom);
-		canvas_.Text("SKIP", HudCanvas::kScreenWidth * kHalf, bar.y - kSkipLabelFontSize - kSkipLabelGap, kSkipLabelFontSize, kTextColor, TextAlign::Center);
-		canvas_.Rect(bar.x, bar.y, tuning_.skipBarWidth, tuning_.skipBarHeight, kSkipBarBackColor);
-		canvas_.Rect(bar.x, bar.y, tuning_.skipBarWidth * std::clamp(tutorial.skip01, 0.0f, 1.0f), tuning_.skipBarHeight, ColorOf(tuning_.tutorialAccentColor));
+		canvas_.Text("SKIP", HudCanvas::kScreenWidth * kHalf, bar.y - kSkipLabelFontSize - kSkipLabelGap, kSkipLabelFontSize, kWhite, TextAlign::Center);
+		canvas_.Rect(bar.x, bar.y, tuning_.skipBarWidth, tuning_.skipBarHeight, ColorOf(tuning_.navy, kBarBackAlpha.w));
+		canvas_.Rect(bar.x + kInset, bar.y + kInset, (tuning_.skipBarWidth - kInset * 2.0f) * std::clamp(tutorial.skip01, 0.0f, 1.0f), tuning_.skipBarHeight - kInset * 2.0f, cyan);
+		Outline(canvas_, bar.x, bar.y, tuning_.skipBarWidth, tuning_.skipBarHeight, 1.0f, cyan);
 	}
 	if (tutorial.showSkipHint)
 	{
 		const KCE::Vector2 pos = HudCanvas::Resolve(HudAnchor::BottomRight, -kScreenMargin, -kScreenMargin - tuning_.skipHintFontSize);
 		canvas_.Text(tutorial.usingGamepad ? "Start 長押しでスキップ" : "Tab 長押しでスキップ", pos.x, pos.y, tuning_.skipHintFontSize,
-			{ kHintTextColor.x, kHintTextColor.y, kHintTextColor.z, tuning_.skipHintAlpha }, TextAlign::Right);
+			{ 1.0f, 1.0f, 1.0f, tuning_.skipHintAlpha }, TextAlign::Right);
 	}
 }
 

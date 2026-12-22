@@ -13,6 +13,8 @@ constexpr const char* kWhiteTexture = "textures/white1x1.png";
 // 文字の影のずれ（px）と濃さ
 constexpr float kShadowOffset = 2.0f;
 constexpr float kShadowAlpha = 0.75f;
+// 太く見せるための重ねのずれ（px）
+constexpr float kBoldOffset = 1.0f;
 constexpr float kHalf = 0.5f;
 } // namespace
 
@@ -70,7 +72,7 @@ void HudCanvas::Rect(float x, float y, float width, float height, const KCE::Vec
 	command.color = { color.x, color.y, color.z, color.w * alpha_ };
 }
 
-bool HudCanvas::PutText(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align)
+bool HudCanvas::PutText(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align, float maxWidth)
 {
 	if (textCount_ >= kMaxTexts || !texts_[textCount_])
 	{
@@ -84,12 +86,13 @@ bool HudCanvas::PutText(const char* utf8, float x, float y, float fontSize, cons
 	}
 	slot.sprite.SetFontSize(fontSize);
 	slot.sprite.SetAlign(align);
+	slot.sprite.SetMaxWidth(maxWidth);
 	slot.sprite.SetPosition({ x, y });
 	slot.sprite.SetColor({ color.x, color.y, color.z, color.w * alpha_ });
 	return true;
 }
 
-void HudCanvas::Text(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align, bool shadow)
+void HudCanvas::Text(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align, bool shadow, float maxWidth, bool bold)
 {
 	if (!ready_ || !utf8 || utf8[0] == '\0' || alpha_ <= 0.0f)
 	{
@@ -97,9 +100,13 @@ void HudCanvas::Text(const char* utf8, float x, float y, float fontSize, const K
 	}
 	if (shadow)
 	{
-		PutText(utf8, x + kShadowOffset, y + kShadowOffset, fontSize, { 0.0f, 0.0f, 0.0f, kShadowAlpha * color.w }, align);
+		PutText(utf8, x + kShadowOffset, y + kShadowOffset, fontSize, { 0.0f, 0.0f, 0.0f, kShadowAlpha * color.w }, align, maxWidth);
 	}
-	PutText(utf8, x, y, fontSize, color, align);
+	PutText(utf8, x, y, fontSize, color, align, maxWidth);
+	if (bold)
+	{
+		PutText(utf8, x + kBoldOffset, y, fontSize, color, align, maxWidth);
+	}
 }
 
 void HudCanvas::Draw()

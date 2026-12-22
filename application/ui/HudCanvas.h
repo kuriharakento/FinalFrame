@@ -44,7 +44,7 @@ class HudCanvas
 public:
 	// 1フレームに置ける矩形・文字の数（Initialize で作る数）
 	static constexpr size_t kMaxRects = 96;
-	static constexpr size_t kMaxTexts = 24;
+	static constexpr size_t kMaxTexts = 64;
 	static constexpr float kScreenWidth = KCE::Sprite::kCoordinateWidth;
 	static constexpr float kScreenHeight = KCE::Sprite::kCoordinateHeight;
 
@@ -83,8 +83,10 @@ public:
 	 * @param color RGBA
 	 * @param align 揃え
 	 * @param shadow 真なら、少しずらした黒い影を下に敷く
+	 * @param maxWidth この幅を超えたら文字単位で折り返す。0 で折り返さない
+	 * @param bold 真なら、1px ずらしてもう1回重ねて太く見せる（細い文字が明るい背景で読みにくいとき用）
 	 */
-	void Text(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align = KCE::TextAlign::Left, bool shadow = true);
+	void Text(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align = KCE::TextAlign::Left, bool shadow = true, float maxWidth = 0.0f, bool bold = false);
 
 	/** @brief 置いた矩形 → 文字の順に描く */
 	void Draw();
@@ -113,7 +115,7 @@ private:
 		KCE::Vector4 color{};
 	};
 
-	bool PutText(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align);
+	bool PutText(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align, float maxWidth);
 
 	// 所有しない。シーンの SceneManager が先に死なない前提
 	KCE::SpriteCommon* spriteCommon_ = nullptr;
