@@ -43,8 +43,10 @@ class HudCanvas
 {
 public:
 	// 1フレームに置ける矩形・文字の数（Initialize で作る数）
-	static constexpr size_t kMaxRects = 96;
-	static constexpr size_t kMaxTexts = 64;
+	static constexpr size_t kMaxRects = 320;
+	static constexpr size_t kMaxTexts = 96;
+	// グラデーションの列の数
+	static constexpr int kGradientColumns = 6;
 	static constexpr float kScreenWidth = KCE::Sprite::kCoordinateWidth;
 	static constexpr float kScreenHeight = KCE::Sprite::kCoordinateHeight;
 
@@ -85,8 +87,35 @@ public:
 	 * @param shadow 真なら、少しずらした黒い影を下に敷く
 	 * @param maxWidth この幅を超えたら文字単位で折り返す。0 で折り返さない
 	 * @param bold 真なら、1px ずらしてもう1回重ねて太く見せる（細い文字が明るい背景で読みにくいとき用）
+	 * @param outline 0 より大きければ、この太さ（px）の黒い縁取りを斜め4方向に重ねる（大きい数字用。影は付けない）
 	 */
-	void Text(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align = KCE::TextAlign::Left, bool shadow = true, float maxWidth = 0.0f, bool bold = false);
+	void Text(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align = KCE::TextAlign::Left, bool shadow = true, float maxWidth = 0.0f, bool bold = false, float outline = 0.0f);
+
+	/**
+	 * @brief 平行四辺形（左右の辺が斜め、上下は水平）を置く。細い横帯を1段ずつずらして重ねて作る。
+	 * @param x 下の辺の左端の X
+	 * @param y 上端の Y
+	 * @param width 水平方向の幅
+	 * @param height 高さ
+	 * @param slant 上の辺が右へずれる量（px）。正で「/」、負で「\\」、0 なら普通の矩形
+	 * @param color RGBA
+	 * @details 段数は slant の大きさで決まる（2px ずれるごとに1段）。矩形の枠を1つ使う
+	 */
+	void Parallelogram(float x, float y, float width, float height, float slant, const KCE::Vector4& color);
+
+	/**
+	 * @brief 平行四辺形を、左から右へ色が変わるグラデーションで塗る（ゲージの塗り用）。
+	 * @param x 下の辺の左端の X（バー全体の）
+	 * @param y 上端の Y
+	 * @param fullWidth バー全体の幅（色はこの幅の中で左→右に変わる）
+	 * @param height 高さ
+	 * @param slant 斜めの量
+	 * @param fillWidth 実際に塗る幅（左から。fullWidth 以下）。右端も同じ向きに斜め
+	 * @param left 左端の色
+	 * @param right 右端の色
+	 * @details 段 × 列（kGradientColumns）の矩形を使う
+	 */
+	void ParallelogramGradient(float x, float y, float fullWidth, float height, float slant, float fillWidth, const KCE::Vector4& left, const KCE::Vector4& right);
 
 	/** @brief 置いた矩形 → 文字の順に描く */
 	void Draw();

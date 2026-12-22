@@ -1,6 +1,7 @@
 #include "HudCanvas.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "graphics/2d/SpriteCommon.h"
 #include "manager/graphics/TextureManager.h"
@@ -16,6 +17,13 @@ constexpr float kShadowAlpha = 0.75f;
 // 太く見せるための重ねのずれ（px）
 constexpr float kBoldOffset = 1.0f;
 constexpr float kHalf = 0.5f;
+// 斜めの面は、これだけずれるごとに横帯を1段に分ける（px）
+constexpr float kSlantStep = 2.0f;
+// 段数の上限
+constexpr int kMaxSlantRows = 16;
+// 段のつなぎ目の隙間を消すための重なり（px）。不透明のときだけ
+constexpr float kRowOverlap = 0.5f;
+constexpr float kOpaqueAlpha = 0.99f;
 } // namespace
 
 HudCanvas::HudCanvas() = default;
@@ -92,13 +100,21 @@ bool HudCanvas::PutText(const char* utf8, float x, float y, float fontSize, cons
 	return true;
 }
 
-void HudCanvas::Text(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align, bool shadow, float maxWidth, bool bold)
+void HudCanvas::Text(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align, bool shadow, float maxWidth, bool bold, float outline)
 {
 	if (!ready_ || !utf8 || utf8[0] == '\0' || alpha_ <= 0.0f)
 	{
 		return;
 	}
-	if (shadow)
+	if (outline > 0.0f)
+	{
+		const KCE::Vector4 ink = { 0.0f, 0.0f, 0.0f, color.w };
+		PutText(utf8, x - outline, y - outline, fontSize, ink, align, maxWidth);
+		PutText(utf8, x + outline, y - outline, fontSize, ink, align, maxWidth);
+		PutText(utf8, x - outline, y + outline, fontSize, ink, align, maxWidth);
+		PutText(utf8, x + outline, y + outline, fontSize, ink, align, maxWidth);
+	}
+	else if (shadow)
 	{
 		PutText(utf8, x + kShadowOffset, y + kShadowOffset, fontSize, { 0.0f, 0.0f, 0.0f, kShadowAlpha * color.w }, align, maxWidth);
 	}
@@ -138,6 +154,55 @@ void HudCanvas::Draw()
 	{
 		// 文字用の設定のままにしないで、あとの Sprite 描画のために戻す
 		spriteCommon_->CommonRenderingSetting();
+	}
+}
+
+namespace
+{
+int SlantRows(float slant)
+{
+	return std::clamp(static_cast<int>(std::ceil(std::fabs(slant) / kSlantStep)), 1, kMaxSlantRows);
+}
+} // namespace
+
+void HudCanvas::Parallelogram(float x, float y, float width, float height, float slant, const KCE::Vector4& color)
+{
+	const int rows = SlantRows(slant);
+	const float rowHeight = height / static_cast<float>(rows);
+	const float overlap = color.w * alpha_ >= kOpaqueAlpha ? kRowOverlap : 0.0f;
+	for (int i = 0; i < rows; ++i)
+	{
+		// 上の段ほど右へずれる（slant が正のとき）
+		const float shift = slant * (1.0f - (static_cast<float>(i) + kHalf) / static_cast<float>(rows));
+		Rect(x + shift, y + rowHeight * static_cast<float>(i), width, rowHeight + overlap, color);
+	}
+}
+
+void HudCanvas::ParallelogramGradient(float x, float y, float fullWidth, float height, float slant, float fillWidth, const KCE::Vector4& left, const KCE::Vector4& right)
+{
+	if (fillWidth <= 0.0f)
+	{
+		return;
+	}
+	const int rows = SlantRows(slant);
+	const float rowHeight = height / static_cast<float>(rows);
+	const float columnWidth = fullWidth / static_cast<float>(kGradientColumns);
+	for (int i = 0; i < rows; ++i)
+	{
+		const float shift = slant * (1.0f - (static_cast<float>(i) + kHalf) / static_cast<float>(rows));
+		for (int j = 0; j < kGradientColumns; ++j)
+		{
+			const float start = columnWidth * static_cast<float>(j);
+			if (start >= fillWidth)
+			{
+				break;
+			}
+			const float t = (static_cast<float>(j) + kHalf) / static_cast<float>(kGradientColumns);
+			const KCE::Vector4 color = { left.x + (right.x - left.x) * t, left.y + (right.y - left.y) * t, left.z + (right.z - left.z) * t, left.w + (right.w - left.w) * t };
+			// 列のつなぎ目の隙間を消すため、1px 重ねる（最後の列と塗りの右端は重ねない）
+			const float w = (std::min)(columnWidth, fillWidth - start) + (start + columnWidth < fillWidth ? 1.0f : 0.0f);
+			Rect(x + shift + start, y + rowHeight * static_cast<float>(i), w, rowHeight + kRowOverlap, color);
+		}
 	}
 }
 
