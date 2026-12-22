@@ -11,6 +11,8 @@
 #include "math/Vector3.h"
 #include "ui/HudState.h"
 
+class AttackCue;
+
 namespace KCE
 {
 class Camera;
@@ -112,6 +114,12 @@ public:
 
 	/** @brief 予兆の地面の表示とデバッグ表示を描く */
 	void DrawLines(bool showHitbox) const;
+
+	/** @brief 攻撃の合図・縮む輪・足元の範囲を描く（AttackCue 経由） */
+	void DrawCue(const AttackCue& cue) const;
+
+	/** @brief ボスの体を窓の始まりに一瞬光らせる（Update のあとに呼ぶ） */
+	void ApplyCueGlow(const AttackCue& cue);
 
 	/** @brief 画面上部の体力バーと崩しゲージ（ImGui の前景描画）。ボスが出ていないときは何も出さない */
 	void DrawHud() const;

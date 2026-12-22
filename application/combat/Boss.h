@@ -17,6 +17,7 @@ class PhysicsComponent;
 } // namespace GameObjectComponent
 } // namespace KCE
 class HitFeedbackPlayer;
+class AttackCue;
 
 /**
  * @brief ボス（バグの親玉）1体。状態機械と攻撃の実行だけを持つ。演出・HUD・ダメージの受け渡しは BossEncounter。
@@ -174,6 +175,15 @@ public:
 	 * @param showHitbox true なら、体と判定の球も描く
 	 */
 	void DrawLines(bool showHitbox) const;
+
+	/**
+	 * @brief 次の打撃の「今だ」の合図・縮む輪・足元の範囲を描く。連続攻撃は打撃ごと、波は扇の全部。
+	 * @param cue 描く部品。所有しない
+	 */
+	void DrawCue(const AttackCue& cue) const;
+
+	/** @brief 予兆中の攻撃のとき、体を窓の始まりに一瞬光らせる（Update のあとに呼ぶ）。cue は所有しない */
+	void ApplyCueGlow(const AttackCue& cue);
 
 private:
 	/** @brief 飛んでいる波1本。GameObject は使い回す */

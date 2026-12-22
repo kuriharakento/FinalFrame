@@ -18,6 +18,7 @@ class StatusComponent;
 } // namespace GameObjectComponent
 } // namespace KCE
 class HitFeedbackPlayer;
+class AttackCue;
 
 /**
  * @brief ノイズ兵の調整値。JSON は Resources/json/arena/noise_soldier.json。
@@ -236,6 +237,12 @@ public:
 
 	/** @brief 予兆・殴りの判定球を線で描く */
 	void DrawDebug() const;
+
+	/** @brief 予兆中の殴りの「今だ」の合図・縮む輪・足元の範囲を描く。cue は所有しない */
+	void DrawCue(const AttackCue& cue) const;
+
+	/** @brief 予兆中の攻撃のとき、体を窓の始まりに一瞬光らせる（Update のあとに呼ぶ）。cue は所有しない */
+	void ApplyCueGlow(const AttackCue& cue);
 
 private:
 	/** @brief 破片1つ。GameObject は使い回す */

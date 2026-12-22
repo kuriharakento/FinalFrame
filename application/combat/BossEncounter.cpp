@@ -586,6 +586,16 @@ void BossEncounter::DrawLines(bool showHitbox) const
 	boss_.DrawLines(showHitbox);
 }
 
+void BossEncounter::ApplyCueGlow(const AttackCue& cue)
+{
+	boss_.ApplyCueGlow(cue);
+}
+
+void BossEncounter::DrawCue(const AttackCue& cue) const
+{
+	boss_.DrawCue(cue);
+}
+
 void BossEncounter::DrawHud() const
 {
 #ifdef USE_IMGUI

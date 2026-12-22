@@ -7,7 +7,7 @@
   "cooldownSec": 0.15,
   "cancelToAttack": true,
   "cancelStartSec": 0.12,
-  "justBeforeSec": 0.18,
+  "justBeforeSec": 0.25,
   "justAfterSec": 0.08,
   "justMarginMeters": 2.0,
   "enemySlowScale": 0.15,

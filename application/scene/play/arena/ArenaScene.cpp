@@ -166,6 +166,8 @@ constexpr float kHudCounterY = 0.36f;
 // パリィの調整値と演出の置き場（application/Resources からの相対）
 constexpr char kParryPath[] = "json/arena/parry.json";
 constexpr char kParryHitPath[] = "json/arena/hit/parry.json";
+// 敵の攻撃の合図の調整値
+constexpr char kAttackCuePath[] = "json/arena/attack_cue.json";
 // 構え（受け止める姿勢）。低く横に広がる。HDR の白青で光る
 constexpr Vector4 kPlayerParryColor = { 2.2f, 2.6f, 3.2f, 1.0f };
 constexpr Vector3 kParryScaleRatio = { 1.3f, 0.75f, 0.9f };
@@ -392,6 +394,8 @@ void ArenaScene::Initialize()
 	// カメラを最初から追従位置に置く（初回に遠くから飛んでこないように）
 	camera_ = sceneManager_->GetCameraManager()->GetPrimaryCamera();
 	hitPlayer_.SetCamera(camera_);
+	attackCue_.GetTuning().Load(kAttackCuePath);
+	attackCue_.SetCamera(camera_);
 	hitPlayer_.SetPostProcess(sceneManager_->GetPostProcessManager());
 	boss_.Initialize(manager, &hitPlayer_, camera_, player_, kArenaHalfSize - kPlayerRadius);
 	playerYaw_ = cameraTuning_.yawDegrees * kDegToRad;
@@ -454,6 +458,11 @@ void ArenaScene::CommonUpdate()
 	soldiers_.Update(player_->GetPosition());
 	rushers_.Update(player_->GetPosition());
 	boss_.Update(player_->GetPosition());
+	// 体の発光は、敵が色を決めたあとに上書きする
+	attackCue_.SetLeadSec((std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec));
+	soldiers_.ApplyCueGlow(attackCue_);
+	rushers_.ApplyCueGlow(attackCue_);
+	boss_.ApplyCueGlow(attackCue_);
 	// 敵の攻撃が当たる前に、ジャスト回避を判定する（成立したら、その攻撃は無かったことになる）
 	ProcessParry();
 	ProcessJustDodge();
@@ -1547,10 +1556,20 @@ void ArenaScene::DrawCombatLines() const
 	}
 }
 
+void ArenaScene::DrawAttackCues()
+{
+	// 合図は、パリィとジャスト回避の窓の始まり（大きいほう）に出す
+	attackCue_.SetLeadSec((std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec));
+	soldiers_.DrawCue(attackCue_);
+	rushers_.DrawCue(attackCue_);
+	boss_.DrawCue(attackCue_);
+}
+
 void ArenaScene::Draw3D()
 {
 	DrawArenaLines();
 	DrawCombatLines();
+	DrawAttackCues();
 	DrawJustDodgeLines();
 	DrawParryLines();
 	companion_.DrawLines();
@@ -1918,6 +1937,12 @@ void ArenaScene::DrawDebugImGui()
 	{
 		ImGui::PushID("move");
 		moveTuning_.DrawTuningImGui();
+		ImGui::PopID();
+	}
+	if (ImGui::CollapsingHeader("敵の攻撃の合図（「！」・縮む輪・足元の範囲）"))
+	{
+		ImGui::PushID("attackCue");
+		attackCue_.GetTuning().DrawTuningImGui();
 		ImGui::PopID();
 	}
 	if (ImGui::CollapsingHeader("HUD（体力・ボス・支援・コンボ）"))
