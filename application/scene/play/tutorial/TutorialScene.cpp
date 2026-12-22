@@ -263,6 +263,9 @@ size_t ResolveHitProfile(const std::string& name)
 }
 } // namespace
 
+// 旧 ImGui の指示パネルとスキップ表示を出すか。新しい HUD（GameHud）に置き換えたので既定は出さない
+constexpr bool kUseLegacyPanel = false;
+
 // ------------------------------------------------------------
 // 初期化・終了
 // ------------------------------------------------------------
@@ -358,6 +361,8 @@ void TutorialScene::Initialize()
 	// 入力の表示は、つながっているのがパッドならパッドから始める
 	usingGamepad_ = KCE::Input::GetInstance()->IsConnected(KCE::GameInput::GetInstance()->GetGamepadIndex());
 
+	hud_.Initialize(GetSceneManager());
+
 #ifdef USE_IMGUI
 	KCE::DebugUIManager::GetInstance()->RegisterGameSection(this, "チュートリアル", [this]() { this->DrawDebugImGui(); });
 #endif
@@ -421,6 +426,7 @@ void TutorialScene::CommonUpdate()
 	UpdateStageEvents();
 	UpdateProgress(realDt);
 	UpdateInputDevice();
+	UpdateHud();
 }
 
 void TutorialScene::ApplyTrainingTuning()
@@ -792,6 +798,7 @@ void TutorialScene::ProcessPlayerAttackHits()
 		context.direction = combat_.GetDirection();
 		context.intensity = intensity;
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
+		hud_.NotifyPlayerHit();
 
 		// 出来事を知らせる。反撃の窓の間の命中は、反撃としても数える
 		director_.Notify(TutorialEvent::AttackHit);
@@ -1411,6 +1418,7 @@ void TutorialScene::DrawBurstLines() const
 
 void TutorialScene::Draw2D()
 {
+	hud_.Draw();
 	DrawTutorialHud();
 }
 
@@ -1451,7 +1459,7 @@ void TutorialScene::DrawTutorialHud() const
 	};
 
 	const TutorialStepDef* step = director_.GetCurrent();
-	if (step && !director_.IsFinished())
+	if (kUseLegacyPanel && step && !director_.IsFinished())
 	{
 		// 指示の出入り。出だしは0から濃くなり、成功したあとは終わりに向けて薄くなる（少し横へ滑る）
 		const float fadeSec = (std::max)(tuning_.textFadeSec, 0.01f);
@@ -1553,7 +1561,7 @@ void TutorialScene::DrawTutorialHud() const
 
 	// スキップ。長押しのゲージ（押している間だけ）と、いつも薄く出す案内
 	const float skip = director_.GetSkipProgress();
-	if (skip > 0.0f)
+	if (kUseLegacyPanel && skip > 0.0f)
 	{
 		const float barWidth = kHudSkipBarWidth * s;
 		const float barHeight = kHudSkipBarHeight * s;
@@ -1563,7 +1571,7 @@ void TutorialScene::DrawTutorialHud() const
 		list->AddRectFilled({ x, y }, { x + barWidth, y + barHeight }, color(20, 24, 36, 0.85f), barHeight * 0.5f);
 		list->AddRectFilled({ x, y }, { x + barWidth * skip, y + barHeight }, color(120, 255, 255, 1.0f), barHeight * 0.5f);
 	}
-	if (!director_.IsExitStep() && !director_.IsFinished())
+	if (kUseLegacyPanel && !director_.IsExitStep() && !director_.IsFinished())
 	{
 		const char* hint = usingGamepad_ ? "Start 長押しでスキップ" : "Tab 長押しでスキップ";
 		const ImVec2 hintSize = font->CalcTextSizeA(kHudSkipHintFontSize * s, FLT_MAX, 0.0f, hint);
@@ -1674,9 +1682,47 @@ void TutorialScene::DrawDebugImGui()
 		}
 	}
 
+	if (ImGui::CollapsingHeader("HUD（体力・コンボ・指示パネル）"))
+	{
+		ImGui::PushID("hud");
+		hud_.DrawTuningImGui();
+		ImGui::PopID();
+	}
 	if (ImGui::CollapsingHeader("調整値（部屋・訓練用の敵・窓・スキップ）"))
 	{
 		tuning_.DrawTuningImGui();
 	}
 #endif
+}
+
+void TutorialScene::UpdateHud()
+{
+	HudFrame frame;
+	if (playerStatus_)
+	{
+		frame.player.visible = true;
+		frame.player.hp = playerStatus_->GetHp();
+		frame.player.maxHp = (std::max)(playerStatus_->GetMaxHp(), 1);
+	}
+	const TutorialStepDef* step = director_.GetCurrent();
+	if (step && !director_.IsFinished())
+	{
+		HudTutorialState& t = frame.tutorial;
+		t.visible = true;
+		t.text = step->text.c_str();
+		t.action = step->action.c_str();
+		t.stepIndex = static_cast<int>(director_.GetIndex());
+		t.stepCount = static_cast<int>(director_.GetStepCount());
+		t.requiredCount = step->count;
+		t.progress = director_.GetProgress();
+		t.holding = director_.IsHolding();
+		t.stepElapsed = director_.GetStepElapsed();
+		t.holdElapsed = director_.GetHoldElapsed();
+		t.fadeSec = tuning_.textFadeSec;
+		t.holdSec = tuning_.successHoldSec;
+		t.skip01 = director_.GetSkipProgress();
+		t.showSkipHint = !director_.IsExitStep();
+		t.usingGamepad = usingGamepad_;
+	}
+	hud_.Update(frame);
 }

@@ -647,6 +647,25 @@ void BossEncounter::DrawHud() const
 #endif
 }
 
+void BossEncounter::FillHudState(HudBossState& out) const
+{
+	out = HudBossState{};
+	if (!boss_.IsActive() || bodyHidden_)
+	{
+		return;
+	}
+	out.active = true;
+	out.hp = boss_.GetHp();
+	out.maxHp = (std::max)(boss_.GetMaxHp(), 1);
+	out.phase2 = boss_.IsPhase2();
+	out.phase2HpRatio = tuning_.phase2HpRatio;
+	out.stagger01 = tuning_.staggerMax > 0.0f ? std::clamp(boss_.GetStagger() / tuning_.staggerMax, 0.0f, 1.0f) : 0.0f;
+	out.down = boss_.IsDown();
+	out.downElapsed = boss_.GetDownElapsed();
+	out.downRemain01 = std::clamp(1.0f - boss_.GetDownElapsed() / (std::max)(tuning_.downSec, kMinDuration), 0.0f, 1.0f);
+	out.riseWarning = boss_.IsRiseWarning();
+}
+
 void BossEncounter::DrawImGui()
 {
 #ifdef USE_IMGUI

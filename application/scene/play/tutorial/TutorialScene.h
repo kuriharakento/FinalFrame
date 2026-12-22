@@ -18,6 +18,7 @@
 #include "combat/PlayerParry.h"
 #include "feedback/HitFeedbackPlayer.h"
 #include "feedback/HitFeedbackProfile.h"
+#include "ui/GameHud.h"
 
 namespace KCE
 {
@@ -126,6 +127,8 @@ private:
 
 	/** @brief 指示・進み具合・スキップのゲージ・成功の文字を ImGui の前景に描く */
 	void DrawTutorialHud() const;
+	/** @brief HUD（体力・コンボ・指示パネル）に今の状態を渡す */
+	void UpdateHud();
 	/** @brief Settings の「ゲーム」区画に出す内容 */
 	void DrawDebugImGui();
 
@@ -161,6 +164,9 @@ private:
 
 	PlayerMoveTuning moveTuning_;
 	FollowCameraTuning cameraTuning_;
+
+	// 画面の HUD（アリーナと共通）
+	GameHud hud_;
 	KCE::Vector3 cameraPosition_ = { 0.0f, 0.0f, 0.0f };
 	float playerYaw_ = 0.0f;
 

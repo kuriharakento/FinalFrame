@@ -40,6 +40,9 @@
     <Filter Include="scene\play\arena">
       <UniqueIdentifier>{D3A7C3D0-9EA4-80BD-BC4D-CC6F4331AFED}</UniqueIdentifier>
     </Filter>
+    <Filter Include="ui">
+      <UniqueIdentifier>{7b1c2d3e-4f50-4a61-8b72-93a4b5c6d7e8}</UniqueIdentifier>
+    </Filter>
     <Filter Include="scene\play\tutorial">
       <UniqueIdentifier>{5B2E8F41-7C3A-4D96-A1E0-3F6B9C2D7A58}</UniqueIdentifier>
     </Filter>
@@ -121,6 +124,15 @@
     </ClCompile>
     <ClCompile Include="scene\play\arena\ArenaTuning.cpp">
       <Filter>scene\play\arena</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\GameHud.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\HudCanvas.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\HudTuning.cpp">
+      <Filter>ui</Filter>
     </ClCompile>
     <ClCompile Include="scene\play\tutorial\TutorialDirector.cpp">
       <Filter>scene\play\tutorial</Filter>
@@ -226,6 +238,18 @@
     </ClInclude>
     <ClInclude Include="scene\play\arena\ArenaTuning.h">
       <Filter>scene\play\arena</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\GameHud.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\HudCanvas.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\HudState.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\HudTuning.h">
+      <Filter>ui</Filter>
     </ClInclude>
     <ClInclude Include="scene\play\tutorial\TutorialDirector.h">
       <Filter>scene\play\tutorial</Filter>

@@ -9,6 +9,7 @@
 #include "feedback/HitFeedbackPlayer.h"
 #include "feedback/HitFeedbackProfile.h"
 #include "math/Vector3.h"
+#include "ui/HudState.h"
 
 namespace KCE
 {
@@ -114,6 +115,12 @@ public:
 
 	/** @brief 画面上部の体力バーと崩しゲージ（ImGui の前景描画）。ボスが出ていないときは何も出さない */
 	void DrawHud() const;
+
+	/**
+	 * @brief 新しい HUD（GameHud）に渡す、ボスの体力・崩しゲージの状態を埋める。
+	 * @param out 出力。ボスが出ていないとき（や撃破で体が消えているとき）は active = false
+	 */
+	void FillHudState(HudBossState& out) const;
 
 	/** @brief ImGui「戦闘」の中に出すボスの項目 */
 	void DrawImGui();

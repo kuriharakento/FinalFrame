@@ -19,6 +19,7 @@
 #include "combat/RushEnemy.h"
 #include "feedback/HitFeedbackPlayer.h"
 #include "feedback/HitFeedbackProfile.h"
+#include "ui/GameHud.h"
 
 namespace KCE
 {
@@ -174,6 +175,9 @@ private:
 	/** @brief シェイクの JSON を読み直して出す。読めなければ前の値のまま */
 	void TriggerShake(size_t index);
 
+	/** @brief HUD（体力・ボス・支援・コンボ）に今の状態を渡す */
+	void UpdateHud();
+
 	/** @brief Settings の「ゲーム」区画に出す内容 */
 	void DrawDebugImGui();
 
@@ -267,6 +271,9 @@ private:
 
 	PlayerMoveTuning moveTuning_;
 	FollowCameraTuning cameraTuning_;
+
+	// 画面の HUD（アリーナとチュートリアルで共通）
+	GameHud hud_;
 
 	// 追従カメラの今の位置（lag 用）
 	KCE::Vector3 cameraPosition_ = { 0.0f, 0.0f, 0.0f };

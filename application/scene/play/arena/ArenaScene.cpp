@@ -258,6 +258,9 @@ float WrapAngle(float angle)
 }
 } // namespace
 
+// 旧 ImGui の支援表示を出すか。新しい HUD（GameHud）に置き換えたので既定は出さない
+constexpr bool kUseLegacyAssistHud = false;
+
 void ArenaScene::Initialize()
 {
 	// 調整値を読む（無ければ既定値のまま）
@@ -398,6 +401,8 @@ void ArenaScene::Initialize()
 		UpdateFollowCamera(0.0f);
 	}
 
+	hud_.Initialize(GetSceneManager());
+
 #ifdef USE_IMGUI
 	KCE::DebugUIManager::GetInstance()->RegisterGameSection(this, "アリーナ", [this]() { this->DrawDebugImGui(); });
 #endif
@@ -468,6 +473,7 @@ void ArenaScene::CommonUpdate()
 	parry_.UpdateRealTime(KCE::RealClock().GetDeltaTime());
 	// フラッシュの戻りは、色を決める処理（ApplyPlayerPose と敵の更新）より後ろで進める
 	hitPlayer_.Update();
+	UpdateHud();
 }
 
 void ArenaScene::UpdatePlayerMove(float dt)
@@ -806,6 +812,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 		context.direction = combat_.GetDirection();
 		context.intensity = intensity;
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
+		hud_.NotifyPlayerHit();
 	}
 
 	// 突進型。当てた記録の番号は、ノイズ兵の枠のあとに続ける
@@ -835,6 +842,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 		context.direction = combat_.GetDirection();
 		context.intensity = intensity;
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
+		hud_.NotifyPlayerHit();
 	}
 
 	// ボス。当てた記録の番号は、突進型の枠のあとに続ける
@@ -846,6 +854,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 		context.direction = combat_.GetDirection();
 		context.intensity = intensity;
 		boss_.ApplyPlayerHit(damage, IsCounterActive(), context, hitProfiles_[ResolveHitProfile(step.hitProfile)]);
+		hud_.NotifyPlayerHit();
 	}
 }
 
@@ -1571,11 +1580,12 @@ void ArenaScene::Draw3D()
 
 void ArenaScene::Draw2D()
 {
-#ifdef USE_IMGUI
-	// ボスの体力バーと崩しゲージ（ボスが出ているときだけ）
-	boss_.DrawHud();
+	// 体力・ボス・支援・コンボの HUD（旧 ImGui のボス表示は BossEncounter::DrawHud。呼ばなくなった）
+	hud_.Draw();
 
-	// 支援スキルの状態（Q / Y）。使えるか、クールダウンの残りを常に出す
+#ifdef USE_IMGUI
+	// 支援スキルの状態（Q / Y）。旧表示。新しい HUD に置き換えたので既定は出さない
+	if (kUseLegacyAssistHud)
 	{
 		ImDrawList* assistList = ImGui::GetForegroundDrawList();
 		const ImGuiViewport* assistViewport = ImGui::GetMainViewport();
@@ -1932,6 +1942,12 @@ void ArenaScene::DrawDebugImGui()
 		moveTuning_.DrawTuningImGui();
 		ImGui::PopID();
 	}
+	if (ImGui::CollapsingHeader("HUD（体力・ボス・支援・コンボ）"))
+	{
+		ImGui::PushID("hud");
+		hud_.DrawTuningImGui();
+		ImGui::PopID();
+	}
 	if (ImGui::CollapsingHeader("三人称カメラ", ImGuiTreeNodeFlags_DefaultOpen))
 	{
 		ImGui::PushID("camera");
@@ -1990,4 +2006,20 @@ void ArenaScene::DrawDebugImGui()
 		}
 	}
 #endif
+}
+
+void ArenaScene::UpdateHud()
+{
+	HudFrame frame;
+	if (playerStatus_)
+	{
+		frame.player.visible = true;
+		frame.player.hp = playerStatus_->GetHp();
+		frame.player.maxHp = (std::max)(playerStatus_->GetMaxHp(), 1);
+	}
+	boss_.FillHudState(frame.boss);
+	frame.assist.visible = true;
+	frame.assist.remainingSec = companion_.GetCooldownRemaining();
+	frame.assist.remain01 = companion_.GetCooldownRatio();
+	hud_.Update(frame);
 }

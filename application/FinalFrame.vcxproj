@@ -155,6 +155,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="scene\play\arena\ArenaScene.cpp" />
     <ClCompile Include="scene\play\arena\ArenaTuning.cpp" />
     <ClCompile Include="scene\play\title\TitleScene.cpp" />
+    <ClCompile Include="ui\GameHud.cpp" />
+    <ClCompile Include="ui\HudCanvas.cpp" />
+    <ClCompile Include="ui\HudTuning.cpp" />
     <ClCompile Include="scene\play\tutorial\TutorialDirector.cpp" />
     <ClCompile Include="scene\play\tutorial\TutorialScene.cpp" />
     <ClCompile Include="scene\play\tutorial\TutorialTuning.cpp" />
@@ -192,6 +195,10 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="scene\play\arena\ArenaScene.h" />
     <ClInclude Include="scene\play\arena\ArenaTuning.h" />
     <ClInclude Include="scene\play\title\TitleScene.h" />
+    <ClInclude Include="ui\GameHud.h" />
+    <ClInclude Include="ui\HudCanvas.h" />
+    <ClInclude Include="ui\HudState.h" />
+    <ClInclude Include="ui\HudTuning.h" />
     <ClInclude Include="scene\play\tutorial\TutorialDirector.h" />
     <ClInclude Include="scene\play\tutorial\TutorialScene.h" />
     <ClInclude Include="scene\play\tutorial\TutorialTuning.h" />
