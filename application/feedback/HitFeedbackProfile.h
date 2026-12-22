@@ -20,6 +20,20 @@ NLOHMANN_JSON_SERIALIZE_ENUM(HitFlashFade, {
 })
 
 /**
+ * @brief 色収差パルスの強さの変わり方（持続時間のあいだの 0〜1 のカーブ）。
+ */
+enum class ChromaCurve
+{
+	EaseOut, // 最初が最大で、なめらかに戻る
+	Pulse,   // 素早く立ち上がって、ゆっくり戻る
+};
+
+NLOHMANN_JSON_SERIALIZE_ENUM(ChromaCurve, {
+	{ ChromaCurve::EaseOut, "EaseOut" },
+	{ ChromaCurve::Pulse, "Pulse" },
+})
+
+/**
  * @brief ヒット演出1回分の調整値。0 の項目は「その演出は出さない」。
  *
  * - 手触りの調整はここだけ触ればいい。JSON にそのまま出し入れできる（シェイクは ShakeProfile を中に持つ）
@@ -67,11 +81,23 @@ struct HitFeedbackProfile
 	// 振動の秒数（実時間）。0 なら振動しない
 	float vibrationDurationSec = 0.0f;
 
-	// --- SE・パーティクル（枠だけ。再生は未実装） ---
+	// --- SE（枠だけ。再生は未実装） ---
 	// 鳴らすサウンドの名前（Audio の登録名）
 	std::string soundName;
-	// 出すパーティクルの名前（ParticleManager の登録名）
+
+	// --- パーティクル（火花・衝撃波の輪） ---
+	// 出す火花の名前。json/arena/effects/<名前>.json を ParticleManager に登録して再生する。空なら出さない
 	std::string particleName;
+	// 出す衝撃波の輪の名前。json/arena/effects/<名前>.json。空なら出さない
+	std::string ringParticleName;
+
+	// --- 色収差パルス（画面の色が一瞬ずれて戻る） ---
+	// ずれの最大量（CRT の色収差オフセットと同じ単位。1 でおよそ UV の 0.001）。0 なら出さない
+	float chromaOffset = 0.0f;
+	// パルスの秒数（実時間）
+	float chromaDurationSec = 0.0f;
+	// 強さの変わり方
+	ChromaCurve chromaCurve = ChromaCurve::EaseOut;
 
 	// --- 強さのスケール ---
 	// 強さ（0〜1）に掛ける指数。1 で線形、1 より大きいと弱い当たりがより弱く、1 より小さいと弱い当たりも強め
@@ -92,7 +118,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(HitFeedbackProfile,
 	hitStopAttackerSec, hitStopTargetSec, slowScale, slowDurationSec, shake,
 	flashColor, flashDurationSec, flashFade, flashUsesRealClock,
 	knockbackSpeed, knockbackUpSpeed, vibrationLeft, vibrationRight, vibrationDurationSec,
-	soundName, particleName, intensityExponent)
+	soundName, particleName, ringParticleName, chromaOffset, chromaDurationSec, chromaCurve, intensityExponent)
 
 /**
  * @brief JSON からプロファイルを読む。

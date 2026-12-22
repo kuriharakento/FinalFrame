@@ -2,6 +2,7 @@
 #include <array>
 #include <cstddef>
 
+#include "ChromaticPulse.h"
 #include "HitFeedbackProfile.h"
 #include "math/Vector3.h"
 #include "math/Vector4.h"
@@ -10,6 +11,7 @@ namespace KCE
 {
 class Camera;
 class GameObject;
+class PostProcessManager;
 } // namespace KCE
 
 /**
@@ -25,6 +27,10 @@ struct HitContext
 	KCE::Vector3 direction = { 0.0f, 0.0f, 0.0f };
 	// 強さ（0〜1）。範囲外は丸める
 	float intensity = 1.0f;
+	// パーティクルを出すワールド位置。hasPosition が true のときだけ使う
+	// （false なら 被弾側 → 攻撃側 の位置の順に探す。どちらも無ければパーティクルは出ない）
+	KCE::Vector3 position = { 0.0f, 0.0f, 0.0f };
+	bool hasPosition = false;
 };
 
 /**
@@ -46,6 +52,13 @@ public:
 	 * @param camera 所有しない。CameraManager が持つのでシーンより長く生きる前提。nullptr ならシェイクなし
 	 */
 	void SetCamera(KCE::Camera* camera) { camera_ = camera; }
+
+	/**
+	 * @brief 色収差パルスに使う後処理を決める。
+	 * @param postProcess 所有しない。Framework が持つのでシーンより長く生きる前提。nullptr ならパルスなし
+	 * @details 外すときは先に Reset を呼ぶこと（CRT を元に戻すため）
+	 */
+	void SetPostProcess(KCE::PostProcessManager* postProcess) { chroma_.SetPostProcess(postProcess); }
 
 	/**
 	 * @brief 演出を一括で出す。
@@ -105,6 +118,10 @@ private:
 	void PlayFlash(const HitFeedbackProfile& profile, const HitContext& context, float scale);
 	void PlayKnockback(const HitFeedbackProfile& profile, const HitContext& context, float scale) const;
 	void PlayVibration(const HitFeedbackProfile& profile, float scale);
+	/** @brief 火花と衝撃波の輪を出す */
+	void PlayParticles(const HitFeedbackProfile& profile, const HitContext& context) const;
+	/** @brief 色収差パルスを始める */
+	void PlayChroma(const HitFeedbackProfile& profile, float scale);
 
 	/** @brief 今の残りに合わせて対象の色を決める */
 	void ApplyFlash(const FlashSlot& slot) const;
@@ -115,6 +132,9 @@ private:
 	KCE::Camera* camera_ = nullptr;
 
 	std::array<FlashSlot, kMaxFlashSlots> flashes_{};
+
+	// 色収差パルス（CRT の後処理を借りる）。実時間で数える
+	ChromaticPulse chroma_;
 
 	// スロー（Game の時計の倍率）。実時間で数える
 	bool slowActive_ = false;

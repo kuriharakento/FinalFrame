@@ -346,6 +346,7 @@ void TutorialScene::Initialize()
 	// カメラを最初から追従位置に置く（初回に遠くから飛んでこないように）
 	camera_ = sceneManager_->GetCameraManager()->GetPrimaryCamera();
 	hitPlayer_.SetCamera(camera_);
+	hitPlayer_.SetPostProcess(sceneManager_->GetPostProcessManager());
 	playerYaw_ = cameraTuning_.yawDegrees * kDegToRad;
 	cameraPosition_ = startPosition;
 	if (camera_)
@@ -369,6 +370,7 @@ void TutorialScene::OnFinalize()
 	// 振動・スローを止める（時計はシーンより長く生きる）
 	hitPlayer_.Reset();
 	hitPlayer_.SetCamera(nullptr);
+	hitPlayer_.SetPostProcess(nullptr);
 	justDodge_.Reset();
 	dodge_.Reset();
 	parry_.Reset();
@@ -963,6 +965,8 @@ void TutorialScene::TriggerJustDodge()
 	// 振動・軽いシェイク。相手も自分も指定しないので、ヒットストップ・フラッシュ・ノックバックは出ない
 	HitContext context;
 	context.intensity = dodgeTuning_.feedbackIntensity;
+	context.position = player_->GetPosition();
+	context.hasPosition = true;
 	hitPlayer_.Play(justDodgeProfile_, context);
 
 	// 出来事を知らせる。ジャスト回避は「回避した」にも数える
