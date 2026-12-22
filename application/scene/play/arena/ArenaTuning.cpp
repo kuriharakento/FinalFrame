@@ -93,4 +93,18 @@ FollowCameraTuning::FollowCameraTuning()
 	Register("followSharpness", &followSharpness);
 	Register("yawDegrees", &yawDegrees);
 	Register("fovDegrees", &fovDegrees);
+	Register("padSensitivityDegPerSec", &padSensitivityDegPerSec);
+	Register("mouseSensitivityDegPerPixel", &mouseSensitivityDegPerPixel);
+	Register("invertYPad", &invertYPad);
+	Register("invertYMouse", &invertYMouse);
+	Register("pitchMinDegrees", &pitchMinDegrees);
+	Register("pitchMaxDegrees", &pitchMaxDegrees);
+	Register("rotationSmoothing", &rotationSmoothing);
+	Register("padAcceleration", &padAcceleration);
+	Register("padAccelerationScale", &padAccelerationScale);
+	Register("padAccelerationTime", &padAccelerationTime);
+	Register("autoRecenter", &autoRecenter);
+	Register("autoRecenterSharpness", &autoRecenterSharpness);
+	Register("resetSharpness", &resetSharpness);
+	Register("cameraBoundaryMargin", &cameraBoundaryMargin);
 }

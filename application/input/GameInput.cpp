@@ -28,6 +28,9 @@ namespace KCE
 		// GetMoveVector でスティックの入力を無視してキーボード入力を使うしきい値（デッドゾーンより少し大きめ）
 		constexpr float kStickAnalogDeadZone = 0.2f;
 
+		// カメラ用の右スティックのデッドゾーン（エンジン側のデッドゾーンに加えて、ドリフトで勝手に回らないよう少し広めに取る）
+		constexpr float kCameraStickDeadZone = 0.15f;
+
 		// 圧力センサーを押したとみなす値（analogRead の 0〜1023）の既定値。Settings の「デバッグ > ゲーム入力」で調整して保存する
 		constexpr float kPressThreshold = 600.0f;
 
@@ -52,7 +55,7 @@ namespace KCE
 		}
 
 		// デバッグ表示用の名前。enum の並びと合わせる
-		constexpr const char* kActionNames[] = {"Primary", "Secondary", "Pause", "Select", "MoveForward", "MoveBack", "MoveLeft", "MoveRight", "Attack", "Dodge", "Parry", "Assist", "Skip"};
+		constexpr const char* kActionNames[] = {"Primary", "Secondary", "Pause", "Select", "MoveForward", "MoveBack", "MoveLeft", "MoveRight", "Attack", "Dodge", "Parry", "Assist", "Skip", "CameraReset"};
 		static_assert(std::size(kActionNames) == static_cast<size_t>(GameAction::Count), "アクション名の数が合わない");
 
 		constexpr const char* kLockNames[] = {"Intro", "Pause", "DebugCamera"};
@@ -185,6 +188,10 @@ namespace KCE
 		// チュートリアルのスキップ。Tab / パッド Start（長押しで使う）
 		AddBinding(GameAction::Skip, {Device::Keyboard, DIK_TAB});
 		AddBinding(GameAction::Skip, {Device::Gamepad, XINPUT_GAMEPAD_START});
+
+		// カメラのリセット。R / 右スティック押し込み（R3）。既存のキー（WASD・矢印・J・K・Q・Tab・Space・LShift・1〜6・B N V P C H G・F1）と重ならない
+		AddBinding(GameAction::CameraReset, {Device::Keyboard, DIK_R});
+		AddBinding(GameAction::CameraReset, {Device::Gamepad, XINPUT_GAMEPAD_RIGHT_THUMB});
 		SetIgnoreLock(GameAction::Pause, true);
 	}
 
@@ -266,6 +273,19 @@ namespace KCE
 	{
 		previous_ = current_;
 		ResolveGamepad();
+
+		// F2 でマウスカメラモードの入り切り。ロック中（ポーズなど）は固定を外してカーソルを戻す
+		if (Input::GetInstance()->TriggerKeyRaw(DIK_F2))
+		{
+			SetMouseCameraMode(!mouseCameraMode_);
+		}
+		const bool wantApplied = mouseCameraMode_ && !IsLocked();
+		if (wantApplied != mouseCameraApplied_)
+		{
+			mouseCameraApplied_ = wantApplied;
+			Input::GetInstance()->SetMouseLockEnabled(wantApplied);
+			Input::GetInstance()->SetMouseVisible(!wantApplied);
+		}
 
 		for (size_t i = 0; i < kActionCount; ++i)
 		{
@@ -440,6 +460,55 @@ namespace KCE
 			digital.y /= length;
 		}
 		return digital;
+	}
+
+	Vector2 GameInput::GetCameraVector() const
+	{
+		if (IsLocked())
+		{
+			return {0.0f, 0.0f};
+		}
+
+		Vector2 result{0.0f, 0.0f};
+		// 右スティック。デッドゾーンの外だけ、デッドゾーンの分を引いて 0 から立ち上がるようにする
+		const Vector2 stick = Input::GetInstance()->GetRightStick(gamepadIndex_);
+		const float stickLength = std::sqrt(stick.x * stick.x + stick.y * stick.y);
+		if (stickLength > kCameraStickDeadZone)
+		{
+			const float raw = (stickLength - kCameraStickDeadZone) / (1.0f - kCameraStickDeadZone);
+			const float scaled = raw < 1.0f ? raw : 1.0f;
+			result.x += stick.x / stickLength * scaled;
+			result.y += stick.y / stickLength * scaled;
+		}
+
+		// キーボード。Z/X で左右、T/F で上下
+		const Input* input = Input::GetInstance();
+		result.x += (input->PushKey(DIK_X) ? 1.0f : 0.0f) - (input->PushKey(DIK_Z) ? 1.0f : 0.0f);
+		result.y += (input->PushKey(DIK_T) ? 1.0f : 0.0f) - (input->PushKey(DIK_F) ? 1.0f : 0.0f);
+
+		const float length = std::sqrt(result.x * result.x + result.y * result.y);
+		if (length > 1.0f)
+		{
+			result.x /= length;
+			result.y /= length;
+		}
+		return result;
+	}
+
+	Vector2 GameInput::GetCameraMouseDelta() const
+	{
+		if (!mouseCameraApplied_ || IsLocked())
+		{
+			return {0.0f, 0.0f};
+		}
+		const Input* input = Input::GetInstance();
+		// 画面の下方向が正なので、y は上が正になるよう反転する
+		return {input->GetMouseDeltaX(), -input->GetMouseDeltaY()};
+	}
+
+	void GameInput::SetMouseCameraMode(bool enabled)
+	{
+		mouseCameraMode_ = enabled;
 	}
 
 	void GameInput::SetVibration(uint16_t leftMotor, uint16_t rightMotor)

@@ -1,8 +1,22 @@
 {
+  "autoRecenter": false,
+  "autoRecenterSharpness": 1.5,
+  "cameraBoundaryMargin": 12.0,
   "distance": 9.0,
   "followSharpness": 6.0,
   "fovDegrees": 50.0,
   "height": 6.0,
+  "invertYMouse": false,
+  "invertYPad": false,
   "lookAtHeight": 1.0,
+  "mouseSensitivityDegPerPixel": 0.12,
+  "padAcceleration": true,
+  "padAccelerationScale": 1.8,
+  "padAccelerationTime": 0.6,
+  "padSensitivityDegPerSec": 150.0,
+  "pitchMaxDegrees": 75.0,
+  "pitchMinDegrees": 5.0,
+  "resetSharpness": 8.0,
+  "rotationSmoothing": 18.0,
   "yawDegrees": 0.0
 }

@@ -28,6 +28,7 @@ enum class GameAction
 	Parry,  // パリィ（構え）
 	Assist, // お供の支援スキル
 	Skip,   // チュートリアルのスキップ（長押しで使う）
+	CameraReset, // カメラを背後へ戻す
 	Count
 };
 
@@ -193,6 +194,33 @@ public:
 	KCE::Vector2 GetMoveVector() const;
 
 	/**
+	 * @brief カメラの回転入力（スティックとキーボード）を取得する。
+	 *
+	 * 右スティック（デッドゾーンあり）と、キーボードの Z/X（左右）・T/F（上下）を足して返す。
+	 * マウスは単位が違う（ピクセル）ので GetCameraMouseDelta で別に取る。ロック中は (0,0)。
+	 * @return x: 右へ回すなら正、y: 上を見るなら正。長さは 1 まで
+	 */
+	KCE::Vector2 GetCameraVector() const;
+
+	/**
+	 * @brief マウスカメラモード中の、このフレームのマウス移動量（ピクセル）を取得する。
+	 * @return x: 右へ動かしたら正、y: 上へ動かしたら正。モード外・ロック中は (0,0)
+	 */
+	KCE::Vector2 GetCameraMouseDelta() const;
+
+	/**
+	 * @brief マウスカメラモードか。F2 で切り替える。
+	 * @return モード中なら true
+	 */
+	bool IsMouseCameraMode() const { return mouseCameraMode_; }
+
+	/**
+	 * @brief マウスカメラモードを設定する。入る間は、カーソルを画面中央に固定して隠す。
+	 * @param enabled 入るなら true
+	 */
+	void SetMouseCameraMode(bool enabled);
+
+	/**
 	 * @brief 今使っているゲームパッドの番号（XInput の 0〜3）。どの台もつながっていなければ 0。
 	 * @return 番号。振動を出す・止める側もこの番号を使う
 	 */
@@ -235,6 +263,10 @@ public:
 private:
 	// 偽の間は、マウスのボタンの割り当てを押されていない扱いにする
 	bool mouseEnabled_ = true;
+	// マウスでカメラを回すモード。F2 で切り替える
+	bool mouseCameraMode_ = false;
+	// エンジン側のマウス固定に、今こちらから掛けているか（ロック中は外して、カーソルを戻すため）
+	bool mouseCameraApplied_ = false;
 	friend std::unique_ptr<GameInput> std::make_unique<GameInput>();
 	GameInput() = default;
 
