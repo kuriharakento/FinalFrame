@@ -7,6 +7,9 @@
     <Filter Include="combat">
       <UniqueIdentifier>{0DAE22C2-9C4E-BD59-254B-72521B9E74ED}</UniqueIdentifier>
     </Filter>
+    <Filter Include="combat\behavior">
+      <UniqueIdentifier>{7B0C6C6E-3C55-4C0B-9A0E-5D2F4E8A1B37}</UniqueIdentifier>
+    </Filter>
     <Filter Include="event">
       <UniqueIdentifier>{90631941-E692-552C-EA8B-E348E4D9260D}</UniqueIdentifier>
     </Filter>
@@ -58,6 +61,15 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="MyGame.cpp" />
+    <ClCompile Include="combat\behavior\BehaviorDebugUi.cpp">
+      <Filter>combat\behavior</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\behavior\BehaviorGraph.cpp">
+      <Filter>combat\behavior</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\behavior\BehaviorRunner.cpp">
+      <Filter>combat\behavior</Filter>
+    </ClCompile>
     <ClCompile Include="combat\Companion.cpp">
       <Filter>combat</Filter>
     </ClCompile>
@@ -178,6 +190,15 @@
     </ClInclude>
     <ClInclude Include="combat\CombatDebugDraw.h">
       <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\behavior\BehaviorDebugUi.h">
+      <Filter>combat\behavior</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\behavior\BehaviorGraph.h">
+      <Filter>combat\behavior</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\behavior\BehaviorRunner.h">
+      <Filter>combat\behavior</Filter>
     </ClInclude>
     <ClInclude Include="combat\Companion.h">
       <Filter>combat</Filter>

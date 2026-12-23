@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "CombatDebugDraw.h"
+#include "behavior/BehaviorDebugUi.h"
 #include "feedback/AttackCue.h"
 #include "feedback/GameClockNames.h"
 #include "feedback/HitFeedbackPlayer.h"
@@ -12,6 +13,10 @@
 #include "gameobject/component/action/common/StatusComponent.h"
 #include "gameobject/manager/GameObjectManager.h"
 
+#ifdef USE_IMGUI
+#include "externals/imgui/imgui.h"
+#endif
+
 namespace
 {
 using KCE::Vector3;
@@ -19,6 +24,12 @@ using KCE::Vector4;
 
 // 調整値の置き場（application/Resources からの相対）
 constexpr char kTuningPath[] = "json/arena/noise_soldier.json";
+constexpr char kBehaviorPath[] = "json/arena/behavior/noise_soldier.json";
+
+// 行動グラフから $名前 で読める調整値。並びは UpdateByGraph の params と同じにする
+constexpr std::array<std::string_view, 5> kBehaviorParams = { "moveSpeed", "detectRange", "attackRange", "hitStunSec", "deathDelaySec" };
+// 行動グラフの Attack ノードが指せる攻撃。並びは UpdateByGraph の attacks と同じにする
+constexpr std::array<std::string_view, 1> kBehaviorAttacks = { "punch" };
 
 // ノイズ兵（仮のキューブ）。scale は半分の大きさ。足元が y=0 になるように置く
 constexpr Vector3 kSoldierScale = { 0.6f, 0.9f, 0.6f };
@@ -106,6 +117,7 @@ NoiseSoldierTuning::NoiseSoldierTuning()
 	Register("deathDelaySec", &deathDelaySec);
 	Register("bodyRadius", &bodyRadius);
 	Register("debrisCount", &debrisCount);
+	Register("useBehaviorGraph", &useBehaviorGraph);
 }
 
 // ------------------------------------------------------------
@@ -140,7 +152,7 @@ void NoiseSoldier::Create(KCE::GameObjectManager* manager, size_t index)
 	state_ = State::Inactive;
 }
 
-void NoiseSoldier::Spawn(const NoiseSoldierTuning& tuning, const Vector3& position)
+void NoiseSoldier::Spawn(const NoiseSoldierTuning& tuning, const Vector3& position, const BehaviorGraph* graph)
 {
 	if (!object_)
 	{
@@ -171,6 +183,15 @@ void NoiseSoldier::Spawn(const NoiseSoldierTuning& tuning, const Vector3& positi
 	object_->SetUpdateEnabled(true);
 	state_ = State::Idle;
 	timer_ = 0.0f;
+	runner_.Stop();
+	if (graph)
+	{
+		runner_.Start(*graph);
+	}
+	if (runner_.IsRunning())
+	{
+		EnterState(GetGraphState());
+	}
 }
 
 void NoiseSoldier::Despawn(HitFeedbackPlayer& feedback)
@@ -191,6 +212,7 @@ void NoiseSoldier::Despawn(HitFeedbackPlayer& feedback)
 	pendingPlayerHit_ = false;
 	pendingShatter_ = false;
 	state_ = State::Inactive;
+	runner_.Stop();
 }
 
 Vector3 NoiseSoldier::GetPosition() const
@@ -244,12 +266,27 @@ NoiseSoldier::HitResult NoiseSoldier::TakeHit(const NoiseSoldierTuning& tuning, 
 	}
 	if (status_->GetHp() <= 0)
 	{
+		// グラフには Killed → Die が必ずある（読み込みで確かめている）
+		runner_.RaiseEvent(BehaviorEvent::Killed);
 		EnterState(State::Dead);
 		if (physics_)
 		{
 			physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
 		}
 		return HitResult::Killed;
+	}
+	if (runner_.IsRunning())
+	{
+		// 怯むかどうかはグラフの割り込みが決める
+		if (runner_.RaiseEvent(BehaviorEvent::Hurt))
+		{
+			EnterState(GetGraphState());
+			if (physics_)
+			{
+				physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+			}
+		}
+		return HitResult::Hurt;
 	}
 	// パリィで崩れている間は、叩いてものけぞりを延ばさない（永久に固まるのを防ぐ）
 	if (state_ == State::Hit && parryStunSec_ > 0.0f)
@@ -311,14 +348,119 @@ void NoiseSoldier::ApplyParryBreak(float stunSec)
 		return;
 	}
 	NegateCurrentAttack();
-	EnterState(State::Hit);
-	parryStunSec_ = (std::max)(stunSec, 0.0f);
+	if (runner_.IsRunning())
+	{
+		// 秒が 0 以下のときは、旧実装と同じで通常ののけぞりにする
+		const bool broken = stunSec > 0.0f ? runner_.RaiseEvent(BehaviorEvent::Parried, stunSec) : runner_.RaiseEvent(BehaviorEvent::Hurt);
+		if (!broken)
+		{
+			return;
+		}
+		EnterState(GetGraphState());
+	}
+	else
+	{
+		EnterState(State::Hit);
+		parryStunSec_ = (std::max)(stunSec, 0.0f);
+	}
 	// 崩れている間は色で分かるようにする（EnterState が戻した色を上書き）
 	object_->SetColor(kParryBreakColor);
 	if (physics_)
 	{
 		physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
 	}
+}
+
+NoiseSoldier::State NoiseSoldier::GetGraphState() const
+{
+	const BehaviorNode* node = runner_.GetCurrentNode();
+	if (!node)
+	{
+		return state_;
+	}
+	switch (node->type)
+	{
+	case BehaviorNodeType::Wait: return State::Idle;
+	case BehaviorNodeType::Approach: return State::Chase;
+	// 判定と隙は、旧実装と同じでどちらも Attack
+	case BehaviorNodeType::Attack: return runner_.GetPhase() == BehaviorAttackPhase::Telegraph ? State::Telegraph : State::Attack;
+	case BehaviorNodeType::HitStun: return State::Hit;
+	case BehaviorNodeType::Die: return State::Dead;
+	case BehaviorNodeType::Count: break;
+	}
+	return state_;
+}
+
+// 見た目と判定は、下の旧実装（Update の switch）と同じ式。旧実装を消すまでは、片方を直したらもう片方も直す
+Vector3 NoiseSoldier::UpdateByGraph(const NoiseSoldierTuning& tuning, const Vector3& playerPosition, float dt, float distance, const Vector3& direction)
+{
+	// 値は毎フレーム渡す。攻撃エディタやチュートリアルが途中で変えても、すぐ効く
+	const std::array<float, kBehaviorParams.size()> params = { tuning.moveSpeed, tuning.detectRange, tuning.attackRange, tuning.hitStunSec, tuning.deathDelaySec };
+	const std::array<BehaviorAttackTiming, kBehaviorAttacks.size()> attacks = { { { tuning.telegraphSec, tuning.attackActiveSec, tuning.attackRecoverySec } } };
+	const BehaviorStep step = runner_.Update({ distance, params, attacks }, dt);
+
+	// 切り替わる前のノードで、このフレームにすること
+	Vector3 move = { 0.0f, 0.0f, 0.0f };
+	switch (step.type)
+	{
+	case BehaviorNodeType::Approach:
+		// 移るフレームは向くだけで進まない。予兆の向きはここで固定される
+		FaceToward(direction);
+		if (!step.nodeChanged)
+		{
+			move = direction * step.speed;
+		}
+		break;
+
+	case BehaviorNodeType::Attack:
+		if (step.phase == BehaviorAttackPhase::Telegraph)
+		{
+			const float t = std::clamp(timer_ / (std::max)(tuning.telegraphSec, kMinDuration), 0.0f, 1.0f);
+			object_->SetColor(Lerp(kBaseColor, kTelegraphColor, t));
+			const float scale = 1.0f + tuning.telegraphScaleUp * t;
+			object_->SetScale({ kSoldierScale.x * scale, kSoldierScale.y * scale, kSoldierScale.z * scale });
+		}
+		else if (step.phase == BehaviorAttackPhase::Strike)
+		{
+			move = facing_ * (tuning.lungeDistance / (std::max)(tuning.attackActiveSec, kMinDuration));
+			Vector3 center;
+			float radius = 0.0f;
+			if (!attackHitChecked_ && GetAttackSphere(tuning, center, radius))
+			{
+				const float dx = playerPosition.x - center.x;
+				const float dy = playerPosition.y - center.y;
+				const float dz = playerPosition.z - center.z;
+				if (std::sqrt(dx * dx + dy * dy + dz * dz) <= radius + kPlayerBodyRadius)
+				{
+					attackHitChecked_ = true;
+					pendingPlayerHit_ = true;
+					pendingHitDirection_ = direction;
+				}
+			}
+		}
+		break;
+
+	case BehaviorNodeType::Die:
+		if (step.timerDone)
+		{
+			pendingShatter_ = true;
+		}
+		break;
+
+	default:
+		break;
+	}
+
+	// 切り替わりを、周りが見る状態へ反映する
+	if (step.nodeChanged || step.strikeStarted)
+	{
+		EnterState(GetGraphState());
+	}
+	if (step.strikeStarted)
+	{
+		object_->SetScale({ kSoldierScale.x * (1.0f + tuning.telegraphScaleUp), kSoldierScale.y * (1.0f - tuning.telegraphScaleUp * 0.5f), kSoldierScale.z * (1.0f + tuning.telegraphScaleUp) });
+	}
+	return move;
 }
 
 void NoiseSoldier::Update(const NoiseSoldierTuning& tuning, const Vector3& playerPosition, float arenaLimit)
@@ -340,6 +482,16 @@ void NoiseSoldier::Update(const NoiseSoldierTuning& tuning, const Vector3& playe
 	Vector3 toPlayer = { playerPosition.x - pos.x, 0.0f, playerPosition.z - pos.z };
 	const float distance = std::sqrt(toPlayer.x * toPlayer.x + toPlayer.z * toPlayer.z);
 	const Vector3 direction = distance > kDirectionEpsilon ? Vector3{ toPlayer.x / distance, 0.0f, toPlayer.z / distance } : facing_;
+
+	if (runner_.IsRunning())
+	{
+		const Vector3 graphMove = UpdateByGraph(tuning, playerPosition, dt, distance, direction);
+		if (physics_)
+		{
+			physics_->SetMovementVelocity(graphMove);
+		}
+		return;
+	}
 
 	Vector3 move = { 0.0f, 0.0f, 0.0f };
 	switch (state_)
@@ -477,6 +629,8 @@ void NoiseSoldierField::Initialize(KCE::GameObjectManager* manager, HitFeedbackP
 	feedback_ = feedback;
 	arenaLimit_ = arenaLimit;
 	tuning_.Load(kTuningPath);
+	// 旧実装で動かすときも読んでおく（ImGui ですぐ切り替えられるように）
+	behaviorGraph_.Load(kBehaviorPath, { kBehaviorParams, kBehaviorAttacks });
 	for (size_t i = 0; i < soldiers_.size(); ++i)
 	{
 		soldiers_[i].Create(manager, i);
@@ -510,7 +664,7 @@ bool NoiseSoldierField::Spawn(const Vector3& position)
 	{
 		if (!s.IsActive() && s.GetGameObject())
 		{
-			s.Spawn(tuning_, { std::clamp(position.x, -limit, limit), 0.0f, std::clamp(position.z, -limit, limit) });
+			s.Spawn(tuning_, { std::clamp(position.x, -limit, limit), 0.0f, std::clamp(position.z, -limit, limit) }, tuning_.useBehaviorGraph && behaviorGraph_.IsValid() ? &behaviorGraph_ : nullptr);
 			return true;
 		}
 	}
@@ -687,6 +841,37 @@ void NoiseSoldierField::UpdateDebris()
 		const float s = d.size * (std::max)(k, 0.0f);
 		d.object->SetScale({ s, s, s });
 	}
+}
+
+void NoiseSoldierField::ReloadBehaviorGraph()
+{
+	for (NoiseSoldier& s : soldiers_)
+	{
+		if (s.GetBehaviorRunner().IsRunning() && feedback_)
+		{
+			s.Despawn(*feedback_);
+		}
+	}
+	behaviorGraph_.Load(kBehaviorPath, { kBehaviorParams, kBehaviorAttacks });
+}
+
+void NoiseSoldierField::DrawBehaviorImGui()
+{
+#ifdef USE_IMGUI
+	ImGui::Checkbox("グラフで動かす（次に出す敵から。保存は「ノイズ兵の調整値」の Save）", &tuning_.useBehaviorGraph);
+	BehaviorDebugUi::DrawGraphStatus(behaviorGraph_);
+	if (ImGui::Button("JSON を読み直す（グラフの敵は消える）"))
+	{
+		ReloadBehaviorGraph();
+	}
+	for (size_t i = 0; i < soldiers_.size(); ++i)
+	{
+		if (soldiers_[i].IsActive())
+		{
+			BehaviorDebugUi::DrawRunner("敵", static_cast<int>(i), soldiers_[i].GetBehaviorRunner());
+		}
+	}
+#endif
 }
 
 void NoiseSoldierField::ApplyCueGlow(const AttackCue& cue)

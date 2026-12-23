@@ -16,5 +16,6 @@
   "hitStunSec": 0.35,
   "deathDelaySec": 0.15,
   "bodyRadius": 0.7,
-  "debrisCount": 8
+  "debrisCount": 8,
+  "useBehaviorGraph": false
 }
