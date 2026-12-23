@@ -338,3 +338,6 @@ crowd_bench.log
 
 # ビルドの出力ログ（コミットしない）
 /build*.log
+
+# Mixamo の素材から作ったモデル。再配布できないので入れない（tools/blender/make_player_mixamo.py で作る）
+application/Resources/models/player_mixamo/
