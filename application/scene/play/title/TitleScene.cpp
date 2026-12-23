@@ -4,6 +4,8 @@
 #include "engine/scene/manager/SceneManager.h"
 #include "engine/scene/factory/SceneFactory.h"
 #include "input/GameInput.h"
+#include "audio/SoundBoard.h"
+#include "audio/SoundNames.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -67,10 +69,15 @@ void TitleScene::CommonUpdate()
 	}
 	lastStickDirection_ = stickDirection;
 	cursor_ = (cursor_ + move + kMenuCount) % kMenuCount;
+	if (move != 0)
+	{
+		SoundBoard::GetInstance().Play(SoundNames::kUiSelect);
+	}
 
 	// 決定。はじめから = チュートリアル、アリーナ（デバッグ）= これまで通り
 	if (input->IsTriggered(KCE::GameAction::Select))
 	{
+		SoundBoard::GetInstance().Play(SoundNames::kUiDecide);
 		sceneManager_->ChangeScene(cursor_ == 0 ? kTutorialSceneName : kArenaSceneName);
 	}
 }

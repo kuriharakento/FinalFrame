@@ -140,8 +140,8 @@ void DrawHitFeedbackProfileImGui(HitFeedbackProfile& profile)
 		profile.chromaCurve = static_cast<ChromaCurve>(chromaCurve);
 	}
 
-	ImGui::SeparatorText("SE（未実装。JSON で名前だけ持つ）");
-	ImGui::TextDisabled("sound: %s", profile.soundName.c_str());
+	ImGui::SeparatorText("SE（json/audio/sounds.json の name。空なら鳴らさない）");
+	DrawNameInput("音", profile.soundName);
 
 	ImGui::SeparatorText("強さのスケール");
 	ImGui::DragFloat("指数(1=線形)", &profile.intensityExponent, kDragSpeedSec, 0.1f, kMaxExponent, "%.2f");

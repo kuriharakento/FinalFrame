@@ -13,7 +13,7 @@
   "vibrationLeft": 12000,
   "vibrationRight": 30000,
   "vibrationDurationSec": 0.12,
-  "soundName": "",
+  "soundName": "companion_counter",
   "particleName": "",
   "intensityExponent": 1.0
 }

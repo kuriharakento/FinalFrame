@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <string>
 
+#include "audio/SoundBoard.h"
 #include "base/Camera.h"
 #include "effects/particle/ParticleManager.h"
 #include "gameobject/base/GameObject.h"
@@ -27,6 +28,8 @@ constexpr float kDirectionEpsilon = 1e-4f;
 constexpr float kSmoothFadePower = 2.0f;
 // 強さの下限。0 だと全部消えるので、ほぼ 0 は「出さない」扱いにする
 constexpr float kMinScale = 1e-3f;
+// いちばん弱い当たりのときの音量の倍率。0 に近いと、当たったのに聞こえなくなる
+constexpr float kMinSoundVolumeScale = 0.6f;
 // パーティクル定義の置き場（application/Resources からの相対）と拡張子
 constexpr char kParticleDirectory[] = "json/arena/effects/";
 constexpr char kParticleExtension[] = ".json";
@@ -86,7 +89,10 @@ void HitFeedbackPlayer::Play(const HitFeedbackProfile& profile, const HitContext
 	PlayVibration(profile, scale);
 	PlayParticles(profile, context);
 	PlayChroma(profile, scale);
-	// SE は枠だけ（soundName）。足すときは Audio::PlayWave(name) をここから呼ぶ
+	if (!profile.soundName.empty())
+	{
+		SoundBoard::GetInstance().Play(profile.soundName, kMinSoundVolumeScale + (1.0f - kMinSoundVolumeScale) * scale);
+	}
 }
 
 void HitFeedbackPlayer::PlayParticles(const HitFeedbackProfile& profile, const HitContext& context) const

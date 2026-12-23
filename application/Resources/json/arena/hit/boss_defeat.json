@@ -13,7 +13,7 @@
   "vibrationLeft": 60000,
   "vibrationRight": 65535,
   "vibrationDurationSec": 0.45,
-  "soundName": "",
+  "soundName": "boss_defeat",
   "particleName": "spark_boss_defeat",
   "ringParticleName": "",
   "chromaOffset": 0.0,

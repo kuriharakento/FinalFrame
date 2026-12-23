@@ -13,7 +13,7 @@
   "vibrationLeft": 65535,
   "vibrationRight": 65535,
   "vibrationDurationSec": 0.8,
-  "soundName": "",
+  "soundName": "boss_shatter",
   "particleName": "",
   "intensityExponent": 1.0
 }

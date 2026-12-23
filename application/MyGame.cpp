@@ -17,6 +17,7 @@
 #include "input/GameInput.h"
 #include "input/SensorInput.h"
 #include "audio/Audio.h"
+#include "audio/SoundBoard.h"
 
 #include "base/PathManager.h"
 #include "editor/EditorContext.h"
@@ -102,6 +103,9 @@ void MyGame::Initialize()
 	// 当たり判定の準備は1回だけ。コライダーの掃除は、シーンの切り替えのたびに SceneManager が行う
 	GameObjectCollisionManager::GetInstance()->Initialize();
 
+	// 音の一覧を読む。最初のシーンから鳴らせるよう先にやる
+	SoundBoard::GetInstance().Initialize();
+
 	// ゲームの初期化処理
 	sceneManager_->Initialize(context);
 
@@ -146,6 +150,8 @@ void MyGame::Finalize()
 
 	// DebugUIManager が消える前に、アクション入力のデバッグ表示を外す
 	GameInput::GetInstance()->Finalize();
+	// 音は Audio と DebugUIManager が消える前に片付ける
+	SoundBoard::GetInstance().Finalize();
 
 	// フレームワークの終了処理
 	Framework::Finalize();
@@ -196,6 +202,9 @@ void MyGame::Update()
 	GameObjectManager::GetInstance()->Update();
 	GameObjectCollisionManager::GetInstance()->CheckCollisions();
 	renderProfiler_->EndCpuSection(RenderProfiler::CpuSection::SceneUpdate);
+
+	// BGM・環境音のフェードを進める。スローの間も同じ速さで進める
+	SoundBoard::GetInstance().Update(RealClock().GetDeltaTime());
 
 	// パーティクルマネージャーの更新
 	ParticleManager::GetInstance()->Update(cameraManager_.get());

@@ -81,8 +81,8 @@ struct HitFeedbackProfile
 	// 振動の秒数（実時間）。0 なら振動しない
 	float vibrationDurationSec = 0.0f;
 
-	// --- SE（枠だけ。再生は未実装） ---
-	// 鳴らすサウンドの名前（Audio の登録名）
+	// --- SE ---
+	// 鳴らす音の名前（json/audio/sounds.json の name）。空なら鳴らさない
 	std::string soundName;
 
 	// --- パーティクル（火花・衝撃波の輪） ---
