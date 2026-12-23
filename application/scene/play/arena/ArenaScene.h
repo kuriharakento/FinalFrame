@@ -17,6 +17,7 @@
 #include "combat/ParryTuning.h"
 #include "combat/PlayerCombat.h"
 #include "combat/PlayerDodge.h"
+#include "combat/PlayerModel.h"
 #include "combat/PlayerParry.h"
 #include "combat/RushEnemy.h"
 #include "editor/AttackEditor.h"
@@ -224,6 +225,8 @@ private:
 	// パリィ。調整値は JSON（parry.json）、状態機械は PlayerParry
 	ParryTuning parryTuning_;
 	PlayerParry parry_;
+	// プレイヤーの人型の見た目
+	PlayerModel playerModel_;
 	// パリィの演出（強めのヒットストップ・白いフラッシュ・シェイク・振動）。JSON は hit/parry.json
 	HitFeedbackProfile parryProfile_;
 	static constexpr size_t kParryPathLength = 128;

@@ -168,6 +168,7 @@ constexpr float kHudJustY = 0.28f;
 constexpr float kHudCounterY = 0.36f;
 // パリィの調整値と演出の置き場（application/Resources からの相対）
 constexpr char kParryPath[] = "json/arena/parry.json";
+constexpr char kPlayerModelPath[] = "json/arena/player_model.json";
 constexpr char kParryHitPath[] = "json/arena/hit/parry.json";
 // 敵の攻撃の合図の調整値
 constexpr char kAttackCuePath[] = "json/arena/attack_cue.json";
@@ -312,12 +313,14 @@ void ArenaScene::Initialize()
 		}
 		playerStatus_ = player_->AddComponent<KCE::GameObjectComponent::StatusComponent>();
 
-		if (KCE::GameObject* nose = manager->CreateChild(player_, "Nose"))
+		KCE::GameObject* nose = manager->CreateChild(player_, "Nose");
+		if (nose)
 		{
 			nose->SetPosition(kNoseLocalPosition);
 			nose->SetScale(kNoseLocalScale);
 			nose->SetColor(kNoseColor);
 		}
+		playerModel_.Initialize(manager, player_, nose, kPlayerScale.y, kPlayerModelPath);
 	}
 
 	// 的。Enemy の時計で動く。重力なし・ノックバックは PhysicsComponent の外部速度
@@ -438,6 +441,7 @@ void ArenaScene::OnFinalize()
 	dodge_.Reset();
 	parry_.Reset();
 	companion_.Finalize();
+	playerModel_.Finalize();
 	ghosts_ = {};
 	nextGhost_ = 0;
 	soldiers_.Finalize();
@@ -496,6 +500,9 @@ void ArenaScene::CommonUpdate()
 	parry_.UpdateRealTime(KCE::RealClock().GetDeltaTime());
 	// フラッシュの戻りは、色を決める処理（ApplyPlayerPose と敵の更新）より後ろで進める
 	hitPlayer_.Update();
+	// 人型はプレイヤーの大きさと色を写すので、どちらも決まった後に回す
+	const Vector3 moveVelocity = physics_->GetMovementVelocity();
+	playerModel_.Update(dt, combat_, dodge_, parry_, std::sqrt(moveVelocity.x * moveVelocity.x + moveVelocity.z * moveVelocity.z));
 	UpdateHud();
 }
 
@@ -877,6 +884,7 @@ void ArenaScene::ProcessEnemyAttackHits()
 		dodge_.Reset();
 		// 構えの最中の被弾は通常の被弾（ガードではない）。構えも後隙も打ち切る
 		parry_.Interrupt();
+		playerModel_.PlayHit();
 
 		HitContext context;
 		context.attacker = attacker;
@@ -1962,6 +1970,16 @@ void ArenaScene::DrawDebugImGui()
 			}
 			ImGui::TreePop();
 		}
+	}
+	if (ImGui::CollapsingHeader("プレイヤーの人型モデル（切り替えの秒数・速さ）"))
+	{
+		ImGui::PushID("playerModel");
+		if (!playerModel_.IsAvailable())
+		{
+			ImGui::TextUnformatted("モデルを読めていないので、立方体のまま動いている");
+		}
+		playerModel_.GetTuning().DrawTuningImGui();
+		ImGui::PopID();
 	}
 	if (ImGui::CollapsingHeader("プレイヤーの移動", ImGuiTreeNodeFlags_DefaultOpen))
 	{
