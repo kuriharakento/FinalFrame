@@ -28,11 +28,27 @@ class StageFieldTuning : public ArenaTuningBase
 public:
 	StageFieldTuning();
 
+	/**
+	 * @brief 照明のプリセットを読んで、書いてある項目だけ今の値に上書きする。保存先（stage1.json）は変えない。
+	 * @param relativePath application/Resources からの相対パス
+	 * @return 読めたら true
+	 */
+	bool ApplyPreset(const std::string& relativePath);
+
+	/**
+	 * @brief 今の値でプリセットを上書き保存する。書き出すのは、プリセットに元からある項目だけ。
+	 * @param relativePath application/Resources からの相対パス
+	 * @return 書けたら true
+	 */
+	bool SavePreset(const std::string& relativePath) const;
+
 	// 飾り全体のオン / オフ。戦闘の確認で消す用（消すと旧グリッドの見た目に戻る）
 	bool enabled = true;
 
 	// --- 数・形（開き直しで反映）---
-	// 石畳の同心円の数と、石 1 枚の長さ・すき間・厚み（m）
+	// Blender で作ったモデルを使うか。オフか、読めないモデルは立方体で代用する
+	bool useModels = true;
+	// 石畳の同心円の数と、石 1 枚の長さ・すき間・厚み（m）。立方体で代用するときだけ使う
 	int ringCount = 4;
 	float tileLength = 3.2f;
 	float tileGap = 0.14f;
@@ -41,18 +57,22 @@ public:
 	int pillarCount = 16;
 	float pillarDistance = 3.0f;
 	float pillarWidth = 1.6f;
-	float pillarMinHeight = 5.0f;
-	float pillarMaxHeight = 8.5f;
+	float pillarMinHeight = 7.5f;
+	float pillarMaxHeight = 10.5f;
 	float brokenRatio = 0.3f;
-	// 柱の上の点光源の数（柱を等間隔に選ぶ。0 で無し）
-	int pillarLightCount = 6;
 	// 苔むした岩の数と、広場の縁から置く距離の範囲
 	int rockCount = 14;
 	float rockDistanceMin = 7.0f;
 	float rockDistanceMax = 18.0f;
-	// 門（+Z 側＝カメラの向こう）。広場の縁からの距離
+	// 門。広場の縁からの距離と数（奥 +Z、左 -X、右 +X、手前 -Z の順に増える。最大 4）
 	bool archEnabled = true;
-	float archDistance = 9.0f;
+	float archDistance = 4.0f;
+	int archCount = 2;
+	// 枯れ木の数（岩と同じ範囲に置く）
+	int treeCount = 8;
+	// 燭台の数（戦える範囲のすぐ外。最大 8）と、水晶の数（広場の縁。最大 6）。1 つに点光源が 1 つ付く
+	int torchCount = 8;
+	int crystalCount = 5;
 	// 遠景の浮島の数と、プレイヤーからの距離（カメラの遠クリップ内に収める）
 	int islandCount = 5;
 	float islandDistance = 70.0f;
@@ -63,36 +83,52 @@ public:
 	int riserCount = 14;
 
 	// --- 色 ---
-	KCE::Vector3 groundColor = { 0.03f, 0.06f, 0.06f };
-	KCE::Vector3 tileColorA = { 0.20f, 0.24f, 0.26f };
-	KCE::Vector3 tileColorB = { 0.14f, 0.19f, 0.22f };
-	KCE::Vector3 pillarColor = { 0.22f, 0.26f, 0.28f };
-	KCE::Vector3 mossColor = { 0.09f, 0.22f, 0.14f };
-	KCE::Vector3 rockColor = { 0.14f, 0.18f, 0.18f };
-	KCE::Vector3 islandColor = { 0.03f, 0.07f, 0.10f };
+	// モデルのときは、パレットの色にこの色が掛かる
+	KCE::Vector3 groundColor = { 0.17f, 0.18f, 0.16f };
+	KCE::Vector3 tileColorA = { 0.23f, 0.23f, 0.25f };
+	KCE::Vector3 tileColorB = { 0.19f, 0.19f, 0.22f };
+	KCE::Vector3 pillarColor = { 0.42f, 0.41f, 0.41f };
+	KCE::Vector3 mossColor = { 0.16f, 0.24f, 0.12f };
+	KCE::Vector3 rockColor = { 0.3f, 0.3f, 0.32f };
+	KCE::Vector3 woodColor = { 0.3f, 0.26f, 0.24f };
+	KCE::Vector3 islandColor = { 0.2f, 0.22f, 0.27f };
 	// 魔法陣の線（HDR。足元の攻撃範囲の赤と離れた青緑）
 	KCE::Vector3 runeColor = { 0.15f, 0.9f, 1.0f };
-	KCE::Vector3 crackColor = { 0.10f, 0.15f, 0.16f };
+	KCE::Vector3 crackColor = { 0.1f, 0.15f, 0.16f };
 	// 戦える範囲の縁の線
-	KCE::Vector3 edgeColor = { 0.10f, 0.55f, 0.65f };
+	KCE::Vector3 edgeColor = { 0.1f, 0.55f, 0.65f };
 	KCE::Vector3 starColor = { 1.1f, 1.5f, 1.7f };
 	KCE::Vector3 fireflyColor = { 0.5f, 1.4f, 1.6f };
 	KCE::Vector3 riserColor = { 0.3f, 1.4f, 1.7f };
+	// 炎と水晶（ライト無しでそのまま出る色）
+	KCE::Vector3 flameColor = { 2.6f, 1.25f, 0.35f };
+	KCE::Vector3 crystalColor = { 1.5f, 0.95f, 0.45f };
 
-	// --- ライト・霧 ---
-	KCE::Vector3 ambientColor = { 1.0f, 2.4f, 2.6f };
-	KCE::Vector3 sunColor = { 0.55f, 0.85f, 1.0f };
-	float sunIntensity = 0.8f;
+	// --- ライト・霧（照明のプリセットで切り替わる）---
+	// 環境光。影の中の明るさと色を決める。シェーダーで 0.1 倍されるので、大きめの値を入れる
+	KCE::Vector3 ambientColor = { 1.6f, 2.2f, 3.8f };
+	// 主光（平行光源。影つき）。形と影を見せる
+	KCE::Vector3 sunColor = { 1.0f, 0.74f, 0.46f };
+	float sunIntensity = 2.1f;
+	// 主光の来る方角（度。0 = 奥 +Z、90 = 右 +X、180 = 手前、270 = 左）と、高さ（度。低いほど影が長い）
+	float sunAzimuthDeg = 245.0f;
+	float sunElevationDeg = 25.0f;
+	// 差し色（点光源）。魔法陣は青緑、燭台と水晶は暖色
 	KCE::Vector3 runeLightColor = { 0.2f, 1.0f, 1.0f };
-	float runeLightIntensity = 0.9f;
-	float runeLightRadius = 16.0f;
-	KCE::Vector3 pillarLightColor = { 0.2f, 0.9f, 0.9f };
-	float pillarLightIntensity = 0.8f;
-	float pillarLightRadius = 10.0f;
+	float runeLightIntensity = 0.5f;
+	float runeLightRadius = 15.0f;
+	KCE::Vector3 torchLightColor = { 1.0f, 0.62f, 0.28f };
+	float torchLightIntensity = 2.8f;
+	float torchLightRadius = 10.0f;
+	// 炎のゆらぎの幅（0 で揺れない）
+	float torchFlicker = 0.25f;
+	KCE::Vector3 crystalLightColor = { 1.0f, 0.72f, 0.4f };
+	float crystalLightIntensity = 1.8f;
+	float crystalLightRadius = 9.0f;
 	// 霧（空の色も兼ねる）。density を上げると遠くが霞む
 	bool fogEnabled = true;
-	KCE::Vector3 fogColor = { 0.05f, 0.14f, 0.18f };
-	float fogDensity = 0.007f;
+	KCE::Vector3 fogColor = { 0.2f, 0.15f, 0.24f };
+	float fogDensity = 0.005f;
 	float fogSkyAmount = 0.9f;
 	float fogMaxOpacity = 0.85f;
 
@@ -114,8 +150,9 @@ public:
 /**
  * @brief ステージ1のフィールド。床の石畳・魔法陣・周囲の石柱・岩・門・遠景・光の粒・ライト・霧を作って動かす。
  *
- * - 図形（立方体）、線、ライト、霧だけで作る。外部の素材は使わない
- * - 飾りは全部、広場の外側かアリーナの床の上に薄く置く。当たり判定は持たない
+ * - モデルは tools/blender/stage1_models.py で作った物。読めなければ立方体で代用する
+ * - 光の役割は 3 つ。主光（影つき）で形、環境光で影の中、点光源で差し色
+ * - 飾りは全部、戦える範囲の外側か床に置く。床の上面は、攻撃範囲の赤い塗り（y = 0.03）より下に収める。当たり判定は持たない
  * - ArenaScene が Initialize / Update / DrawLines / Finalize を呼ぶ。広さは arenaHalfSize で決まる
  * - ライトと霧は共有の物を触るので、Finalize で元に戻す
  */
@@ -152,29 +189,71 @@ public:
 	void DrawImGui();
 
 private:
+	/** @brief 使うモデル。並びは StageField.cpp の kModelNames と同じ。 */
+	enum class ModelKind : size_t
+	{
+		Pillar, PillarBroken, Arch, RockA, RockB, RockC, Tree, Crystal, Torch, Flame, FloorA, FloorB, Ground, Island,
+		Count
+	};
+
+	/** @brief 色の塗り直し用の分類。 */
+	enum class Paint
+	{
+		Tile, Pillar, Moss, Rock, Island, Star, Firefly, Riser, Rune, Ground, Wood, Flame, Crystal
+	};
+
+	/** @brief 点光源の種類。 */
+	enum class LightKind
+	{
+		Rune, Torch, Crystal
+	};
+
 	/** @brief 飾りの 1 個（所有は GameObjectManager）。 */
 	struct Piece
 	{
 		// 所有は GameObjectManager。シーンの間は生きている（Destroy せず使い回す）
 		KCE::GameObject* object = nullptr;
-		// 色の塗り直し用。0=石畳A/B 1=柱 2=苔 3=岩 4=浮島 5=星 6=蛍 7=光の立ち上り 8=発光（門）
-		int colorKind = 0;
+		Paint paint = Paint::Tile;
 		// 石畳の色ムラ（0〜1）
 		float shade = 0.0f;
 	};
 
+	/** @brief 点光源の 1 個。実体は LightManager が持つので、名前で触る。 */
+	struct StageLight
+	{
+		std::string name;
+		LightKind kind = LightKind::Rune;
+		// 炎のゆらぎをずらす量
+		float phase = 0.0f;
+	};
+
 	/** @brief 立方体を 1 つ置く。 */
-	KCE::GameObject* MakeBox(const std::string& name, const KCE::Vector3& position, const KCE::Vector3& halfScale, float yaw, int colorKind, bool emissive, float shade = 0.0f);
+	KCE::GameObject* MakeBox(const std::string& name, const KCE::Vector3& position, const KCE::Vector3& halfScale, float yaw, Paint paint, bool emissive, float shade = 0.0f);
+	/** @brief モデルを 1 つ置く。原点は足元。モデルが使えるか（HasModel）は先に見ておく。 */
+	KCE::GameObject* MakeModel(ModelKind kind, const std::string& name, const KCE::Vector3& position, const KCE::Vector3& scale, float yaw, Paint paint, bool emissive);
+	/** @brief 立方体とモデルの共通部分。modelName が空なら立方体のまま。 */
+	KCE::GameObject* MakePiece(const std::string& name, const std::string& modelName, const KCE::Vector3& position, const KCE::Vector3& scale, float yaw, Paint paint, bool emissive, float shade);
+	/** @brief モデルを先に読んで、使えるかを覚える。 */
+	void LoadModels();
+	bool HasModel(ModelKind kind) const { return modelReady_[static_cast<size_t>(kind)]; }
+	/** @brief 門の通り道か。柱や岩を置かない。 */
+	bool IsInGate(float x, float z) const;
+	/** @brief 点光源を 1 つ足す。 */
+	void AddLight(const std::string& name, LightKind kind, const KCE::Vector3& position, float phase);
 	void BuildFloor();
 	void BuildPillars();
 	void BuildRocks();
 	void BuildArch();
+	void BuildTrees();
+	void BuildTorches();
+	void BuildCrystals();
 	void BuildSky();
 	void BuildParticles();
 	void BuildCracks();
-	void SetupLights();
 	void ApplyFogAndLights(bool on);
 	void ApplyVisibility();
+	/** @brief 床の色と高さを、飾りのオン / オフに合わせる。 */
+	void ApplyBaseFloor();
 	void ApplyColors();
 	KCE::Vector3 ColorOf(const Piece& piece) const;
 	float Rand01();
@@ -184,7 +263,8 @@ private:
 
 	static constexpr size_t kMaxPieces = 600;
 	static constexpr size_t kMaxCracks = 40;
-	static constexpr size_t kMaxLights = 8;
+	static constexpr size_t kMaxTorches = 8;
+	static constexpr size_t kMaxCrystals = 6;
 
 	StageFieldTuning tuning_;
 	// 実際に効いているか（tuning_.enabled を ApplyVisibility で反映した結果）
@@ -196,7 +276,9 @@ private:
 	// 広場（円）の半径。アリーナの正方形の外接円
 	float plazaRadius_ = 0.0f;
 
-	// 飾り（立方体）。作るときだけ確保して、あとは使い回す
+	// モデルが読めたか（読めない物だけ立方体で代用する）
+	std::array<bool, static_cast<size_t>(ModelKind::Count)> modelReady_{};
+	// 飾り。作るときだけ確保して、あとは使い回す
 	std::vector<Piece> pieces_;
 	// 遠景の追従用の範囲（pieces_ の添字）。星・浮島はプレイヤーの XZ に付いてくる
 	size_t skyBegin_ = 0;
@@ -237,8 +319,17 @@ private:
 	// 乱数の種（作る位置が毎回同じになる）
 	uint32_t seed_ = 12345u;
 
-	// 点光源の名前（Finalize で外す）
-	std::vector<std::string> lightNames_;
+	// 点光源（Finalize で外す）
+	std::vector<StageLight> lights_;
+	// 炎（pieces_ の添字の範囲）。lights_ の燭台と同じ順
+	size_t flameBegin_ = 0;
+	size_t flameEnd_ = 0;
+	// 光の役割を見比べるための一時的な消灯（保存しない）
+	bool muteSun_ = false;
+	bool muteAmbient_ = false;
+	bool muteAccent_ = false;
+	// 最後に選んだプリセット（-1 は未選択）
+	int presetIndex_ = -1;
 	// 触る前の共有の状態（Finalize と無効化で戻す）
 	KCE::DirectionalLight prevDirectional_{};
 	bool hasPrevDirectional_ = false;
@@ -246,5 +337,6 @@ private:
 	bool hasPrevFog_ = false;
 	// 床の元の色（無効のときに戻す）
 	KCE::Vector4 prevFloorColor_ = { 0.0f, 0.0f, 0.0f, 1.0f };
+	KCE::Vector3 prevFloorPosition_ = { 0.0f, 0.0f, 0.0f };
 	bool lightsApplied_ = false;
 };

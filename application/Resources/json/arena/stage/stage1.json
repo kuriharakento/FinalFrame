@@ -1,5 +1,6 @@
 {
   "enabled": true,
+  "useModels": true,
   "ringCount": 4,
   "tileLength": 3.2,
   "tileGap": 0.14,
@@ -7,54 +8,62 @@
   "pillarCount": 16,
   "pillarDistance": 3.0,
   "pillarWidth": 1.6,
-  "pillarMinHeight": 5.0,
-  "pillarMaxHeight": 8.5,
+  "pillarMinHeight": 7.5,
+  "pillarMaxHeight": 10.5,
   "brokenRatio": 0.3,
-  "pillarLightCount": 6,
   "rockCount": 14,
   "rockDistanceMin": 7.0,
   "rockDistanceMax": 18.0,
   "archEnabled": true,
-  "archDistance": 9.0,
+  "archDistance": 4.0,
+  "archCount": 2,
+  "treeCount": 8,
+  "torchCount": 8,
+  "crystalCount": 5,
   "islandCount": 5,
   "islandDistance": 70.0,
   "starCount": 36,
   "fireflyCount": 40,
   "riserCount": 14,
   "groundColor": {
-    "x": 0.03,
-    "y": 0.06,
-    "z": 0.06
+    "x": 0.17,
+    "y": 0.18,
+    "z": 0.16
   },
   "tileColorA": {
-    "x": 0.2,
-    "y": 0.24,
-    "z": 0.26
+    "x": 0.23,
+    "y": 0.23,
+    "z": 0.25
   },
   "tileColorB": {
-    "x": 0.14,
+    "x": 0.19,
     "y": 0.19,
     "z": 0.22
   },
   "pillarColor": {
-    "x": 0.22,
-    "y": 0.26,
-    "z": 0.28
+    "x": 0.42,
+    "y": 0.41,
+    "z": 0.41
   },
   "mossColor": {
-    "x": 0.09,
-    "y": 0.22,
-    "z": 0.14
+    "x": 0.16,
+    "y": 0.24,
+    "z": 0.12
   },
   "rockColor": {
-    "x": 0.14,
-    "y": 0.18,
-    "z": 0.18
+    "x": 0.3,
+    "y": 0.3,
+    "z": 0.32
+  },
+  "woodColor": {
+    "x": 0.3,
+    "y": 0.26,
+    "z": 0.24
   },
   "islandColor": {
-    "x": 0.03,
-    "y": 0.07,
-    "z": 0.1
+    "x": 0.2,
+    "y": 0.22,
+    "z": 0.27
   },
   "runeColor": {
     "x": 0.15,
@@ -86,38 +95,58 @@
     "y": 1.4,
     "z": 1.7
   },
+  "flameColor": {
+    "x": 2.6,
+    "y": 1.25,
+    "z": 0.35
+  },
+  "crystalColor": {
+    "x": 1.5,
+    "y": 0.95,
+    "z": 0.45
+  },
   "ambientColor": {
-    "x": 1.0,
-    "y": 2.4,
-    "z": 2.6
+    "x": 1.6,
+    "y": 2.2,
+    "z": 3.8
   },
   "sunColor": {
-    "x": 0.55,
-    "y": 0.85,
-    "z": 1.0
+    "x": 1.0,
+    "y": 0.74,
+    "z": 0.46
   },
-  "sunIntensity": 0.8,
+  "sunIntensity": 2.1,
+  "sunAzimuthDeg": 245.0,
+  "sunElevationDeg": 25.0,
   "runeLightColor": {
     "x": 0.2,
     "y": 1.0,
     "z": 1.0
   },
-  "runeLightIntensity": 0.9,
-  "runeLightRadius": 16.0,
-  "pillarLightColor": {
-    "x": 0.2,
-    "y": 0.9,
-    "z": 0.9
+  "runeLightIntensity": 0.5,
+  "runeLightRadius": 15.0,
+  "torchLightColor": {
+    "x": 1.0,
+    "y": 0.62,
+    "z": 0.28
   },
-  "pillarLightIntensity": 0.8,
-  "pillarLightRadius": 10.0,
+  "torchLightIntensity": 2.8,
+  "torchLightRadius": 10.0,
+  "torchFlicker": 0.25,
+  "crystalLightColor": {
+    "x": 1.0,
+    "y": 0.72,
+    "z": 0.4
+  },
+  "crystalLightIntensity": 1.8,
+  "crystalLightRadius": 9.0,
   "fogEnabled": true,
   "fogColor": {
-    "x": 0.05,
-    "y": 0.14,
-    "z": 0.18
+    "x": 0.2,
+    "y": 0.15,
+    "z": 0.24
   },
-  "fogDensity": 0.007,
+  "fogDensity": 0.005,
   "fogSkyAmount": 0.9,
   "fogMaxOpacity": 0.85,
   "runeIntensity": 1.0,
