@@ -157,6 +157,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="scene\play\arena\ArenaScene.cpp" />
     <ClCompile Include="camera\FollowCameraController.cpp" />
     <ClCompile Include="scene\play\arena\ArenaTuning.cpp" />
+    <ClCompile Include="scene\play\arena\StageField.cpp" />
     <ClCompile Include="scene\play\title\TitleScene.cpp" />
     <ClCompile Include="ui\GameHud.cpp" />
     <ClCompile Include="ui\HudCanvas.cpp" />
@@ -200,6 +201,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="scene\play\arena\ArenaScene.h" />
     <ClInclude Include="camera\FollowCameraController.h" />
     <ClInclude Include="scene\play\arena\ArenaTuning.h" />
+    <ClInclude Include="scene\play\arena\StageField.h" />
     <ClInclude Include="scene\play\title\TitleScene.h" />
     <ClInclude Include="ui\GameHud.h" />
     <ClInclude Include="ui\HudCanvas.h" />
