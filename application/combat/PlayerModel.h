@@ -1,5 +1,7 @@
 #pragma once
+#include <array>
 #include <string>
+#include <vector>
 
 #include "PlayerCombat.h"
 #include "PlayerDodge.h"
@@ -92,6 +94,9 @@ public:
 	/** @brief 被弾の動きを頭から出す。続けて当たっても毎回出し直す */
 	void PlayHit();
 
+	/** @brief 攻撃中なら、剣の通った跡を光の線で描く。軌跡のデータが無ければ何もしない */
+	void DrawSlashTrail() const;
+
 	PlayerModelTuning& GetTuning() { return tuning_; }
 
 	/** @brief モデルを読めているか */
@@ -107,6 +112,9 @@ private:
 		Parry,
 		Hit,
 	};
+
+	/** @brief モデルと一緒に作った剣の軌跡（trail.json）を読む。無くても動く */
+	void LoadTrail(const std::string& modelName);
 
 	/** @brief 人型と立方体の、見せるほうを切り替える */
 	void ApplyVisibility();
@@ -143,4 +151,10 @@ private:
 	Motion motion_ = Motion::None;
 	size_t variant_ = 0;
 	int phaseIndex_ = 0;
+	// 今見せているクリップの時刻（秒）
+	float clipTime_ = 0.0f;
+
+	// 段ごとの剣の軌跡。1サンプルは 根元xyz・先端xyz（モデル基準）。読み込みは Initialize だけ
+	std::array<std::vector<std::array<float, 6>>, ComboTuning::kStepCount> trail_;
+	float trailSamplesPerSec_ = 60.0f;
 };

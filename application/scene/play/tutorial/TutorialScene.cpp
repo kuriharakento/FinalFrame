@@ -80,6 +80,7 @@ constexpr Vector4 kBorderColor = { 0.2f, 1.2f, 1.6f, 1.0f };
 constexpr float kPlayerStartFromWall = 2.5f;
 
 // プレイヤー
+constexpr char kPlayerModelPath[] = "json/arena/player_model.json";
 constexpr Vector3 kPlayerScale = { 0.5f, 0.9f, 0.5f };
 constexpr Vector4 kPlayerColor = { 0.9f, 0.9f, 1.0f, 1.0f };
 constexpr Vector3 kNoseLocalPosition = { 0.0f, 0.2f, 1.2f };
@@ -311,12 +312,15 @@ void TutorialScene::Initialize()
 			physics_->SetExternalAirResistance(kPlayerAirResistance);
 		}
 		playerStatus_ = player_->AddComponent<KCE::GameObjectComponent::StatusComponent>();
-		if (KCE::GameObject* nose = manager->CreateChild(player_, "Nose"))
+		KCE::GameObject* nose = manager->CreateChild(player_, "Nose");
+		if (nose)
 		{
 			nose->SetPosition(kNoseLocalPosition);
 			nose->SetScale(kNoseLocalScale);
 			nose->SetColor(kNoseColor);
 		}
+		// 闘技場と同じ人型にする
+		playerModel_.Initialize(manager, player_, nose, kPlayerScale.y, kPlayerModelPath);
 	}
 
 	// ヒット演出のプロファイル（無ければ既定値のまま）
@@ -390,6 +394,7 @@ void TutorialScene::OnFinalize()
 	combat_.Reset();
 	playerStatus_ = nullptr;
 	physics_ = nullptr;
+	playerModel_.Finalize();
 	player_ = nullptr;
 	camera_ = nullptr;
 }
@@ -428,6 +433,8 @@ void TutorialScene::CommonUpdate()
 	TrackDodge();
 	HealPlayer();
 	ApplyPlayerPose();
+	const KCE::Vector3 moveVelocity = physics_->GetMovementVelocity();
+	playerModel_.Update(dt, combat_, dodge_, parry_, std::sqrt(moveVelocity.x * moveVelocity.x + moveVelocity.z * moveVelocity.z));
 
 	// スローと反撃の窓は実時間で進める
 	justDodge_.Update();
@@ -823,6 +830,7 @@ void TutorialScene::ProcessEnemyAttackHits()
 		combat_.Reset();
 		dodge_.Reset();
 		parry_.Interrupt();
+		playerModel_.PlayHit();
 
 		HitContext context;
 		context.attacker = soldiers_.GetSoldier(soldierIndex).GetGameObject();
@@ -1227,6 +1235,7 @@ void TutorialScene::Draw3D()
 	soldiers_.DrawCue(attackCue_);
 	DrawJustDodgeLines();
 	DrawParryLines();
+	playerModel_.DrawSlashTrail();
 	DrawBurstLines();
 }
 

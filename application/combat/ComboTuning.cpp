@@ -4,9 +4,9 @@ namespace
 {
 // 段ごとの初期値。1段目は軽く速く、最終段は重く大きく
 const ComboStepTuning kDefaultSteps[ComboTuning::kStepCount] = {
-	{ 0.10f, 0.10f, 0.22f, 0.08f, 1.1f, 1.0f, 0.9f, 0.8f, 10, 0.35f, "weak" },
-	{ 0.08f, 0.10f, 0.24f, 0.10f, 1.2f, 1.1f, 0.9f, 1.0f, 12, 0.60f, "medium" },
-	{ 0.18f, 0.14f, 0.45f, 0.45f, 1.5f, 1.3f, 0.9f, 2.0f, 25, 1.00f, "strong" },
+	{ 0.14f, 0.10f, 0.22f, 0.08f, 1.1f, 1.0f, 0.9f, 0.8f, 10, 0.35f, "weak" },
+	{ 0.14f, 0.10f, 0.24f, 0.10f, 1.2f, 1.1f, 0.9f, 1.0f, 12, 0.60f, "medium" },
+	{ 0.28f, 0.14f, 0.45f, 0.45f, 1.5f, 1.3f, 0.9f, 2.0f, 25, 1.00f, "strong" },
 };
 } // namespace
 

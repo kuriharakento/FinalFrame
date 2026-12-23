@@ -30,13 +30,15 @@ public:
 
 	// --- パリィと一緒にガード ---
 	// 構えている間、主人公の前へ出る距離（m）
-	float guardDistance = 1.3f;
+	float guardDistance = 1.0f;
 	// 構えている間の高さ（m）
 	float guardHeight = 1.1f;
 	// 前へ出る速さ。追従より大きくして、構えに間に合わせる
 	float guardSharpness = 20.0f;
+	// 構えが終わったあとも前に残る時間（秒）
+	float guardHoldSec = 0.35f;
 	// 成立してから反撃へ飛び出すまでの溜め（秒）
-	float counterDelaySec = 0.10f;
+	float counterDelaySec = 0.30f;
 	// 連携の反撃のダメージ。反撃の窓の倍率は掛けない（別に数える）
 	int counterDamage = 25;
 	// 連携の反撃の当たり範囲の半径（m）。飛び込んだ先の敵に当てる
@@ -54,12 +56,14 @@ public:
 	// 飛ぶ速さ（m/s）
 	float dashSpeed = 24.0f;
 	// 衝撃波の半径（m）
-	float assistRadius = 3.5f;
+	float assistRadius = 5.5f;
 	// 衝撃波のダメージ
-	int assistDamage = 20;
+	int assistDamage = 45;
 	// 衝撃波のヒット演出のプロファイル名（weak / medium / strong）と強さ
-	std::string assistHitProfile = "medium";
-	float assistHitIntensity = 0.7f;
+	std::string assistHitProfile = "strong";
+	float assistHitIntensity = 1.0f;
+	// 衝撃波を受けた敵がひるむ時間（秒）
+	float assistStaggerSec = 1.2f;
 	// 敵がいないとき、主人公の前方へ飛ぶ距離（m）
 	float assistFallbackDistance = 5.0f;
 	// 攻撃したあと、その場で光って止まる時間（秒）
@@ -69,5 +73,5 @@ public:
 
 	// --- デバッグ ---
 	// 目標位置・飛ぶ先の線を描くか
-	bool showDebug = true;
+	bool showDebug = false;
 };

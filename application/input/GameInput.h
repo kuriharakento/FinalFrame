@@ -209,7 +209,7 @@ public:
 	KCE::Vector2 GetCameraMouseDelta() const;
 
 	/**
-	 * @brief マウスカメラモードか。F2 で切り替える。
+	 * @brief マウスカメラモードか。F1 か F2 で切り替える。
 	 * @return モード中なら true
 	 */
 	bool IsMouseCameraMode() const { return mouseCameraMode_; }
@@ -263,7 +263,7 @@ public:
 private:
 	// 偽の間は、マウスのボタンの割り当てを押されていない扱いにする
 	bool mouseEnabled_ = true;
-	// マウスでカメラを回すモード。F2 で切り替える
+	// マウスでカメラを回すモード。F1 か F2 で切り替える
 	bool mouseCameraMode_ = false;
 	// エンジン側のマウス固定に、今こちらから掛けているか（ロック中は外して、カーソルを戻すため）
 	bool mouseCameraApplied_ = false;

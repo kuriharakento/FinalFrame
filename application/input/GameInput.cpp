@@ -274,8 +274,8 @@ namespace KCE
 		previous_ = current_;
 		ResolveGamepad();
 
-		// F2 でマウスカメラモードの入り切り。ロック中（ポーズなど）は固定を外してカーソルを戻す
-		if (Input::GetInstance()->TriggerKeyRaw(DIK_F2))
+		// F1 か F2 でマウスカメラモードの入り切り。F1 はエンジンのマウス固定の切り替えでもあるので、同じ状態にそろえる。ロック中（ポーズなど）は固定を外してカーソルを戻す
+		if (Input::GetInstance()->TriggerKeyRaw(DIK_F1) || Input::GetInstance()->TriggerKeyRaw(DIK_F2))
 		{
 			SetMouseCameraMode(!mouseCameraMode_);
 		}

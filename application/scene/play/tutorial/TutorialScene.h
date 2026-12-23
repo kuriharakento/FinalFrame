@@ -17,6 +17,7 @@
 #include "combat/ParryTuning.h"
 #include "combat/PlayerCombat.h"
 #include "combat/PlayerDodge.h"
+#include "combat/PlayerModel.h"
 #include "combat/PlayerParry.h"
 #include "feedback/AttackCue.h"
 #include "feedback/HitFeedbackPlayer.h"
@@ -151,6 +152,8 @@ private:
 	// 戦闘。調整値はアリーナと同じ JSON を読む（窓・敵の値はこのシーンが上書きする）
 	ComboTuning comboTuning_;
 	PlayerCombat combat_;
+	// プレイヤーの人型の見た目
+	PlayerModel playerModel_;
 	DodgeTuning dodgeTuning_;
 	PlayerDodge dodge_;
 	JustDodgeEffect justDodge_;
