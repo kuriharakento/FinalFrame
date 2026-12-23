@@ -135,6 +135,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="scene\debug\DebugScene.cpp" />
     <ClCompile Include="scene\debug\LiveEditScene.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="combat\behavior\BehaviorDebugUi.cpp" />
+    <ClCompile Include="combat\behavior\BehaviorGraph.cpp" />
+    <ClCompile Include="combat\behavior\BehaviorRunner.cpp" />
     <ClCompile Include="combat\Companion.cpp" />
     <ClCompile Include="combat\CompanionTuning.cpp" />
     <ClCompile Include="combat\Boss.cpp" />
@@ -178,6 +181,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="gameobject\component\action\common\StatusComponent.h" />
     <ClInclude Include="scene\debug\DebugScene.h" />
     <ClInclude Include="scene\debug\LiveEditScene.h" />
+    <ClInclude Include="combat\behavior\BehaviorDebugUi.h" />
+    <ClInclude Include="combat\behavior\BehaviorGraph.h" />
+    <ClInclude Include="combat\behavior\BehaviorRunner.h" />
     <ClInclude Include="combat\Companion.h" />
     <ClInclude Include="combat\CompanionTuning.h" />
     <ClInclude Include="combat\Boss.h" />

@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <string>
 
+#include "combat/behavior/BehaviorRunner.h"
 #include "math/Vector3.h"
 #include "math/Vector4.h"
 #include "scene/play/arena/ArenaTuning.h"
@@ -63,6 +64,8 @@ public:
 	float bodyRadius = 0.7f;
 	// 倒れたときに散る破片の数
 	int debrisCount = 8;
+	// 行動グラフ（json/arena/behavior/noise_soldier.json）で動かすか。false は旧実装。切り替えは次に出す敵から効く
+	bool useBehaviorGraph = false;
 };
 
 /**
@@ -100,8 +103,11 @@ public:
 	 */
 	void Create(KCE::GameObjectManager* manager, size_t index);
 
-	/** @brief 出す。HP・色・大きさを初期化する */
-	void Spawn(const NoiseSoldierTuning& tuning, const KCE::Vector3& position);
+	/**
+	 * @brief 出す。HP・色・大きさを初期化する。
+	 * @param graph 動かす行動グラフ。所有しない（倒れて枠が空くまで生きている前提）。nullptr なら旧実装で動く
+	 */
+	void Spawn(const NoiseSoldierTuning& tuning, const KCE::Vector3& position, const BehaviorGraph* graph = nullptr);
 
 	/** @brief 隠して枠を空ける。フラッシュ中なら先に止める */
 	void Despawn(HitFeedbackPlayer& feedback);
@@ -140,6 +146,8 @@ public:
 	KCE::GameObject* GetGameObject() const { return object_; }
 	KCE::Vector3 GetPosition() const;
 	int GetHp() const;
+	/** @brief 行動グラフの実行側（デバッグ表示用）。旧実装で動いているときは IsRunning が false */
+	const BehaviorRunner& GetBehaviorRunner() const { return runner_; }
 	/** @brief 殴りの判定球（デバッグ表示用）。予兆・殴りの最中だけ true */
 	bool GetAttackSphere(const NoiseSoldierTuning& tuning, KCE::Vector3& outCenter, float& outRadius) const;
 	/**
@@ -169,6 +177,10 @@ public:
 private:
 	void EnterState(State next);
 	void FaceToward(const KCE::Vector3& direction);
+	/** @brief グラフの今のノードを、周り（GetThreat・AttackCue など）が見る State に直す */
+	State GetGraphState() const;
+	/** @brief グラフで1フレーム動かす。返り値は移動の速度（m/s） */
+	KCE::Vector3 UpdateByGraph(const NoiseSoldierTuning& tuning, const KCE::Vector3& playerPosition, float dt, float distance, const KCE::Vector3& direction);
 
 	// 本体。所有は GameObjectManager。シーンの間は生きている（枠を使い回すので Destroy しない）
 	KCE::GameObject* object_ = nullptr;
@@ -190,6 +202,8 @@ private:
 	bool pendingShatter_ = false;
 	// パリィで崩れているときののけぞりの長さ（秒）。0 なら通常の hitStunSec
 	float parryStunSec_ = 0.0f;
+	// 行動グラフの実行側。動いている間は、state_ をこちらに合わせる
+	BehaviorRunner runner_;
 };
 
 /**
@@ -235,6 +249,9 @@ public:
 	NoiseSoldierTuning& GetTuning() { return tuning_; }
 	const NoiseSoldierTuning& GetTuning() const { return tuning_; }
 
+	/** @brief 行動グラフの切り替え・読み直し・今のノードの表示（ImGui） */
+	void DrawBehaviorImGui();
+
 	/** @brief 予兆・殴りの判定球を線で描く */
 	void DrawDebug() const;
 
@@ -262,8 +279,12 @@ private:
 	void SpawnDebris(const KCE::Vector3& position);
 	void UpdateDebris();
 	void SeparateSoldiers();
+	/** @brief グラフを読み直す。中身が差し替わるので、グラフで動いている敵は先に消す */
+	void ReloadBehaviorGraph();
 
 	NoiseSoldierTuning tuning_;
+	// 全員で共有する行動グラフ。使えないときは旧実装で動かす
+	BehaviorGraph behaviorGraph_;
 	std::array<NoiseSoldier, kMaxSoldiers> soldiers_{};
 	std::array<Debris, kMaxDebris> debris_{};
 

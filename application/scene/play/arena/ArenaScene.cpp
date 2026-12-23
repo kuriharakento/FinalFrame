@@ -1843,6 +1843,13 @@ void ArenaScene::DrawDebugImGui()
 			ImGui::PopID();
 			ImGui::TreePop();
 		}
+		if (ImGui::TreeNode("ノイズ兵の行動グラフ"))
+		{
+			ImGui::PushID("soldierBehavior");
+			soldiers_.DrawBehaviorImGui();
+			ImGui::PopID();
+			ImGui::TreePop();
+		}
 		if (ImGui::TreeNode("突進型の調整値"))
 		{
 			ImGui::PushID("rusher");
