@@ -12,6 +12,9 @@ namespace
 {
 using KCE::Vector3;
 
+// Mixamo の素材は git に入らないので、作っていない環境では仮の人型を使う
+constexpr const char* kFallbackModelName = "player_dummy";
+
 constexpr const char* kIdleClip = "idle";
 constexpr const char* kRunClip = "run";
 constexpr const char* kAttackClips[ComboTuning::kStepCount] = { "attack1", "attack2", "attack3" };
@@ -76,15 +79,21 @@ void PlayerModel::Initialize(KCE::GameObjectManager* manager, KCE::GameObject* p
 	model_->SetBodyVisible(false);
 
 	auto* renderer = model_->AddComponent<KCE::GameObjectComponent::SkinnedModelRendererComponent>();
-	if (renderer)
+	const std::string candidates[] = { tuning_.modelName, kFallbackModelName };
+	for (const std::string& candidate : candidates)
 	{
-		renderer->SetModel(tuning_.modelName);
+		if (!renderer)
+		{
+			break;
+		}
+		renderer->SetModel(candidate);
 		KCE::SkinnedObject3d* skinned = renderer->GetSkinnedObject3d();
 		if (skinned && skinned->GetModel())
 		{
 			renderer_ = renderer;
 			// 1体しかいないので共有の得が無い。時刻が30fpsに丸められて、動きが粗くなるのも避ける
 			skinned->GetAnimator()->SetPoseSharingEnabled(false);
+			break;
 		}
 	}
 	if (!renderer_)

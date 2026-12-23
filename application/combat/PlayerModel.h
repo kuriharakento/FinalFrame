@@ -29,7 +29,7 @@ public:
 	// 人型で表示するか。切ると今までの立方体に戻る
 	bool useModel = true;
 	// Resources/models/<名前>/<名前>.gltf。シーンに入るときに読む
-	std::string modelName = "player_dummy";
+	std::string modelName = "player_mixamo";
 	// モデルの大きさの倍率
 	float modelScale = 1.0f;
 
@@ -41,7 +41,7 @@ public:
 	float hitFadeSec = 0.03f;
 
 	// 走りのクリップを等速で流すときの移動速度（m/s）。足が滑って見えたらここを合わせる
-	float runReferenceSpeed = 7.0f;
+	float runReferenceSpeed = 4.4f;
 	// これより遅ければ待機にする（m/s）
 	float runStartSpeed = 0.4f;
 	// 被弾の動きを見せる秒数。先に攻撃や回避をしたら、そっちを優先する
