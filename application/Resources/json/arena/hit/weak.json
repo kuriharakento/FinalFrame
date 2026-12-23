@@ -13,7 +13,7 @@
   "vibrationLeft": 12000,
   "vibrationRight": 20000,
   "vibrationDurationSec": 0.08,
-  "soundName": "",
+  "soundName": "hit_weak",
   "particleName": "spark_weak",
   "ringParticleName": "",
   "chromaOffset": 0.0,

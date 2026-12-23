@@ -150,6 +150,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="combat\PlayerDodge.cpp" />
     <ClCompile Include="combat\PlayerParry.cpp" />
     <ClCompile Include="combat\RushEnemy.cpp" />
+    <ClCompile Include="audio\CombatAudio.cpp" />
+    <ClCompile Include="audio\SoundBoard.cpp" />
     <ClCompile Include="feedback\AttackCue.cpp" />
     <ClCompile Include="feedback\ChromaticPulse.cpp" />
     <ClCompile Include="feedback\HitFeedbackPlayer.cpp" />
@@ -195,6 +197,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="combat\PlayerParry.h" />
     <ClInclude Include="combat\RushEnemy.h" />
     <ClInclude Include="feedback\GameClockNames.h" />
+    <ClInclude Include="audio\CombatAudio.h" />
+    <ClInclude Include="audio\SoundBoard.h" />
+    <ClInclude Include="audio\SoundNames.h" />
     <ClInclude Include="feedback\AttackCue.h" />
     <ClInclude Include="feedback\ChromaticPulse.h" />
     <ClInclude Include="feedback\HitFeedbackPlayer.h" />

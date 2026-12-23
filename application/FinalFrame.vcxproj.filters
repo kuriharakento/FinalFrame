@@ -7,6 +7,9 @@
     <Filter Include="combat">
       <UniqueIdentifier>{0DAE22C2-9C4E-BD59-254B-72521B9E74ED}</UniqueIdentifier>
     </Filter>
+    <Filter Include="audio">
+      <UniqueIdentifier>{6B1F3C52-8D0E-4A67-9C35-2E7A41D8B90F}</UniqueIdentifier>
+    </Filter>
     <Filter Include="event">
       <UniqueIdentifier>{90631941-E692-552C-EA8B-E348E4D9260D}</UniqueIdentifier>
     </Filter>
@@ -102,6 +105,12 @@
     </ClCompile>
     <ClCompile Include="combat\RushEnemy.cpp">
       <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="audio\CombatAudio.cpp">
+      <Filter>audio</Filter>
+    </ClCompile>
+    <ClCompile Include="audio\SoundBoard.cpp">
+      <Filter>audio</Filter>
     </ClCompile>
     <ClCompile Include="feedback\AttackCue.cpp">
       <Filter>feedback</Filter>
@@ -226,6 +235,15 @@
     </ClInclude>
     <ClInclude Include="feedback\GameClockNames.h">
       <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="audio\CombatAudio.h">
+      <Filter>audio</Filter>
+    </ClInclude>
+    <ClInclude Include="audio\SoundBoard.h">
+      <Filter>audio</Filter>
+    </ClInclude>
+    <ClInclude Include="audio\SoundNames.h">
+      <Filter>audio</Filter>
     </ClInclude>
     <ClInclude Include="feedback\AttackCue.h">
       <Filter>feedback</Filter>

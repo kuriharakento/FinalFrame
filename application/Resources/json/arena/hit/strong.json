@@ -13,7 +13,7 @@
   "vibrationLeft": 50000,
   "vibrationRight": 65535,
   "vibrationDurationSec": 0.25,
-  "soundName": "",
+  "soundName": "hit_strong",
   "particleName": "spark_strong",
   "ringParticleName": "ring_strong",
   "chromaOffset": 0.0,

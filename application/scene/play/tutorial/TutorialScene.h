@@ -9,6 +9,7 @@
 #include "camera/FollowCameraController.h"
 #include "TutorialDirector.h"
 #include "TutorialTuning.h"
+#include "audio/CombatAudio.h"
 #include "combat/ComboTuning.h"
 #include "combat/DodgeTuning.h"
 #include "combat/JustDodgeEffect.h"
@@ -171,6 +172,8 @@ private:
 	GameHud hud_;
 	// 敵の攻撃の合図・縮む輪・足元の範囲（アリーナと共通の部品）
 	AttackCue attackCue_;
+	// 戦闘の状態を見て音を鳴らす（アリーナと共通の部品）
+	CombatAudio combatAudio_;
 	// カメラの操作と追従。向き（yaw）は移動の「前」にも使う
 	FollowCameraController cameraController_;
 	float playerYaw_ = 0.0f;

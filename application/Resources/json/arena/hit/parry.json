@@ -13,7 +13,7 @@
   "vibrationLeft": 40000,
   "vibrationRight": 65535,
   "vibrationDurationSec": 0.3,
-  "soundName": "",
+  "soundName": "parry",
   "particleName": "spark_parry",
   "ringParticleName": "ring_parry",
   "chromaOffset": 12.0,

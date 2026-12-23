@@ -13,7 +13,7 @@
   "vibrationLeft": 50000,
   "vibrationRight": 50000,
   "vibrationDurationSec": 0.5,
-  "soundName": "",
+  "soundName": "boss_phase",
   "particleName": "",
   "intensityExponent": 1.0
 }

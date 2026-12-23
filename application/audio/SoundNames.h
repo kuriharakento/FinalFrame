@@ -1,0 +1,33 @@
+#pragma once
+
+/**
+ * @brief コードから鳴らす音の名前。中身（ファイル・音量など）は json/audio/sounds.json に書く。
+ *
+ * 命中・パリィ・ボスの演出の音は、ここではなく hit/ の JSON の soundName で指定する。
+ */
+namespace SoundNames
+{
+// --- プレイヤー ---
+inline constexpr char kSwingLight[] = "swing_light";
+inline constexpr char kSwingHeavy[] = "swing_heavy";
+inline constexpr char kDodge[] = "dodge";
+inline constexpr char kPlayerHurt[] = "player_hurt";
+
+// --- 敵 ---
+inline constexpr char kAttackCue[] = "attack_cue";
+inline constexpr char kEnemyDown[] = "enemy_down";
+inline constexpr char kBossAppear[] = "boss_appear";
+
+// --- お供 ---
+inline constexpr char kCompanionAssist[] = "companion_assist";
+
+// --- UI・チュートリアル ---
+inline constexpr char kUiSelect[] = "ui_select";
+inline constexpr char kUiDecide[] = "ui_decide";
+inline constexpr char kTutorialSuccess[] = "tutorial_success";
+
+// --- ループ ---
+inline constexpr char kAmbientField[] = "amb_field";
+inline constexpr char kBgmBattle[] = "bgm_battle";
+inline constexpr char kBgmBoss[] = "bgm_boss";
+} // namespace SoundNames

@@ -1,4 +1,6 @@
 #include "TutorialScene.h"
+#include "audio/SoundBoard.h"
+#include "audio/SoundNames.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -365,6 +367,8 @@ void TutorialScene::Initialize()
 	usingGamepad_ = KCE::Input::GetInstance()->IsConnected(KCE::GameInput::GetInstance()->GetGamepadIndex());
 
 	hud_.Initialize(GetSceneManager());
+	// 練習の部屋なので、曲は流さず環境音だけ
+	combatAudio_.Initialize({ &combat_, &dodge_, &soldiers_ }, false);
 
 #ifdef USE_IMGUI
 	KCE::DebugUIManager::GetInstance()->RegisterGameSection(this, "チュートリアル", [this]() { this->DrawDebugImGui(); });
@@ -382,6 +386,7 @@ void TutorialScene::OnFinalize()
 	dodge_.Reset();
 	parry_.Reset();
 	soldiers_.Finalize();
+	combatAudio_.Finalize();
 	combat_.Reset();
 	playerStatus_ = nullptr;
 	physics_ = nullptr;
@@ -429,6 +434,7 @@ void TutorialScene::CommonUpdate()
 	parry_.UpdateRealTime(realDt);
 	// フラッシュの戻りは、色を決める処理より後ろで進める
 	hitPlayer_.Update();
+	combatAudio_.Update((std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec));
 
 	UpdateStageEvents();
 	UpdateProgress(realDt);
@@ -824,6 +830,7 @@ void TutorialScene::ProcessEnemyAttackHits()
 		context.direction = direction;
 		context.intensity = enemyTuning.hitIntensity;
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(enemyTuning.hitProfile)], context);
+		SoundBoard::GetInstance().Play(SoundNames::kPlayerHurt);
 	}
 }
 
@@ -1104,6 +1111,7 @@ void TutorialScene::UpdateProgress(float realDt)
 	if (director_.ConsumeSuccess(success) && success)
 	{
 		PlaySuccessEffect(*success);
+		SoundBoard::GetInstance().Play(SoundNames::kTutorialSuccess);
 	}
 
 	// 演出の時間を進める

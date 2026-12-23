@@ -13,7 +13,7 @@
   "vibrationLeft": 25000,
   "vibrationRight": 40000,
   "vibrationDurationSec": 0.14,
-  "soundName": "",
+  "soundName": "hit_medium",
   "particleName": "spark_medium",
   "ringParticleName": "",
   "chromaOffset": 0.0,

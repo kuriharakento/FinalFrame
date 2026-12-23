@@ -7,6 +7,7 @@
 #include "scene/interface/BaseScene.h"
 #include "ArenaTuning.h"
 #include "StageField.h"
+#include "audio/CombatAudio.h"
 #include "camera/FollowCameraController.h"
 #include "combat/BossEncounter.h"
 #include "combat/ComboTuning.h"
@@ -286,6 +287,8 @@ private:
 	AttackCue attackCue_;
 	// 攻撃エディタ（コンボ・ボス・雑魚・突進の攻撃を時間軸で編集する。閉じているあいだは何もしない）
 	AttackEditor attackEditor_;
+	// 戦闘の状態を見て音を鳴らす（アリーナとチュートリアルで共通）
+	CombatAudio combatAudio_;
 	// カメラの操作と追従。向き（yaw）は移動の「前」にも使う
 	FollowCameraController cameraController_;
 	// プレイヤーの今の向き（Y 回転、ラジアン）

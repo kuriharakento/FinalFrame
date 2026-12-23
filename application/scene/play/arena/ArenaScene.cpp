@@ -1,4 +1,6 @@
 #include "ArenaScene.h"
+#include "audio/SoundBoard.h"
+#include "audio/SoundNames.h"
 
 #include <algorithm>
 #include <cmath>
@@ -414,6 +416,7 @@ void ArenaScene::Initialize()
 	}
 
 	hud_.Initialize(GetSceneManager());
+	combatAudio_.Initialize({ &combat_, &dodge_, &soldiers_, &rushers_, &boss_, &companion_ }, true);
 
 	// 攻撃エディタの編集対象をつなぐ（どれもこのシーンが持っているもの）
 	attackEditor_.SetContext({ &comboTuning_, &boss_.GetAttackTable(), &soldiers_.GetTuning(), &rushers_.GetTuning(), &parryTuning_, &dodgeTuning_, &attackCue_ });
@@ -428,6 +431,7 @@ void ArenaScene::OnFinalize()
 	// ImGui の登録は BaseScene のデストラクタが外す。ゲームオブジェクトは SceneManager が片付ける
 	// 振動・スローを止める（フラッシュ対象はもう無いかもしれないので触らない）
 	stageField_.Finalize();
+	combatAudio_.Finalize();
 	hitPlayer_.Reset();
 	hitPlayer_.SetCamera(nullptr);
 	hitPlayer_.SetPostProcess(nullptr);
@@ -496,6 +500,7 @@ void ArenaScene::CommonUpdate()
 	parry_.UpdateRealTime(KCE::RealClock().GetDeltaTime());
 	// フラッシュの戻りは、色を決める処理（ApplyPlayerPose と敵の更新）より後ろで進める
 	hitPlayer_.Update();
+	combatAudio_.Update((std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec));
 	UpdateHud();
 }
 
@@ -884,6 +889,7 @@ void ArenaScene::ProcessEnemyAttackHits()
 		context.direction = direction;
 		context.intensity = intensity;
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(profileName)], context);
+		SoundBoard::GetInstance().Play(SoundNames::kPlayerHurt);
 
 		if (playerStatus_->GetHp() <= 0 && !playerDownLogged_)
 		{
