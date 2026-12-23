@@ -38,11 +38,14 @@ namespace
 using KCE::Vector3;
 using KCE::Vector4;
 
-// アリーナの一辺（m）。1 ステージ 1〜3 分の戦闘に足りる広さ
-constexpr float kArenaSize = 30.0f;
+// アリーナの一辺（m）。調整値。以前は 30m。見た目の広さを約 2 倍（面積 2.25 倍）にするため 1.5 倍の 45m にした
+constexpr float kArenaBaseSize = 30.0f;
+constexpr float kArenaSize = 45.0f;
 constexpr float kArenaHalfSize = kArenaSize * 0.5f;
+// 以前の広さに対する倍率。固定の出現距離などをこれに比例させる
+constexpr float kArenaScale = kArenaSize / kArenaBaseSize;
 // グリッド線の間隔（m）。kArenaSize を割り切れる値にする
-constexpr float kGridSpacing = 2.0f;
+constexpr float kGridSpacing = 1.5f;
 // グリッド線を床より少し浮かせる（Z ファイト防止）
 constexpr float kGridLift = 0.01f;
 // 外周の線の高さ。床の線より上にもう1周して、端を見やすくする
@@ -113,7 +116,7 @@ constexpr Vector4 kEnemyHpColor = { 1.4f, 0.3f, 0.3f, 1.0f };
 constexpr Vector4 kHitboxAnticipationColor = { 0.3f, 0.5f, 0.6f, 1.0f };
 constexpr Vector4 kHitboxActiveColor = { 1.5f, 1.8f, 0.4f, 1.0f };
 // スポーンの輪。プレイヤーからの距離と、並びを散らす角度（黄金角）
-constexpr float kSpawnRingRadius = 8.0f;
+constexpr float kSpawnRingRadius = 8.0f * kArenaScale;
 constexpr float kGoldenAngle = 2.3999632f;
 // 起動時に出しておく敵の数
 constexpr int kInitialSoldierCount = 2;
@@ -168,6 +171,8 @@ constexpr char kParryPath[] = "json/arena/parry.json";
 constexpr char kParryHitPath[] = "json/arena/hit/parry.json";
 // 敵の攻撃の合図の調整値
 constexpr char kAttackCuePath[] = "json/arena/attack_cue.json";
+// ステージ1のフィールドの調整値（ステージ2、3は JSON を差し替える）
+constexpr char kStageFieldPath[] = "json/arena/stage/stage1.json";
 // 構え（受け止める姿勢）。低く横に広がる。HDR の白青で光る
 constexpr Vector4 kPlayerParryColor = { 2.2f, 2.6f, 3.2f, 1.0f };
 constexpr Vector3 kParryScaleRatio = { 1.3f, 0.75f, 0.9f };
@@ -196,7 +201,7 @@ constexpr float kCompanionWallMargin = 0.5f;
 constexpr float kHudAssistY = 0.88f;
 constexpr float kHudAssistFontSize = 24.0f;
 // 突進型のスポーン位置（プレイヤーからの距離。遠くから突進してくる）
-constexpr float kRusherSpawnRadius = 12.0f;
+constexpr float kRusherSpawnRadius = 12.0f * kArenaScale;
 // 突進型の HP バーの色
 constexpr Vector4 kRusherHpColor = { 1.4f, 0.5f, 0.2f, 1.0f };
 // プレイヤーの「当てた」記録の番号。ノイズ兵と突進型の枠のあとに、ボスを1つ続ける
@@ -278,12 +283,15 @@ void ArenaScene::Initialize()
 	manager->EnsureSharedResources(sceneManager_->GetObject3dCommon(), sceneManager_->GetLightManager());
 
 	// 床
-	if (KCE::GameObject* floor = manager->CreateGameObject("Arena_Floor"))
+	KCE::GameObject* floor = manager->CreateGameObject("Arena_Floor");
+	if (floor)
 	{
 		floor->SetPosition(kFloorPosition);
 		floor->SetScale(kFloorScale);
 		floor->SetColor(kFloorColor);
 	}
+	// ステージのフィールド（石畳・魔法陣・周囲の飾り・ライト・霧）
+	stageField_.Initialize(manager, sceneManager_->GetLightManager(), floor, kArenaHalfSize, kStageFieldPath);
 
 	// プレイヤー
 	player_ = manager->CreateGameObject("Arena_Player");
@@ -419,6 +427,7 @@ void ArenaScene::OnFinalize()
 {
 	// ImGui の登録は BaseScene のデストラクタが外す。ゲームオブジェクトは SceneManager が片付ける
 	// 振動・スローを止める（フラッシュ対象はもう無いかもしれないので触らない）
+	stageField_.Finalize();
 	hitPlayer_.Reset();
 	hitPlayer_.SetCamera(nullptr);
 	hitPlayer_.SetPostProcess(nullptr);
@@ -454,6 +463,7 @@ void ArenaScene::CommonUpdate()
 	UpdatePlayerCombat(dt);
 	UpdatePlayerMove(dt);
 	UpdateFollowCamera(dt);
+	stageField_.Update(player_->GetPosition(), KCE::RealClock().GetDeltaTime());
 	UpdateShakeDebug();
 	UpdateHitDebug();
 	UpdateEnemyDebug();
@@ -1735,6 +1745,12 @@ void ArenaScene::DrawJustDodgeLines() const
 
 void ArenaScene::DrawArenaLines() const
 {
+	// ステージの飾りが有効なら、魔法陣と縁の線に置き換える
+	if (stageField_.IsEnabled())
+	{
+		stageField_.DrawLines();
+		return;
+	}
 	KCE::LineManager* lines = KCE::LineManager::GetInstance();
 	// グリッド（XZ 平面）
 	for (float v = -kArenaHalfSize; v <= kArenaHalfSize + 0.001f; v += kGridSpacing)
@@ -1768,6 +1784,12 @@ void ArenaScene::DrawDebugImGui()
 	ImGui::TextUnformatted("パリィ: K / マウス右 / パッド B・LB（敵の攻撃の窓に構えを重ねる）   P=パリィの演出テスト");
 	ImGui::TextUnformatted("お供の支援: Q / パッド Y（最寄りの敵へ飛んで衝撃波。クールダウンあり）");
 	attackEditor_.DrawImGui();
+	if (ImGui::CollapsingHeader("ステージ1のフィールド"))
+	{
+		ImGui::PushID("stageField");
+		stageField_.DrawImGui();
+		ImGui::PopID();
+	}
 	if (ImGui::CollapsingHeader("戦闘（コンボ・ノイズ兵）", ImGuiTreeNodeFlags_DefaultOpen))
 	{
 		if (playerStatus_)

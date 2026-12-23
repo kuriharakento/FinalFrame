@@ -1,0 +1,132 @@
+{
+  "enabled": true,
+  "ringCount": 4,
+  "tileLength": 3.2,
+  "tileGap": 0.14,
+  "tileHeight": 0.06,
+  "pillarCount": 16,
+  "pillarDistance": 3.0,
+  "pillarWidth": 1.6,
+  "pillarMinHeight": 5.0,
+  "pillarMaxHeight": 8.5,
+  "brokenRatio": 0.3,
+  "pillarLightCount": 6,
+  "rockCount": 14,
+  "rockDistanceMin": 7.0,
+  "rockDistanceMax": 18.0,
+  "archEnabled": true,
+  "archDistance": 9.0,
+  "islandCount": 5,
+  "islandDistance": 70.0,
+  "starCount": 36,
+  "fireflyCount": 40,
+  "riserCount": 14,
+  "groundColor": {
+    "x": 0.03,
+    "y": 0.06,
+    "z": 0.06
+  },
+  "tileColorA": {
+    "x": 0.2,
+    "y": 0.24,
+    "z": 0.26
+  },
+  "tileColorB": {
+    "x": 0.14,
+    "y": 0.19,
+    "z": 0.22
+  },
+  "pillarColor": {
+    "x": 0.22,
+    "y": 0.26,
+    "z": 0.28
+  },
+  "mossColor": {
+    "x": 0.09,
+    "y": 0.22,
+    "z": 0.14
+  },
+  "rockColor": {
+    "x": 0.14,
+    "y": 0.18,
+    "z": 0.18
+  },
+  "islandColor": {
+    "x": 0.03,
+    "y": 0.07,
+    "z": 0.1
+  },
+  "runeColor": {
+    "x": 0.15,
+    "y": 0.9,
+    "z": 1.0
+  },
+  "crackColor": {
+    "x": 0.1,
+    "y": 0.15,
+    "z": 0.16
+  },
+  "edgeColor": {
+    "x": 0.1,
+    "y": 0.55,
+    "z": 0.65
+  },
+  "starColor": {
+    "x": 1.1,
+    "y": 1.5,
+    "z": 1.7
+  },
+  "fireflyColor": {
+    "x": 0.5,
+    "y": 1.4,
+    "z": 1.6
+  },
+  "riserColor": {
+    "x": 0.3,
+    "y": 1.4,
+    "z": 1.7
+  },
+  "ambientColor": {
+    "x": 1.0,
+    "y": 2.4,
+    "z": 2.6
+  },
+  "sunColor": {
+    "x": 0.55,
+    "y": 0.85,
+    "z": 1.0
+  },
+  "sunIntensity": 0.8,
+  "runeLightColor": {
+    "x": 0.2,
+    "y": 1.0,
+    "z": 1.0
+  },
+  "runeLightIntensity": 0.9,
+  "runeLightRadius": 16.0,
+  "pillarLightColor": {
+    "x": 0.2,
+    "y": 0.9,
+    "z": 0.9
+  },
+  "pillarLightIntensity": 0.8,
+  "pillarLightRadius": 10.0,
+  "fogEnabled": true,
+  "fogColor": {
+    "x": 0.05,
+    "y": 0.14,
+    "z": 0.18
+  },
+  "fogDensity": 0.007,
+  "fogSkyAmount": 0.9,
+  "fogMaxOpacity": 0.85,
+  "runeIntensity": 1.0,
+  "runePulseAmount": 0.25,
+  "runePulseSpeed": 1.2,
+  "fireflySize": 0.14,
+  "fireflyRiseSpeed": 0.5,
+  "fireflyMaxHeight": 6.0,
+  "riserIntervalSec": 0.35,
+  "riserRiseSpeed": 4.0,
+  "riserHeight": 3.5
+}

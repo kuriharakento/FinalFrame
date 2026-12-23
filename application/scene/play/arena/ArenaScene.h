@@ -6,6 +6,7 @@
 #include "math/Vector3.h"
 #include "scene/interface/BaseScene.h"
 #include "ArenaTuning.h"
+#include "StageField.h"
 #include "camera/FollowCameraController.h"
 #include "combat/BossEncounter.h"
 #include "combat/ComboTuning.h"
@@ -275,6 +276,9 @@ private:
 
 	PlayerMoveTuning moveTuning_;
 	FollowCameraTuning cameraTuning_;
+
+	// ステージのフィールド（石畳・魔法陣・周囲の飾り・ライト・霧）。調整値は json/arena/stage/stage1.json
+	StageField stageField_;
 
 	// 画面の HUD（アリーナとチュートリアルで共通）
 	GameHud hud_;

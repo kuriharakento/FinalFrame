@@ -143,6 +143,9 @@
     <ClCompile Include="scene\play\arena\ArenaTuning.cpp">
       <Filter>scene\play\arena</Filter>
     </ClCompile>
+    <ClCompile Include="scene\play\arena\StageField.cpp">
+      <Filter>scene\play\arena</Filter>
+    </ClCompile>
     <ClCompile Include="ui\GameHud.cpp">
       <Filter>ui</Filter>
     </ClCompile>
@@ -267,6 +270,9 @@
       <Filter>camera</Filter>
     </ClInclude>
     <ClInclude Include="scene\play\arena\ArenaTuning.h">
+      <Filter>scene\play\arena</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\arena\StageField.h">
       <Filter>scene\play\arena</Filter>
     </ClInclude>
     <ClInclude Include="ui\GameHud.h">
