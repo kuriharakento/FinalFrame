@@ -2,13 +2,19 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <nlohmann/json.hpp>
 #include <numbers>
 
+#include "base/Logger.h"
+#include "engine/base/PathManager.h"
 #include "gameobject/base/GameObject.h"
 #include "gameobject/manager/GameObjectManager.h"
 #include "graphics/3d/IRenderable3d.h"
 #include "graphics/3d/Object3d.h"
 #include "manager/graphics/LineManager.h"
+#include "manager/graphics/ModelManager.h"
 #include "manager/scene/LightManager.h"
 #include "sequencer/editor/SequencerEditor.h"
 
@@ -27,8 +33,12 @@ constexpr float kTwoPi = kPi * 2.0f;
 // 正方形の外接円にするための係数（√2）と、縁の余白（m）
 constexpr float kSqrt2 = 1.41421356f;
 constexpr float kPlazaMargin = 0.5f;
-// 線の高さ（石畳の上面より少し上。Z ファイト防止）
-constexpr float kLineLift = 0.03f;
+// 床の高さ。石畳の上面 < 魔法陣の線 < 攻撃範囲の赤い塗り（AttackCue の 0.03）の順に重ねる。
+// 石畳を赤い塗りより上げると、攻撃の範囲が床に埋まって見えなくなる
+constexpr float kTileTop = 0.008f;
+constexpr float kLineHeight = 0.02f;
+// 元の床（上面 y = 0）を下げる量。目地の底（-0.07）より下にして隠す
+constexpr float kBaseFloorDrop = 0.12f;
 // 魔法陣の半径（アリーナの半幅に対する割合）
 constexpr float kRuneInnerRatio = 0.08f;
 constexpr float kRuneMidRatio = 0.28f;
@@ -52,7 +62,6 @@ constexpr float kPillarCapHalfHeight = 0.3f;
 constexpr float kPillarOctagonScale = 0.88f;
 constexpr float kBrokenMinHeight = 1.2f;
 constexpr float kBrokenMaxHeight = 2.8f;
-constexpr float kPillarLightHeightRatio = 0.85f;
 // 岩
 constexpr float kRockMinSize = 1.2f;
 constexpr float kRockMaxSize = 3.0f;
@@ -61,7 +70,8 @@ constexpr float kRockBodyHeightRatio = 0.6f;
 constexpr float kRockBodyDepthRatio = 0.8f;
 constexpr float kMossHalfHeight = 0.1f;
 constexpr float kMossSizeRatio = 0.8f;
-// 門（+Z 側）
+// 門
+constexpr int kMaxArches = 4;
 constexpr float kArchSideX = 5.5f;
 constexpr float kArchSideHalfWidth = 1.1f;
 constexpr float kArchSideHalfHeight = 5.5f;
@@ -72,7 +82,7 @@ constexpr float kArchGlowHalfLength = 4.5f;
 constexpr float kArchGlowHalfThick = 0.1f;
 constexpr float kArchBaseHalfHeight = 0.6f;
 constexpr float kArchBaseRatio = 1.5f;
-// 門の近くには柱を置かない（x の範囲）
+// 門の近くには柱を置かない（通り道の半幅）
 constexpr float kArchClearHalfWidth = 9.0f;
 // 遠景
 constexpr float kIslandMinHeight = 16.0f;
@@ -104,13 +114,87 @@ constexpr float kRiserHiddenY = -100.0f;
 // 点光源
 constexpr float kRuneLightHeight = 2.5f;
 constexpr float kPointLightDecay = 1.5f;
-constexpr char kRuneLightName[] = "Stage_RuneLight";
-constexpr char kPillarLightPrefix[] = "Stage_PillarLight_";
+
+// モデル。並びは StageField::ModelKind と同じ。models/<名前>/<末尾の名前>.obj を読む
+constexpr const char* kModelNames[] = {
+	"stage/pillar", "stage/pillar_broken", "stage/arch", "stage/rock_a", "stage/rock_b", "stage/rock_c", "stage/tree",
+	"stage/crystal", "stage/torch", "stage/flame", "stage/floor_a", "stage/floor_b", "stage/ground", "stage/island",
+};
+constexpr char kModelExtension[] = ".obj";
+// モデルの元の寸法（tools/blender/stage1_models.py と合わせる。m）
+constexpr float kModelPlazaRadius = 32.32f;
+constexpr float kModelPillarHeight = 8.5f;
+constexpr float kModelPillarWidth = 1.6f;
+constexpr float kTorchBowlHeight = 1.8f;
+// 石畳のモデルは広場を 16 等分した扇形
+constexpr int kFloorSectors = 16;
+// 折れた柱の高さのばらつき
+constexpr float kBrokenScaleMin = 0.8f;
+constexpr float kBrokenScaleMax = 1.15f;
+// 岩の大きさの倍率と、縦のばらつき。地面が波打つので少し沈める
+constexpr float kRockModelScale = 0.9f;
+constexpr float kRockHeightMin = 0.8f;
+constexpr float kRockHeightMax = 1.3f;
+constexpr int kRockVariations = 3;
+constexpr float kGroundSink = 0.2f;
+// 枯れ木
+constexpr float kTreeMinScale = 0.9f;
+constexpr float kTreeMaxScale = 1.5f;
+constexpr float kTreeBoxHalfWidth = 0.2f;
+constexpr float kTreeBoxHalfHeight = 2.4f;
+// 燭台。戦える範囲の縁から外への距離と、辺に沿った位置（半幅に対する割合）
+constexpr float kTorchOutside = 2.0f;
+constexpr float kTorchAlongRatio = 0.5f;
+constexpr float kTorchLightHeight = 2.7f;
+constexpr float kTorchBoxHalfWidth = 0.2f;
+constexpr float kFlameBoxHalfWidth = 0.18f;
+constexpr float kFlameBoxHalfHeight = 0.35f;
+// 炎のゆらぎ。割り切れない 2 つの速さを掛けて、繰り返しに見えないようにする
+constexpr float kFlickerSpeedA = 9.0f;
+constexpr float kFlickerSpeedB = 5.3f;
+constexpr float kFlickerPhaseB = 1.7f;
+// 水晶。広場の縁から外への距離
+constexpr float kCrystalOutside = 1.8f;
+constexpr float kCrystalMinScale = 0.8f;
+constexpr float kCrystalMaxScale = 1.25f;
+constexpr float kCrystalLightHeight = 1.6f;
+constexpr float kCrystalBoxHalfWidth = 0.3f;
+constexpr float kCrystalBoxHalfHeight = 0.9f;
+constexpr float kDegToRad = kPi / 180.0f;
+
+// 照明のプリセット。中身は JSON（光と霧の項目だけ）
+struct LightingPreset
+{
+	const char* label;
+	const char* path;
+};
+constexpr LightingPreset kLightingPresets[] = {
+	{ "夕暮れ", "json/arena/stage/lighting/dusk.json" },
+	{ "月夜", "json/arena/stage/lighting/moonlit.json" },
+	{ "明るめ", "json/arena/stage/lighting/bright.json" },
+};
+constexpr int kJsonIndent = 2;
+
+/** @brief 門の向き。中心から見た外向き（XZ）。 */
+struct GateDirection
+{
+	float x;
+	float z;
+};
+// 奥、左、右、手前の順
+constexpr GateDirection kGateDirections[kMaxArches] = { { 0.0f, 1.0f }, { -1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, -1.0f } };
 
 /** @brief 0〜1 の線形補間 */
 float LerpF(float a, float b, float t)
 {
 	return a + (b - a) * t;
+}
+
+/** @brief 炎のゆらぎ。1 - amount 〜 1 の倍率。 */
+float FlickerScale(float time, float phase, float amount)
+{
+	const float wave = std::sin(time * kFlickerSpeedA + phase) * std::sin(time * kFlickerSpeedB + phase * kFlickerPhaseB);
+	return 1.0f - amount * (0.5f + 0.5f * wave);
 }
 
 Vector4 ToColor(const Vector3& c)
@@ -122,6 +206,7 @@ Vector4 ToColor(const Vector3& c)
 StageFieldTuning::StageFieldTuning()
 {
 	Register("enabled", &enabled);
+	Register("useModels", &useModels);
 	Register("ringCount", &ringCount);
 	Register("tileLength", &tileLength);
 	Register("tileGap", &tileGap);
@@ -132,12 +217,15 @@ StageFieldTuning::StageFieldTuning()
 	Register("pillarMinHeight", &pillarMinHeight);
 	Register("pillarMaxHeight", &pillarMaxHeight);
 	Register("brokenRatio", &brokenRatio);
-	Register("pillarLightCount", &pillarLightCount);
 	Register("rockCount", &rockCount);
 	Register("rockDistanceMin", &rockDistanceMin);
 	Register("rockDistanceMax", &rockDistanceMax);
 	Register("archEnabled", &archEnabled);
 	Register("archDistance", &archDistance);
+	Register("archCount", &archCount);
+	Register("treeCount", &treeCount);
+	Register("torchCount", &torchCount);
+	Register("crystalCount", &crystalCount);
 	Register("islandCount", &islandCount);
 	Register("islandDistance", &islandDistance);
 	Register("starCount", &starCount);
@@ -149,6 +237,7 @@ StageFieldTuning::StageFieldTuning()
 	Register("pillarColor", &pillarColor);
 	Register("mossColor", &mossColor);
 	Register("rockColor", &rockColor);
+	Register("woodColor", &woodColor);
 	Register("islandColor", &islandColor);
 	Register("runeColor", &runeColor);
 	Register("crackColor", &crackColor);
@@ -156,15 +245,23 @@ StageFieldTuning::StageFieldTuning()
 	Register("starColor", &starColor);
 	Register("fireflyColor", &fireflyColor);
 	Register("riserColor", &riserColor);
+	Register("flameColor", &flameColor);
+	Register("crystalColor", &crystalColor);
 	Register("ambientColor", &ambientColor);
 	Register("sunColor", &sunColor);
 	Register("sunIntensity", &sunIntensity);
+	Register("sunAzimuthDeg", &sunAzimuthDeg);
+	Register("sunElevationDeg", &sunElevationDeg);
 	Register("runeLightColor", &runeLightColor);
 	Register("runeLightIntensity", &runeLightIntensity);
 	Register("runeLightRadius", &runeLightRadius);
-	Register("pillarLightColor", &pillarLightColor);
-	Register("pillarLightIntensity", &pillarLightIntensity);
-	Register("pillarLightRadius", &pillarLightRadius);
+	Register("torchLightColor", &torchLightColor);
+	Register("torchLightIntensity", &torchLightIntensity);
+	Register("torchLightRadius", &torchLightRadius);
+	Register("torchFlicker", &torchFlicker);
+	Register("crystalLightColor", &crystalLightColor);
+	Register("crystalLightIntensity", &crystalLightIntensity);
+	Register("crystalLightRadius", &crystalLightRadius);
 	Register("fogEnabled", &fogEnabled);
 	Register("fogColor", &fogColor);
 	Register("fogDensity", &fogDensity);
@@ -181,6 +278,52 @@ StageFieldTuning::StageFieldTuning()
 	Register("riserHeight", &riserHeight);
 }
 
+bool StageFieldTuning::ApplyPreset(const std::string& relativePath)
+{
+	std::ifstream input(KCE::PathManager::ResolveApplicationResource(relativePath));
+	const nlohmann::json json = input ? nlohmann::json::parse(input, nullptr, false) : nlohmann::json();
+	if (!json.is_object())
+	{
+		KCE::Logger::Log("StageField: プリセット " + relativePath + " を読めません（今の値のまま）\n", KCE::Logger::LogLevel::Warning);
+		return false;
+	}
+	Deserialize(json);
+	return true;
+}
+
+bool StageFieldTuning::SavePreset(const std::string& relativePath) const
+{
+	const auto fullPath = KCE::PathManager::ResolveApplicationResource(relativePath);
+	nlohmann::json json;
+	{
+		std::ifstream input(fullPath);
+		json = input ? nlohmann::json::parse(input, nullptr, false) : nlohmann::json();
+	}
+	if (!json.is_object())
+	{
+		KCE::Logger::Log("StageField: プリセット " + relativePath + " を読めないので、保存をやめた\n", KCE::Logger::LogLevel::Error);
+		return false;
+	}
+	// 元からある項目だけ差し替える。数や形まで混ざらないように
+	const nlohmann::json current = Serialize();
+	for (auto& [key, value] : json.items())
+	{
+		if (current.contains(key))
+		{
+			value = current.at(key);
+		}
+	}
+	std::ofstream output(fullPath);
+	output << json.dump(kJsonIndent) << '\n';
+	output.close();
+	if (!output)
+	{
+		KCE::Logger::Log("StageField: プリセット " + relativePath + " を書き出せません\n", KCE::Logger::LogLevel::Error);
+		return false;
+	}
+	return true;
+}
+
 float StageField::Rand01()
 {
 	// xorshift32。作る位置が毎回同じになればいいので、品質は問わない
@@ -190,7 +333,23 @@ float StageField::Rand01()
 	return static_cast<float>(seed_ & 0xFFFFFFu) / static_cast<float>(0x1000000u);
 }
 
-KCE::GameObject* StageField::MakeBox(const std::string& name, const Vector3& position, const Vector3& halfScale, float yaw, int colorKind, bool emissive, float shade)
+void StageField::LoadModels()
+{
+	static_assert(std::size(kModelNames) == static_cast<size_t>(ModelKind::Count), "kModelNames と ModelKind の数が違う");
+	KCE::ModelManager* models = KCE::ModelManager::GetInstance();
+	for (size_t i = 0; i < modelReady_.size(); ++i)
+	{
+		modelReady_[i] = false;
+		if (tuning_.useModels)
+		{
+			// 読めなければ登録されず nullptr が返る（原因はエンジンがログに出す）
+			models->LoadModel(kModelNames[i], kModelExtension);
+			modelReady_[i] = models->FindModel(kModelNames[i]) != nullptr;
+		}
+	}
+}
+
+KCE::GameObject* StageField::MakePiece(const std::string& name, const std::string& modelName, const Vector3& position, const Vector3& scale, float yaw, Paint paint, bool emissive, float shade)
 {
 	if (pieces_.size() >= kMaxPieces || !manager_)
 	{
@@ -201,12 +360,17 @@ KCE::GameObject* StageField::MakeBox(const std::string& name, const Vector3& pos
 	{
 		return nullptr;
 	}
+	if (!modelName.empty())
+	{
+		// 素材の設定はモデルごとに持つので、色やライトより先に差し替える
+		object->SetModel(modelName);
+	}
 	object->SetPosition(position);
-	object->SetScale(halfScale);
+	object->SetScale(scale);
 	object->SetRotation({ 0.0f, yaw, 0.0f });
 	if (emissive)
 	{
-		// ライト無しの Forward で HDR の色をそのまま出す（ブルームで光る）
+		// ライト無しの Forward で HDR の色をそのまま出す
 		if (KCE::IRenderable3d* renderable = object->GetRenderable3d())
 		{
 			renderable->SetRenderingType(KCE::RenderingType::Forward);
@@ -215,34 +379,65 @@ KCE::GameObject* StageField::MakeBox(const std::string& name, const Vector3& pos
 	}
 	if (KCE::Object3d* obj3d = object->GetObject3d())
 	{
-		// 飾りは影を落とさない（影のパスを軽く保つ）
-		obj3d->SetCastShadow(false);
+		// 影は、立っている物だけが落とす。床・遠景・光る物は落とさない（影のパスを軽く保つ）
+		const bool standing = paint == Paint::Pillar || paint == Paint::Moss || paint == Paint::Rock || paint == Paint::Wood;
+		obj3d->SetCastShadow(standing && !emissive);
 	}
 	object->SetUpdateEnabled(false);
 
 	Piece piece;
 	piece.object = object;
-	piece.colorKind = colorKind;
+	piece.paint = paint;
 	piece.shade = shade;
 	pieces_.push_back(piece);
 	object->SetColor(ToColor(ColorOf(piece)));
 	return object;
 }
 
+KCE::GameObject* StageField::MakeBox(const std::string& name, const Vector3& position, const Vector3& halfScale, float yaw, Paint paint, bool emissive, float shade)
+{
+	return MakePiece(name, {}, position, halfScale, yaw, paint, emissive, shade);
+}
+
+KCE::GameObject* StageField::MakeModel(ModelKind kind, const std::string& name, const Vector3& position, const Vector3& scale, float yaw, Paint paint, bool emissive)
+{
+	return MakePiece(name, kModelNames[static_cast<size_t>(kind)], position, scale, yaw, paint, emissive, 0.0f);
+}
+
+bool StageField::IsInGate(float x, float z) const
+{
+	const int count = tuning_.archEnabled ? std::clamp(tuning_.archCount, 0, kMaxArches) : 0;
+	for (int i = 0; i < count; ++i)
+	{
+		const GateDirection& d = kGateDirections[i];
+		const float outward = x * d.x + z * d.z;
+		const float sideways = x * d.z - z * d.x;
+		if (outward > 0.0f && std::fabs(sideways) < kArchClearHalfWidth)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 Vector3 StageField::ColorOf(const Piece& piece) const
 {
 	const StageFieldTuning& t = tuning_;
-	switch (piece.colorKind)
+	switch (piece.paint)
 	{
-	case 0:
+	case Paint::Tile:
 		return { LerpF(t.tileColorA.x, t.tileColorB.x, piece.shade), LerpF(t.tileColorA.y, t.tileColorB.y, piece.shade), LerpF(t.tileColorA.z, t.tileColorB.z, piece.shade) };
-	case 1: return t.pillarColor;
-	case 2: return t.mossColor;
-	case 3: return t.rockColor;
-	case 4: return t.islandColor;
-	case 5: return t.starColor;
-	case 6: return t.fireflyColor;
-	case 7: return t.riserColor;
+	case Paint::Pillar: return t.pillarColor;
+	case Paint::Moss: return t.mossColor;
+	case Paint::Rock: return t.rockColor;
+	case Paint::Island: return t.islandColor;
+	case Paint::Star: return t.starColor;
+	case Paint::Firefly: return t.fireflyColor;
+	case Paint::Riser: return t.riserColor;
+	case Paint::Ground: return t.groundColor;
+	case Paint::Wood: return t.woodColor;
+	case Paint::Flame: return t.flameColor;
+	case Paint::Crystal: return t.crystalColor;
 	default: return t.runeColor;
 	}
 }
@@ -256,10 +451,18 @@ void StageField::ApplyColors()
 			piece.object->SetColor(ToColor(ColorOf(piece)));
 		}
 	}
-	if (baseFloor_)
+	ApplyBaseFloor();
+}
+
+void StageField::ApplyBaseFloor()
+{
+	if (!baseFloor_)
 	{
-		baseFloor_->SetColor(ToColor(active_ ? tuning_.groundColor : Vector3{ prevFloorColor_.x, prevFloorColor_.y, prevFloorColor_.z }));
+		return;
 	}
+	baseFloor_->SetColor(ToColor(active_ ? tuning_.groundColor : Vector3{ prevFloorColor_.x, prevFloorColor_.y, prevFloorColor_.z }));
+	// 石畳の目地が見えるように、元の床を下へどける
+	baseFloor_->SetPosition({ prevFloorPosition_.x, prevFloorPosition_.y - (active_ ? kBaseFloorDrop : 0.0f), prevFloorPosition_.z });
 }
 
 void StageField::Initialize(KCE::GameObjectManager* manager, KCE::LightManager* lightManager, KCE::GameObject* baseFloor, float arenaHalfSize, const std::string& tuningPath)
@@ -279,23 +482,30 @@ void StageField::Initialize(KCE::GameObjectManager* manager, KCE::LightManager* 
 	risers_.clear();
 	cracks_.clear();
 	cracks_.reserve(static_cast<size_t>(kCrackCount * kCrackSegments));
+	lights_.clear();
+	lights_.reserve(1 + kMaxTorches + kMaxCrystals);
 
 	if (baseFloor_)
 	{
+		prevFloorPosition_ = baseFloor_->GetPosition();
 		if (KCE::IRenderable3d* renderable = baseFloor_->GetRenderable3d())
 		{
 			prevFloorColor_ = renderable->GetColor();
 		}
 	}
 
+	LoadModels();
 	BuildFloor();
 	BuildPillars();
 	BuildRocks();
 	BuildArch();
+	BuildTrees();
+	AddLight("Stage_RuneLight", LightKind::Rune, { 0.0f, kRuneLightHeight, 0.0f }, 0.0f);
+	BuildTorches();
+	BuildCrystals();
 	BuildSky();
 	BuildParticles();
 	BuildCracks();
-	SetupLights();
 
 	active_ = tuning_.enabled;
 	ApplyVisibility();
@@ -310,12 +520,12 @@ void StageField::Finalize()
 	ApplyFogAndLights(false);
 	if (lightManager_)
 	{
-		for (const std::string& name : lightNames_)
+		for (const StageLight& light : lights_)
 		{
-			lightManager_->RemovePointLight(name);
+			lightManager_->RemovePointLight(light.name);
 		}
 	}
-	lightNames_.clear();
+	lights_.clear();
 	pieces_.clear();
 	manager_ = nullptr;
 	lightManager_ = nullptr;
@@ -324,7 +534,24 @@ void StageField::Finalize()
 
 void StageField::BuildFloor()
 {
-	// 石畳。同心円のリングに、石を 1 枚ずつ並べる（リングごとに色味を変える）
+	const float plazaScale = plazaRadius_ / kModelPlazaRadius;
+	if (HasModel(ModelKind::Ground))
+	{
+		// 広場の外の地面。縁が崩れた浮島の形
+		MakeModel(ModelKind::Ground, "Stage_Ground", { 0.0f, 0.0f, 0.0f }, { plazaScale, 1.0f, plazaScale }, 0.0f, Paint::Ground, false);
+	}
+	if (HasModel(ModelKind::FloorA) && HasModel(ModelKind::FloorB))
+	{
+		// 扇形を 2 種類、交互に回して並べる。継ぎ目の石の並びは 2 種類でそろえてある
+		for (int i = 0; i < kFloorSectors; ++i)
+		{
+			const float yaw = kTwoPi * static_cast<float>(i) / static_cast<float>(kFloorSectors);
+			MakeModel(i % 2 == 0 ? ModelKind::FloorA : ModelKind::FloorB, "Stage_Floor", { 0.0f, 0.0f, 0.0f }, { plazaScale, 1.0f, plazaScale }, yaw, Paint::Tile, false);
+		}
+		return;
+	}
+
+	// モデルが無いときの石畳。同心円のリングに、石を 1 枚ずつ並べる（リングごとに色味を変える）
 	const int rings = (std::max)(1, tuning_.ringCount);
 	const float ringWidth = plazaRadius_ / static_cast<float>(rings);
 	for (int ring = 0; ring < rings; ++ring)
@@ -342,9 +569,9 @@ void StageField::BuildFloor()
 			const float jitter = Rand01();
 			const float shade = std::clamp(ringShade * 0.7f + jitter * 0.3f, 0.0f, 1.0f);
 			const float halfY = tuning_.tileHeight * 0.5f;
-			const Vector3 position = { std::cos(angle) * rMid, halfY + (jitter - 0.5f) * kTileHeightJitter, std::sin(angle) * rMid };
+			const Vector3 position = { std::cos(angle) * rMid, kTileTop - halfY - jitter * kTileHeightJitter, std::sin(angle) * rMid };
 			// 箱の X 軸を放射方向に向ける（Y 回転 θ で X 軸は (cosθ, 0, -sinθ)）
-			MakeBox("Stage_Tile", position, { radialHalf, halfY, tangHalf }, -angle, 0, false, shade);
+			MakeBox("Stage_Tile", position, { radialHalf, halfY, tangHalf }, -angle, Paint::Tile, false, shade);
 		}
 	}
 }
@@ -360,31 +587,41 @@ void StageField::BuildPillars()
 		const float x = std::cos(angle) * radius;
 		const float z = std::sin(angle) * radius;
 		// 門の前には置かない
-		if (z > 0.0f && std::fabs(x) < kArchClearHalfWidth)
+		if (IsInGate(x, z))
 		{
 			Rand01();
 			Rand01();
 			continue;
 		}
 		const bool broken = Rand01() < tuning_.brokenRatio;
-		const float height = broken ? LerpF(kBrokenMinHeight, kBrokenMaxHeight, Rand01()) : LerpF(tuning_.pillarMinHeight, tuning_.pillarMaxHeight, Rand01());
+		const float heightRatio = Rand01();
+		const float height = broken ? LerpF(kBrokenMinHeight, kBrokenMaxHeight, heightRatio) : LerpF(tuning_.pillarMinHeight, tuning_.pillarMaxHeight, heightRatio);
 
-		MakeBox("Stage_PillarBase", { x, kPillarBaseHalfHeight, z }, { w * kPillarBaseRatio, kPillarBaseHalfHeight, w * kPillarBaseRatio }, angle, 1, false);
+		if (HasModel(broken ? ModelKind::PillarBroken : ModelKind::Pillar))
+		{
+			// 同じモデルに見えないように、1 本ずつ向きを変える
+			const float widthScale = tuning_.pillarWidth / kModelPillarWidth;
+			const float heightScale = broken ? widthScale * LerpF(kBrokenScaleMin, kBrokenScaleMax, heightRatio) : height / kModelPillarHeight;
+			MakeModel(broken ? ModelKind::PillarBroken : ModelKind::Pillar, "Stage_Pillar", { x, 0.0f, z }, { widthScale, heightScale, widthScale }, Rand01() * kTwoPi, Paint::Pillar, false);
+			continue;
+		}
+
+		MakeBox("Stage_PillarBase", { x, kPillarBaseHalfHeight, z }, { w * kPillarBaseRatio, kPillarBaseHalfHeight, w * kPillarBaseRatio }, angle, Paint::Pillar, false);
 		const float shaftBottom = kPillarBaseHalfHeight * 2.0f;
 		const float shaftHalf = (height - shaftBottom) * 0.5f;
 		const float shaftY = shaftBottom + shaftHalf;
 		// 角を 45 度ずらした 2 本を重ねて、八角柱っぽくする
-		MakeBox("Stage_PillarA", { x, shaftY, z }, { w, shaftHalf, w }, angle, 1, false);
-		MakeBox("Stage_PillarB", { x, shaftY, z }, { w * kPillarOctagonScale, shaftHalf, w * kPillarOctagonScale }, angle + kPi * 0.25f, 1, false);
+		MakeBox("Stage_PillarA", { x, shaftY, z }, { w, shaftHalf, w }, angle, Paint::Pillar, false);
+		MakeBox("Stage_PillarB", { x, shaftY, z }, { w * kPillarOctagonScale, shaftHalf, w * kPillarOctagonScale }, angle + kPi * 0.25f, Paint::Pillar, false);
 		if (broken)
 		{
 			// 欠けた柱。上に苔、足元に瓦礫
-			MakeBox("Stage_PillarMoss", { x, height + kMossHalfHeight, z }, { w * kMossSizeRatio, kMossHalfHeight, w * kMossSizeRatio }, angle, 2, false);
-			MakeBox("Stage_Rubble", { x + w * 1.6f, w * 0.5f, z - w }, { w * 0.6f, w * 0.5f, w * 0.8f }, angle + 0.6f, 1, false);
+			MakeBox("Stage_PillarMoss", { x, height + kMossHalfHeight, z }, { w * kMossSizeRatio, kMossHalfHeight, w * kMossSizeRatio }, angle, Paint::Moss, false);
+			MakeBox("Stage_Rubble", { x + w * 1.6f, w * 0.5f, z - w }, { w * 0.6f, w * 0.5f, w * 0.8f }, angle + 0.6f, Paint::Pillar, false);
 		}
 		else
 		{
-			MakeBox("Stage_PillarCap", { x, height + kPillarCapHalfHeight, z }, { w * kPillarBaseRatio, kPillarCapHalfHeight, w * kPillarBaseRatio }, angle, 1, false);
+			MakeBox("Stage_PillarCap", { x, height + kPillarCapHalfHeight, z }, { w * kPillarBaseRatio, kPillarCapHalfHeight, w * kPillarBaseRatio }, angle, Paint::Pillar, false);
 		}
 	}
 }
@@ -401,14 +638,21 @@ void StageField::BuildRocks()
 		const float x = std::cos(angle) * distance;
 		const float z = std::sin(angle) * distance;
 		// 門の前は空ける
-		if (z > 0.0f && std::fabs(x) < kArchClearHalfWidth)
+		if (IsInGate(x, z))
 		{
+			continue;
+		}
+		const ModelKind kind = static_cast<ModelKind>(static_cast<int>(ModelKind::RockA) + i % kRockVariations);
+		if (HasModel(kind))
+		{
+			const float scale = size * kRockModelScale;
+			MakeModel(kind, "Stage_Rock", { x, -kGroundSink, z }, { scale, scale * LerpF(kRockHeightMin, kRockHeightMax, Rand01()), scale }, yaw, Paint::Rock, false);
 			continue;
 		}
 		const float bodyY = size * kRockSinkRatio;
 		const float bodyHalfY = size * kRockBodyHeightRatio;
-		MakeBox("Stage_Rock", { x, bodyY, z }, { size, bodyHalfY, size * kRockBodyDepthRatio }, yaw, 3, false);
-		MakeBox("Stage_RockMoss", { x, bodyY + bodyHalfY + kMossHalfHeight * 0.5f, z }, { size * kMossSizeRatio, kMossHalfHeight, size * kMossSizeRatio * kRockBodyDepthRatio }, yaw, 2, false);
+		MakeBox("Stage_Rock", { x, bodyY, z }, { size, bodyHalfY, size * kRockBodyDepthRatio }, yaw, Paint::Rock, false);
+		MakeBox("Stage_RockMoss", { x, bodyY + bodyHalfY + kMossHalfHeight * 0.5f, z }, { size * kMossSizeRatio, kMossHalfHeight, size * kMossSizeRatio * kRockBodyDepthRatio }, yaw, Paint::Moss, false);
 	}
 }
 
@@ -418,18 +662,145 @@ void StageField::BuildArch()
 	{
 		return;
 	}
-	const float z = plazaRadius_ + tuning_.archDistance;
-	for (int side = -1; side <= 1; side += 2)
+	const float distance = plazaRadius_ + tuning_.archDistance;
+	const int count = std::clamp(tuning_.archCount, 0, kMaxArches);
+	for (int i = 0; i < count; ++i)
 	{
-		const float x = kArchSideX * static_cast<float>(side);
-		MakeBox("Stage_ArchBase", { x, kArchBaseHalfHeight, z }, { kArchSideHalfWidth * kArchBaseRatio, kArchBaseHalfHeight, kArchSideHalfWidth * kArchBaseRatio }, 0.0f, 1, false);
-		MakeBox("Stage_ArchPillar", { x, kArchBaseHalfHeight * 2.0f + kArchSideHalfHeight, z }, { kArchSideHalfWidth, kArchSideHalfHeight, kArchSideHalfWidth }, 0.0f, 1, false);
+		// 門の正面が中心を向くように回す（Y 回転 θ で Z 軸は (sinθ, 0, cosθ)）
+		const GateDirection& d = kGateDirections[i];
+		const float yaw = std::atan2(d.x, d.z);
+		const Vector3 center = { d.x * distance, 0.0f, d.z * distance };
+		if (HasModel(ModelKind::Arch))
+		{
+			MakeModel(ModelKind::Arch, "Stage_Arch", center, { 1.0f, 1.0f, 1.0f }, yaw, Paint::Pillar, false);
+			continue;
+		}
+		for (int side = -1; side <= 1; side += 2)
+		{
+			const float along = kArchSideX * static_cast<float>(side);
+			const float x = center.x + d.z * along;
+			const float z = center.z - d.x * along;
+			MakeBox("Stage_ArchBase", { x, kArchBaseHalfHeight, z }, { kArchSideHalfWidth * kArchBaseRatio, kArchBaseHalfHeight, kArchSideHalfWidth * kArchBaseRatio }, yaw, Paint::Pillar, false);
+			MakeBox("Stage_ArchPillar", { x, kArchBaseHalfHeight * 2.0f + kArchSideHalfHeight, z }, { kArchSideHalfWidth, kArchSideHalfHeight, kArchSideHalfWidth }, yaw, Paint::Pillar, false);
+		}
+		const float lintelY = kArchBaseHalfHeight * 2.0f + kArchSideHalfHeight * 2.0f + kArchLintelHalfHeight;
+		MakeBox("Stage_ArchLintel", { center.x, lintelY, center.z }, { kArchLintelHalfLength, kArchLintelHalfHeight, kArchLintelHalfDepth }, yaw, Paint::Pillar, false);
+		MakeBox("Stage_ArchMoss", { center.x, lintelY + kArchLintelHalfHeight + kMossHalfHeight, center.z }, { kArchLintelHalfLength * kMossSizeRatio, kMossHalfHeight, kArchLintelHalfDepth * kMossSizeRatio }, yaw, Paint::Moss, false);
+		// まぐさの下に、門の奥から漏れる光の帯
+		MakeBox("Stage_ArchGlow", { center.x, lintelY - kArchLintelHalfHeight - kArchGlowHalfThick, center.z }, { kArchGlowHalfLength, kArchGlowHalfThick, kArchGlowHalfThick }, yaw, Paint::Rune, true);
 	}
-	const float lintelY = kArchBaseHalfHeight * 2.0f + kArchSideHalfHeight * 2.0f + kArchLintelHalfHeight;
-	MakeBox("Stage_ArchLintel", { 0.0f, lintelY, z }, { kArchLintelHalfLength, kArchLintelHalfHeight, kArchLintelHalfDepth }, 0.0f, 1, false);
-	MakeBox("Stage_ArchMoss", { 0.0f, lintelY + kArchLintelHalfHeight + kMossHalfHeight, z }, { kArchLintelHalfLength * kMossSizeRatio, kMossHalfHeight, kArchLintelHalfDepth * kMossSizeRatio }, 0.0f, 2, false);
-	// まぐさの下に、門の奥から漏れる光の帯
-	MakeBox("Stage_ArchGlow", { 0.0f, lintelY - kArchLintelHalfHeight - kArchGlowHalfThick, z }, { kArchGlowHalfLength, kArchGlowHalfThick, kArchGlowHalfThick }, 0.0f, 8, true);
+}
+
+void StageField::BuildTrees()
+{
+	const int count = (std::max)(0, tuning_.treeCount);
+	for (int i = 0; i < count; ++i)
+	{
+		// 等間隔から少しずらす。完全な乱数だと固まって生える
+		const float angle = kTwoPi * (static_cast<float>(i) + Rand01()) / static_cast<float>(count);
+		const float distance = plazaRadius_ + LerpF(tuning_.rockDistanceMin, tuning_.rockDistanceMax, Rand01());
+		const float scale = LerpF(kTreeMinScale, kTreeMaxScale, Rand01());
+		const float yaw = Rand01() * kTwoPi;
+		const float x = std::cos(angle) * distance;
+		const float z = std::sin(angle) * distance;
+		if (IsInGate(x, z))
+		{
+			continue;
+		}
+		if (HasModel(ModelKind::Tree))
+		{
+			MakeModel(ModelKind::Tree, "Stage_Tree", { x, -kGroundSink, z }, { scale, scale, scale }, yaw, Paint::Wood, false);
+		}
+		else
+		{
+			MakeBox("Stage_Tree", { x, kTreeBoxHalfHeight * scale, z }, { kTreeBoxHalfWidth * scale, kTreeBoxHalfHeight * scale, kTreeBoxHalfWidth * scale }, yaw, Paint::Wood, false);
+		}
+	}
+}
+
+void StageField::BuildTorches()
+{
+	const int count = std::clamp(tuning_.torchCount, 0, static_cast<int>(kMaxTorches));
+	const float outside = arenaHalf_ + kTorchOutside;
+	const float along = arenaHalf_ * kTorchAlongRatio;
+	const auto position = [&](int i)
+	{
+		// 4 辺を順に回って、2 周目は反対側へ置く
+		const GateDirection& d = kGateDirections[i % kMaxArches];
+		const float side = i < kMaxArches ? along : -along;
+		return Vector3{ d.x * outside + d.z * side, 0.0f, d.z * outside - d.x * side };
+	};
+	for (int i = 0; i < count; ++i)
+	{
+		const Vector3 p = position(i);
+		if (HasModel(ModelKind::Torch))
+		{
+			MakeModel(ModelKind::Torch, "Stage_Torch", p, { 1.0f, 1.0f, 1.0f }, Rand01() * kTwoPi, Paint::Pillar, false);
+		}
+		else
+		{
+			MakeBox("Stage_Torch", { p.x, kTorchBowlHeight * 0.5f, p.z }, { kTorchBoxHalfWidth, kTorchBowlHeight * 0.5f, kTorchBoxHalfWidth }, 0.0f, Paint::Pillar, false);
+		}
+		AddLight("Stage_TorchLight_" + std::to_string(i), LightKind::Torch, { p.x, kTorchLightHeight, p.z }, Rand01() * kTwoPi);
+	}
+	// 炎は毎フレーム揺らすので、続き番号でまとめて置く
+	flameBegin_ = pieces_.size();
+	for (int i = 0; i < count; ++i)
+	{
+		const Vector3 p = position(i);
+		if (HasModel(ModelKind::Flame))
+		{
+			MakeModel(ModelKind::Flame, "Stage_Flame", { p.x, kTorchBowlHeight, p.z }, { 1.0f, 1.0f, 1.0f }, Rand01() * kTwoPi, Paint::Flame, true);
+		}
+		else
+		{
+			MakeBox("Stage_Flame", { p.x, kTorchBowlHeight + kFlameBoxHalfHeight, p.z }, { kFlameBoxHalfWidth, kFlameBoxHalfHeight, kFlameBoxHalfWidth }, 0.0f, Paint::Flame, true);
+		}
+	}
+	flameEnd_ = pieces_.size();
+}
+
+void StageField::BuildCrystals()
+{
+	const int count = std::clamp(tuning_.crystalCount, 0, static_cast<int>(kMaxCrystals));
+	const int slots = (std::max)(1, tuning_.pillarCount);
+	const float radius = plazaRadius_ + kCrystalOutside;
+	for (int i = 0; i < count; ++i)
+	{
+		// 柱と柱の間に置く（柱は半分ずらした角度に立っている）
+		const float angle = kTwoPi * static_cast<float>((i * slots) / count + 1) / static_cast<float>(slots);
+		const float scale = LerpF(kCrystalMinScale, kCrystalMaxScale, Rand01());
+		const float yaw = Rand01() * kTwoPi;
+		const float x = std::cos(angle) * radius;
+		const float z = std::sin(angle) * radius;
+		if (IsInGate(x, z))
+		{
+			continue;
+		}
+		if (HasModel(ModelKind::Crystal))
+		{
+			MakeModel(ModelKind::Crystal, "Stage_Crystal", { x, 0.0f, z }, { scale, scale, scale }, yaw, Paint::Crystal, true);
+		}
+		else
+		{
+			MakeBox("Stage_Crystal", { x, kCrystalBoxHalfHeight, z }, { kCrystalBoxHalfWidth, kCrystalBoxHalfHeight, kCrystalBoxHalfWidth }, yaw, Paint::Crystal, true);
+		}
+		// 光は水晶より内側へ寄せる。石畳に光だまりを作るため
+		const float lightRadius = radius - kCrystalOutside;
+		AddLight("Stage_CrystalLight_" + std::to_string(i), LightKind::Crystal, { std::cos(angle) * lightRadius, kCrystalLightHeight, std::sin(angle) * lightRadius }, 0.0f);
+	}
+}
+
+void StageField::AddLight(const std::string& name, LightKind kind, const Vector3& position, float phase)
+{
+	if (!lightManager_)
+	{
+		return;
+	}
+	lightManager_->AddPointLight(name);
+	lightManager_->SetPointLightPosition(name, position);
+	lightManager_->SetPointLightDecay(name, kPointLightDecay);
+	lights_.push_back({ name, kind, phase });
 }
 
 void StageField::BuildSky()
@@ -444,12 +815,20 @@ void StageField::BuildSky()
 		const float halfWidth = LerpF(kIslandMinHalfWidth, kIslandMaxHalfWidth, Rand01());
 		const Vector3 offset = { std::cos(angle) * tuning_.islandDistance, height, std::sin(angle) * tuning_.islandDistance };
 		const float yaw = Rand01() * kTwoPi;
-		if (MakeBox("Stage_Island", offset, { halfWidth, kIslandHalfThickness, halfWidth * 0.7f }, yaw, 4, false))
+		if (HasModel(ModelKind::Island))
+		{
+			if (MakeModel(ModelKind::Island, "Stage_Island", offset, { halfWidth, halfWidth, halfWidth }, yaw, Paint::Island, false))
+			{
+				skyOffsets_.push_back({ offset, 0.0f });
+			}
+			continue;
+		}
+		if (MakeBox("Stage_Island", offset, { halfWidth, kIslandHalfThickness, halfWidth * 0.7f }, yaw, Paint::Island, false))
 		{
 			skyOffsets_.push_back({ offset, 0.0f });
 		}
 		const Vector3 under = { offset.x, offset.y - kIslandHalfThickness - kIslandUnderHalfHeight, offset.z };
-		if (MakeBox("Stage_IslandUnder", under, { halfWidth * kIslandUnderRatio, kIslandUnderHalfHeight, halfWidth * kIslandUnderRatio * 0.7f }, yaw + kPi * 0.25f, 4, false))
+		if (MakeBox("Stage_IslandUnder", under, { halfWidth * kIslandUnderRatio, kIslandUnderHalfHeight, halfWidth * kIslandUnderRatio * 0.7f }, yaw + kPi * 0.25f, Paint::Island, false))
 		{
 			skyOffsets_.push_back({ under, 0.0f });
 		}
@@ -462,7 +841,7 @@ void StageField::BuildSky()
 		const float distance = LerpF(kStarMinDistance, kStarMaxDistance, Rand01());
 		const float size = LerpF(kStarMinSize, kStarMaxSize, Rand01());
 		const Vector3 offset = { std::cos(angle) * distance, LerpF(kStarMinHeight, kStarMaxHeight, Rand01()), std::sin(angle) * distance };
-		if (MakeBox("Stage_Star", offset, { size, size, size }, Rand01() * kTwoPi, 5, true))
+		if (MakeBox("Stage_Star", offset, { size, size, size }, Rand01() * kTwoPi, Paint::Star, true))
 		{
 			skyOffsets_.push_back({ offset, Rand01() * kTwoPi });
 		}
@@ -483,7 +862,7 @@ void StageField::BuildParticles()
 		mote.anchor = { std::cos(angle) * distance, 0.0f, std::sin(angle) * distance };
 		mote.phase = Rand01();
 		mote.speed = 1.0f + (Rand01() - 0.5f) * kFireflySpeedJitter;
-		if (MakeBox("Stage_Firefly", { mote.anchor.x, kRiserHiddenY, mote.anchor.z }, { tuning_.fireflySize, tuning_.fireflySize, tuning_.fireflySize }, 0.0f, 6, true))
+		if (MakeBox("Stage_Firefly", { mote.anchor.x, kRiserHiddenY, mote.anchor.z }, { tuning_.fireflySize, tuning_.fireflySize, tuning_.fireflySize }, 0.0f, Paint::Firefly, true))
 		{
 			fireflies_.push_back(mote);
 		}
@@ -494,7 +873,7 @@ void StageField::BuildParticles()
 	const int risers = (std::max)(0, tuning_.riserCount);
 	for (int i = 0; i < risers; ++i)
 	{
-		if (MakeBox("Stage_Riser", { 0.0f, kRiserHiddenY, 0.0f }, { kRiserHalfWidth, kRiserHalfLength, kRiserHalfWidth }, 0.0f, 7, true))
+		if (MakeBox("Stage_Riser", { 0.0f, kRiserHiddenY, 0.0f }, { kRiserHalfWidth, kRiserHalfLength, kRiserHalfWidth }, 0.0f, Paint::Riser, true))
 		{
 			// life <= 0 は空き枠
 			risers_.push_back(Mote{});
@@ -511,7 +890,7 @@ void StageField::BuildCracks()
 	{
 		const float angle = Rand01() * kTwoPi;
 		const float distance = std::sqrt(Rand01()) * areaRadius;
-		Vector3 p = { std::cos(angle) * distance, tuning_.tileHeight + kLineLift, std::sin(angle) * distance };
+		Vector3 p = { std::cos(angle) * distance, kLineHeight, std::sin(angle) * distance };
 		float heading = Rand01() * kTwoPi;
 		for (int s = 0; s < kCrackSegments; ++s)
 		{
@@ -524,35 +903,6 @@ void StageField::BuildCracks()
 			p = next;
 			heading += (Rand01() - 0.5f) * kCrackBend * 2.0f;
 		}
-	}
-}
-
-void StageField::SetupLights()
-{
-	if (!lightManager_)
-	{
-		return;
-	}
-	lightNames_.clear();
-	lightNames_.reserve(kMaxLights + 1);
-	lightNames_.emplace_back(kRuneLightName);
-	lightManager_->AddPointLight(kRuneLightName);
-	lightManager_->SetPointLightPosition(kRuneLightName, { 0.0f, kRuneLightHeight, 0.0f });
-	lightManager_->SetPointLightDecay(kRuneLightName, kPointLightDecay);
-
-	// 縁の柱のうち、等間隔に選んだものの上に置く（門の前は除く）
-	const int pillars = (std::max)(1, tuning_.pillarCount);
-	const int lights = std::clamp(tuning_.pillarLightCount, 0, static_cast<int>(kMaxLights));
-	const float radius = plazaRadius_ + tuning_.pillarDistance;
-	for (int i = 0; i < lights; ++i)
-	{
-		const int pillarIndex = (i * pillars) / lights;
-		const float angle = kTwoPi * (static_cast<float>(pillarIndex) + 0.5f) / static_cast<float>(pillars);
-		const std::string name = std::string(kPillarLightPrefix) + std::to_string(i);
-		lightNames_.push_back(name);
-		lightManager_->AddPointLight(name);
-		lightManager_->SetPointLightPosition(name, { std::cos(angle) * radius, tuning_.pillarMinHeight * kPillarLightHeightRatio, std::sin(angle) * radius });
-		lightManager_->SetPointLightDecay(name, kPointLightDecay);
 	}
 }
 
@@ -582,19 +932,36 @@ void StageField::ApplyFogAndLights(bool on)
 			}
 			lightsApplied_ = true;
 		}
+		const float azimuth = tuning_.sunAzimuthDeg * kDegToRad;
+		const float elevation = tuning_.sunElevationDeg * kDegToRad;
 		KCE::DirectionalLight sun = prevDirectional_;
 		sun.color = ToColor(tuning_.sunColor);
-		sun.intensity = tuning_.sunIntensity;
-		sun.ambient = ToColor(tuning_.ambientColor);
+		sun.intensity = muteSun_ ? 0.0f : tuning_.sunIntensity;
+		// 来る方角と高さから、光の進む向き（逆向き）を作る
+		sun.direction = { -std::sin(azimuth) * std::cos(elevation), -std::sin(elevation), -std::cos(azimuth) * std::cos(elevation) };
+		sun.ambient = ToColor(muteAmbient_ ? Vector3{ 0.0f, 0.0f, 0.0f } : tuning_.ambientColor);
 		lightManager_->SetDirectionalLight(sun);
 
-		for (size_t i = 0; i < lightNames_.size(); ++i)
+		for (const StageLight& light : lights_)
 		{
-			const std::string& name = lightNames_[i];
-			const bool isRune = (i == 0);
-			lightManager_->SetPointLightColor(name, ToColor(isRune ? tuning_.runeLightColor : tuning_.pillarLightColor));
-			lightManager_->SetPointLightIntensity(name, isRune ? tuning_.runeLightIntensity : tuning_.pillarLightIntensity);
-			lightManager_->SetPointLightRadius(name, isRune ? tuning_.runeLightRadius : tuning_.pillarLightRadius);
+			const Vector3* color = &tuning_.runeLightColor;
+			float intensity = tuning_.runeLightIntensity;
+			float radius = tuning_.runeLightRadius;
+			if (light.kind == LightKind::Torch)
+			{
+				color = &tuning_.torchLightColor;
+				intensity = tuning_.torchLightIntensity * FlickerScale(time_, light.phase, tuning_.torchFlicker);
+				radius = tuning_.torchLightRadius;
+			}
+			else if (light.kind == LightKind::Crystal)
+			{
+				color = &tuning_.crystalLightColor;
+				intensity = tuning_.crystalLightIntensity;
+				radius = tuning_.crystalLightRadius;
+			}
+			lightManager_->SetPointLightColor(light.name, ToColor(*color));
+			lightManager_->SetPointLightIntensity(light.name, muteAccent_ ? 0.0f : intensity);
+			lightManager_->SetPointLightRadius(light.name, radius);
 		}
 		if (fog && tuning_.fogEnabled)
 		{
@@ -617,9 +984,9 @@ void StageField::ApplyFogAndLights(bool on)
 		{
 			lightManager_->SetDirectionalLight(prevDirectional_);
 		}
-		for (const std::string& name : lightNames_)
+		for (const StageLight& light : lights_)
 		{
-			lightManager_->SetPointLightIntensity(name, 0.0f);
+			lightManager_->SetPointLightIntensity(light.name, 0.0f);
 		}
 		if (fog && hasPrevFog_)
 		{
@@ -638,10 +1005,7 @@ void StageField::ApplyVisibility()
 			piece.object->SetVisible(active_);
 		}
 	}
-	if (baseFloor_)
-	{
-		baseFloor_->SetColor(ToColor(active_ ? tuning_.groundColor : Vector3{ prevFloorColor_.x, prevFloorColor_.y, prevFloorColor_.z }));
-	}
+	ApplyBaseFloor();
 }
 
 void StageField::Update(const Vector3& playerPosition, float dt)
@@ -670,10 +1034,32 @@ void StageField::Update(const Vector3& playerPosition, float dt)
 		}
 		const SkyOffset& s = skyOffsets_[i];
 		object->SetPosition({ playerPosition.x + s.offset.x, s.offset.y, playerPosition.z + s.offset.z });
-		if (pieces_[skyBegin_ + i].colorKind == 5)
+		if (pieces_[skyBegin_ + i].paint == Paint::Star)
 		{
 			const float twinkle = twinkleBase + kTwinkleDepth * (0.5f + 0.5f * std::sin(time_ * kTwinkleSpeed + s.twinklePhase));
 			object->SetScale({ twinkle * kStarMaxSize, twinkle * kStarMaxSize, twinkle * kStarMaxSize });
+		}
+	}
+
+	// 炎。光の強さと同じゆらぎで伸び縮みさせる
+	for (size_t i = flameBegin_, lightIndex = 0; i < flameEnd_; ++i)
+	{
+		while (lightIndex < lights_.size() && lights_[lightIndex].kind != LightKind::Torch)
+		{
+			++lightIndex;
+		}
+		if (lightIndex >= lights_.size())
+		{
+			break;
+		}
+		const float flicker = FlickerScale(time_, lights_[lightIndex++].phase, tuning_.torchFlicker);
+		if (HasModel(ModelKind::Flame))
+		{
+			pieces_[i].object->SetScale({ 1.0f, flicker, 1.0f });
+		}
+		else
+		{
+			pieces_[i].object->SetScale({ kFlameBoxHalfWidth, kFlameBoxHalfHeight * flicker, kFlameBoxHalfWidth });
 		}
 	}
 
@@ -739,7 +1125,7 @@ void StageField::Update(const Vector3& playerPosition, float dt)
 		m.life -= dt * lifeRate * m.speed;
 		const float t = 1.0f - (std::max)(0.0f, m.life);
 		const float fade = std::sin(kPi * std::clamp(t, 0.0f, 1.0f));
-		object->SetPosition({ m.anchor.x, tuning_.tileHeight + t * tuning_.riserHeight, m.anchor.z });
+		object->SetPosition({ m.anchor.x, t * tuning_.riserHeight, m.anchor.z });
 		object->SetScale({ kRiserHalfWidth * fade, kRiserHalfLength * fade, kRiserHalfWidth * fade });
 	}
 }
@@ -764,7 +1150,7 @@ void StageField::DrawLines() const
 		return;
 	}
 	KCE::LineManager* lines = KCE::LineManager::GetInstance();
-	const float y = tuning_.tileHeight + kLineLift;
+	const float y = kLineHeight;
 
 	// 割れ目
 	const Vector4 crack = ToColor(tuning_.crackColor);
@@ -823,6 +1209,33 @@ void StageField::DrawImGui()
 	{
 		// 反映は次の Update
 	}
+	ImGui::SeparatorText("照明のプリセット");
+	for (int i = 0; i < static_cast<int>(std::size(kLightingPresets)); ++i)
+	{
+		if (i > 0)
+		{
+			ImGui::SameLine();
+		}
+		if (ImGui::RadioButton(kLightingPresets[i].label, presetIndex_ == i) && tuning_.ApplyPreset(kLightingPresets[i].path))
+		{
+			presetIndex_ = i;
+		}
+	}
+	if (presetIndex_ >= 0)
+	{
+		if (ImGui::Button("今の光をこのプリセットに上書き保存"))
+		{
+			tuning_.SavePreset(kLightingPresets[presetIndex_].path);
+		}
+	}
+	ImGui::TextDisabled("次の起動でも使うなら、下の Save で stage1.json に保存する");
+	ImGui::TextUnformatted("役割を見比べる（一時的に消す。保存しない）");
+	ImGui::Checkbox("主光を消す", &muteSun_);
+	ImGui::SameLine();
+	ImGui::Checkbox("環境光を消す", &muteAmbient_);
+	ImGui::SameLine();
+	ImGui::Checkbox("差し色を消す", &muteAccent_);
+	ImGui::Separator();
 	if (ImGui::Button("色を反映（石・柱・星など）"))
 	{
 		ApplyColors();
