@@ -97,6 +97,9 @@
     <ClCompile Include="combat\PlayerDodge.cpp">
       <Filter>combat</Filter>
     </ClCompile>
+    <ClCompile Include="combat\PlayerModel.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
     <ClCompile Include="combat\PlayerParry.cpp">
       <Filter>combat</Filter>
     </ClCompile>
@@ -213,6 +216,9 @@
       <Filter>combat</Filter>
     </ClInclude>
     <ClInclude Include="combat\PlayerDodge.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\PlayerModel.h">
       <Filter>combat</Filter>
     </ClInclude>
     <ClInclude Include="combat\PlayerParry.h">
