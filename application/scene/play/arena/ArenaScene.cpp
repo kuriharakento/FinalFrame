@@ -1431,6 +1431,11 @@ void ArenaScene::ProcessCompanionStrike(const CompanionStrike& strike)
 		{
 			continue;
 		}
+		// 支援の衝撃波は、生き残った敵もひるませる
+		if (!isCounter && soldier.IsAlive())
+		{
+			soldier.ApplyParryBreak(companionTuning_.assistStaggerSec);
+		}
 		HitContext context;
 		context.attacker = nullptr;
 		context.target = soldier.GetGameObject();
@@ -1456,6 +1461,10 @@ void ArenaScene::ProcessCompanionStrike(const CompanionStrike& strike)
 		if (rusher.TakeHit(rushTuning, strike.damage) == RushEnemy::HitResult::Ignored)
 		{
 			continue;
+		}
+		if (!isCounter && rusher.IsAlive())
+		{
+			rusher.ApplyParryBreak(companionTuning_.assistStaggerSec);
 		}
 		HitContext context;
 		context.attacker = nullptr;
@@ -1604,6 +1613,7 @@ void ArenaScene::Draw3D()
 	DrawJustDodgeLines();
 	DrawParryLines();
 	companion_.DrawLines();
+	playerModel_.DrawSlashTrail();
 }
 
 void ArenaScene::Draw2D()
@@ -2021,7 +2031,7 @@ void ArenaScene::DrawDebugImGui()
 		{
 			cameraController_.RequestReset();
 		}
-		ImGui::TextUnformatted("回す: 右スティック / Z X T F / F2 でマウスカメラ。戻す: R / R3");
+		ImGui::TextUnformatted("回す: 右スティック / Z X T F / F1・F2 でマウスカメラ。戻す: R / R3");
 		ImGui::PopID();
 	}
 	if (ImGui::CollapsingHeader("シェイク（JSON を編集して保存 → ボタンで再読込して再生）"))

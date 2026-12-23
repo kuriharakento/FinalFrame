@@ -13,6 +13,7 @@ CompanionTuning::CompanionTuning()
 	Register("guardHeight", &guardHeight);
 	Register("guardSharpness", &guardSharpness);
 	Register("counterDelaySec", &counterDelaySec);
+	Register("guardHoldSec", &guardHoldSec);
 	Register("counterDamage", &counterDamage);
 	Register("counterRadius", &counterRadius);
 	Register("counterFeedbackIntensity", &counterFeedbackIntensity);
@@ -25,6 +26,7 @@ CompanionTuning::CompanionTuning()
 	Register("assistDamage", &assistDamage);
 	Register("assistHitProfile", &assistHitProfile);
 	Register("assistHitIntensity", &assistHitIntensity);
+	Register("assistStaggerSec", &assistStaggerSec);
 	Register("assistFallbackDistance", &assistFallbackDistance);
 	Register("strikeHoldSec", &strikeHoldSec);
 	Register("returnSpeed", &returnSpeed);

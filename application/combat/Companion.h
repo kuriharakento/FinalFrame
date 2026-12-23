@@ -182,6 +182,8 @@ private:
 	// 直近の follow / 構えの目標位置（デバッグ表示用）
 	KCE::Vector3 lastFollowTarget_ = { 0.0f, 0.0f, 0.0f };
 
+	// 構えが終わったあと、前に残る残り秒（プレイヤーの時計）
+	float guardHoldRemaining_ = 0.0f;
 	// Brace の残り秒（プレイヤーの時計）と、反撃の種類・ダメージ
 	float braceRemaining_ = 0.0f;
 	CompanionStrikeKind pendingKind_ = CompanionStrikeKind::Counter;

@@ -19,8 +19,8 @@ constexpr float kTwoPi = std::numbers::pi_v<float> * 2.0f;
 
 // 見た目（仮の発光する小さなキューブ）。ヒットフラッシュと同じく、Forward・ライト無しで HDR の色を出す
 constexpr float kBodySize = 0.16f;
-constexpr Vector4 kFollowColor = { 0.5f, 2.0f, 2.8f, 1.0f };
-constexpr Vector4 kGuardColor = { 2.4f, 2.9f, 4.0f, 1.0f };
+constexpr Vector4 kFollowColor = { 2.4f, 1.9f, 0.7f, 1.0f };
+constexpr Vector4 kGuardColor = { 4.0f, 3.2f, 1.4f, 1.0f };
 constexpr Vector4 kDashColor = { 4.0f, 3.2f, 1.2f, 1.0f };
 // 受け止め・攻撃の瞬間の光。ヒットフラッシュ（hit/parry.json）の白橙に揃える
 constexpr Vector3 kFlashRgb = { 9.0f, 8.0f, 6.0f };
@@ -47,13 +47,20 @@ constexpr float kMinDelta = 1e-5f;
 // 輪の演出
 constexpr int kRingSegments = 32;
 constexpr float kRingHeight = 0.05f;
-constexpr float kGuardRingRadius = 0.7f;
+constexpr float kGuardRingRadius = 1.15f;
+// 魔法陣の内側の輪と星の大きさ（外側の輪に対する比）
+constexpr float kMagicInnerRatio = 0.82f;
+// 支援の衝撃波。輪を何枚重ねるか、輪ごとの遅れ（秒）、光の柱の本数と高さ（m）
+constexpr int kShockRingCount = 3;
+constexpr float kShockRingDelaySec = 0.07f;
+constexpr int kShockPillarCount = 12;
+constexpr float kShockPillarHeight = 2.6f;
 constexpr float kReactRingSec = 0.4f;
 constexpr float kReactRingStartRadius = 0.6f;
 constexpr float kReactRingGrow = 2.4f;
-constexpr float kShockSec = 0.35f;
+constexpr float kShockSec = 0.5f;
 constexpr float kShockStartRatio = 0.25f;
-constexpr Vector4 kGuardRingColor = { 1.6f, 2.2f, 3.4f, 1.0f };
+constexpr Vector4 kGuardRingColor = { 3.4f, 2.6f, 0.9f, 1.0f };
 constexpr Vector4 kReactRingColor = { 4.0f, 3.6f, 2.4f, 1.0f };
 constexpr Vector4 kShockRingColor = { 4.0f, 3.2f, 1.0f, 1.0f };
 // デバッグ表示
@@ -119,6 +126,24 @@ void DrawShieldRing(const Vector3& center, const Vector3& right, float radius, c
 		lines->DrawLine(p0, p1, color);
 	}
 }
+/** @brief お供の盾。二重の輪と六芒星の魔法陣 */
+void DrawMagicCircle(const Vector3& center, const Vector3& right, float radius, const Vector4& color)
+{
+	DrawShieldRing(center, right, radius, color);
+	DrawShieldRing(center, right, radius * kMagicInnerRatio, color);
+	KCE::LineManager* lines = KCE::LineManager::GetInstance();
+	const auto pointAt = [&](int corner)
+	{
+		// 6つの角を、真上から順に取る
+		const float angle = kTwoPi * (static_cast<float>(corner) / 6.0f + 0.25f);
+		const float r = radius * kMagicInnerRatio;
+		return center + right * (std::cos(angle) * r) + Vector3{ 0.0f, std::sin(angle) * r, 0.0f };
+	};
+	for (int i = 0; i < 6; ++i)
+	{
+		lines->DrawLine(pointAt(i), pointAt(i + 2), color);
+	}
+}
 } // namespace
 
 void Companion::Initialize(KCE::GameObjectManager* manager, const CompanionTuning* tuning, float arenaLimit)
@@ -152,6 +177,7 @@ void Companion::Reset(const Vector3& playerPosition)
 	lastContext_.playerPosition = playerPosition;
 	position_ = ComputeFollowTarget(lastContext_);
 	braceRemaining_ = 0.0f;
+	guardHoldRemaining_ = 0.0f;
 	strikeRemaining_ = 0.0f;
 	hasStrike_ = false;
 	cooldownRemaining_ = 0.0f;
@@ -173,27 +199,32 @@ void Companion::Update(float dt, const CompanionContext& context)
 	bobPhase_ = std::fmod(bobPhase_ + tuning_->bobSpeed * dt, kTwoPi);
 	lastFollowTarget_ = ComputeFollowTarget(context);
 
+	// 構えたら、何をしていても（飛んでいる最中以外は）すぐ主人公の前へ割り込む
+	if (context.guarding)
+	{
+		guardHoldRemaining_ = tuning_->guardHoldSec;
+		if (state_ == CompanionState::Follow || state_ == CompanionState::Return || state_ == CompanionState::Strike)
+		{
+			state_ = CompanionState::Guard;
+			position_ = ComputeGuardTarget(context);
+		}
+	}
+
 	switch (state_)
 	{
 	case CompanionState::Follow:
-		if (context.guarding)
-		{
-			state_ = CompanionState::Guard;
-		}
-		else
-		{
-			SmoothTo(lastFollowTarget_, tuning_->followSharpness, dt);
-		}
+		SmoothTo(lastFollowTarget_, tuning_->followSharpness, dt);
 		break;
 	case CompanionState::Guard:
+		// 構えが終わっても少しだけ前に残って、守ったことが見えるようにする
+		SmoothTo(ComputeGuardTarget(context), tuning_->guardSharpness, dt);
 		if (!context.guarding)
 		{
-			// 空振りや被弾で構えが終わった
-			state_ = CompanionState::Follow;
-		}
-		else
-		{
-			SmoothTo(ComputeGuardTarget(context), tuning_->guardSharpness, dt);
+			guardHoldRemaining_ -= dt;
+			if (guardHoldRemaining_ <= 0.0f)
+			{
+				state_ = CompanionState::Follow;
+			}
 		}
 		break;
 	case CompanionState::Brace:
@@ -259,6 +290,7 @@ void Companion::OnParrySuccess()
 	{
 		pendingKind_ = CompanionStrikeKind::Counter;
 		pendingDamage_ = tuning_->counterDamage;
+		position_ = ComputeGuardTarget(lastContext_);
 		BeginBrace();
 	}
 }
@@ -473,7 +505,7 @@ void Companion::DrawLines() const
 	// ガードの輪（盾のように主人公の前で正面を向く）
 	if (state_ == CompanionState::Guard || state_ == CompanionState::Brace)
 	{
-		DrawShieldRing(position_, right, kGuardRingRadius, kGuardRingColor);
+		DrawMagicCircle(position_, right, kGuardRingRadius, kGuardRingColor);
 	}
 	// 受け止めの輪（PARRY! に添える。広がりながら消える）
 	if (sinceReact_ < kReactRingSec)
@@ -482,11 +514,27 @@ void Companion::DrawLines() const
 		DrawShieldRing(position_, right, kReactRingStartRadius + kReactRingGrow * t, Scaled(kReactRingColor, 1.0f - t));
 	}
 	// 衝撃波の輪（攻撃の地点から、当たり範囲まで広がる）
+	for (int ring = 0; ring < kShockRingCount; ++ring)
+	{
+		const float age = sinceShock_ - kShockRingDelaySec * static_cast<float>(ring);
+		if (age < 0.0f || age >= kShockSec)
+		{
+			continue;
+		}
+		const float t = age / kShockSec;
+		const float radius = shockRadius_ * (kShockStartRatio + (1.0f - kShockStartRatio) * t);
+		DrawCircleXZ(shockCenter_, radius, Scaled(kShockRingColor, 1.0f - t));
+	}
+	// 当たり範囲の縁から光の柱を立てる
 	if (sinceShock_ < kShockSec)
 	{
 		const float t = sinceShock_ / kShockSec;
-		const float radius = shockRadius_ * (kShockStartRatio + (1.0f - kShockStartRatio) * t);
-		DrawCircleXZ(shockCenter_, radius, Scaled(kShockRingColor, 1.0f - t));
+		for (int i = 0; i < kShockPillarCount; ++i)
+		{
+			const float angle = kTwoPi * static_cast<float>(i) / static_cast<float>(kShockPillarCount);
+			const Vector3 base = shockCenter_ + Vector3{ std::cos(angle) * shockRadius_, 0.0f, std::sin(angle) * shockRadius_ };
+			lines->DrawLine(base, base + Vector3{ 0.0f, kShockPillarHeight * (1.0f - t), 0.0f }, Scaled(kShockRingColor, 1.0f - t));
+		}
 	}
 
 	if (!tuning_->showDebug)

@@ -9,6 +9,7 @@
 クリップの区切りは player_model.json の値に合わせる。
   攻撃: 0〜0.2 構え、0.2〜0.4 判定、0.4〜1.0 後隙 / 回避: 0〜0.7 移動 / パリィ: 0〜0.5 構え
 """
+import json
 import os
 import sys
 
@@ -19,15 +20,16 @@ FPS = 60
 MODEL_NAME = "player_mixamo"
 PREFIX = "mixamorig:"
 
-# 剣が速く動いている範囲を「判定」にする。ピークの何割以上かで切る
-SWING_THRESHOLD = 0.4
-# 振り始めより前を構えとして使う最大の秒数と、振り終わりより後を後隙として使う最大の秒数
-MAX_WINDUP_SEC = 0.6
-MAX_FOLLOW_SEC = 0.8
 # 剣の長さ（m）
 SWORD_LENGTH = 1.15
 
-ATTACKS = {"attack1": "great sword slash", "attack2": "great sword slash (3)", "attack3": "great sword slash (2)"}
+# 攻撃に使う動きと、元の動きの中の秒（構えの始め・判定の始め・判定の終わり・後隙の終わり）。
+# 1振りで終わる区間を選び、剣が体の正面を通るところを判定にする
+ATTACKS = {
+    "attack1": ("great sword slash", (0.40, 0.62, 0.77, 1.10)),
+    "attack2": ("great sword slash (3)", (0.60, 0.83, 1.00, 1.15)),
+    "attack3": ("great sword jump attack", (0.70, 1.07, 1.23, 1.33)),
+}
 
 args = sys.argv[sys.argv.index("--") + 1:]
 source_dir = os.path.abspath(args[0])
@@ -90,7 +92,7 @@ def bone_world(name):
 
 
 sources = {name: load_action(os.path.join(pack_dir, file + ".fbx")) for name, file in {
-    **ATTACKS, "idle": "great sword idle", "run": "great sword run (2)", "parry": "great sword blocking",
+    **{name: file for name, (file, _) in ATTACKS.items()}, "idle": "great sword idle", "run": "great sword run (2)", "parry": "great sword blocking",
     "hit": "great sword impact (2)", "death": "two handed sword death"}.items()}
 sources["dodge"] = load_action(os.path.join(source_dir, "Stand To Roll.fbx"))
 
@@ -103,26 +105,6 @@ blade_local = right.to_3x3().normalized().inverted() @ grip_direction
 idle_hips = arm.pose.bones[PREFIX + "Hips"].matrix.to_translation().copy()
 
 
-def swing_window(loaded):
-    """剣先が一番速いところを中心に、振っている範囲（秒）を返す。"""
-    assign(loaded)
-    first = loaded[0].frame_range[0]
-    tips = []
-    for i in range(int(loaded[0].frame_range[1] - first) + 1):
-        scene.frame_set(int(first) + i)
-        hand = bone_world("RightHand")
-        tips.append(hand.to_translation() + (hand.to_3x3().normalized() @ blade_local) * SWORD_LENGTH
-                    - bone_world("Hips").to_translation())
-    speed = [(tips[i + 1] - tips[i]).length for i in range(len(tips) - 1)]
-    peak = max(range(len(speed)), key=speed.__getitem__)
-    start = end = peak
-    while start > 0 and speed[start - 1] > speed[peak] * SWING_THRESHOLD:
-        start -= 1
-    while end < len(speed) - 1 and speed[end + 1] > speed[peak] * SWING_THRESHOLD:
-        end += 1
-    return start / scene.render.fps, (end + 1) / scene.render.fps
-
-
 def piecewise(points, t):
     for (t0, s0), (t1, s1) in zip(points, points[1:]):
         if t <= t1:
@@ -132,12 +114,8 @@ def piecewise(points, t):
 
 # クリップ名: (元の動き, [(出力の秒, 元の秒)])
 timelines = {}
-for name in ATTACKS:
-    start, end = swing_window(sources[name])
-    total = duration_of(sources[name])
-    timelines[name] = [(0.0, max(0.0, start - MAX_WINDUP_SEC)), (0.2, start), (0.4, end),
-                       (1.0, min(total, end + MAX_FOLLOW_SEC))]
-    print(f"{name}: swing {start:.2f}-{end:.2f} / {total:.2f}s")
+for name, (_, times) in ATTACKS.items():
+    timelines[name] = list(zip((0.0, 0.2, 0.4, 1.0), times))
 for name in ("idle", "run"):
     total = duration_of(sources[name])
     timelines[name] = [(0.0, 0.0), (total, total)]
@@ -172,7 +150,7 @@ bpy.context.view_layer.objects.active = arm
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 
 # --- 色。エンジンは材質の色を読まないので、色見本の画像で塗り分ける ---
-PALETTE = [(0.80, 0.84, 0.92), (0.16, 0.18, 0.25), (0.25, 0.95, 1.00), (0.42, 0.47, 0.60)]
+PALETTE = [(0.24, 0.29, 0.40), (0.16, 0.18, 0.25), (0.25, 0.95, 1.00), (0.42, 0.47, 0.60)]
 LIGHT, DARK, GLOW, METAL = range(4)
 CELL = 16
 image = bpy.data.images.new("palette", CELL * len(PALETTE), CELL)
@@ -201,7 +179,7 @@ def paint(mesh, color_of_face):
 
 
 for o in meshes:
-    color = DARK if "Joint" in o.name else LIGHT
+    color = GLOW if "Joint" in o.name else LIGHT
     paint(o.data, lambda _, c=color: c)
 
 # --- 剣。持ち手を中心に、刃を axis の向きへ伸ばす ---
@@ -281,6 +259,24 @@ for name, poses in baked.items():
                 position.y = hips_rest.translation.y
             bone.location = hips_rest.inverted() @ position
             bone.keyframe_insert("location", frame=index)
+
+# --- 剣の軌跡。ゲーム側が同じ軌道に光の線を引く。座標はエンジンの向き（X 反転、Y が上、Z が前） ---
+rest_inverse = arm.data.bones[PREFIX + "RightHand"].matrix_local.inverted()
+trail = {}
+for name in ATTACKS:
+    arm.animation_data.action = bpy.data.actions[name]
+    samples = []
+    for index in range(len(baked[name])):
+        scene.frame_set(index)
+        follow = arm.pose.bones[PREFIX + "RightHand"].matrix @ rest_inverse
+        row = []
+        for along in (0.14, SWORD_LENGTH):
+            point = follow @ (grip + axis * along)
+            row += [round(-point.x, 4), round(point.z, 4), round(-point.y, 4)]
+        samples.append(row)
+    trail[name] = samples
+with open(os.path.join(out_dir, "trail.json"), "w", encoding="utf-8") as file:
+    json.dump({"samplesPerSec": FPS, "clips": trail}, file)
 
 arm.animation_data.action = bpy.data.actions["idle"]
 scene.frame_set(0)

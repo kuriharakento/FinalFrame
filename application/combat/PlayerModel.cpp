@@ -1,8 +1,14 @@
 #include "PlayerModel.h"
+#include <array>
+#include <fstream>
+#include <nlohmann/json.hpp>
+#include "engine/base/PathManager.h"
+#include "manager/graphics/LineManager.h"
 
 #include <algorithm>
 #include <cmath>
 
+#include "math/Vector4.h"
 #include "base/Logger.h"
 #include "gameobject/base/GameObject.h"
 #include "gameobject/component/render/SkinnedModelRendererComponent.h"
@@ -14,6 +20,11 @@ using KCE::Vector3;
 
 // Mixamo の素材は git に入らないので、作っていない環境では仮の人型を使う
 constexpr const char* kFallbackModelName = "player_dummy";
+
+// 剣の軌跡。残る長さ（クリップの秒）・色・刃のどこに線を引くか（0 が根元、1 が先端）
+constexpr float kTrailLengthSec = 0.22f;
+constexpr KCE::Vector3 kTrailColor = { 0.3f, 1.0f, 1.0f };
+constexpr std::array<float, 8> kTrailRatios = { 0.45f, 0.55f, 0.65f, 0.73f, 0.8f, 0.87f, 0.94f, 1.0f };
 
 constexpr const char* kIdleClip = "idle";
 constexpr const char* kRunClip = "run";
@@ -93,6 +104,7 @@ void PlayerModel::Initialize(KCE::GameObjectManager* manager, KCE::GameObject* p
 			renderer_ = renderer;
 			// 1体しかいないので共有の得が無い。時刻が30fpsに丸められて、動きが粗くなるのも避ける
 			skinned->GetAnimator()->SetPoseSharingEnabled(false);
+			LoadTrail(candidate);
 			break;
 		}
 	}
@@ -101,6 +113,76 @@ void PlayerModel::Initialize(KCE::GameObjectManager* manager, KCE::GameObject* p
 		KCE::Logger::Log("PlayerModel: モデルを読めなかったので立方体のまま動かす: " + tuning_.modelName + "\n", KCE::Logger::LogLevel::Warning);
 	}
 	ApplyVisibility();
+}
+
+void PlayerModel::LoadTrail(const std::string& modelName)
+{
+	for (auto& samples : trail_)
+	{
+		samples.clear();
+	}
+	std::ifstream input(KCE::PathManager::ResolveApplicationResource("models/" + modelName + "/trail.json"));
+	if (!input)
+	{
+		return;
+	}
+	try
+	{
+		const nlohmann::json json = nlohmann::json::parse(input);
+		trailSamplesPerSec_ = json.value("samplesPerSec", trailSamplesPerSec_);
+		for (size_t i = 0; i < trail_.size(); ++i)
+		{
+			trail_[i] = json.at("clips").at(kAttackClips[i]).get<std::vector<std::array<float, 6>>>();
+		}
+	}
+	catch (const std::exception& e)
+	{
+		KCE::Logger::Log("PlayerModel: 剣の軌跡を読めない: " + std::string(e.what()) + "\n", KCE::Logger::LogLevel::Warning);
+	}
+}
+
+void PlayerModel::DrawSlashTrail() const
+{
+	if (!player_ || !tuning_.useModel || motion_ != Motion::Attack || variant_ >= trail_.size() || trail_[variant_].empty())
+	{
+		return;
+	}
+	// 振り始めから、消えきるまでの間だけ出す
+	const float start = tuning_.attackAnticipationEnd;
+	if (clipTime_ <= start || clipTime_ >= tuning_.attackActiveEnd + kTrailLengthSec)
+	{
+		return;
+	}
+	const auto& samples = trail_[variant_];
+	const size_t last = (std::min)(samples.size() - 1, static_cast<size_t>(clipTime_ * trailSamplesPerSec_));
+	const size_t first = (std::min)(last, static_cast<size_t>((std::max)(start, clipTime_ - kTrailLengthSec) * trailSamplesPerSec_));
+
+	const Vector3 position = player_->GetPosition();
+	const float yaw = player_->GetRotation().y;
+	const float sinYaw = std::sin(yaw);
+	const float cosYaw = std::cos(yaw);
+	// 剣の根元(0)と先端(1)の間の点を、ワールドに直す
+	const auto pointAt = [&](size_t index, float ratio)
+	{
+		const std::array<float, 6>& s = samples[index];
+		const float x = Lerp(s[0], s[3], ratio) * tuning_.modelScale;
+		const float y = Lerp(s[1], s[4], ratio) * tuning_.modelScale;
+		const float z = Lerp(s[2], s[5], ratio) * tuning_.modelScale;
+		return Vector3{ position.x + x * cosYaw + z * sinYaw, position.y - feetOffset_ + y, position.z - x * sinYaw + z * cosYaw };
+	};
+
+	KCE::LineManager* lines = KCE::LineManager::GetInstance();
+	for (size_t i = first; i < last; ++i)
+	{
+		// 古いところほど暗くする
+		const float fade = static_cast<float>(i - first + 1) / static_cast<float>(last - first);
+		const KCE::Vector4 color = { kTrailColor.x * fade, kTrailColor.y * fade, kTrailColor.z * fade, 1.0f };
+		for (const float ratio : kTrailRatios)
+		{
+			lines->DrawLine(pointAt(i, ratio), pointAt(i + 1, ratio), color);
+		}
+		lines->DrawLine(pointAt(i + 1, kTrailRatios.front()), pointAt(i + 1, 1.0f), color);
+	}
 }
 
 void PlayerModel::Finalize()
@@ -220,6 +302,7 @@ void PlayerModel::UpdatePhased(Motion motion, const char* clipName, size_t varia
 		renderer_->SetSpeed(0.0f);
 		hitRemaining_ = 0.0f;
 	}
+	clipTime_ = clipTime;
 	motion_ = motion;
 	variant_ = variant;
 	phaseIndex_ = phaseIndex;
