@@ -503,6 +503,11 @@ void NoiseSoldier::ApplyMotion(const NoiseSoldierTuning& tuning)
 		break;
 	case State::Attack:
 		kind = EnemyMotion::Kind::Strike;
+		if (timer_ >= tuning.attackActiveSec)
+		{
+			kind = EnemyMotion::Kind::Recover;
+			progress = std::clamp((timer_ - tuning.attackActiveSec) / (std::max)(tuning.attackRecoverySec, kMinDuration), 0.0f, 1.0f);
+		}
 		break;
 	case State::Hit:
 		kind = EnemyMotion::Kind::Stunned;
@@ -516,7 +521,7 @@ void NoiseSoldier::ApplyMotion(const NoiseSoldierTuning& tuning)
 	}
 	// 予兆の縮みで高さを合わせているときは、そのままにする
 	const float height = state_ == State::Telegraph ? object_->GetPosition().y : kSoldierHeight;
-	EnemyMotion::Apply(*object_, kind, motionClock_, timer_, progress, height, kSoldierScale, std::atan2(facing_.x, facing_.z));
+	EnemyMotion::Apply(*object_, kind, motionClock_, timer_, progress, height, kSoldierScale, std::atan2(facing_.x, facing_.z), kNoiseSoldierPoses);
 }
 
 void NoiseSoldier::UpdateState(const NoiseSoldierTuning& tuning, const Vector3& playerPosition, float arenaLimit)

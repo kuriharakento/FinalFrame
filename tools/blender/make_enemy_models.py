@@ -51,12 +51,35 @@ def spike(parts, start, end, radius, color, sides=4):
     parts.append((bm, color))
 
 
-def noise_soldier():
+def bend(parts, start, pivot=(0, 0, 0), angle=0.0, offset=(0, 0, 0), axis="X"):
+    """start 番目より後の部品をまとめて、pivot 中心に回してずらす。X の正が前倒し。"""
+    pivot = Vector(pivot)
+    matrix = Matrix.Translation(pivot + Vector(offset)) @ Matrix.Rotation(math.radians(angle), 4, axis) @ Matrix.Translation(-pivot)
+    for bm, _ in parts[start:]:
+        bm.transform(matrix)
+
+
+# 胴の前倒し、胴のずれ、刃の腕の振り、左腕の振り、左右の脚の振り
+SOLDIER_POSES = {
+    None: (0, (0, 0, 0), 0, 0, (0, 0)),
+    "windup": (-18, (0, 0.30, -0.08), -150, -35, (-24, 22)),
+    "strike": (30, (0, -0.48, -0.10), -32, 40, (36, -42)),
+    "recover": (38, (0, -0.30, -0.16), 12, 14, (26, -26)),
+}
+
+
+def noise_soldier(pose=None):
     """ずれた板を積んだ、壊れた映像のような兵士。右腕が刃。"""
+    lean, shift_body, blade_swing, arm_swing, legs = SOLDIER_POSES[pose]
     p = []
-    for side in (-1, 1):
+    for side, swing in zip((-1, 1), legs):
+        start = len(p)
         box(p, (side * 0.19, 0, -0.62), (0.18, 0.24, 0.56), DARK, taper=1.25)
         box(p, (side * 0.20, -0.06, -0.84), (0.24, 0.38, 0.12), ARMOR)
+        # 脚は腰を支点に前後へ開く。胴のずれに半分だけ付いていく
+        bend(p, start, (0, 0, -0.34), -swing, (0, shift_body[1] * 0.5, shift_body[2] * 0.3))
+    torso = len(p)
+    for side in (-1, 1):
         box(p, (side * 0.45, 0.02, 0.36), (0.22, 0.30, 0.20), ARMOR, rotate=(0, side * 18, 0))
     # 胴。段ごとに左右へずらして、ノイズに見せる
     for i, (shift, width) in enumerate(((0.00, 0.40), (0.08, 0.50), (-0.06, 0.60), (0.04, 0.66))):
@@ -67,15 +90,30 @@ def noise_soldier():
     box(p, (0.02, -0.19, 0.64), (0.28, 0.04, 0.06), GLOW)
     spike(p, (0.14, 0.04, 0.72), (0.26, 0.14, 0.90), 0.06, ARMOR)
     # 左腕と、右の刃
+    start = len(p)
     box(p, (-0.47, -0.02, 0.06), (0.13, 0.16, 0.44), DARK, taper=1.3)
     box(p, (-0.49, -0.04, -0.24), (0.17, 0.20, 0.17), ARMOR)
+    bend(p, start, (-0.47, 0, 0.30), arm_swing)
+    start = len(p)
     box(p, (0.47, -0.04, 0.08), (0.14, 0.18, 0.36), DARK)
     spike(p, (0.50, -0.06, -0.06), (0.54, -0.58, -0.46), 0.11, GLOW)
+    bend(p, start, (0.47, 0, 0.30), blade_swing)
+    bend(p, torso, (0, 0, -0.34), lean, shift_body)
     return p, (0.6, 0.9, 0.6)
 
 
-def rush_enemy():
+# 胴の前倒し、胴のずれ、胴の傾き、前脚の振り、後脚の振り（正で足先が後ろ）
+RUSHER_POSES = {
+    None: (0, (0, 0, 0), 0, 0, 0),
+    "windup": (16, (0, 0.30, -0.20), 0, -42, 38),
+    "strike": (4, (0, -0.16, 0.02), 0, 62, 66),
+    "recover": (24, (0, -0.22, -0.18), 10, -56, 26),
+}
+
+
+def rush_enemy(pose=None):
     """前のめりの四つ脚。頭が楔で、背中の噴射口が光る。"""
+    lean, shift_body, tilt, front, rear = RUSHER_POSES[pose]
     p = []
     box(p, (0, 0.06, -0.06), (0.62, 0.86, 0.42), DARK, rotate=(10, 0, 0))
     box(p, (0, 0.12, 0.18), (0.44, 0.66, 0.14), ARMOR, rotate=(10, 0, 0))
@@ -86,10 +124,15 @@ def rush_enemy():
         spike(p, (side * 0.30, 0.14, 0.14), (side * 0.66, 0.60, 0.52), 0.12, ARMOR)
         box(p, (side * 0.22, 0.50, 0.04), (0.22, 0.14, 0.22), ARMOR)
         box(p, (side * 0.22, 0.585, 0.04), (0.14, 0.03, 0.14), GLOW)
-        for y in (-0.24, 0.36):
+    box(p, (0, 0.06, 0.28), (0.07, 0.60, 0.04), GLOW, rotate=(10, 0, 0))
+    bend(p, 0, (0, 0.20, -0.10), tilt, axis="Y")
+    bend(p, 0, (0, 0.30, -0.20), lean, shift_body)
+    for side in (-1, 1):
+        for y, swing in ((-0.24, front), (0.36, rear)):
+            start = len(p)
             box(p, (side * 0.42, y, -0.36), (0.20, 0.20, 0.34), ARMOR, rotate=(0, -side * 30, 0))
             spike(p, (side * 0.50, y, -0.44), (side * 0.56, y - 0.12, -0.80), 0.10, DARK)
-    box(p, (0, 0.06, 0.28), (0.07, 0.60, 0.04), GLOW, rotate=(10, 0, 0))
+            bend(p, start, (side * 0.36, y, -0.24), swing, (0, shift_body[1] * 0.5, 0))
     return p, (0.7, 0.8, 0.7)
 
 
@@ -158,6 +201,10 @@ image.save()
 
 for name, build in (("noise_soldier", noise_soldier), ("rush_enemy", rush_enemy), ("boss", boss)):
     write(name, *build())
+# ポーズ違い。ゲーム側が状態で差し替える（EnemyModel.h）
+for name, build in (("noise_soldier", noise_soldier), ("rush_enemy", rush_enemy)):
+    for pose in ("windup", "strike", "recover"):
+        write(name + "_" + pose, *build(pose))
 
 if PREVIEW:
     # ゲームと同じ大きさと色で並べて描く
@@ -181,4 +228,25 @@ if PREVIEW:
     scene.display.shading.color_type = "OBJECT"
     scene.render.resolution_x, scene.render.resolution_y = 1100, 600
     scene.render.filepath = os.path.join(PREVIEW, "enemies.png")
+    bpy.ops.render.render(write_still=True)
+
+    # ポーズ確認用。横（正面は左）から、素立ち・構え・踏み込み・硬直の順に並べる
+    for obj in [o for o in scene.collection.objects if o.type == "MESH"]:
+        bpy.data.objects.remove(obj)
+    for row, build in enumerate((noise_soldier, rush_enemy)):
+        for column, pose in enumerate((None, "windup", "strike", "recover")):
+            parts, half = build(pose)
+            for bm, shade in parts:
+                bm.transform(Matrix.Translation((0, column * 2.8, half[1] - row * 2.6)))
+                mesh = bpy.data.meshes.new("m")
+                bm.to_mesh(mesh)
+                obj = bpy.data.objects.new("m", mesh)
+                obj.color = (*[0.8 * PALETTE[shade][i] for i in range(3)], 1)
+                scene.collection.objects.link(obj)
+    camera.data.type = "ORTHO"
+    camera.data.ortho_scale = 11.5
+    camera.location = (-20.0, 4.2, -0.4)
+    camera.rotation_euler = (Vector((0, 4.2, -0.4)) - camera.location).to_track_quat("-Z", "Y").to_euler()
+    scene.render.resolution_x, scene.render.resolution_y = 1400, 700
+    scene.render.filepath = os.path.join(PREVIEW, "poses.png")
     bpy.ops.render.render(write_still=True)

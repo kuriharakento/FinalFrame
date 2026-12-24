@@ -19,6 +19,41 @@ inline void ApplyModel(KCE::GameObject& object, const std::string& path)
 	}
 }
 
+/** @brief ポーズ違いのモデル名の組。当たり判定は動かさず、体を引く・踏み込むを見せる */
+struct EnemyPoses
+{
+	const char* base;
+	const char* windup;
+	const char* strike;
+	const char* recover;
+};
+
+inline constexpr EnemyPoses kNoiseSoldierPoses = { "enemy/noise_soldier", "enemy/noise_soldier_windup", "enemy/noise_soldier_strike", "enemy/noise_soldier_recover" };
+inline constexpr EnemyPoses kRushEnemyPoses = { "enemy/rush_enemy", "enemy/rush_enemy_windup", "enemy/rush_enemy_strike", "enemy/rush_enemy_recover" };
+
+/**
+ * @brief 違うモデルのときだけ差し替える。色はモデル側が持つので引き継ぐ。
+ * @param object 差し替える相手
+ * @param path models からの相対名。読めていなければ何もしない
+ */
+inline void SwapEnemyPose(KCE::GameObject& object, const char* path)
+{
+	const auto* object3d = object.GetObject3d();
+	// 立方体のまま（モデル無し）のときは触らない
+	if (!object3d || object3d->GetModelName().empty() || object3d->GetModelName() == path)
+	{
+		return;
+	}
+	const std::string name = path;
+	if (!KCE::ModelManager::GetInstance()->FindModel(name))
+	{
+		return;
+	}
+	const auto color = object.GetColor();
+	object.SetModel(name);
+	object.SetColor(color);
+}
+
 /**
  * @brief 敵の立方体を、Resources/models/enemy/<name> のモデルに差し替える。
  *
@@ -30,4 +65,15 @@ inline void ApplyModel(KCE::GameObject& object, const std::string& path)
 inline void ApplyEnemyModel(KCE::GameObject& object, const std::string& name)
 {
 	ApplyModel(object, "enemy/" + name);
+	// 戦闘中に読み込みが走らないよう、ポーズも先に読んでおく
+	for (const EnemyPoses& poses : { kNoiseSoldierPoses, kRushEnemyPoses })
+	{
+		if (poses.base == "enemy/" + name)
+		{
+			for (const char* pose : { poses.windup, poses.strike, poses.recover })
+			{
+				KCE::ModelManager::GetInstance()->LoadModel(pose, ".obj");
+			}
+		}
+	}
 }
