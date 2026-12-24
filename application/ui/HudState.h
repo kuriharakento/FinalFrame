@@ -47,6 +47,26 @@ struct HudAssistState
 	float remain01 = 0.0f;
 };
 
+/** @brief プレイヤーのスキルゲージ */
+struct HudSkillState
+{
+	bool visible = false;
+	// 0〜1
+	float gauge01 = 0.0f;
+	bool dashReady = false;
+	bool finalReady = false;
+	// 必殺の時間停止中（画面を絞る）
+	bool cinematic = false;
+};
+
+/** @brief ジャスト回避やパリィの後の、反撃の窓 */
+struct HudCounterState
+{
+	bool active = false;
+	float multiplier = 1.0f;
+	float remainingSec = 0.0f;
+};
+
 /** @brief チュートリアルの指示パネル */
 struct HudTutorialState
 {
@@ -82,5 +102,9 @@ struct HudFrame
 	HudPlayerState player;
 	HudBossState boss;
 	HudAssistState assist;
+	HudSkillState skill;
+	// 敵の攻撃が、いま受け止められる範囲にあるか（「今！」を出す）
+	bool defendNow = false;
+	HudCounterState counter;
 	HudTutorialState tutorial;
 };

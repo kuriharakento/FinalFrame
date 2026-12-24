@@ -1,0 +1,16 @@
+{
+  "gaugeMax": 100.0,
+  "gainHit": 5.0,
+  "gainJustDodge": 20.0,
+  "gainParry": 25.0,
+  "dashCost": 30.0,
+  "dashSec": 0.22,
+  "dashDistance": 8.0,
+  "dashRadius": 1.8,
+  "dashDamage": 30,
+  "dashAimRange": 12.0,
+  "finalCost": 100.0,
+  "finalFreezeSec": 1.1,
+  "finalRadius": 16.0,
+  "finalDamage": 130
+}

@@ -1,15 +1,16 @@
 {
-  "stanceSec": 0.3,
-  "whiffRecoverySec": 0.45,
+  "stanceSec": 0.7,
+  "whiffRecoverySec": 0.08,
   "successRecoverySec": 0.1,
-  "windowBeforeSec": 0.3,
-  "windowAfterSec": 0.1,
-  "rangeMarginMeters": 0.6,
-  "rusherReachMeters": 4.0,
+  "windowBeforeSec": 0.75,
+  "windowAfterSec": 0.3,
+  "rangeMarginMeters": 1.6,
+  "rusherReachMeters": 5.5,
   "soldierStaggerSec": 1.6,
   "rusherRecoverySec": 2.6,
   "counterWindowSec": 3.0,
   "counterDamageMultiplier": 2.2,
+  "cueSlowScale": 0.55,
   "feedbackIntensity": 1.0,
   "showParryWindow": true
 }

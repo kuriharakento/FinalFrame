@@ -10,6 +10,7 @@ ParryTuning::ParryTuning()
 	Register("windowAfterSec", &windowAfterSec);
 	Register("rangeMarginMeters", &rangeMarginMeters);
 	Register("rusherReachMeters", &rusherReachMeters);
+	Register("cueSlowScale", &cueSlowScale);
 
 	Register("soldierStaggerSec", &soldierStaggerSec);
 	Register("rusherRecoverySec", &rusherRecoverySec);

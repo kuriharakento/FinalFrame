@@ -4,6 +4,9 @@
 #include <cmath>
 #include <numbers>
 
+#include "combat/EnemyModel.h"
+#include "effects/particle/ParticleEffect.h"
+#include "feedback/HitFeedbackPlayer.h"
 #include "gameobject/base/GameObject.h"
 #include "gameobject/manager/GameObjectManager.h"
 #include "graphics/3d/IRenderable3d.h"
@@ -17,11 +20,29 @@ using KCE::Vector4;
 
 constexpr float kTwoPi = std::numbers::pi_v<float> * 2.0f;
 
-// 見た目（仮の発光する小さなキューブ）。ヒットフラッシュと同じく、Forward・ライト無しで HDR の色を出す
-constexpr float kBodySize = 0.16f;
-constexpr Vector4 kFollowColor = { 2.4f, 1.9f, 0.7f, 1.0f };
-constexpr Vector4 kGuardColor = { 4.0f, 3.2f, 1.4f, 1.0f };
-constexpr Vector4 kDashColor = { 4.0f, 3.2f, 1.2f, 1.0f };
+// 見た目（models/companion の精霊と輪）。Forward・ライト無しで、色を少し持ち上げて光らせる
+constexpr float kBodySize = 0.42f;
+// 光の弾の尾の長さ（m）・太さ
+constexpr float kBoltTailLength = 0.9f;
+constexpr float kBoltTailWidth = 0.03f;
+constexpr Vector4 kFollowColor = { 1.25f, 1.15f, 1.0f, 1.0f };
+constexpr Vector4 kGuardColor = { 2.2f, 1.9f, 1.4f, 1.0f };
+constexpr Vector4 kDashColor = { 2.6f, 2.2f, 1.4f, 1.0f };
+// 輪の大きさ（体との比）・高さ（体の大きさ単位）・傾き・回る速さ（rad/秒）
+constexpr float kHaloScale = 1.25f;
+constexpr float kHaloDrop = 0.7f;
+constexpr float kHaloTilt = 0.18f;
+constexpr float kHaloSpinSpeed = 1.6f;
+// まわりを漂う光の粒
+constexpr int kMoteCount = 6;
+constexpr float kMoteRadius = 0.62f;
+constexpr float kMoteLength = 0.09f;
+constexpr Vector4 kMoteColor = { 2.6f, 2.2f, 1.0f, 1.0f };
+constexpr Vector4 kMoteGemColor = { 0.9f, 2.4f, 2.2f, 1.0f };
+// 突撃の尾
+constexpr int kTailCount = 7;
+constexpr float kTailSpread = 0.16f;
+constexpr float kTailLength = 1.6f;
 // 受け止め・攻撃の瞬間の光。ヒットフラッシュ（hit/parry.json）の白橙に揃える
 constexpr Vector3 kFlashRgb = { 9.0f, 8.0f, 6.0f };
 constexpr float kReactFlashSec = 0.25f;
@@ -155,18 +176,32 @@ void Companion::Initialize(KCE::GameObjectManager* manager, const CompanionTunin
 	{
 		return;
 	}
-	object_->SetScale({ kBodySize, kBodySize, kBodySize });
-	object_->SetColor(kFollowColor);
-	if (KCE::IRenderable3d* renderable = object_->GetRenderable3d())
+	halo_ = manager->CreateGameObject("Arena_CompanionHalo");
+	const auto setUp = [](KCE::GameObject* object, const std::string& model)
 	{
-		renderable->SetRenderingType(KCE::RenderingType::Forward);
-		renderable->SetEnableLighting(false);
-	}
+		if (!object)
+		{
+			return;
+		}
+		ApplyModel(*object, "companion/" + model);
+		object->SetScale({ kBodySize, kBodySize, kBodySize });
+		object->SetColor(kFollowColor);
+		if (KCE::IRenderable3d* renderable = object->GetRenderable3d())
+		{
+			renderable->SetRenderingType(KCE::RenderingType::Forward);
+			renderable->SetEnableLighting(false);
+		}
+	};
+	setUp(object_, "spirit");
+	setUp(halo_, "halo");
 }
 
 void Companion::Finalize()
 {
+	ReleaseEffect(aura_);
+	ReleaseEffect(bolt_);
 	object_ = nullptr;
+	halo_ = nullptr;
 	tuning_ = nullptr;
 }
 
@@ -180,6 +215,12 @@ void Companion::Reset(const Vector3& playerPosition)
 	guardHoldRemaining_ = 0.0f;
 	strikeRemaining_ = 0.0f;
 	hasStrike_ = false;
+	boltFlying_ = false;
+	boltWait_ = tuning_ ? tuning_->boltIntervalSec : 0.0f;
+	if (bolt_)
+	{
+		bolt_->Stop();
+	}
 	cooldownRemaining_ = 0.0f;
 	sinceReact_ = 1000.0f;
 	sinceShock_ = 1000.0f;
@@ -271,7 +312,80 @@ void Companion::Update(float dt, const CompanionContext& context)
 	}
 
 	ClampToArena();
+	UpdateBolt(dt, context);
 	ApplyVisual();
+
+	if (!aura_)
+	{
+		aura_ = PlayLoopEffect("companion_aura", position_);
+	}
+	if (aura_)
+	{
+		aura_->SetPosition(position_);
+	}
+}
+
+void Companion::UpdateBolt(float dt, const CompanionContext& context)
+{
+	if (boltFlying_)
+	{
+		// 敵がいなくなったら消す
+		if (!context.hasEnemy)
+		{
+			boltFlying_ = false;
+			if (bolt_)
+			{
+				bolt_->Stop();
+			}
+			return;
+		}
+		const Vector3 diff = context.enemyPosition - boltPosition_;
+		const float distance = diff.Length();
+		const float step = tuning_->boltSpeed * dt;
+		if (distance > step + tuning_->boltRadius)
+		{
+			boltPosition_ += diff * (step / distance);
+			if (bolt_)
+			{
+				bolt_->SetPosition(boltPosition_);
+			}
+			return;
+		}
+		// ほかの攻撃の知らせが残っていたら、次のフレームに回す
+		if (hasStrike_)
+		{
+			return;
+		}
+		boltFlying_ = false;
+		if (bolt_)
+		{
+			bolt_->Stop();
+		}
+		strike_ = { CompanionStrikeKind::Bolt, context.enemyPosition, tuning_->boltRadius, tuning_->boltDamage, dashDirection_ };
+		hasStrike_ = true;
+		return;
+	}
+
+	boltWait_ -= dt;
+	if (boltWait_ > 0.0f || tuning_->boltIntervalSec <= 0.0f || state_ != CompanionState::Follow || !context.hasEnemy
+		|| (context.enemyPosition - position_).Length() > tuning_->boltRange)
+	{
+		return;
+	}
+	boltWait_ = tuning_->boltIntervalSec;
+	boltFlying_ = true;
+	boltPosition_ = position_;
+	if (!bolt_)
+	{
+		bolt_ = PlayLoopEffect("companion_bolt", boltPosition_);
+	}
+	else
+	{
+		bolt_->SetPosition(boltPosition_);
+		bolt_->Play();
+	}
+	// 撃った瞬間は光って知らせる
+	sinceStrike_ = 0.0f;
 }
 
 void Companion::UpdateRealTime(float realDt)
@@ -280,6 +394,7 @@ void Companion::UpdateRealTime(float realDt)
 	sinceReact_ += realDt;
 	sinceShock_ += realDt;
 	sinceStrike_ += realDt;
+	haloAngle_ = std::fmod(haloAngle_ + kHaloSpinSpeed * realDt, kTwoPi);
 }
 
 void Companion::OnParrySuccess()
@@ -489,6 +604,17 @@ void Companion::ApplyVisual()
 	object_->SetColor(color);
 	const float size = kBodySize * scale;
 	object_->SetScale({ size, size, size });
+	// 突撃中は進む向き、ほかは主人公と同じ向き。ふわふわに合わせて少し首をかしげる
+	const float yaw = state_ == CompanionState::Dash ? std::atan2(dashDirection_.x, dashDirection_.z) : facingYaw_;
+	object_->SetRotation({ 0.0f, yaw, std::sin(bobPhase_) * kHaloTilt * 0.5f });
+	if (halo_)
+	{
+		halo_->SetPosition(position_ - Vector3{ 0.0f, size * kHaloDrop, 0.0f });
+		halo_->SetRotation({ std::sin(bobPhase_) * kHaloTilt, haloAngle_, 0.0f });
+		const float haloSize = size * kHaloScale;
+		halo_->SetScale({ haloSize, haloSize, haloSize });
+		halo_->SetColor(color);
+	}
 }
 
 void Companion::DrawLines() const
@@ -501,6 +627,35 @@ void Companion::DrawLines() const
 	Vector3 forward;
 	Vector3 right;
 	ForwardRight(facingYaw_, forward, right);
+
+	// まわりを漂う光の粒
+	for (int i = 0; i < kMoteCount; ++i)
+	{
+		const float angle = haloAngle_ + kTwoPi * static_cast<float>(i) / static_cast<float>(kMoteCount);
+		const float height = std::sin(angle * 2.0f + bobPhase_) * kBodySize;
+		const Vector3 mote = position_ + Vector3{ std::cos(angle) * kMoteRadius, height, std::sin(angle) * kMoteRadius };
+		lines->DrawLine(mote, mote + Vector3{ 0.0f, kMoteLength, 0.0f }, i % 2 == 0 ? kMoteColor : kMoteGemColor);
+	}
+	// 光の弾の尾
+	if (boltFlying_)
+	{
+		const Vector3 back = NormalizeXZ(position_ - boltPosition_, forward) * kBoltTailLength;
+		for (int i = -1; i <= 1; ++i)
+		{
+			const Vector3 head = boltPosition_ + Vector3{ 0.0f, kBoltTailWidth * static_cast<float>(i), 0.0f };
+			lines->DrawLine(head, head + back, kMoteColor);
+		}
+	}
+	// 突撃の尾
+	if (state_ == CompanionState::Dash)
+	{
+		for (int i = 0; i < kTailCount; ++i)
+		{
+			const float offset = static_cast<float>(i - kTailCount / 2) / static_cast<float>(kTailCount / 2);
+			const Vector3 head = position_ + right * (offset * kTailSpread);
+			lines->DrawLine(head, head - dashDirection_ * (kTailLength * (1.0f - 0.6f * std::abs(offset))), i % 2 == 0 ? kMoteColor : kMoteGemColor);
+		}
+	}
 
 	// ガードの輪（盾のように主人公の前で正面を向く）
 	if (state_ == CompanionState::Guard || state_ == CompanionState::Brace)

@@ -27,6 +27,14 @@ public:
 	 */
 	void SetTuning(const ParryTuning* tuning) { tuning_ = tuning; }
 
+	/** @brief 構え・後隙を打ち切る（回避を優先するとき）。反撃の窓は残す */
+	void Cancel()
+	{
+		phase_ = ParryPhase::Idle;
+		timer_ = 0.0f;
+		whiff_ = false;
+	}
+
 	/** @brief 状態を全部初期化する（シーンの開始・終了用。反撃の窓も消える） */
 	void Reset();
 

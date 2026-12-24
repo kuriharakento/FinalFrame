@@ -46,12 +46,12 @@
     },
     "postProcess": {
         "bloom": {
-            "enabled": false,
-            "intensity": 0.699999988079071,
-            "knee": 0.5,
-            "radius": 0.699999988079071,
+            "enabled": true,
+            "intensity": 0.85,
+            "knee": 0.35,
+            "radius": 0.72,
             "selective": false,
-            "threshold": 0.7799999713897705
+            "threshold": 1.05
         },
         "colorGrading": {
             "contrast": 1.0,

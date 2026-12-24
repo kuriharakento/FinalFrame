@@ -31,5 +31,12 @@ CompanionTuning::CompanionTuning()
 	Register("strikeHoldSec", &strikeHoldSec);
 	Register("returnSpeed", &returnSpeed);
 
+	Register("assistBossStagger", &assistBossStagger);
+	Register("boltIntervalSec", &boltIntervalSec);
+	Register("boltRange", &boltRange);
+	Register("boltSpeed", &boltSpeed);
+	Register("boltRadius", &boltRadius);
+	Register("boltDamage", &boltDamage);
+
 	Register("showDebug", &showDebug);
 }

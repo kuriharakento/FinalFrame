@@ -23,6 +23,7 @@
 #include "feedback/HitFeedbackPlayer.h"
 #include "feedback/HitFeedbackProfile.h"
 #include "ui/GameHud.h"
+#include "ui/MenuOverlay.h"
 
 namespace KCE
 {
@@ -109,6 +110,12 @@ private:
 	void UpdateStageEvents();
 	/** @brief 手順を進め、スキップを見て、成功の演出と出口への遷移を行う */
 	void UpdateProgress(float realDt);
+
+	/**
+	 * @brief ポーズのメニューを進める。
+	 * @return メニューが開いていて、このフレームは練習を進めないなら true
+	 */
+	bool UpdateMenu();
 	/** @brief 成功の演出（輪・文字）を始める */
 	void PlaySuccessEffect(const TutorialStepDef& step);
 	/** @brief キーボードとパッドのどちらを使っているか見る（ボタン表示の切り替え用） */
@@ -173,6 +180,8 @@ private:
 
 	// 画面の HUD（アリーナと共通）
 	GameHud hud_;
+	// ポーズのメニュー
+	MenuOverlay menu_;
 	// 敵の攻撃の合図・縮む輪・足元の範囲（アリーナと共通の部品）
 	AttackCue attackCue_;
 	// 戦闘の状態を見て音を鳴らす（アリーナと共通の部品）

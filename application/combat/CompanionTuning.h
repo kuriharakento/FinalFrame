@@ -14,6 +14,15 @@ class CompanionTuning : public ArenaTuningBase
 public:
 	CompanionTuning();
 
+	// --- 光の弾（放っておいても、お供が自分で撃つ） ---
+	// 撃つ間隔（秒。プレイヤーの時計）。0 以下で撃たない
+	float boltIntervalSec = 2.8f;
+	// 届く距離（m）・飛ぶ速さ（m/秒）・当たりの半径（m）・ダメージ
+	float boltRange = 10.0f;
+	float boltSpeed = 20.0f;
+	float boltRadius = 0.5f;
+	int boltDamage = 4;
+
 	// --- ふだんの追従 ---
 	// 主人公の後ろへ離れる距離（m）
 	float followDistance = 1.6f;
@@ -64,6 +73,8 @@ public:
 	float assistHitIntensity = 1.0f;
 	// 衝撃波を受けた敵がひるむ時間（秒）
 	float assistStaggerSec = 1.2f;
+	// ボスに当てたときに溜める崩しの量
+	float assistBossStagger = 30.0f;
 	// 敵がいないとき、主人公の前方へ飛ぶ距離（m）
 	float assistFallbackDistance = 5.0f;
 	// 攻撃したあと、その場で光って止まる時間（秒）

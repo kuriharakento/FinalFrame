@@ -1,0 +1,13 @@
+{
+  "introSec": 1.5,
+  "intervalSec": 2.0,
+  "clearDelaySec": 3.0,
+  "defeatDelaySec": 1.2,
+  "healBetweenWaves": 25,
+  "wave1Soldiers": 3,
+  "wave1Rushers": 0,
+  "wave2Soldiers": 3,
+  "wave2Rushers": 1,
+  "wave3Soldiers": 4,
+  "wave3Rushers": 2
+}

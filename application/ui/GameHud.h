@@ -42,6 +42,18 @@ public:
 	/** @brief プレイヤーの攻撃が当たったことを知らせる（コンボのヒット数が増える） */
 	void NotifyPlayerHit();
 
+	/**
+	 * @brief 画面の中央に、大きな文字を一瞬出す（パリィ成功など）。
+	 * @param text 文字列リテラルを渡す（ポインタを持ち続ける）
+	 */
+	void ShowCallout(const char* text);
+
+	/**
+	 * @brief 中央の少し下に、短い文を一瞬出す（チュートリアルの成功など）。
+	 * @param text ポインタを持ち続けるので、表示が終わるまで生きている文字列を渡す
+	 */
+	void ShowMessage(const char* text);
+
 	/** @brief 決まった物を描く */
 	void Draw();
 
@@ -67,14 +79,37 @@ private:
 	void SubmitPlayer(const HudPlayerState& player, float dt);
 	void SubmitBoss(const HudBossState& boss, float dt);
 	void SubmitAssist(const HudAssistState& assist);
+	/** @brief 画面下中央のスキルゲージと、必殺中の帯 */
+	void SubmitSkill(const HudSkillState& skill);
+	/** @brief 回避・パリィを押すタイミングの合図 */
+	void SubmitDefendPrompt();
+	// 最後に触ったのがパッドか（アイコンの切り替え用）
+	bool usingGamepad_ = false;
 	void SubmitCombo(float dt);
 	void SubmitTutorial(const HudTutorialState& tutorial, float dt);
+	/** @brief シーン開始の、斜めの板が抜けていく演出 */
+	void SubmitWipe();
+	/** @brief 被弾したときの、画面の端の赤み */
+	void SubmitDamageEdge();
+	/** @brief ボス登場の帯 */
+	void SubmitBossBanner(float dt);
+	void SubmitCallout(float dt);
+	void SubmitMessage(float dt);
+	void SubmitCounter(const HudCounterState& counter);
 
 	HudCanvas canvas_;
 	HudTuning tuning_;
 
 	// HUD の中の時計（点滅用。UI の時計で進む）
 	float time_ = 0.0f;
+	// ボス登場の帯の経過。大きいと出さない
+	float bossBanner_ = 1000.0f;
+	// 中央の大きな文字。文字列リテラルを指す（所有しない）
+	const char* calloutText_ = nullptr;
+	float callout_ = 1000.0f;
+	// 中央下の短い文。持ち主はシーン（所有しない）
+	const char* messageText_ = nullptr;
+	float message_ = 1000.0f;
 
 	// プレイヤー
 	DelayBar playerBar_;

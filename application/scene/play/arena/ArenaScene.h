@@ -2,13 +2,16 @@
 #include <array>
 #include <string>
 
+#include "ui/ResultScreen.h"
 #include "base/ShakeProfile.h"
 #include "math/Vector3.h"
 #include "scene/interface/BaseScene.h"
+#include "ArenaFlow.h"
 #include "ArenaTuning.h"
 #include "StageField.h"
 #include "audio/CombatAudio.h"
 #include "camera/FollowCameraController.h"
+#include "combat/PlayerSkills.h"
 #include "combat/BossEncounter.h"
 #include "combat/ComboTuning.h"
 #include "combat/Companion.h"
@@ -26,6 +29,7 @@
 #include "feedback/HitFeedbackPlayer.h"
 #include "feedback/HitFeedbackProfile.h"
 #include "ui/GameHud.h"
+#include "ui/MenuOverlay.h"
 
 namespace KCE
 {
@@ -65,6 +69,43 @@ protected:
 	void OnFinalize() override;
 
 private:
+	/** @brief スキルの入力と進行。必殺の時間停止もここで掛ける */
+	void UpdatePlayerSkills(float dt);
+	/** @brief 受け止められる攻撃があるかを調べて、敵を少し遅くする（タイミングを取りやすくする） */
+	void UpdateDefendAssist();
+	/** @brief 結果画面を開く */
+	void OpenResult(bool cleared);
+	// クリア・敗北の画面と、そこに出す戦績
+	ResultScreen resultScreen_;
+	int parryCount_ = 0;
+	int justDodgeCount_ = 0;
+	int damageTaken_ = 0;
+	const char* reachedLabel_ = "";
+	// いま受け止められる攻撃があるか、そのために敵を遅くしているか
+	bool defendNow_ = false;
+	bool assistSlowing_ = false;
+	/**
+	 * @brief 球の中の敵（ボスも）にダメージを与える。
+	 * @param once true なら突進の当たりの記録を見て、1体に1回だけ当てる
+	 */
+	void DamageSphere(const KCE::Vector3& center, float radius, int damage, bool once);
+
+	// プレイヤーのスキルと調整値
+	SkillTuning skillTuning_;
+	PlayerSkills skills_;
+
+	/**
+	 * @brief ポーズと結果のメニューを進める。
+	 * @return メニューが開いていて、このフレームはゲームを進めないなら true
+	 */
+	bool UpdateMenu();
+
+	/** @brief 本編の進行。敵を出して、決着がついたら結果を出す */
+	void UpdateFlow(float dt);
+
+	/** @brief ゲームの時計を止めてメニューを開く */
+	void OpenPause();
+
 	/** @brief プレイヤーの速度を入力から決める。アリーナの外に出る分は削る */
 	void UpdatePlayerMove(float dt);
 
@@ -286,6 +327,23 @@ private:
 
 	// 画面の HUD（アリーナとチュートリアルで共通）
 	GameHud hud_;
+	// ポーズ・結果のメニュー
+	MenuOverlay menu_;
+	// メニューが今どれか
+	enum class MenuKind
+	{
+		None,
+		Pause,
+		Result,
+	};
+	MenuKind menuKind_ = MenuKind::None;
+	// 本編の進行（確認用のアリーナでは使わない）
+	ArenaFlowTuning flowTuning_;
+	ArenaFlow flow_;
+	bool sandbox_ = false;
+	// 本編の経過秒と、結果画面に出す文字
+	float playSec_ = 0.0f;
+	std::array<char, 64> clearTimeText_{};
 	// 敵の攻撃の合図・縮む輪・足元の範囲（アリーナとチュートリアルで共通）
 	AttackCue attackCue_;
 	// 攻撃エディタ（コンボ・ボス・雑魚・突進の攻撃を時間軸で編集する。閉じているあいだは何もしない）

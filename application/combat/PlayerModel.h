@@ -94,6 +94,9 @@ public:
 	/** @brief 被弾の動きを頭から出す。続けて当たっても毎回出し直す */
 	void PlayHit();
 
+	/** @brief 攻撃の動きを、指定の秒で1回振り切る（スキル用。終わるまで移動の動きに戻さない） */
+	void PlaySkill(float sec);
+
 	/** @brief 攻撃中なら、剣の通った跡を光の線で描く。軌跡のデータが無ければ何もしない */
 	void DrawSlashTrail() const;
 

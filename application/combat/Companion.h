@@ -6,6 +6,7 @@ namespace KCE
 {
 class GameObject;
 class GameObjectManager;
+class ParticleEffect;
 } // namespace KCE
 
 /**
@@ -28,6 +29,7 @@ enum class CompanionStrikeKind
 {
 	Counter, // パリィ・ジャスト回避からの連携の反撃（1体に1撃）
 	Assist,  // 支援スキル（範囲の衝撃波）
+	Bolt,    // ときどき撃つ光の弾
 };
 
 /**
@@ -161,11 +163,18 @@ private:
 	/** @brief 構え中の、主人公の前の位置 */
 	KCE::Vector3 ComputeGuardTarget(const CompanionContext& context) const;
 
+	/** @brief 光の弾を撃つ・飛ばす・当てる */
+	void UpdateBolt(float dt, const CompanionContext& context);
+
 	/** @brief 見た目（位置・色・大きさ）をオブジェクトに反映する */
 	void ApplyVisual();
 
 	// 見た目のオブジェクト。所有は GameObjectManager。シーンの間は生きている（Finalize で捨てる）
 	KCE::GameObject* object_ = nullptr;
+	// 足元を回る輪。所有は GameObjectManager。object_ と同じ寿命
+	KCE::GameObject* halo_ = nullptr;
+	// 輪の回転（ラジアン。2π で巻き戻す）
+	float haloAngle_ = 0.0f;
 	// 調整値。所有しない（ArenaScene のメンバ）
 	const CompanionTuning* tuning_ = nullptr;
 	// アリーナの中心からの許容距離（m）
@@ -197,6 +206,14 @@ private:
 	KCE::Vector3 dashDirection_ = { 0.0f, 0.0f, 1.0f };
 	// Strike で止まっている残り秒（プレイヤーの時計）
 	float strikeRemaining_ = 0.0f;
+
+	// 光の弾。撃つまでの残り秒、飛んでいるか、位置
+	float boltWait_ = 0.0f;
+	bool boltFlying_ = false;
+	KCE::Vector3 boltPosition_ = { 0.0f, 0.0f, 0.0f };
+	// まとう光と、光の弾。所有は ParticleManager。Finalize で手放すまで生きている
+	KCE::ParticleEffect* aura_ = nullptr;
+	KCE::ParticleEffect* bolt_ = nullptr;
 
 	// 攻撃の知らせ（1フレームに1つ）
 	bool hasStrike_ = false;

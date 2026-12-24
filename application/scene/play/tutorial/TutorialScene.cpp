@@ -25,6 +25,8 @@
 #include "manager/graphics/LineManager.h"
 #include "manager/scene/CameraManager.h"
 #include "scene/manager/SceneManager.h"
+#include "scene/play/PlaySettings.h"
+#include "ui/InputDevice.h"
 #include "time/TimeManager.h"
 
 #ifdef USE_IMGUI
@@ -41,6 +43,9 @@ using KCE::Vector4;
 
 // 出口を抜けたあとに移るシーン名。将来ステージ1になったらここだけ変える
 constexpr char kNextSceneName[] = "Arena";
+constexpr char kRetrySceneName[] = "Tutorial";
+constexpr char kTitleSceneName[] = "Title";
+constexpr KCE::Vector4 kPauseColor = { 0.35f, 0.95f, 1.0f, 1.0f };
 
 // JSON
 constexpr char kTuningPath[] = "json/tutorial/tutorial_tuning.json";
@@ -87,6 +92,8 @@ constexpr Vector3 kNoseLocalPosition = { 0.0f, 0.2f, 1.2f };
 constexpr Vector3 kNoseLocalScale = { 0.4f, 0.3f, 0.5f };
 constexpr Vector4 kNoseColor = { 1.0f, 0.4f, 0.2f, 1.0f };
 constexpr float kPlayerRadius = 0.5f;
+// 構えの盾を出す、主人公からの距離（m）
+constexpr float kGuardShieldDistance = 0.9f;
 constexpr float kPlayerAirResistance = 0.92f;
 constexpr Vector3 kAnticipationScaleDelta = { 0.12f, -0.18f, -0.12f };
 constexpr Vector3 kActiveScaleRatio = { 0.8f, 0.85f, 1.7f };
@@ -149,9 +156,6 @@ constexpr float kBurstSmallRadius = 2.5f;
 constexpr float kBurstBigRadius = 5.0f;
 constexpr float kBurstInnerRatio = 0.7f;
 constexpr float kBurstInnerBrightness = 0.6f;
-constexpr float kSuccessTextShowSec = 1.0f;
-constexpr float kSuccessTextPopSec = 0.15f;
-constexpr float kSuccessTextPopScale = 0.3f;
 
 // 画面表示（基準の高さ 1080 に対する倍率で拡縮する）
 constexpr float kHudReferenceHeight = 1080.0f;
@@ -169,15 +173,7 @@ constexpr float kHudAccentWidth = 6.0f;
 constexpr float kHudRounding = 8.0f;
 constexpr float kHudSlideDistance = 28.0f;
 constexpr float kHudShadowOffset = 2.0f;
-constexpr float kHudSuccessFontSize = 64.0f;
-constexpr float kHudSuccessY = 0.46f;
 constexpr float kHudShowSec = 0.9f;
-constexpr float kHudJustFontSize = 56.0f;
-constexpr float kHudCounterFontSize = 28.0f;
-constexpr float kHudJustY = 0.28f;
-constexpr float kHudCounterY = 0.36f;
-constexpr float kHudParryY = 0.18f;
-constexpr float kHudParryFontSize = 56.0f;
 constexpr float kHudSkipHintFontSize = 20.0f;
 constexpr float kHudSkipBarWidth = 360.0f;
 constexpr float kHudSkipBarHeight = 14.0f;
@@ -187,7 +183,6 @@ constexpr float kHudSkipLabelGap = 1.4f;
 constexpr float kHudSkipHintAlpha = 0.6f;
 
 // 入力の判定
-constexpr float kStickDeadzone = 0.3f;
 
 // ボタン表示。手順の action に対応するキー・ボタンの名前（nullptr で終わり）
 struct ActionHint
@@ -371,6 +366,7 @@ void TutorialScene::Initialize()
 	usingGamepad_ = KCE::Input::GetInstance()->IsConnected(KCE::GameInput::GetInstance()->GetGamepadIndex());
 
 	hud_.Initialize(GetSceneManager());
+	menu_.Initialize(GetSceneManager());
 	// 練習の部屋なので、曲は流さず環境音だけ
 	combatAudio_.Initialize({ &combat_, &dodge_, &soldiers_ }, false);
 
@@ -391,6 +387,9 @@ void TutorialScene::OnFinalize()
 	parry_.Reset();
 	soldiers_.Finalize();
 	combatAudio_.Finalize();
+	// ポーズ中に抜けても、時計が止まったままにならないように
+	menu_.Close();
+	KCE::TimeManager::GetInstance().Resume(KCE::TimeManager::GetInstance().GameClock());
 	combat_.Reset();
 	playerStatus_ = nullptr;
 	physics_ = nullptr;
@@ -405,6 +404,10 @@ void TutorialScene::OnFinalize()
 void TutorialScene::CommonUpdate()
 {
 	if (!player_ || !physics_)
+	{
+		return;
+	}
+	if (UpdateMenu())
 	{
 		return;
 	}
@@ -858,9 +861,8 @@ void TutorialScene::UpdatePlayerDodge(float dt)
 		dodge_.CancelByAttack();
 	}
 
-	// 回避の開始。攻撃の予備動作・判定中は出せない（後隙なら攻撃を打ち切って出せる）
-	const bool combatFree = !combat_.IsBusy() || combat_.GetPhase() == AttackPhase::Recovery;
-	if (input->IsTriggered(KCE::GameAction::Dodge) && dodge_.CanStart() && combatFree && !parry_.IsBusy())
+	// 回避の開始。攻撃や構えの途中でも、打ち切って回避を優先する
+	if (input->IsTriggered(KCE::GameAction::Dodge) && dodge_.CanStart())
 	{
 		// 向き: 移動入力があればその向き、なければ今の向き
 		Vector3 direction = { std::sin(playerYaw_), 0.0f, std::cos(playerYaw_) };
@@ -873,6 +875,7 @@ void TutorialScene::UpdatePlayerDodge(float dt)
 			direction = { wish.x / length, 0.0f, wish.z / length };
 		}
 		combat_.Reset();
+		parry_.Cancel();
 		dodge_.Start(direction);
 		// 回避を始めたとき、敵の攻撃が近くにあったか（予兆を見て避けたことになるか）
 		dodgeThreat_ = IsEnemyThreatNear();
@@ -958,6 +961,7 @@ void TutorialScene::ProcessJustDodge()
 void TutorialScene::TriggerJustDodge()
 {
 	justDodge_.Trigger();
+	hud_.ShowCallout("JUST DODGE");
 
 	// 画面: FOV を一瞬寄せる（戻りは Camera 側）
 	if (camera_ && dodgeTuning_.zoomFovDegrees != 0.0f && dodgeTuning_.zoomDurationSec > 0.0f)
@@ -1009,12 +1013,16 @@ void TutorialScene::UpdatePlayerParry(float dt)
 	KCE::GameInput* input = KCE::GameInput::GetInstance();
 	parry_.Update(dt);
 
-	// 構えの開始。攻撃の予備動作・判定中と回避中は出せない（攻撃の後隙なら打ち切って出せる）
-	const bool combatFree = !combat_.IsBusy() || combat_.GetPhase() == AttackPhase::Recovery;
-	if (input->IsTriggered(KCE::GameAction::Parry) && parry_.CanStart() && !dodge_.IsBusy() && combatFree)
+	// 構えの開始。攻撃の途中でも打ち切って構える。回避中は出せない
+	if (input->IsTriggered(KCE::GameAction::Parry) && parry_.CanStart() && !dodge_.IsBusy())
 	{
 		combat_.Reset();
 		parry_.Start();
+		if (player_)
+		{
+			const float yaw = player_->GetRotation().y;
+			PlayEffect("guard_shield", player_->GetPosition() + Vector3{ std::sin(yaw), 0.0f, std::cos(yaw) } * kGuardShieldDistance);
+		}
 	}
 
 	// 構え・後隙の間と回避中は、攻撃を始めない（入力は覚えておくので、動けるようになったら出る）
@@ -1064,6 +1072,7 @@ void TutorialScene::TriggerParrySuccess(KCE::GameObject* enemy, const Vector3& d
 {
 	// 構えを後隙へ。反撃の窓が開く
 	parry_.OnSuccess();
+	hud_.ShowCallout("PARRY");
 
 	// 強いヒットストップ・白いフラッシュ・シェイク・振動
 	HitContext context;
@@ -1142,8 +1151,49 @@ void TutorialScene::UpdateProgress(float realDt)
 	if (director_.IsFinished() && !leaving_)
 	{
 		leaving_ = true;
+		// チュートリアルから来たら、必ず本編
+		PlaySettings::arenaSandbox = false;
 		sceneManager_->ChangeScene(kNextSceneName);
 	}
+}
+
+bool TutorialScene::UpdateMenu()
+{
+	KCE::GameInput* input = KCE::GameInput::GetInstance();
+	KCE::TimeManager& time = KCE::TimeManager::GetInstance();
+	if (!menu_.IsOpen())
+	{
+		if (leaving_ || !input->IsTriggered(KCE::GameAction::Pause))
+		{
+			return false;
+		}
+		menu_.Open("PAUSE", { "つづける", "最初から", "チュートリアルを飛ばす", "タイトルへ" }, kPauseColor);
+		menu_.ShowControls();
+		time.Pause(time.GameClock());
+		input->StopVibration();
+		return true;
+	}
+
+	const int decided = menu_.Update();
+	if (decided == 0 || input->IsTriggered(KCE::GameAction::Pause))
+	{
+		menu_.Close();
+		time.Resume(time.GameClock());
+	}
+	else if (decided == 1)
+	{
+		sceneManager_->ChangeScene(kRetrySceneName);
+	}
+	else if (decided == 2)
+	{
+		PlaySettings::arenaSandbox = false;
+		sceneManager_->ChangeScene(kNextSceneName);
+	}
+	else if (decided == 3)
+	{
+		sceneManager_->ChangeScene(kTitleSceneName);
+	}
+	return true;
 }
 
 void TutorialScene::PlaySuccessEffect(const TutorialStepDef& step)
@@ -1180,46 +1230,12 @@ void TutorialScene::PlaySuccessEffect(const TutorialStepDef& step)
 	// 成功の文字
 	strcpy_s(successText_.data(), successText_.size(), step.successText.c_str());
 	successTextAge_ = 0.0f;
+	hud_.ShowMessage(successText_.data());
 }
 
 void TutorialScene::UpdateInputDevice()
 {
-	const KCE::Input* input = KCE::Input::GetInstance();
-	const DWORD padIndex = KCE::GameInput::GetInstance()->GetGamepadIndex();
-	const bool padConnected = input->IsConnected(padIndex);
-	if (!padConnected)
-	{
-		usingGamepad_ = false;
-	}
-
-	// パッドのボタンかスティックが動いたらパッド。キーボードの主なキーが押されたらキーボード
-	constexpr DWORD kPadButtons[] = {
-		XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B, XINPUT_GAMEPAD_X, XINPUT_GAMEPAD_Y,
-		XINPUT_GAMEPAD_LEFT_SHOULDER, XINPUT_GAMEPAD_RIGHT_SHOULDER, XINPUT_GAMEPAD_START,
-	};
-	constexpr BYTE kKeys[] = { DIK_W, DIK_A, DIK_S, DIK_D, DIK_J, DIK_K, DIK_SPACE, DIK_LSHIFT, DIK_TAB, DIK_UP, DIK_DOWN, DIK_LEFT, DIK_RIGHT };
-	if (padConnected)
-	{
-		const KCE::Vector2 stick = input->GetLeftStick(padIndex);
-		bool pad = std::sqrt(stick.x * stick.x + stick.y * stick.y) > kStickDeadzone;
-		for (const DWORD button : kPadButtons)
-		{
-			pad = pad || input->IsButtonPressed(padIndex, button);
-		}
-		if (pad)
-		{
-			usingGamepad_ = true;
-			return;
-		}
-	}
-	for (const BYTE key : kKeys)
-	{
-		if (input->PushKey(key))
-		{
-			usingGamepad_ = false;
-			return;
-		}
-	}
+	usingGamepad_ = UpdateUsingGamepad(usingGamepad_);
 }
 
 // ------------------------------------------------------------
@@ -1236,6 +1252,7 @@ void TutorialScene::Draw3D()
 	DrawJustDodgeLines();
 	DrawParryLines();
 	playerModel_.DrawSlashTrail();
+	hitPlayer_.Draw3D();
 	DrawBurstLines();
 }
 
@@ -1424,6 +1441,12 @@ void TutorialScene::DrawBurstLines() const
 void TutorialScene::Draw2D()
 {
 	hud_.Draw();
+	// メニュー中は、ImGui で出している文字も隠す
+	if (menu_.IsOpen())
+	{
+		menu_.Draw();
+		return;
+	}
 	DrawTutorialHud();
 }
 
@@ -1536,34 +1559,6 @@ void TutorialScene::DrawTutorialHud() const
 		}
 	}
 
-	// 成功の文字。ぽんと大きく出て、元の大きさへ戻りながら消える
-	if (successTextAge_ < kSuccessTextShowSec && successText_[0] != '\0')
-	{
-		const float pop = 1.0f + kSuccessTextPopScale * (1.0f - std::clamp(successTextAge_ / kSuccessTextPopSec, 0.0f, 1.0f));
-		const float alpha = 1.0f - std::clamp((successTextAge_ - kSuccessTextShowSec * 0.5f) / (kSuccessTextShowSec * 0.5f), 0.0f, 1.0f);
-		drawCentered(successText_.data(), kHudSuccessFontSize * s * pop, kHudSuccessY, color(140, 255, 200, alpha));
-	}
-
-	// 成立の表示（アリーナと同じ出し方）
-	const float justSince = justDodge_.GetSinceTrigger();
-	if (justSince < kHudShowSec)
-	{
-		const float alpha = 1.0f - std::clamp((justSince - kHudShowSec * 0.5f) / (kHudShowSec * 0.5f), 0.0f, 1.0f);
-		drawCentered("JUST DODGE!", kHudJustFontSize * s, kHudJustY, color(120, 255, 255, alpha));
-	}
-	const float parrySince = parry_.GetSinceSuccess();
-	if (parrySince < kHudShowSec)
-	{
-		const float alpha = 1.0f - std::clamp((parrySince - kHudShowSec * 0.5f) / (kHudShowSec * 0.5f), 0.0f, 1.0f);
-		drawCentered("PARRY!", kHudParryFontSize * s, kHudParryY, color(255, 240, 170, alpha));
-	}
-	if (IsCounterActive())
-	{
-		char text[48];
-		snprintf(text, sizeof(text), "COUNTER x%.1f  %.1fs", GetCounterMultiplier(), GetCounterRemainingSec());
-		drawCentered(text, kHudCounterFontSize * s, kHudCounterY, color(255, 220, 90, 1.0f));
-	}
-
 	// スキップ。長押しのゲージ（押している間だけ）と、いつも薄く出す案内
 	const float skip = director_.GetSkipProgress();
 	if (kUseLegacyPanel && skip > 0.0f)
@@ -1578,7 +1573,7 @@ void TutorialScene::DrawTutorialHud() const
 	}
 	if (kUseLegacyPanel && !director_.IsExitStep() && !director_.IsFinished())
 	{
-		const char* hint = usingGamepad_ ? "Start 長押しでスキップ" : "Tab 長押しでスキップ";
+		const char* hint = usingGamepad_ ? "BACK 長押しでスキップ" : "Tab 長押しでスキップ";
 		const ImVec2 hintSize = font->CalcTextSizeA(kHudSkipHintFontSize * s, FLT_MAX, 0.0f, hint);
 		list->AddText(font, kHudSkipHintFontSize * s,
 			{ viewport->Pos.x + viewport->Size.x - hintSize.x - kHudMargin * s, viewport->Pos.y + viewport->Size.y - hintSize.y - kHudMargin * s },
@@ -1735,5 +1730,18 @@ void TutorialScene::UpdateHud()
 		t.showSkipHint = !director_.IsExitStep();
 		t.usingGamepad = usingGamepad_;
 	}
+	// 受け止められる攻撃が来ていたら「今！」を出す（敵は遅くしない。練習の予兆はもともと長い）
+	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	{
+		float timeToActive = 0.0f;
+		Vector3 center;
+		float radius = 0.0f;
+		if (!dodge_.IsBusy() && !parry_.IsBusy() && soldiers_.GetSoldier(i).GetThreat(soldiers_.GetTuning(), timeToActive, center, radius)
+			&& timeToActive > 0.0f && timeToActive <= parryTuning_.windowBeforeSec)
+		{
+			frame.defendNow = true;
+		}
+	}
+	frame.counter = { IsCounterActive(), GetCounterMultiplier(), GetCounterRemainingSec() };
 	hud_.Update(frame);
 }

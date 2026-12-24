@@ -1,4 +1,5 @@
 #include "Boss.h"
+#include "EnemyModel.h"
 
 #include <algorithm>
 #include <cmath>
@@ -20,6 +21,10 @@ using KCE::Vector4;
 
 // 体（仮のキューブ。通常の敵より大きい）。scale は半分の大きさ。足元が y=0 になるように置く
 constexpr Vector3 kBodyScale = { 1.4f, 1.8f, 1.4f };
+// 体の傾き（ラジアン）。溜め・叩き込み・崩れ
+constexpr float kBossWindupLean = 0.3f;
+constexpr float kBossStrikeLean = 0.35f;
+constexpr float kBossDownLean = 0.55f;
 // 色。フェーズ1は紫、フェーズ2は赤み。残りは HDR で光らせる
 constexpr Vector4 kPhase1Color = { 0.55f, 0.1f, 0.9f, 1.0f };
 constexpr Vector4 kPhase2Color = { 0.95f, 0.08f, 0.3f, 1.0f };
@@ -196,6 +201,7 @@ void Boss::Create(KCE::GameObjectManager* manager, const BossTuning* tuning, con
 		return;
 	}
 	object_->SetClock(GameClockNames::kEnemy);
+	ApplyEnemyModel(*object_, "boss");
 	object_->SetScale(kBodyScale);
 	object_->SetColor(kPhase1Color);
 	physics_ = object_->AddComponent<KCE::GameObjectComponent::PhysicsComponent>();
@@ -1262,6 +1268,21 @@ void Boss::ApplyVisual()
 	}
 
 	const Vector3 pos = object_->GetPosition();
+	// 傾きで、溜め・叩き込み・崩れを大きく見せる
+	float lean = 0.0f;
+	if (state_ == State::Telegraph)
+	{
+		lean = -kBossWindupLean * TelegraphProgress();
+	}
+	else if (state_ == State::Attack)
+	{
+		lean = kBossStrikeLean;
+	}
+	else if (state_ == State::Down)
+	{
+		lean = kBossDownLean;
+	}
+	object_->SetRotation({ lean, object_->GetRotation().y, 0.0f });
 	object_->SetScale(scale);
 	object_->SetPosition({ pos.x, scale.y + lift, pos.z });
 	object_->SetColor(color);
