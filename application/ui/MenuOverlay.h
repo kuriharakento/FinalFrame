@@ -3,30 +3,13 @@
 #include <initializer_list>
 
 #include "HudCanvas.h"
+#include "MenuCursor.h"
+#include "SettingsPanel.h"
 
 namespace KCE
 {
 class SceneManager;
 }
-
-/**
- * @brief 上下入力を「1回倒したら1つ動く」に直す（キー・十字キー・スティック）。
- */
-class MenuCursor
-{
-public:
-	/**
-	 * @brief 入力を読んで、選んでいる番号を動かす。1フレームに1回呼ぶ。
-	 * @param cursor 選んでいる番号
-	 * @param count 項目の数（1以上）
-	 * @return 動いたら true
-	 */
-	bool Update(int& cursor, int count);
-
-private:
-	// 前フレームにスティックを倒していた向き（-1:下 / 0:なし / 1:上）
-	int lastStick_ = 0;
-};
 
 /**
  * @brief ゲームの上にかぶせる選択メニュー（ポーズ・クリア・ゲームオーバー）。
@@ -56,7 +39,17 @@ public:
 	 */
 	void ShowControls() { showControls_ = true; }
 
-	void Close() { open_ = false; }
+	/**
+	 * @brief 最後の項目の上に「設定」を足す。Open の後に呼ぶ。
+	 * @details 「設定」の開け閉めはここで済ませる。Update の戻り値は Open に渡した並びの番号のまま
+	 */
+	void ShowSettings();
+
+	void Close()
+	{
+		open_ = false;
+		settings_.Close();
+	}
 	bool IsOpen() const { return open_; }
 
 	/**
@@ -73,9 +66,13 @@ private:
 
 	HudCanvas canvas_;
 	MenuCursor menuCursor_;
+	SettingsPanel settings_;
+	// 「設定」の行番号。無ければ -1
+	int settingsIndex_ = -1;
 	const char* title_ = nullptr;
 	bool showControls_ = false;
-	std::array<const char*, kMaxItems> items_{};
+	// 「設定」の分を1つ多く持つ
+	std::array<const char*, kMaxItems + 1> items_{};
 	KCE::Vector4 accent_{};
 	int itemCount_ = 0;
 	int cursor_ = 0;

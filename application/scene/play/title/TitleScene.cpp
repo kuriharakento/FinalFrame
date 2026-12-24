@@ -31,19 +31,21 @@ constexpr char kTutorialSceneName[] = "Tutorial";
 constexpr char kArenaSceneName[] = "Arena";
 
 // メニューの項目名（kMenuCount 個）
-constexpr const char* kMenuLabels[] = { "はじめから", "戦闘から", "自由訓練", "フィールド：遺跡", "クレジット" };
+constexpr const char* kMenuLabels[] = { "はじめから", "戦闘から", "自由訓練", "フィールド：遺跡", "設定", "クレジット" };
 constexpr char kForestLabel[] = "フィールド：森";
 constexpr char kTitleSceneName[] = "TitleScene";
 constexpr int kMenuTutorial = 0;
 constexpr int kMenuArenaSandbox = 2;
 constexpr int kMenuField = 3;
-constexpr int kMenuCredits = 4;
+constexpr int kMenuSettings = 4;
+constexpr int kMenuCredits = 5;
 // 選んでいる項目の説明
 constexpr const char* kMenuNotes[] = {
 	"操作の練習から本編へ進む",
 	"練習を飛ばして、本編の戦闘から始める",
 	"敵を好きに出して試す",
 	"戦う場所を切り替える",
+	"音量・カメラ・振動を変える",
 	"使わせてもらった素材",
 };
 
@@ -76,10 +78,10 @@ constexpr float kRuleWidth = 72.0f;
 constexpr float kRuleHeight = 4.0f;
 constexpr float kSubTitleY = 406.0f;
 constexpr float kSubTitleFontSize = 30.0f;
-constexpr float kMenuTopY = 520.0f;
-constexpr float kMenuHeight = 72.0f;
+constexpr float kMenuTopY = 500.0f;
+constexpr float kMenuHeight = 66.0f;
 constexpr float kMenuWidth = 520.0f;
-constexpr float kNoteY = 880.0f;
+constexpr float kNoteY = 904.0f;
 constexpr float kNoteFontSize = 22.0f;
 constexpr float kHintFontSize = 22.0f;
 constexpr float kHintY = 966.0f;
@@ -140,6 +142,7 @@ void TitleScene::Initialize()
 	time_ = 0.0f;
 	decided_ = -1.0f;
 	credits_ = false;
+	settings_.Close();
 	BuildBackdrop();
 }
 
@@ -217,6 +220,18 @@ void TitleScene::CommonUpdate()
 			sceneManager_->ChangeScene(cursor_ == kMenuTutorial ? kTutorialSceneName : kArenaSceneName);
 		}
 	}
+	else if (settings_.IsOpen())
+	{
+		if (KCE::GameInput::GetInstance()->IsTriggered(KCE::GameAction::Pause))
+		{
+			SoundBoard::GetInstance().Play(SoundNames::kUiDecide);
+			settings_.Close();
+		}
+		else
+		{
+			settings_.Update();
+		}
+	}
 	else if (credits_)
 	{
 		KCE::GameInput* input = KCE::GameInput::GetInstance();
@@ -239,6 +254,10 @@ void TitleScene::CommonUpdate()
 				PlaySettings::forestField = !PlaySettings::forestField;
 				sceneManager_->ChangeScene(kTitleSceneName);
 			}
+			else if (cursor_ == kMenuSettings)
+			{
+				settings_.Open();
+			}
 			else if (cursor_ == kMenuCredits)
 			{
 				credits_ = true;
@@ -259,6 +278,11 @@ void TitleScene::Submit()
 	const Vector4 bone = UiTheme::kBone;
 
 	canvas_.Begin();
+	if (settings_.IsOpen())
+	{
+		settings_.Submit(canvas_);
+		return;
+	}
 	const Vector4 ink = UiTheme::kInk;
 	// 左を暗くして文字を読めるようにする
 	const float step = kShadeWidth / static_cast<float>(kShadeSteps);
