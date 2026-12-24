@@ -41,7 +41,8 @@ constexpr Vector3 kSoldierScale = { 0.6f, 0.9f, 0.6f };
 constexpr float kSoldierHeight = kSoldierScale.y;
 // 基本色（バグった魔物っぽい紫）、予兆の色、殴りの瞬間の色。後ろ2つは HDR で光らせる
 constexpr Vector4 kBaseColor = { 0.7f, 0.15f, 0.85f, 1.0f };
-constexpr Vector4 kTelegraphColor = { 3.0f, 0.5f, 0.3f, 1.0f };
+// 雑魚の攻撃はパリィできるので青
+constexpr Vector4 kTelegraphColor = { 0.3f, 1.3f, 3.5f, 1.0f };
 constexpr Vector4 kStrikeColor = { 3.0f, 2.5f, 1.0f, 1.0f };
 // パリィで崩れている間の色（HDR の冷たい白）。叩きどきが分かるようにする
 constexpr Vector4 kParryBreakColor = { 1.2f, 2.2f, 3.0f, 1.0f };
@@ -981,7 +982,7 @@ void NoiseSoldierField::ApplyCueGlow(const AttackCue& cue)
 		float radius = 0.0f;
 		if (s.IsAttacking() && s.GetThreat(tuning_, timeToHit, center, radius))
 		{
-			cue.ApplyBodyGlow(s.GetGameObject(), timeToHit);
+			cue.ApplyBodyGlow(s.GetGameObject(), timeToHit, true);
 		}
 	}
 }
@@ -1004,9 +1005,9 @@ void NoiseSoldierField::DrawCue(const AttackCue& cue) const
 		}
 		const Vector3 floorCenter = { center.x, 0.0f, center.z };
 		const float progress = 1.0f - timeToHit / (std::max)(tuning_.telegraphSec, kMinDuration);
-		cue.DrawCircleArea(floorCenter, radius, progress);
+		cue.DrawCircleArea(floorCenter, radius, progress, true);
 		const Vector3 pos = s.GetPosition();
-		cue.DrawSignal(&s, { pos.x, 0.0f, pos.z }, floorCenter, radius, timeToHit);
+		cue.DrawSignal(&s, { pos.x, 0.0f, pos.z }, floorCenter, radius, timeToHit, true);
 	}
 }
 

@@ -11,6 +11,7 @@
   "rushHitRadius": 1.0,
   "recoverySec": 1.6,
   "damage": 20,
+  "parryable": false,
   "hitProfile": "strong",
   "hitIntensity": 0.8,
   "hitStunSec": 0.25,

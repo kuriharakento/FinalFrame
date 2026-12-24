@@ -82,7 +82,7 @@ private:
 	/** @brief 画面下中央のスキルゲージと、必殺中の帯 */
 	void SubmitSkill(const HudSkillState& skill);
 	/** @brief 回避・パリィを押すタイミングの合図 */
-	void SubmitDefendPrompt();
+	void SubmitDefendPrompt(DefendCue cue);
 	// 最後に触ったのがパッドか（アイコンの切り替え用）
 	bool usingGamepad_ = false;
 	void SubmitCombo(float dt);

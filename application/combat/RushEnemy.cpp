@@ -83,6 +83,7 @@ RushEnemyTuning::RushEnemyTuning()
 	Register("rushHitRadius", &rushHitRadius);
 	Register("recoverySec", &recoverySec);
 	Register("damage", &damage);
+	Register("parryable", &parryable);
 	Register("hitProfile", &hitProfile);
 	Register("hitIntensity", &hitIntensity);
 	Register("hitStunSec", &hitStunSec);
@@ -605,7 +606,7 @@ void RushEnemyField::ApplyCueGlow(const AttackCue& cue)
 		float radius = 0.0f;
 		if (r.IsTelegraphing() && r.GetThreat(tuning_, timeToHit, a, b, radius))
 		{
-			cue.ApplyBodyGlow(r.GetGameObject(), timeToHit);
+			cue.ApplyBodyGlow(r.GetGameObject(), timeToHit, tuning_.parryable);
 		}
 	}
 }
@@ -628,8 +629,8 @@ void RushEnemyField::DrawCue(const AttackCue& cue) const
 			continue;
 		}
 		const float progress = 1.0f - timeToHit / (std::max)(tuning_.telegraphSec, kMinDuration);
-		cue.DrawLaneArea(a, r.GetFacing(), tuning_.rushDistance, radius, progress);
-		cue.DrawSignal(&r, a, a, tuning_.bodyRadius, timeToHit);
+		cue.DrawLaneArea(a, r.GetFacing(), tuning_.rushDistance, radius, progress, tuning_.parryable);
+		cue.DrawSignal(&r, a, a, tuning_.bodyRadius, timeToHit, tuning_.parryable);
 	}
 }
 

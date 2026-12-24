@@ -1349,7 +1349,7 @@ void Boss::ApplyCueGlow(const AttackCue& cue)
 	float radius = 0.0f;
 	if (object_ && GetCurrentAttack() && GetThreat(timeToHit, a, b, radius))
 	{
-		cue.ApplyBodyGlow(object_, timeToHit);
+		cue.ApplyBodyGlow(object_, timeToHit, GetCurrentAttack()->parryable);
 	}
 }
 
@@ -1379,16 +1379,16 @@ void Boss::DrawCue(const AttackCue& cue) const
 	switch (def->type)
 	{
 	case BossAttackType::Rush:
-		cue.DrawLaneArea(origin, facing_, def->range, def->width, progress);
-		cue.DrawSignal(this, origin, origin, tuning_->bodyRadius, timeToHit);
+		cue.DrawLaneArea(origin, facing_, def->range, def->width, progress, def->parryable);
+		cue.DrawSignal(this, origin, origin, tuning_->bodyRadius, timeToHit, def->parryable);
 		break;
 	case BossAttackType::Slam:
-		cue.DrawCircleArea(origin, def->range, progress);
-		cue.DrawSignal(this, origin, origin, tuning_->bodyRadius, timeToHit);
+		cue.DrawCircleArea(origin, def->range, progress, def->parryable);
+		cue.DrawSignal(this, origin, origin, tuning_->bodyRadius, timeToHit, def->parryable);
 		break;
 	case BossAttackType::Combo:
-		cue.DrawCircleArea(a, def->width, progress);
-		cue.DrawSignal(this, origin, a, def->width, timeToHit);
+		cue.DrawCircleArea(a, def->width, progress, def->parryable);
+		cue.DrawSignal(this, origin, a, def->width, timeToHit, def->parryable);
 		break;
 	case BossAttackType::Wave:
 	{
@@ -1396,9 +1396,9 @@ void Boss::DrawCue(const AttackCue& cue) const
 		for (size_t i = 0; i < count; ++i)
 		{
 			const float offset = (static_cast<float>(i) - static_cast<float>(count - 1) * 0.5f) * def->fanAngleDeg * kDegToRad;
-			cue.DrawLaneArea(origin, RotateY(facing_, offset), def->range, def->width, progress);
+			cue.DrawLaneArea(origin, RotateY(facing_, offset), def->range, def->width, progress, def->parryable);
 		}
-		cue.DrawSignal(this, origin, origin, tuning_->bodyRadius, timeToHit);
+		cue.DrawSignal(this, origin, origin, tuning_->bodyRadius, timeToHit, def->parryable);
 		break;
 	}
 	}

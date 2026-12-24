@@ -1730,7 +1730,9 @@ void TutorialScene::UpdateHud()
 		t.showSkipHint = !director_.IsExitStep();
 		t.usingGamepad = usingGamepad_;
 	}
-	// 受け止められる攻撃が来ていたら「今！」を出す（敵は遅くしない。練習の予兆はもともと長い）
+	// 攻撃が来ていたら「今！」を出す（敵は遅くしない。練習の予兆はもともと長い）。指示は今の手順に合わせる
+	const TutorialStepDef* current = director_.GetCurrent();
+	const DefendCue cue = current && current->action == "parry" ? DefendCue::Parry : DefendCue::Dodge;
 	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
 	{
 		float timeToActive = 0.0f;
@@ -1739,7 +1741,7 @@ void TutorialScene::UpdateHud()
 		if (!dodge_.IsBusy() && !parry_.IsBusy() && soldiers_.GetSoldier(i).GetThreat(soldiers_.GetTuning(), timeToActive, center, radius)
 			&& timeToActive > 0.0f && timeToActive <= parryTuning_.windowBeforeSec)
 		{
-			frame.defendNow = true;
+			frame.defendCue = cue;
 		}
 	}
 	frame.counter = { IsCounterActive(), GetCounterMultiplier(), GetCounterRemainingSec() };

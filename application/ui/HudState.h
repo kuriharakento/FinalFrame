@@ -96,6 +96,14 @@ struct HudTutorialState
 	bool usingGamepad = false;
 };
 
+/** @brief 「今！」で何をさせるか。青い攻撃はパリィ、赤い攻撃は回避 */
+enum class DefendCue
+{
+	None,
+	Parry,
+	Dodge,
+};
+
 /** @brief 1フレーム分の HUD の入力 */
 struct HudFrame
 {
@@ -103,8 +111,8 @@ struct HudFrame
 	HudBossState boss;
 	HudAssistState assist;
 	HudSkillState skill;
-	// 敵の攻撃が、いま受け止められる範囲にあるか（「今！」を出す）
-	bool defendNow = false;
+	// 敵の攻撃が、いま防げる範囲にあるときの指示（「今！」を出す）
+	DefendCue defendCue = DefendCue::None;
 	HudCounterState counter;
 	HudTutorialState tutorial;
 };

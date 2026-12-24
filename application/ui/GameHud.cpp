@@ -266,9 +266,9 @@ void GameHud::Update(const HudFrame& frame)
 	canvas_.SetOffset((enter - 1.0f) * kSlideInDistance + std::sin(time_ * kShakeHz * kTwoPi) * kShakePixels * hurt, 0.0f);
 	SubmitPlayer(frame.player, dt);
 	SubmitSkill(frame.skill);
-	if (frame.defendNow)
+	if (frame.defendCue != DefendCue::None)
 	{
-		SubmitDefendPrompt();
+		SubmitDefendPrompt(frame.defendCue);
 	}
 	SubmitAssist(frame.assist);
 	canvas_.SetOffset(0.0f, 0.0f);
@@ -530,20 +530,23 @@ void GameHud::SubmitSkill(const HudSkillState& skill)
 // ------------------------------------------------------------
 // 「今！」の合図。押すキーを大きく出して、脈打たせる
 // ------------------------------------------------------------
-void GameHud::SubmitDefendPrompt()
+void GameHud::SubmitDefendPrompt(DefendCue cue)
 {
 	constexpr float kCenterY = 800.0f;
 	constexpr float kIconHeight = 84.0f;
 	constexpr float kSlotWidth = 190.0f;
 	constexpr float kIconGap = 8.0f;
-	constexpr float kGap = 36.0f;
 	constexpr float kNowFontSize = 72.0f;
 	constexpr float kLabelFontSize = 26.0f;
 	constexpr float kPulseHz = 6.0f;
 	const float pulse = 0.5f + 0.5f * std::sin(time_ * kPulseHz * kTwoPi);
 	const float x = HudCanvas::kScreenWidth * kHalf;
 	const float grow = 8.0f * pulse;
-	canvas_.Text("今！", x, kCenterY - kNowFontSize - 18.0f, kNowFontSize + grow, UiTheme::kGold, TextAlign::Center, false, 0.0f, true, 3.0f);
+	// 予兆と同じ色。青はパリィ、赤は回避
+	const Vector4 kParryColor = { 0.35f, 0.75f, 1.0f, 1.0f };
+	const Vector4 kDodgeColor = { 1.0f, 0.32f, 0.26f, 1.0f };
+	const bool parry = cue == DefendCue::Parry;
+	canvas_.Text("今！", x, kCenterY - kNowFontSize - 18.0f, kNowFontSize + grow, parry ? kParryColor : kDodgeColor, TextAlign::Center, false, 0.0f, true, 3.0f);
 	// 絵の後ろを脈打たせて、下に何が起きるかを書く
 	const auto key = [&](float center, InputIcon first, InputIcon second, const char* action, const Vector4& color)
 	{
@@ -563,16 +566,13 @@ void GameHud::SubmitDefendPrompt()
 		}
 		canvas_.Text(action, center, kCenterY + kIconHeight + 14.0f, kLabelFontSize, UiTheme::kBone, TextAlign::Center, true);
 	};
-	const float offset = (kSlotWidth + kGap) * kHalf;
-	if (usingGamepad_)
+	if (parry)
 	{
-		key(x - offset, InputIcon::PadB, InputIcon::Count, "パリィ", UiTheme::kGold);
-		key(x + offset, InputIcon::PadA, InputIcon::Count, "回避", UiTheme::kAccent);
+		key(x, usingGamepad_ ? InputIcon::PadB : InputIcon::KeyK, usingGamepad_ ? InputIcon::Count : InputIcon::MouseRight, "パリィ", kParryColor);
 	}
 	else
 	{
-		key(x - offset, InputIcon::KeyK, InputIcon::MouseRight, "パリィ", UiTheme::kGold);
-		key(x + offset, InputIcon::KeySpace, InputIcon::Count, "回避", UiTheme::kAccent);
+		key(x, usingGamepad_ ? InputIcon::PadA : InputIcon::KeySpace, InputIcon::Count, "回避", kDodgeColor);
 	}
 }
 

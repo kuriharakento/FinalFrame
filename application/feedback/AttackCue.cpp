@@ -32,6 +32,8 @@ constexpr char kParticleExtension[] = ".json";
 constexpr size_t kParticleWarmupCount = 4;
 // 合図の終わりの透明度（始めは 1）
 constexpr float kSignalEndAlpha = 0.25f;
+// 体の発光に、攻撃の種類の色をどれだけ混ぜるか
+constexpr float kBodyGlowKindMix = 0.75f;
 // 三角の枠（頂点が上）。markSize に対する割合で、中心が 0。底辺の半分の幅、頂点と底辺の高さ
 constexpr float kTriHalfWidth = 0.85f;
 constexpr float kTriTop = 0.8f;
@@ -108,6 +110,8 @@ AttackCueTuning::AttackCueTuning()
 	Register("markColor", &markColor);
 	Register("accentColor", &accentColor);
 	Register("dangerColor", &dangerColor);
+	Register("parryColor", &parryColor);
+	Register("glowParticleParry", &glowParticleParry);
 	Register("ringSec", &ringSec);
 	Register("ringStartExtra", &ringStartExtra);
 	Register("ringThickness", &ringThickness);
@@ -116,7 +120,7 @@ AttackCueTuning::AttackCueTuning()
 	Register("areaOutlineAlpha", &areaOutlineAlpha);
 }
 
-void AttackCue::ApplyBodyGlow(KCE::GameObject* object, float timeToHit) const
+void AttackCue::ApplyBodyGlow(KCE::GameObject* object, float timeToHit, bool parryable) const
 {
 	if (!object || !tuning_.enabled || !tuning_.bodyGlowEnabled || timeToHit <= 0.0f || timeToHit > leadSec_)
 	{
@@ -130,11 +134,12 @@ void AttackCue::ApplyBodyGlow(KCE::GameObject* object, float timeToHit) const
 		return;
 	}
 	const Vector4 base = object->GetColor();
-	const Vector3& glow = tuning_.bodyGlowColor;
+	// 白へ寄せつつ、種類の色を残す
+	const Vector3 glow = Lerp3(tuning_.bodyGlowColor, KindColor(parryable), kBodyGlowKindMix);
 	object->SetColor({ base.x + (glow.x - base.x) * mix, base.y + (glow.y - base.y) * mix, base.z + (glow.z - base.z) * mix, base.w });
 }
 
-void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vector3& ringCenter, float ringEndRadius, float timeToHit) const
+void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vector3& ringCenter, float ringEndRadius, float timeToHit, bool parryable) const
 {
 	if (!tuning_.enabled || timeToHit <= 0.0f)
 	{
@@ -150,7 +155,7 @@ void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vec
 		// 縮み切るほど濃く、白に寄る
 		const float alpha = 1.0f - (1.0f - kRingMinAlpha) * k;
 		const float white = std::clamp((kRingWhiteStart - k) / kRingWhiteStart, 0.0f, 1.0f);
-		const Vector3 rgb = Lerp3(tuning_.accentColor, tuning_.markColor, white);
+		const Vector3 rgb = Lerp3(KindColor(parryable), tuning_.markColor, white);
 		for (int i = 0; i < kRingLayers; ++i)
 		{
 			const float offset = (static_cast<float>(i) - static_cast<float>(kRingLayers - 1) * 0.5f) * tuning_.ringThickness / static_cast<float>(kRingLayers - 1);
@@ -172,7 +177,8 @@ void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vec
 	}
 
 	// 光（パーティクル）。窓の始まりに、敵ごとに1回だけ
-	if (tuning_.glowEnabled && !tuning_.glowParticle.empty() && owner)
+	const std::string& particle = parryable ? tuning_.glowParticleParry : tuning_.glowParticle;
+	if (tuning_.glowEnabled && !particle.empty() && owner)
 	{
 		const void** freeSlot = nullptr;
 		bool already = false;
@@ -192,19 +198,19 @@ void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vec
 		{
 			*freeSlot = owner;
 			KCE::ParticleManager& particles = *KCE::ParticleManager::GetInstance();
-			if (!particles.HasEffectDefinition(tuning_.glowParticle))
+			if (!particles.HasEffectDefinition(particle))
 			{
-				const std::filesystem::path file = KCE::PathManager::ResolveApplicationResource(std::string(kParticleDirectory) + tuning_.glowParticle + kParticleExtension);
+				const std::filesystem::path file = KCE::PathManager::ResolveApplicationResource(std::string(kParticleDirectory) + particle + kParticleExtension);
 				std::error_code error;
 				if (std::filesystem::exists(file, error))
 				{
-					particles.LoadEffectDefinition(tuning_.glowParticle, file.string());
-					particles.Warmup(tuning_.glowParticle, kParticleWarmupCount);
+					particles.LoadEffectDefinition(particle, file.string());
+					particles.Warmup(particle, kParticleWarmupCount);
 				}
 			}
-			if (particles.HasEffectDefinition(tuning_.glowParticle))
+			if (particles.HasEffectDefinition(particle))
 			{
-				particles.Play(tuning_.glowParticle, { markBase.x, markBase.y + tuning_.glowHeight, markBase.z });
+				particles.Play(particle, { markBase.x, markBase.y + tuning_.glowHeight, markBase.z });
 			}
 		}
 	}
@@ -237,9 +243,21 @@ void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vec
 	const float halfW = size * kTriHalfWidth;
 	const float topY = size * kTriTop;
 	const float botY = size * kTriBottom;
+	// 色が見分けにくくても分かるように、青はひし形、赤は三角
 	const auto triangle = [&](float scale, const Vector4& color)
 	{
 		const Vector3 p0 = at(0.0f, topY * scale);
+		if (parryable)
+		{
+			const Vector3 right1 = at(halfW * scale, 0.0f);
+			const Vector3 bottom1 = at(0.0f, -topY * scale);
+			const Vector3 left1 = at(-halfW * scale, 0.0f);
+			lines->DrawLine(p0, right1, color);
+			lines->DrawLine(right1, bottom1, color);
+			lines->DrawLine(bottom1, left1, color);
+			lines->DrawLine(left1, p0, color);
+			return;
+		}
 		const Vector3 p1 = at(halfW * scale, botY * scale);
 		const Vector3 p2 = at(-halfW * scale, botY * scale);
 		lines->DrawLine(p0, p1, color);
@@ -250,7 +268,7 @@ void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vec
 	{
 		triangle(1.0f - kFrameLayerStep * static_cast<float>(i), Color(tuning_.frameColor, alpha));
 	}
-	triangle(kTriRimScale, Color(tuning_.accentColor, alpha));
+	triangle(kTriRimScale, Color(KindColor(parryable), alpha));
 
 	// 三角の中の「！」。棒は線を並べて太くする
 	const float bottom = size * kBarBottomRatio;
@@ -269,7 +287,7 @@ void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vec
 	lines->DrawLine(at(-dotHalf, dotY + dotHalf), at(dotHalf, dotY - dotHalf), mark);
 }
 
-void AttackCue::DrawCircleArea(const Vector3& center, float radius, float progress) const
+void AttackCue::DrawCircleArea(const Vector3& center, float radius, float progress, bool parryable) const
 {
 	if (!IsAreaVisible() || radius <= kEpsilon)
 	{
@@ -277,12 +295,12 @@ void AttackCue::DrawCircleArea(const Vector3& center, float radius, float progre
 	}
 	const float t = std::clamp(progress, 0.0f, 1.0f);
 	KCE::LineManager* lines = KCE::LineManager::GetInstance();
-	DrawFloorCircle(center, radius, kOutlineLift, Color(tuning_.dangerColor, tuning_.areaOutlineAlpha));
+	DrawFloorCircle(center, radius, kOutlineLift, Color(KindColor(parryable), tuning_.areaOutlineAlpha));
 
 	// 中心から外へ、弦（横線）を並べて塗る
 	const float fillRadius = radius * t;
 	const float spacing = (std::max)(tuning_.areaHatchSpacing, kMinHatchSpacing);
-	const Vector4 fill = Color(tuning_.dangerColor, tuning_.areaFillAlpha * (kFillStartRatio + (1.0f - kFillStartRatio) * t));
+	const Vector4 fill = Color(KindColor(parryable), tuning_.areaFillAlpha * (kFillStartRatio + (1.0f - kFillStartRatio) * t));
 	for (float z = -fillRadius; z <= fillRadius; z += spacing)
 	{
 		const float halfX = std::sqrt((std::max)(fillRadius * fillRadius - z * z, 0.0f));
@@ -290,7 +308,7 @@ void AttackCue::DrawCircleArea(const Vector3& center, float radius, float progre
 	}
 }
 
-void AttackCue::DrawLaneArea(const Vector3& start, const Vector3& direction, float length, float halfWidth, float progress) const
+void AttackCue::DrawLaneArea(const Vector3& start, const Vector3& direction, float length, float halfWidth, float progress, bool parryable) const
 {
 	if (!IsAreaVisible() || length <= kEpsilon || halfWidth <= kEpsilon)
 	{
@@ -305,7 +323,7 @@ void AttackCue::DrawLaneArea(const Vector3& start, const Vector3& direction, flo
 	};
 
 	// 外周
-	const Vector4 outline = Color(tuning_.dangerColor, tuning_.areaOutlineAlpha);
+	const Vector4 outline = Color(KindColor(parryable), tuning_.areaOutlineAlpha);
 	lines->DrawLine(at(0.0f, -1.0f, kOutlineLift), at(length, -1.0f, kOutlineLift), outline);
 	lines->DrawLine(at(0.0f, 1.0f, kOutlineLift), at(length, 1.0f, kOutlineLift), outline);
 	lines->DrawLine(at(length, -1.0f, kOutlineLift), at(length, 1.0f, kOutlineLift), outline);
@@ -313,7 +331,7 @@ void AttackCue::DrawLaneArea(const Vector3& start, const Vector3& direction, flo
 
 	// 始点から、横線を並べて塗る
 	const float spacing = (std::max)(tuning_.areaHatchSpacing, kMinHatchSpacing);
-	const Vector4 fill = Color(tuning_.dangerColor, tuning_.areaFillAlpha * (kFillStartRatio + (1.0f - kFillStartRatio) * t));
+	const Vector4 fill = Color(KindColor(parryable), tuning_.areaFillAlpha * (kFillStartRatio + (1.0f - kFillStartRatio) * t));
 	const float fillLength = length * t;
 	for (float along = 0.0f; along <= fillLength; along += spacing)
 	{
