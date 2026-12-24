@@ -1169,6 +1169,7 @@ bool TutorialScene::UpdateMenu()
 		}
 		menu_.Open("PAUSE", { "つづける", "最初から", "チュートリアルを飛ばす", "タイトルへ" }, kPauseColor);
 		menu_.ShowControls();
+		menu_.ShowSettings();
 		time.Pause(time.GameClock());
 		input->StopVibration();
 		return true;

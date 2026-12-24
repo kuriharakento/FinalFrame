@@ -12,6 +12,7 @@
 #include "gameobject/base/GameObject.h"
 #include "gameobject/component/action/common/PhysicsComponent.h"
 #include "graphics/3d/IRenderable3d.h"
+#include "settings/GameSettings.h"
 #include "input/GameInput.h"
 #include "input/Input.h"
 #include "engine/base/PathManager.h"
@@ -347,7 +348,7 @@ void HitFeedbackPlayer::PlayKnockback(const HitFeedbackProfile& profile, const H
 
 void HitFeedbackPlayer::PlayVibration(const HitFeedbackProfile& profile, float scale)
 {
-	if (profile.vibrationDurationSec <= 0.0f)
+	if (profile.vibrationDurationSec <= 0.0f || !GameSettings::GetInstance().Get().vibration)
 	{
 		return;
 	}

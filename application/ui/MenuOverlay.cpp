@@ -73,6 +73,8 @@ bool MenuOverlay::Initialize(KCE::SceneManager* sceneManager)
 void MenuOverlay::Open(const char* title, std::initializer_list<const char*> items, const Vector4& accent, float inputDelaySec)
 {
 	title_ = title;
+	settings_.Close();
+	settingsIndex_ = -1;
 	showControls_ = false;
 	itemCount_ = 0;
 	for (const char* item : items)
@@ -90,6 +92,19 @@ void MenuOverlay::Open(const char* title, std::initializer_list<const char*> ite
 	Submit();
 }
 
+void MenuOverlay::ShowSettings()
+{
+	if (itemCount_ <= 0 || settingsIndex_ >= 0)
+	{
+		return;
+	}
+	settingsIndex_ = itemCount_ - 1;
+	items_[itemCount_] = items_[settingsIndex_];
+	items_[settingsIndex_] = "設定";
+	++itemCount_;
+	Submit();
+}
+
 int MenuOverlay::Update()
 {
 	if (!open_)
@@ -98,12 +113,26 @@ int MenuOverlay::Update()
 	}
 	const bool firstFrame = age_ <= 0.0f;
 	age_ += KCE::RealClock().GetDeltaTime();
+	if (settings_.IsOpen())
+	{
+		settings_.Update();
+		Submit();
+		return -1;
+	}
 	menuCursor_.Update(cursor_, itemCount_);
 	int decided = -1;
 	if (!firstFrame && age_ >= inputDelaySec_ && KCE::GameInput::GetInstance()->IsTriggered(KCE::GameAction::Select))
 	{
 		SoundBoard::GetInstance().Play(SoundNames::kUiDecide);
-		decided = cursor_;
+		if (cursor_ == settingsIndex_)
+		{
+			settings_.Open();
+		}
+		else
+		{
+			// 「設定」より下の行は、足した分を引いて返す
+			decided = settingsIndex_ >= 0 && cursor_ > settingsIndex_ ? cursor_ - 1 : cursor_;
+		}
 	}
 	Submit();
 	return decided;
@@ -125,6 +154,11 @@ void MenuOverlay::Submit()
 	const Vector4 ink = UiTheme::kInk;
 
 	canvas_.Begin();
+	if (settings_.IsOpen())
+	{
+		settings_.Submit(canvas_);
+		return;
+	}
 	canvas_.Rect(0.0f, 0.0f, HudCanvas::kScreenWidth, HudCanvas::kScreenHeight, { ink.x, ink.y, ink.z, kDimAlpha * ease });
 	canvas_.SetAlpha(ease);
 	UiTheme::Corners(canvas_, kCornerMargin, kCornerMargin, HudCanvas::kScreenWidth - kCornerMargin * 2.0f,

@@ -6,6 +6,7 @@
 
 #include "base/Camera.h"
 #include "input/GameInput.h"
+#include "settings/GameSettings.h"
 
 namespace
 {
@@ -114,17 +115,21 @@ void FollowCameraController::UpdateRotation(const FollowCameraTuning& t, float r
 	{
 		accel += (t.padAccelerationScale - 1.0f) * Clamp(stickHoldTime_ / t.padAccelerationTime, 0.0f, 1.0f);
 	}
-	const float padYSign = t.invertYPad ? -1.0f : 1.0f;
+	// 設定画面の感度と上下反転。調整値の向きをさらに返す
+	const GameSettings& settings = GameSettings::GetInstance();
+	const float sensitivity = settings.GetCameraSensitivityScale();
+	const bool userInvertY = settings.Get().invertCameraY;
+	const float padYSign = t.invertYPad != userInvertY ? -1.0f : 1.0f;
 	// 回す速さ（ラジアン/秒）。y は「上を見る」が正なので、pitch（カメラの高さの角度）は逆向きに動かす
-	float yawRate = stick.x * t.padSensitivityDegPerSec * accel * kDegToRad;
-	float pitchRate = -stick.y * padYSign * t.padSensitivityDegPerSec * accel * kDegToRad;
+	float yawRate = stick.x * t.padSensitivityDegPerSec * sensitivity * accel * kDegToRad;
+	float pitchRate = -stick.y * padYSign * t.padSensitivityDegPerSec * sensitivity * accel * kDegToRad;
 
 	// マウス。移動量（ピクセル）なので、実時間で割って速さにそろえる（なめらかにする処理を同じ式で通すため）
 	const KCE::Vector2 mouse = input->GetCameraMouseDelta();
-	const float mouseYSign = t.invertYMouse ? -1.0f : 1.0f;
+	const float mouseYSign = t.invertYMouse != userInvertY ? -1.0f : 1.0f;
 	const float mouseInvDt = 1.0f / (std::max)(dt, kMinDelta);
-	yawRate += mouse.x * t.mouseSensitivityDegPerPixel * kDegToRad * mouseInvDt;
-	pitchRate += -mouse.y * mouseYSign * t.mouseSensitivityDegPerPixel * kDegToRad * mouseInvDt;
+	yawRate += mouse.x * t.mouseSensitivityDegPerPixel * sensitivity * kDegToRad * mouseInvDt;
+	pitchRate += -mouse.y * mouseYSign * t.mouseSensitivityDegPerPixel * sensitivity * kDegToRad * mouseInvDt;
 
 	const bool hasCameraInput = (std::abs(yawRate) + std::abs(pitchRate)) > kInputEpsilon;
 

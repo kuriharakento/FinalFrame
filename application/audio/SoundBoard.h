@@ -53,6 +53,13 @@ public:
 	/** @brief 環境音を切り替える。使い方は SetBgm と同じ */
 	void SetAmbient(std::string_view name) { SetLoop(ambientName_, name); }
 
+	/**
+	 * @brief 設定画面の音量。一覧（sounds.json）の音量に掛ける。鳴っているループにもすぐ効く
+	 * @param bgm BGM の倍率（0〜1）
+	 * @param se それ以外（効果音・声・環境音）の倍率（0〜1）
+	 */
+	void SetUserVolume(float bgm, float se);
+
 private:
 	static constexpr size_t kGroupCount = 4;
 
@@ -103,7 +110,12 @@ private:
 	void SetLoop(std::string& current, std::string_view next);
 	void StartLoop(std::string_view name);
 	void StopLoop(Sound& sound);
-	float GetGroupVolume(KCE::SoundGroup group) const { return groupVolumes_[static_cast<size_t>(group)]; }
+	float GetGroupVolume(KCE::SoundGroup group) const
+	{
+		return groupVolumes_[static_cast<size_t>(group)] * (group == KCE::SoundGroup::BGM ? userBgmVolume_ : userSeVolume_);
+	}
+	/** @brief 鳴っているループの音量を入れ直す */
+	void ApplyLoopVolumes() const;
 	void ApplyMasterVolume() const;
 	/** @brief 音が無いことを、名前ごとに1回だけログに出す */
 	void ReportMissing(std::string_view name, const char* reason);
@@ -118,6 +130,9 @@ private:
 	std::string ambientName_;
 
 	float masterVolume_ = 1.0f;
+	// 設定画面の音量。sounds.json には保存しない
+	float userBgmVolume_ = 1.0f;
+	float userSeVolume_ = 1.0f;
 	bool mute_ = false;
 	std::array<float, kGroupCount> groupVolumes_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 	// BGM・環境音の入れ替わりにかける秒

@@ -18,6 +18,7 @@
 #include "input/SensorInput.h"
 #include "audio/Audio.h"
 #include "audio/SoundBoard.h"
+#include "settings/GameSettings.h"
 
 #include "base/PathManager.h"
 #include "editor/EditorContext.h"
@@ -105,6 +106,8 @@ void MyGame::Initialize()
 
 	// 音の一覧を読む。最初のシーンから鳴らせるよう先にやる
 	SoundBoard::GetInstance().Initialize();
+	// 保存してある設定を反映する（音量は音の一覧を読んだ後）
+	GameSettings::GetInstance().Load();
 
 	// ゲームの初期化処理
 	sceneManager_->Initialize(context);

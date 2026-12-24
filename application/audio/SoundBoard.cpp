@@ -253,6 +253,24 @@ void SoundBoard::StopLoop(Sound& sound)
 	sound.loopTarget = 0.0f;
 }
 
+void SoundBoard::SetUserVolume(float bgm, float se)
+{
+	userBgmVolume_ = std::clamp(bgm, 0.0f, 1.0f);
+	userSeVolume_ = std::clamp(se, 0.0f, 1.0f);
+	ApplyLoopVolumes();
+}
+
+void SoundBoard::ApplyLoopVolumes() const
+{
+	for (const Sound& sound : sounds_)
+	{
+		if (!sound.loopKey.empty())
+		{
+			KCE::Audio::GetInstance()->SetVolume(sound.loopKey, sound.loopGain * sound.volume * GetGroupVolume(sound.group));
+		}
+	}
+}
+
 void SoundBoard::ApplyMasterVolume() const
 {
 	KCE::Audio::GetInstance()->SetMasterVolume(mute_ ? 0.0f : masterVolume_);
@@ -514,13 +532,7 @@ void SoundBoard::DrawImGui()
 	// 効果音は次に鳴らすときに効く。鳴りっぱなしのループだけ、その場で反映する
 	if (loopVolumeChanged)
 	{
-		for (const Sound& sound : sounds_)
-		{
-			if (!sound.loopKey.empty())
-			{
-				KCE::Audio::GetInstance()->SetVolume(sound.loopKey, sound.loopGain * sound.volume * GetGroupVolume(sound.group));
-			}
-		}
+		ApplyLoopVolumes();
 	}
 #endif
 }

@@ -618,6 +618,7 @@ void ArenaScene::OpenPause()
 	menuKind_ = MenuKind::Pause;
 	menu_.Open("PAUSE", { "つづける", "やり直す", "タイトルへ" }, kPauseColor);
 	menu_.ShowControls();
+	menu_.ShowSettings();
 	KCE::TimeManager::GetInstance().Pause(KCE::TimeManager::GetInstance().GameClock());
 	KCE::GameInput::GetInstance()->StopVibration();
 }

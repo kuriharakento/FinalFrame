@@ -16,6 +16,7 @@
  * @brief 最初に表示されるタイトルシーン。
  *
  * - はじめから（チュートリアル → 本編）/ 戦闘から（本編）/ アリーナ（デバッグ）
+ * - 設定画面もここから開ける
  * - 上下キー / W・S / 十字キー / 左スティックで選んで、Select（スペース / パッド A）で決定
  * - 背景は本物のフィールドと主人公・お供で、カメラがゆっくり回る
  * - 画面は HUD と同じ矩形と文字で描く（ImGui が無い Release でも出る）
@@ -37,7 +38,7 @@ protected:
 	void CommonUpdate() override;
 
 private:
-	static constexpr int kMenuCount = 5;
+	static constexpr int kMenuCount = 6;
 
 	/** @brief 背景の3D（フィールド・主人公・お供）を作る */
 	void BuildBackdrop();
@@ -59,6 +60,7 @@ private:
 	KCE::GameObject* hero_ = nullptr;
 	KCE::Camera* camera_ = nullptr;
 	MenuCursor menuCursor_;
+	SettingsPanel settings_;
 	int cursor_ = 0;
 	// 最後に触ったのがパッドか（アイコンの切り替え用）
 	bool usingGamepad_ = false;
