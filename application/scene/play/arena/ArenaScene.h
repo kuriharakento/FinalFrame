@@ -201,6 +201,8 @@ private:
 	 * @return 見つかれば true
 	 */
 	bool FindNearestEnemy(KCE::Vector3& outPosition) const;
+	/** @brief カメラに収める相手を選ぶ。ボスが最優先。雑魚は、少し近いだけでは乗り換えない */
+	void UpdateCameraFocus();
 
 	/** @brief 移動入力をカメラ基準のワールド方向にする（長さは入力の大きさ） */
 	KCE::Vector3 ComputeMoveWish() const;
@@ -363,6 +365,8 @@ private:
 	CombatAudio combatAudio_;
 	// カメラの操作と追従。向き（yaw）は移動の「前」にも使う
 	FollowCameraController cameraController_;
+	// カメラが今見ている相手（位置だけ覚えて、次のコマで近くにいる敵を同じ相手とみなす）
+	CameraFocus cameraFocus_;
 	// プレイヤーの今の向き（Y 回転、ラジアン）
 	float playerYaw_ = 0.0f;
 

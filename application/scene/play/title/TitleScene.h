@@ -46,6 +46,8 @@ private:
 	void UpdateBackdrop(float dt);
 	/** @brief 今の時刻の絵を canvas_ に置く */
 	void Submit();
+	/** @brief クレジット画面。タイトルの文字は一緒に出さない */
+	void SubmitCredits();
 
 	HudCanvas canvas_;
 	// 背景の3D。GameObject の所有は GameObjectManager（シーンの切り替えで片付く）

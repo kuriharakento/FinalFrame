@@ -100,16 +100,16 @@ constexpr float kGlitchIntensityPhase2 = 1.8f;
 constexpr Vector3 kFlickerAdd = { 0.0f, 1.0f, 1.2f };
 constexpr float kFlickerBodyRed = 0.4f;
 constexpr float kFlickerBodyWiden = 0.06f;
-// パーツ（親の単位で置く）。位置と大きさ
+// パーツ（親の単位で置く）。位置と大きさ。大きいと自機と予兆を隠すので、小さな欠片にする
 struct PartDef
 {
 	Vector3 position;
 	float size;
 };
 constexpr PartDef kPartDefs[Boss::kPartCount] = {
-	{ { -1.3f, 0.4f, 0.2f }, 0.35f },
-	{ { 1.3f, -0.3f, -0.2f }, 0.3f },
-	{ { 0.0f, 1.3f, 0.0f }, 0.4f },
+	{ { -1.3f, 0.4f, 0.2f }, 0.1f },
+	{ { 1.3f, -0.3f, -0.2f }, 0.08f },
+	{ { 0.0f, 1.3f, 0.0f }, 0.12f },
 };
 constexpr Vector4 kPartColorA = { 0.2f, 2.5f, 3.0f, 1.0f };
 constexpr Vector4 kPartColorB = { 3.0f, 0.3f, 2.5f, 1.0f };

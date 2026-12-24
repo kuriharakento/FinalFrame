@@ -65,11 +65,11 @@ public:
 	FollowCameraTuning();
 
 	// プレイヤーの後ろ側への距離（m）
-	float distance = 9.0f;
+	float distance = 9.8f;
 	// プレイヤーの足元からのカメラの高さ（m）
-	float height = 6.0f;
+	float height = 5.4f;
 	// 注視点の高さ（プレイヤーの足元から。m）
-	float lookAtHeight = 1.0f;
+	float lookAtHeight = 1.5f;
 	// 追従の速さ。大きいほどすぐ追いつく（lag が小さい）。0 以下は追いかけない
 	float followSharpness = 6.0f;
 	// カメラの向き（度）。0 で +Z 向き。移動はこの向きが「前」になる
@@ -104,4 +104,23 @@ public:
 	float resetSharpness = 8.0f;
 	// アリーナの半幅から、カメラの位置をこれだけ外まで許す（m）。今の distance なら届かない広さ
 	float cameraBoundaryMargin = 12.0f;
+
+	// ---- 敵を画面に収める ----
+	bool focusEnabled = true;
+	// 正面からこの角度（度）より外れた敵へ、カメラを回す
+	float focusAngleDegrees = 24.0f;
+	// 回す速さ。はみ出した角度に掛ける強さと、上限（度/秒）
+	float focusSharpness = 3.5f;
+	float focusMaxDegPerSec = 150.0f;
+	// 自分でカメラを回したあと、この秒数は勝手に回さない
+	float focusInputDelaySec = 1.0f;
+	// この距離（m）までの敵を相手にする
+	float focusRange = 16.0f;
+	// 注視点を敵へ寄せる割合と、上限（m）
+	float focusShiftRatio = 0.25f;
+	float focusShiftMax = 1.8f;
+	// ボス戦で、カメラの距離に掛ける倍率
+	float bossDistanceScale = 1.3f;
+	// 寄せと引きの、なめらかさ
+	float focusBlendSharpness = 3.0f;
 };

@@ -14,6 +14,9 @@ constexpr float kBlendInSec = 0.35f;
 constexpr float kBlendOutSec = 0.4f;
 constexpr float kBarFadeSec = 0.3f;
 // 黒帯。字幕（y=930 から）に重ならない高さ
+// シーン開始の幕が明ける長さと、1コマで進める上限（読み込み直後の長いコマで飛ばさない）
+constexpr float kCoverFadeSec = 0.4f;
+constexpr float kCoverMaxStepSec = 0.033f;
 constexpr float kBarHeight = 80.0f;
 constexpr float kHintMarginRight = 40.0f;
 constexpr float kHintOffsetY = 28.0f;
@@ -28,6 +31,7 @@ void CinematicDirector::Initialize(KCE::SceneManager* sceneManager)
 	hasPending_ = false;
 	playing_ = false;
 	barRate_ = 0.0f;
+	cover_ = 1.0f;
 }
 
 void CinematicDirector::Request(const CinematicShot& shot)
@@ -67,6 +71,7 @@ void CinematicDirector::Update()
 		playing_ = cutscene->Play(request);
 	}
 
+	cover_ = (std::max)(0.0f, cover_ - (std::min)(KCE::RealClock().GetDeltaTime(), kCoverMaxStepSec) / kCoverFadeSec);
 	const float step = KCE::RealClock().GetDeltaTime() / kBarFadeSec;
 	barRate_ = std::clamp(barRate_ + (playing_ ? step : -step), 0.0f, 1.0f);
 }
@@ -89,7 +94,7 @@ bool CinematicDirector::IsBusy() const
 
 bool CinematicDirector::Draw()
 {
-	if (barRate_ > 0.0f)
+	if (barRate_ > 0.0f || cover_ > 0.0f)
 	{
 		const float height = kBarHeight * barRate_;
 		canvas_.Begin();
@@ -100,7 +105,8 @@ bool CinematicDirector::Draw()
 			canvas_.Text("スキップ  Space / Enter / パッド A", HudCanvas::kScreenWidth - kHintMarginRight,
 				HudCanvas::kScreenHeight - height + kHintOffsetY, kHintFontSize, kHintColor, KCE::TextAlign::Right);
 		}
+		canvas_.Cover(kBarColor, cover_);
 		canvas_.Draw();
 	}
-	return IsBusy();
+	return IsBusy() || cover_ > 0.0f;
 }

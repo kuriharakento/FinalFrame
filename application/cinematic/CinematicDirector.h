@@ -26,6 +26,7 @@ struct CinematicShot
  * - 再生中はゲームの操作が止まる。進行を待たせるのは呼ぶ側（IsBusy を見る）
  * - スキップは Esc / Enter / START（エンジン）に加えて、Space / パッド A・B
  * - 上下の黒帯とスキップの案内もここで描く
+ * - シーンの開始は暗い画面から明ける（読み込み直後の1コマを見せない）
  * - ほかの演出が再生中なら、割り込まずに終わるのを待つ
  */
 class CinematicDirector
@@ -51,7 +52,7 @@ public:
 
 	/**
 	 * @brief 黒帯と案内を描く。Draw2D で呼ぶ。
-	 * @return 予約中か再生中なら true（ゲームの HUD は隠す）
+	 * @return 予約中か再生中、または開始の幕が残っていれば true（ゲームの HUD は隠す）
 	 */
 	bool Draw();
 
@@ -63,4 +64,6 @@ private:
 	bool playing_ = false;
 	// 黒帯の出具合（0〜1）
 	float barRate_ = 0.0f;
+	// シーン開始の幕の濃さ（1 → 0）
+	float cover_ = 1.0f;
 };

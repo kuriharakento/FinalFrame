@@ -127,6 +127,10 @@ struct HudFrame
 	HudSkillState skill;
 	// 敵の攻撃が、いま防げる範囲にあるときの指示（「今！」を出す）
 	DefendCue defendCue = DefendCue::None;
+	// もう慣れた。文字を出さず、キーの絵だけにする
+	bool defendCueCompact = false;
+	// 演出中で HUD を隠している。明けたら滑り込みからやり直す
+	bool hidden = false;
 	HudCounterState counter;
 	HudTutorialState tutorial;
 	HudCinematicState cinematic;

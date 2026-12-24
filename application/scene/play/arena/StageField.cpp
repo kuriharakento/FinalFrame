@@ -107,6 +107,9 @@ constexpr float kFireflySwayRadius = 0.8f;
 constexpr float kFireflySwaySpeed = 0.7f;
 constexpr float kFireflySpeedJitter = 0.5f;
 constexpr float kFireflyBaseHeight = 0.3f;
+// 光の粒は、カメラからこの距離で消え、この距離で元の大きさになる（m）
+constexpr float kMoteHideDistance = 4.0f;
+constexpr float kMoteFullDistance = 8.0f;
 // 光の立ち上り
 constexpr float kRiserHalfWidth = 0.05f;
 constexpr float kRiserHalfLength = 0.45f;
@@ -1096,6 +1099,23 @@ void StageField::Update(const Vector3& playerPosition, float dt)
 		object->SetScale({ size, size, size });
 	}
 
+	// カメラに近い粒ほど小さくする。近すぎれば 0
+	const auto nearScale = [this](const Vector3& position)
+	{
+		if (!hasViewPosition_)
+		{
+			return 1.0f;
+		}
+		return std::clamp(((position - viewPosition_).Length() - kMoteHideDistance) / (kMoteFullDistance - kMoteHideDistance), 0.0f, 1.0f);
+	};
+	for (size_t i = 0; i < fireflies_.size(); ++i)
+	{
+		if (KCE::GameObject* object = pieces_[fireflyBegin_ + i].object)
+		{
+			object->SetScale(object->GetScale() * nearScale(object->GetPosition()));
+		}
+	}
+
 	// 魔法陣の縁から、ときどき光が立ち上る
 	riserTimer_ += dt;
 	const float interval = (std::max)(0.02f, tuning_.riserIntervalSec);
@@ -1134,8 +1154,10 @@ void StageField::Update(const Vector3& playerPosition, float dt)
 		m.life -= dt * lifeRate * m.speed;
 		const float t = 1.0f - (std::max)(0.0f, m.life);
 		const float fade = std::sin(kPi * std::clamp(t, 0.0f, 1.0f));
-		object->SetPosition({ m.anchor.x, t * tuning_.riserHeight, m.anchor.z });
-		object->SetScale({ kRiserHalfWidth * fade, kRiserHalfLength * fade, kRiserHalfWidth * fade });
+		const Vector3 position = { m.anchor.x, t * tuning_.riserHeight, m.anchor.z };
+		const float size = fade * nearScale(position);
+		object->SetPosition(position);
+		object->SetScale({ kRiserHalfWidth * size, kRiserHalfLength * size, kRiserHalfWidth * size });
 	}
 }
 

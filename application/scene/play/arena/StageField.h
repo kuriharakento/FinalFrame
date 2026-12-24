@@ -194,6 +194,15 @@ public:
 		moodWeight_ = weight;
 	}
 
+	/**
+	 * @brief カメラの位置を渡す。目の前を通る光の粒は、画面を塞ぐので消す。次の Update から効く。
+	 */
+	void SetViewPosition(const KCE::Vector3& position)
+	{
+		viewPosition_ = position;
+		hasViewPosition_ = true;
+	}
+
 	/** @brief 魔法陣・割れ目・縁の線を描く。無効のときは何もしない。 */
 	void DrawLines() const;
 
@@ -359,4 +368,8 @@ private:
 	KCE::Vector3 moodLightTint_ = { 1.0f, 1.0f, 1.0f };
 	KCE::Vector3 moodFogColor_ = { 0.0f, 0.0f, 0.0f };
 	float moodWeight_ = 0.0f;
+
+	// カメラの位置（SetViewPosition）。渡されなければ粒は消さない
+	KCE::Vector3 viewPosition_ = { 0.0f, 0.0f, 0.0f };
+	bool hasViewPosition_ = false;
 };

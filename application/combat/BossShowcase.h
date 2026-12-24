@@ -29,9 +29,9 @@ public:
 	float flashAlpha = 0.7f;
 	// フェーズ2の光と霧の色へ移るまで
 	float moodSec = 0.8f;
-	// 太陽光と環境光に掛ける色
-	KCE::Vector3 moodLightTint = { 1.3f, 0.45f, 0.5f };
-	KCE::Vector3 moodFogColor = { 0.22f, 0.02f, 0.05f };
+	// 太陽光と環境光に掛ける色。赤は攻撃の予兆の色なので、背景には使わない
+	KCE::Vector3 moodLightTint = { 0.5f, 0.42f, 0.95f };
+	KCE::Vector3 moodFogColor = { 0.05f, 0.02f, 0.14f };
 };
 
 /**

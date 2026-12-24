@@ -7,6 +7,15 @@ namespace KCE
 class Camera;
 }
 
+/** @brief カメラが画面に収めたい相手 */
+struct CameraFocus
+{
+	bool active = false;
+	KCE::Vector3 position = { 0.0f, 0.0f, 0.0f };
+	// 大きい相手なので、引いて映す
+	bool boss = false;
+};
+
 /**
  * @brief 三人称カメラの操作と追従をまとめた部品（アリーナとチュートリアルで共通）。
  *
@@ -14,6 +23,7 @@ class Camera;
  *   入力が無ければずれは 0 のままなので、見え方は従来の固定カメラと同じ
  * - 回転の入力は実時間で進める（ヒットストップやスローの間も回せる）。プレイヤーへの追従の遅れだけ、ゲームの dt で進める
  * - 移動の「前」は GetYawRadians() の向き。cameraTuning_.yawDegrees を直接使わず、必ずこれを使う
+ * - SetFocus で相手を渡すと、正面から外れた分だけゆっくり回して画面に収める。手で回した直後は回さない
  * - カメラは、プレイヤーの注視点を中心にした球面の上を回る。距離は distance と height から決まる
  */
 class FollowCameraController
@@ -52,6 +62,9 @@ public:
 	/** @brief 今の pitch（度。カメラが注視点から見て上にある角度）。ImGui の表示用 */
 	float GetPitchDegrees(const FollowCameraTuning& tuning) const;
 
+	/** @brief 画面に収めたい相手を渡す。次の Update から効く。渡さなければ今までどおり */
+	void SetFocus(const CameraFocus& focus) { focus_ = focus; }
+
 	/** @brief カメラをプレイヤーの背後へ戻し始める（なめらかに）。 */
 	void RequestReset();
 
@@ -64,6 +77,16 @@ public:
 private:
 	/** @brief 入力から回転の速さ（ラジアン/秒）を作って、向きを進める */
 	void UpdateRotation(const FollowCameraTuning& tuning, float realDt, float playerYaw, const KCE::Vector2& moveInput);
+
+	/** @brief 相手が正面から外れていたら、はみ出した分だけ向きを寄せる */
+	void UpdateFocus(const FollowCameraTuning& tuning, const KCE::Vector3& playerPosition, float realDt);
+
+	CameraFocus focus_;
+	// 最後に手で回してからの秒
+	float sinceInput_ = 1000.0f;
+	// 注視点を相手へ寄せている量（XZ）と、ボス用に引いている割合（0〜1）
+	KCE::Vector3 focusShift_ = { 0.0f, 0.0f, 0.0f };
+	float bossBlend_ = 0.0f;
 
 	// 初期の yaw からのずれ（ラジアン）
 	float yawOffset_ = 0.0f;

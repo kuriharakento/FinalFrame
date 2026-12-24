@@ -46,6 +46,9 @@ bool HudCanvas::Initialize(KCE::SceneManager* sceneManager)
 		sprite->Initialize(spriteCommon_, kWhiteTexture);
 		sprite->SetAnchorPoint({ 0.0f, 0.0f });
 	}
+	coverSprite_ = std::make_unique<KCE::Sprite>();
+	coverSprite_->Initialize(spriteCommon_, kWhiteTexture);
+	coverSprite_->SetAnchorPoint({ 0.0f, 0.0f });
 	for (const InputIconInfo& info : kInputIcons)
 	{
 		KCE::TextureManager::GetInstance()->LoadTexture(info.path, KCE::ResourceLifetime::Resident);
@@ -78,6 +81,12 @@ void HudCanvas::Begin()
 	alpha_ = 1.0f;
 	offsetX_ = 0.0f;
 	offsetY_ = 0.0f;
+	cover_.w = 0.0f;
+}
+
+void HudCanvas::Cover(const KCE::Vector4& color, float alpha)
+{
+	cover_ = { color.x, color.y, color.z, std::clamp(alpha, 0.0f, 1.0f) };
 }
 
 void HudCanvas::Rect(float x, float y, float width, float height, const KCE::Vector4& color)
@@ -193,6 +202,15 @@ void HudCanvas::Draw()
 	{
 		// 文字用の設定のままにしないで、あとの Sprite 描画のために戻す
 		spriteCommon_->CommonRenderingSetting();
+	}
+	if (cover_.w > 0.0f)
+	{
+		spriteCommon_->CommonRenderingSetting();
+		coverSprite_->SetPosition({ 0.0f, 0.0f });
+		coverSprite_->SetSize({ kScreenWidth, kScreenHeight });
+		coverSprite_->SetColor(cover_);
+		coverSprite_->Update();
+		coverSprite_->Draw();
 	}
 }
 

@@ -38,6 +38,7 @@ enum class HudAnchor
  *   ので、毎フレームのメモリ確保は無い。足りなくなったら黙って捨てる（ログは出さない）
  * - 座標は Sprite と同じ 1920x1080 の仮想画面。ウィンドウの大きさが変わっても、画面に対して同じ割合で出る
  * - 文字は矩形より手前に描く（矩形を全部描いてから、文字を描く）
+ * - 文字まで含めて全部を隠したいときは Cover（暗転用。いちばん手前に1枚だけ描く）
  * - SetAlpha で、以降の Rect / Text の不透明度に掛ける（パネル全体のフェード用）
  */
 class HudCanvas
@@ -137,7 +138,14 @@ public:
 	 */
 	void ParallelogramGradient(float x, float y, float fullWidth, float height, float slant, float fillWidth, const KCE::Vector4& left, const KCE::Vector4& right);
 
-	/** @brief 置いた矩形 → 絵 → 文字の順に描く */
+	/**
+	 * @brief 画面全体を、文字より手前で覆う。暗転に使う。Begin で消える。
+	 * @param color 幕の色
+	 * @param alpha 濃さ（0〜1）。SetAlpha と SetOffset の影響は受けない
+	 */
+	void Cover(const KCE::Vector4& color, float alpha);
+
+	/** @brief 置いた矩形 → 絵 → 文字 → 幕の順に描く */
 	void Draw();
 
 	/**
@@ -191,6 +199,9 @@ private:
 	std::array<IconSlot, kMaxIcons> iconSlots_{};
 	std::array<IconCommand, kMaxIcons> icons_{};
 	size_t iconCount_ = 0;
+	// いちばん手前の幕。アルファ 0 なら描かない
+	std::unique_ptr<KCE::Sprite> coverSprite_;
+	KCE::Vector4 cover_ = { 0.0f, 0.0f, 0.0f, 0.0f };
 	size_t textCount_ = 0;
 	float alpha_ = 1.0f;
 	float offsetX_ = 0.0f;

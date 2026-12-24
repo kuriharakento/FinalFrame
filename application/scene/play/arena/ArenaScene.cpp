@@ -74,6 +74,11 @@ constexpr Vector3 kNoseLocalScale = { 0.4f, 0.3f, 0.5f };
 constexpr Vector4 kNoseColor = { 1.0f, 0.4f, 0.2f, 1.0f };
 // 壁にめり込まない余白（プレイヤーの半径）
 constexpr float kPlayerRadius = 0.5f;
+// カメラの相手: 前のコマからこの距離までなら同じ敵。乗り換えは、これだけ近い敵が来たとき（m）
+constexpr float kFocusSameEnemyMeters = 2.5f;
+constexpr float kFocusSwitchMeters = 1.5f;
+// パリィとジャスト回避をこの回数成功したら、「今！」の文字を出さない
+constexpr int kDefendCueLearnedCount = 5;
 // 構えの盾を出す、主人公からの距離（m）
 constexpr float kGuardShieldDistance = 0.9f;
 
@@ -610,6 +615,10 @@ void ArenaScene::UpdateBossIntro()
 
 void ArenaScene::ApplyBossMood()
 {
+	if (camera_)
+	{
+		stageField_.SetViewPosition(camera_->GetTranslate());
+	}
 	const BossShowcase& showcase = boss_.GetShowcase();
 	stageField_.SetMood(showcase.GetTuning().moodLightTint, showcase.GetTuning().moodFogColor, showcase.GetMoodWeight());
 }
@@ -825,9 +834,55 @@ void ArenaScene::UpdateFollowCamera(float dt)
 	{
 		return;
 	}
+	UpdateCameraFocus();
 	// 回転の入力は実時間、プレイヤーへの追従の遅れはゲームの dt（ヒットストップ中は 0）で進める
 	cameraController_.Update(cameraTuning_, camera_, player_->GetPosition(), playerYaw_, dt, KCE::RealClock().GetDeltaTime(),
 		KCE::GameInput::GetInstance()->GetMoveVector());
+}
+
+void ArenaScene::UpdateCameraFocus()
+{
+	if (boss_.CanBeHit())
+	{
+		cameraFocus_ = { true, boss_.GetBoss().GetPosition(), true };
+		cameraController_.SetFocus(cameraFocus_);
+		return;
+	}
+	Vector3 nearest;
+	if (!FindNearestEnemy(nearest))
+	{
+		cameraFocus_ = {};
+		cameraController_.SetFocus(cameraFocus_);
+		return;
+	}
+	// 前に見ていた相手がまだいれば、はっきり近い敵が来るまで見続ける（左右に振れるのを防ぐ）
+	Vector3 kept = nearest;
+	if (cameraFocus_.active && !cameraFocus_.boss)
+	{
+		float bestSq = kFocusSameEnemyMeters * kFocusSameEnemyMeters;
+		const auto consider = [&](bool alive, const Vector3& position)
+		{
+			const Vector3 d = position - cameraFocus_.position;
+			const float distSq = d.x * d.x + d.z * d.z;
+			if (alive && distSq < bestSq)
+			{
+				bestSq = distSq;
+				kept = position;
+			}
+		};
+		for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+		{
+			consider(soldiers_.GetSoldier(i).IsAlive(), soldiers_.GetSoldier(i).GetPosition());
+		}
+		for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
+		{
+			consider(rushers_.GetRusher(i).IsAlive(), rushers_.GetRusher(i).GetPosition());
+		}
+	}
+	const Vector3 p = player_->GetPosition();
+	const bool switchTarget = (nearest - p).Length() + kFocusSwitchMeters < (kept - p).Length();
+	cameraFocus_ = { true, switchTarget ? nearest : kept, false };
+	cameraController_.SetFocus(cameraFocus_);
 }
 
 void ArenaScene::UpdateShakeDebug()
@@ -2083,7 +2138,8 @@ void ArenaScene::Draw3D()
 void ArenaScene::Draw2D()
 {
 	// 体力・ボス・支援・コンボの HUD（旧 ImGui のボス表示は BossEncounter::DrawHud。呼ばなくなった）
-	if (!cinematics_.Draw())
+	// メニューと結果の後ろには出さない
+	if (!cinematics_.Draw() && menuKind_ == MenuKind::None)
 	{
 		hud_.Draw();
 	}
@@ -2540,6 +2596,8 @@ void ArenaScene::UpdateHud()
 	frame.assist.remainingSec = companion_.GetCooldownRemaining();
 	frame.assist.remain01 = companion_.GetCooldownRatio();
 	frame.defendCue = defendCue_;
+	frame.defendCueCompact = parryCount_ + justDodgeCount_ >= kDefendCueLearnedCount;
+	frame.hidden = cinematics_.IsBusy();
 	frame.skill = { true, skills_.GetGauge01(), skills_.CanDash(), skills_.CanFinal(), skills_.GetPhase() == PlayerSkills::Phase::Final };
 	frame.counter = { IsCounterActive(), GetCounterMultiplier(), GetCounterRemainingSec() };
 	hud_.Update(frame);

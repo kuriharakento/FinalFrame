@@ -21,25 +21,25 @@ public:
 	KCE::Vector3 cyan = { 0.45f, 0.82f, 0.88f };
 	KCE::Vector3 danger = { 0.86f, 0.27f, 0.22f };
 	// 地の墨色、ゲージの溝、細い枠
-	KCE::Vector3 ink = { 0.045f, 0.045f, 0.05f };
-	KCE::Vector3 graphite = { 0.1f, 0.1f, 0.11f };
+	KCE::Vector3 ink = { 0.005f, 0.005f, 0.007f };
+	KCE::Vector3 graphite = { 0.03f, 0.03f, 0.035f };
 	KCE::Vector3 edge = { 0.55f, 0.54f, 0.5f };
 
 	// ---- プレイヤー（左上） ----
 	float playerMarginX = 56.0f;
 	float playerMarginY = 48.0f;
 	float playerBarWidth = 420.0f;
-	float playerBarHeight = 10.0f;
+	float playerBarHeight = 20.0f;
 	float playerBarSlant = 0.0f;
 	// 顔の枠の大きさ（正方形）
 	float faceSize = 64.0f;
 	float faceSlant = 0.0f;
-	// 副バー（お供の支援のクールダウン）
-	float subBarWidth = 260.0f;
+	// 副バー（お供の支援のクールダウン。スキル欄の名前の下）
+	float subBarWidth = 190.0f;
 	float subBarHeight = 4.0f;
 	float subBarSlant = 0.0f;
-	float hpTextFontSize = 24.0f;
-	float assistFontSize = 18.0f;
+	float hpTextFontSize = 28.0f;
+	float assistFontSize = 26.0f;
 	// 白い残りが動き出すまでの待ち（秒）と、縮む速さ（割合/秒）
 	float trailDelaySec = 0.45f;
 	float trailSpeed = 0.8f;
@@ -52,9 +52,9 @@ public:
 	// ---- ボス（上部中央） ----
 	float bossBarTop = 70.0f;
 	float bossBarWidth = 820.0f;
-	float bossBarHeight = 10.0f;
+	float bossBarHeight = 18.0f;
 	float bossBarSlant = 0.0f;
-	float bossGaugeHeight = 4.0f;
+	float bossGaugeHeight = 6.0f;
 	float bossGaugeSlant = 0.0f;
 	float bossNameFontSize = 28.0f;
 	// 崩しゲージがこの割合以上で、白く光る

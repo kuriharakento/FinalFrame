@@ -650,6 +650,20 @@ void TutorialScene::UpdateFollowCamera(float dt)
 	{
 		return;
 	}
+	// いちばん近い敵を画面に収める。説明の板や自分の後ろに隠さない
+	CameraFocus focus;
+	float nearest = 0.0f;
+	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	{
+		const auto& soldier = soldiers_.GetSoldier(i);
+		const float distance = (soldier.GetPosition() - player_->GetPosition()).Length();
+		if (soldier.IsAlive() && (!focus.active || distance < nearest))
+		{
+			focus = { true, soldier.GetPosition(), false };
+			nearest = distance;
+		}
+	}
+	cameraController_.SetFocus(focus);
 	// 回転の入力は実時間、プレイヤーへの追従の遅れはゲームの dt（ヒットストップ中は 0）で進める
 	cameraController_.Update(cameraTuning_, camera_, player_->GetPosition(), playerYaw_, dt, KCE::RealClock().GetDeltaTime(),
 		KCE::GameInput::GetInstance()->GetMoveVector());
@@ -1441,14 +1455,16 @@ void TutorialScene::DrawBurstLines() const
 
 void TutorialScene::Draw2D()
 {
-	hud_.Draw();
-	// メニュー中は、ImGui で出している文字も隠す
+	// メニュー中は、HUD も ImGui で出している文字も隠す
 	if (menu_.IsOpen())
 	{
 		menu_.Draw();
 		return;
 	}
+	hud_.Draw();
 	DrawTutorialHud();
+	// 閉じた直後は、消えていくメニューがまだ残っている
+	menu_.Draw();
 }
 
 void TutorialScene::DrawTutorialHud() const

@@ -78,11 +78,12 @@ private:
 	void UpdateDelayBar(DelayBar& bar, float target, float dt) const;
 	void SubmitPlayer(const HudPlayerState& player, float dt);
 	void SubmitBoss(const HudBossState& boss, float dt);
-	void SubmitAssist(const HudAssistState& assist);
+	/** @brief お供の拘束。スキル欄の右端に並べる */
+	void SubmitAssist(const HudAssistState& assist, float x, float iconY);
 	/** @brief 画面下中央のスキルゲージと、必殺中の帯 */
-	void SubmitSkill(const HudSkillState& skill);
+	void SubmitSkill(const HudSkillState& skill, const HudAssistState& assist);
 	/** @brief 回避・パリィを押すタイミングの合図 */
-	void SubmitDefendPrompt(DefendCue cue);
+	void SubmitDefendPrompt(const HudFrame& frame);
 	// 最後に触ったのがパッドか（アイコンの切り替え用）
 	bool usingGamepad_ = false;
 	void SubmitCombo(float dt);
@@ -102,6 +103,8 @@ private:
 
 	// HUD の中の時計（点滅用。UI の時計で進む）
 	float time_ = 0.0f;
+	// HUD が見えてからの秒。滑り込みに使う
+	float enterTime_ = 0.0f;
 	// 中央の大きな文字。文字列リテラルを指す（所有しない）
 	const char* calloutText_ = nullptr;
 	float callout_ = 1000.0f;

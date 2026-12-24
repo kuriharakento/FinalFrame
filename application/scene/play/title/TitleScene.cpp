@@ -111,7 +111,7 @@ constexpr char kPlayerModelPath[] = "json/arena/player_model.json";
 constexpr char kCompanionPath[] = "json/arena/companion.json";
 // 左の帯（濃さを段で落とす）
 constexpr float kShadeWidth = 1100.0f;
-constexpr int kShadeSteps = 22;
+constexpr int kShadeSteps = 110;
 constexpr float kShadeAlpha = 0.86f;
 // 上下の帯（映画の画角）
 constexpr float kBarHeight = 72.0f;
@@ -283,6 +283,11 @@ void TitleScene::Submit()
 		settings_.Submit(canvas_);
 		return;
 	}
+	if (credits_)
+	{
+		SubmitCredits();
+		return;
+	}
 	const Vector4 ink = UiTheme::kInk;
 	// 左を暗くして文字を読めるようにする
 	const float step = kShadeWidth / static_cast<float>(kShadeSteps);
@@ -361,19 +366,6 @@ void TitleScene::Submit()
 	hintX += canvas_.Icon(usingGamepad_ ? InputIcon::PadA : InputIcon::KeySpace, hintX, iconY, kHintIconHeight) + kHintIconGap;
 	canvas_.Text("決定", hintX, kHintY, kHintFontSize, UiTheme::kBoneDim, TextAlign::Left, false);
 
-	if (credits_)
-	{
-		canvas_.SetAlpha(1.0f);
-		canvas_.Rect(0.0f, 0.0f, width, height, UiTheme::kInk);
-		UiTheme::Corners(canvas_, kCornerMargin, kCornerMargin, width - kCornerMargin * 2.0f, height - kCornerMargin * 2.0f,
-			kCornerLength, kCornerThickness, UiTheme::kBoneDim);
-		canvas_.Text("クレジット", kCreditsX, kCreditsTitleY, kRowTitleFontSize, bone, TextAlign::Left, false, 0.0f, true);
-		canvas_.Rect(kCreditsX, kRuleY, kRuleWidth, kRuleHeight, UiTheme::kGold);
-		canvas_.Text(kCreditsText, kCreditsX, kCreditsY, kCreditsFontSize, bone, TextAlign::Left, false);
-		canvas_.Text("SPACE / A で戻る", kCreditsX, kHintY, kHintFontSize, UiTheme::kBoneDim, TextAlign::Left, false);
-		return;
-	}
-
 	if (decided_ >= 0.0f && decided_ < kFlashSec)
 	{
 		canvas_.SetAlpha(1.0f - decided_ / kFlashSec);
@@ -381,10 +373,26 @@ void TitleScene::Submit()
 	}
 	if (decided_ >= 0.0f)
 	{
-		// 暗転して、次のシーンの開始につながる
-		canvas_.SetAlpha(std::clamp(decided_ / kLeaveSec, 0.0f, 1.0f));
-		canvas_.Rect(0.0f, 0.0f, width, height, UiTheme::kInk);
+		// 文字ごと暗転して、読み込みで止まる間は真っ暗な1コマを残す
+		canvas_.Cover(UiTheme::kInk, decided_ / kLeaveSec);
 	}
+	else
+	{
+		canvas_.Cover(UiTheme::kInk, 1.0f - Ease(time_, 0.0f));
+	}
+}
+
+void TitleScene::SubmitCredits()
+{
+	const float width = HudCanvas::kScreenWidth;
+	const float height = HudCanvas::kScreenHeight;
+	canvas_.Rect(0.0f, 0.0f, width, height, UiTheme::kInk);
+	UiTheme::Corners(canvas_, kCornerMargin, kCornerMargin, width - kCornerMargin * 2.0f, height - kCornerMargin * 2.0f,
+		kCornerLength, kCornerThickness, UiTheme::kBoneDim);
+	canvas_.Text("クレジット", kCreditsX, kCreditsTitleY, kRowTitleFontSize, UiTheme::kBone, TextAlign::Left, false, 0.0f, true);
+	canvas_.Rect(kCreditsX, kRuleY, kRuleWidth, kRuleHeight, UiTheme::kGold);
+	canvas_.Text(kCreditsText, kCreditsX, kCreditsY, kCreditsFontSize, UiTheme::kBone, TextAlign::Left, false);
+	canvas_.Text("SPACE / A で戻る", kCreditsX, kHintY, kHintFontSize, UiTheme::kBoneDim, TextAlign::Left, false);
 }
 
 void TitleScene::Draw3D()

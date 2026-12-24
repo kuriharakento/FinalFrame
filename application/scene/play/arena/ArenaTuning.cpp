@@ -107,4 +107,14 @@ FollowCameraTuning::FollowCameraTuning()
 	Register("autoRecenterSharpness", &autoRecenterSharpness);
 	Register("resetSharpness", &resetSharpness);
 	Register("cameraBoundaryMargin", &cameraBoundaryMargin);
+	Register("focusEnabled", &focusEnabled);
+	Register("focusAngleDegrees", &focusAngleDegrees);
+	Register("focusSharpness", &focusSharpness);
+	Register("focusMaxDegPerSec", &focusMaxDegPerSec);
+	Register("focusInputDelaySec", &focusInputDelaySec);
+	Register("focusRange", &focusRange);
+	Register("focusShiftRatio", &focusShiftRatio);
+	Register("focusShiftMax", &focusShiftMax);
+	Register("bossDistanceScale", &bossDistanceScale);
+	Register("focusBlendSharpness", &focusBlendSharpness);
 }

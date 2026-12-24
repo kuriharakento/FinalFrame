@@ -9,7 +9,8 @@
  */
 namespace UiTheme
 {
-inline constexpr KCE::Vector4 kInk = { 0.045f, 0.045f, 0.05f, 1.0f };
+// 線形色なので、画面に出ると指定より明るくなる。見た目で黒に近い灰（16 前後）になる値
+inline constexpr KCE::Vector4 kInk = { 0.005f, 0.005f, 0.007f, 1.0f };
 inline constexpr KCE::Vector4 kBone = { 0.92f, 0.9f, 0.84f, 1.0f };
 inline constexpr KCE::Vector4 kBoneDim = { 0.55f, 0.54f, 0.5f, 1.0f };
 inline constexpr KCE::Vector4 kAccent = { 0.45f, 0.82f, 0.88f, 1.0f };
