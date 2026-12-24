@@ -45,6 +45,7 @@ private:
 
 	HudCanvas canvas_;
 	MenuCursor menuCursor_;
+	MenuMotion motion_;
 	ResultStats stats_{};
 	float age_ = 0.0f;
 	int cursor_ = 0;

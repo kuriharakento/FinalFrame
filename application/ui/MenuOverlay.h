@@ -45,11 +45,11 @@ public:
 	 */
 	void ShowSettings();
 
-	void Close()
-	{
-		open_ = false;
-		settings_.Close();
-	}
+	/**
+	 * @brief 閉じる。入力はすぐに受け付けなくなり、絵だけが短い間残って消える。
+	 * @details IsOpen はすぐ false になる。消えていく絵を出すには、閉じた後も Draw を呼び続ける
+	 */
+	void Close();
 	bool IsOpen() const { return open_; }
 
 	/**
@@ -58,14 +58,19 @@ public:
 	 */
 	int Update();
 
-	/** @brief Draw2D で呼ぶ。閉じていれば何もしない */
+	/** @brief Draw2D で呼ぶ。閉じて、消え終わっていれば何もしない */
 	void Draw();
 
 private:
-	void Submit();
+	/**
+	 * @brief 今の絵を canvas_ に置く。
+	 * @param visible 全体の不透明度（閉じるときに 1 から 0 へ下がる）
+	 */
+	void Submit(float visible = 1.0f);
 
 	HudCanvas canvas_;
 	MenuCursor menuCursor_;
+	MenuMotion motion_;
 	SettingsPanel settings_;
 	// 「設定」の行番号。無ければ -1
 	int settingsIndex_ = -1;
@@ -79,4 +84,7 @@ private:
 	float age_ = 0.0f;
 	float inputDelaySec_ = 0.0f;
 	bool open_ = false;
+	// 消えていく途中か。閉じた後は Update が呼ばれないので、始めた時刻（実時間の累計）から進みを出す
+	bool closing_ = false;
+	float closeStartSec_ = 0.0f;
 };

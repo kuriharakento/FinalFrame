@@ -44,6 +44,7 @@ constexpr float kRankY = 370.0f;
 constexpr float kRankSize = 300.0f;
 constexpr float kChoiceY = 880.0f;
 constexpr float kChoiceWidth = 360.0f;
+constexpr float kChoiceHeight = 76.0f;
 constexpr float kChoiceGap = 60.0f;
 constexpr float kStickThreshold = 0.6f;
 
@@ -56,6 +57,11 @@ float EaseOutCubic(float t)
 {
 	const float inv = 1.0f - t;
 	return 1.0f - inv * inv * inv;
+}
+
+Vector4 Mix(const Vector4& a, const Vector4& b, float t)
+{
+	return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t };
 }
 
 /** @brief 同じ入力で同じ値になる 0〜1 の散らばり */
@@ -71,6 +77,7 @@ void ResultScreen::Open(const ResultStats& stats)
 	stats_ = stats;
 	age_ = 0.0f;
 	cursor_ = 0;
+	motion_.Reset(cursor_);
 	open_ = true;
 	SoundBoard::GetInstance().Play(stats.cleared ? "boss_defeat" : "boss_down");
 }
@@ -82,7 +89,8 @@ int ResultScreen::Update()
 		return -1;
 	}
 	const float previous = age_;
-	age_ += KCE::RealClock().GetDeltaTime();
+	const float dt = KCE::RealClock().GetDeltaTime();
+	age_ += dt;
 	// 評価が叩きつけられる瞬間の音
 	if (stats_.cleared && previous < kRankDelay && age_ >= kRankDelay)
 	{
@@ -111,6 +119,11 @@ int ResultScreen::Update()
 				decided = cursor_;
 			}
 		}
+	}
+	motion_.Update(cursor_, dt);
+	if (decided >= 0)
+	{
+		motion_.Flash();
 	}
 
 	usingGamepad_ = UpdateUsingGamepad(usingGamepad_);
@@ -293,13 +306,21 @@ void ResultScreen::SubmitChoices(float appear, const Vector4& accent)
 	}
 	const char* labels[] = { "もう一度", "タイトルへ" };
 	canvas_.SetAlpha(appear);
+	const auto choiceX = [](float position)
+	{
+		return kCenterX - kChoiceWidth - kChoiceGap * 0.5f + (kChoiceWidth + kChoiceGap) * position;
+	};
 	for (int i = 0; i < 2; ++i)
 	{
-		const float x = kCenterX - kChoiceWidth - kChoiceGap * 0.5f + (kChoiceWidth + kChoiceGap) * static_cast<float>(i);
-		const bool selected = cursor_ == i;
-		canvas_.Rect(x, kChoiceY, kChoiceWidth, 76.0f, selected ? accent : Vector4{ 1.0f, 1.0f, 1.0f, 0.1f });
-		canvas_.Text(labels[i], x + kChoiceWidth * 0.5f, kChoiceY + 20.0f, 34.0f, selected ? UiTheme::kInk : UiTheme::kBone, TextAlign::Center, false, 0.0f, true);
+		const float x = choiceX(static_cast<float>(i));
+		const Vector4 color = Mix(UiTheme::kBone, UiTheme::kInk, motion_.GetWeight(i));
+		canvas_.Rect(x, kChoiceY, kChoiceWidth, kChoiceHeight, { 1.0f, 1.0f, 1.0f, 0.1f });
+		canvas_.Text(labels[i], x + kChoiceWidth * 0.5f, kChoiceY + 20.0f, 34.0f, color, TextAlign::Center, false, 0.0f, true);
 	}
+	// 選択の板は2つの枠の上を滑る（文字は必ず矩形より手前に出る）
+	const float bandX = choiceX(motion_.GetPosition());
+	DrawMenuFlash(canvas_, bandX, kChoiceY, kChoiceWidth, kChoiceHeight, motion_.GetFlash());
+	canvas_.Rect(bandX, kChoiceY, kChoiceWidth, kChoiceHeight, Mix(accent, { 1.0f, 1.0f, 1.0f, 1.0f }, motion_.GetFlash()));
 	constexpr float kHintIconHeight = 40.0f;
 	constexpr float kHintY = kChoiceY + 100.0f;
 	const float iconY = kHintY - 9.0f;

@@ -1,5 +1,6 @@
 #include "SettingsPanel.h"
 
+#include <algorithm>
 #include <cstdio>
 
 #include "InputDevice.h"
@@ -9,6 +10,7 @@
 #include "audio/SoundNames.h"
 #include "input/GameInput.h"
 #include "settings/GameSettings.h"
+#include "time/TimeManager.h"
 
 namespace
 {
@@ -30,6 +32,17 @@ constexpr const char* kRowLabels[kRowCount] = { "BGM の音量", "効果音の�
 // スティックを倒したとみなすしきい値
 constexpr float kStickThreshold = 0.6f;
 
+// 開く演出の秒。行は少しずつずらして出し、最後の行がこの秒で出きる
+constexpr float kOpenSec = 0.2f;
+constexpr float kRowStaggerSec = 0.02f;
+constexpr float kRowAppearSec = kOpenSec - kRowStaggerSec * static_cast<float>(kRowCount - 1);
+// 行が入ってくる距離
+constexpr float kRowSlideDistance = 40.0f;
+// 0 にすると HudCanvas が文字を飛ばして、文字の枠の割り当てが毎フレームずれる。見えない濃さで置いておく
+constexpr float kMinRowAlpha = 0.001f;
+
+// 背景の暗さ。ポーズの暗さから始めて、開いた瞬間に後ろが明るく見えるのを防ぐ
+constexpr float kDimStartAlpha = 0.55f;
 constexpr float kDimAlpha = 0.9f;
 constexpr float kLeftX = 170.0f;
 constexpr float kTitleY = 170.0f;
@@ -52,6 +65,13 @@ constexpr float kHintIconHeight = 40.0f;
 constexpr float kHintIconGap = 8.0f;
 constexpr float kHintTextWidth = 130.0f;
 
+/** @brief delay 秒から sec 秒かけて 0→1。終わりがゆっくりになる */
+float Appear(float age, float delay, float sec)
+{
+	const float rest = 1.0f - std::clamp((age - delay) / sec, 0.0f, 1.0f);
+	return 1.0f - rest * rest;
+}
+
 void DrawGauge(HudCanvas& canvas, int value, int maxValue, float y, const Vector4& color)
 {
 	for (int i = 0; i < maxValue; ++i)
@@ -69,6 +89,8 @@ void SettingsPanel::Open()
 {
 	cursor_ = 0;
 	menuCursor_ = MenuCursor{};
+	motion_.Reset(cursor_);
+	age_ = 0.0f;
 	// 倒したままのスティックで値が動かないようにする
 	const float stickX = KCE::GameInput::GetInstance()->GetMoveVector().x;
 	lastStickX_ = stickX > kStickThreshold ? 1 : (stickX < -kStickThreshold ? -1 : 0);
@@ -80,6 +102,9 @@ void SettingsPanel::Update()
 	KCE::GameInput* input = KCE::GameInput::GetInstance();
 	usingGamepad_ = UpdateUsingGamepad(usingGamepad_);
 	menuCursor_.Update(cursor_, kRowCount);
+	const float dt = KCE::RealClock().GetDeltaTime();
+	age_ += dt;
+	motion_.Update(cursor_, dt);
 
 	int change = 0;
 	if (input->IsTriggered(KCE::GameAction::MoveLeft)) { change = -1; }
@@ -98,6 +123,12 @@ void SettingsPanel::Update()
 		SoundBoard::GetInstance().Play(SoundNames::kUiDecide);
 		Close();
 		return;
+	}
+
+	// 決定で切り替わる行だけ光らせる（音量などは決定では動かない）
+	if (select && (cursor_ == kRowInvertY || cursor_ == kRowVibration))
+	{
+		motion_.Flash();
 	}
 
 	GameSettings& settings = GameSettings::GetInstance();
@@ -125,20 +156,33 @@ void SettingsPanel::Update()
 	}
 }
 
-void SettingsPanel::Submit(HudCanvas& canvas)
+void SettingsPanel::Submit(HudCanvas& canvas, float visible)
 {
 	const Vector4 ink = UiTheme::kInk;
-	canvas.SetAlpha(1.0f);
+	const float open = Appear(age_, 0.0f, kOpenSec);
+	const float frameAlpha = (std::max)(kMinRowAlpha, open * visible);
+	canvas.SetAlpha(visible);
 	canvas.SetOffset(0.0f, 0.0f);
-	canvas.Rect(0.0f, 0.0f, HudCanvas::kScreenWidth, HudCanvas::kScreenHeight, { ink.x, ink.y, ink.z, kDimAlpha });
+	canvas.Rect(0.0f, 0.0f, HudCanvas::kScreenWidth, HudCanvas::kScreenHeight, { ink.x, ink.y, ink.z, kDimStartAlpha + (kDimAlpha - kDimStartAlpha) * open });
+	canvas.SetAlpha(frameAlpha);
 	canvas.Text("設定", kLeftX, kTitleY, kTitleFontSize, UiTheme::kBone, TextAlign::Left, false, 0.0f, true);
-	canvas.Rect(kLeftX, kRuleY, kRuleWidth, kRuleHeight, UiTheme::kGold);
+	canvas.Rect(kLeftX, kRuleY, kRuleWidth * open, kRuleHeight, UiTheme::kGold);
 
 	const GameSettings::Values& values = GameSettings::GetInstance().Get();
+	// 以降に置く物を、row 行目の出方に合わせる
+	const auto followRow = [&](int row)
+	{
+		const float appear = Appear(age_, kRowStaggerSec * static_cast<float>(row), kRowAppearSec);
+		canvas.SetAlpha((std::max)(kMinRowAlpha, appear * visible));
+		canvas.SetOffset((appear - 1.0f) * kRowSlideDistance, 0.0f);
+	};
+	followRow(cursor_);
+	DrawMenuBand(canvas, kLeftX, kRowTopY, kRowPitch, kRowWidth, motion_);
 	for (int i = 0; i < kRowCount; ++i)
 	{
+		followRow(i);
 		const float y = kRowTopY + kRowPitch * static_cast<float>(i);
-		UiTheme::MenuRow(canvas, kRowLabels[i], kLeftX, y, kRowWidth, i == cursor_);
+		DrawMenuRow(canvas, kRowLabels[i], kLeftX, y, kRowWidth, i == cursor_, motion_.GetWeight(i));
 		const Vector4 color = i == cursor_ ? UiTheme::kGold : UiTheme::kBone;
 		const float textY = y + UiTheme::kRowTextInsetY;
 		switch (i)
@@ -153,6 +197,8 @@ void SettingsPanel::Submit(HudCanvas& canvas)
 	}
 
 	// 操作の案内（使っている機器のアイコン）
+	canvas.SetAlpha(frameAlpha);
+	canvas.SetOffset(0.0f, 0.0f);
 	const float iconY = kHintY - (kHintIconHeight - kHintFontSize) * 0.5f;
 	float x = kLeftX;
 	const auto icon = [&](InputIcon id) { x += canvas.Icon(id, x, iconY, kHintIconHeight) + kHintIconGap; };
