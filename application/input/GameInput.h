@@ -19,6 +19,18 @@ enum class GameAction
 	Secondary, // サブの操作
 	Pause,
 	Select,
+	MoveForward, // 移動。スティックのアナログ入力は GetMoveVector で取る
+	MoveBack,
+	MoveLeft,
+	MoveRight,
+	Attack, // 近接攻撃（コンボ）
+	Dodge,  // 回避（ステップ）
+	Parry,  // パリィ（構え）
+	Assist, // お供の支援スキル
+	Skip,   // チュートリアルのスキップ（長押しで使う）
+	CameraReset, // カメラを背後へ戻す
+	SkillDash,   // 抜刀突進
+	SkillFinal,  // ファイナルフレーム（必殺）
 	Count
 };
 
@@ -89,7 +101,7 @@ struct InputBinding
  * - デバイスの読み取りは KCE::Input に任せる。KCE::Input::Update の後に Update を1回呼ぶ前提
  * - 1つのアクションに複数の入力を割り当てられる。どれか押されていれば押している扱い
  * - ロック中はアクションが全部「押されていない」になる。ロックを無視するアクションだけは通す
- * - ゲームパッドは0番だけを見る
+ * - ゲームパッドは、つながっている最初の1台だけを見る（使っている台が抜けたら、残っている先頭の台に移る）
  */
 class GameInput
 {
@@ -181,7 +193,40 @@ public:
 	 * ロック中は (0,0) になる。
 	 * @return x: 右方向プラス、y: 前方向プラス。斜め入力は正規化される
 	 */
-	//KCE::Vector2 GetMoveVector() const;
+	KCE::Vector2 GetMoveVector() const;
+
+	/**
+	 * @brief カメラの回転入力（スティックとキーボード）を取得する。
+	 *
+	 * 右スティック（デッドゾーンあり）と、キーボードの Z/X（左右）・T/F（上下）を足して返す。
+	 * マウスは単位が違う（ピクセル）ので GetCameraMouseDelta で別に取る。ロック中は (0,0)。
+	 * @return x: 右へ回すなら正、y: 上を見るなら正。長さは 1 まで
+	 */
+	KCE::Vector2 GetCameraVector() const;
+
+	/**
+	 * @brief マウスカメラモード中の、このフレームのマウス移動量（ピクセル）を取得する。
+	 * @return x: 右へ動かしたら正、y: 上へ動かしたら正。モード外・ロック中は (0,0)
+	 */
+	KCE::Vector2 GetCameraMouseDelta() const;
+
+	/**
+	 * @brief マウスカメラモードか。F1 か F2 で切り替える。
+	 * @return モード中なら true
+	 */
+	bool IsMouseCameraMode() const { return mouseCameraMode_; }
+
+	/**
+	 * @brief マウスカメラモードを設定する。入る間は、カーソルを画面中央に固定して隠す。
+	 * @param enabled 入るなら true
+	 */
+	void SetMouseCameraMode(bool enabled);
+
+	/**
+	 * @brief 今使っているゲームパッドの番号（XInput の 0〜3）。どの台もつながっていなければ 0。
+	 * @return 番号。振動を出す・止める側もこの番号を使う
+	 */
+	uint32_t GetGamepadIndex() const { return gamepadIndex_; }
 
 	/**
 	 * @brief ゲームパッドの振動を設定する。
@@ -220,6 +265,10 @@ public:
 private:
 	// 偽の間は、マウスのボタンの割り当てを押されていない扱いにする
 	bool mouseEnabled_ = true;
+	// マウスでカメラを回すモード。F1 か F2 で切り替える
+	bool mouseCameraMode_ = false;
+	// エンジン側のマウス固定に、今こちらから掛けているか（ロック中は外して、カーソルを戻すため）
+	bool mouseCameraApplied_ = false;
 	friend std::unique_ptr<GameInput> std::make_unique<GameInput>();
 	GameInput() = default;
 
@@ -233,6 +282,9 @@ public:
 private:
 	static constexpr size_t kActionCount = static_cast<size_t>(GameAction::Count);
 	static_assert(static_cast<size_t>(InputLockReason::Count) <= 32, "lockMask_ に入りきらない");
+
+	/** @brief 見るゲームパッドを決め直す。今の台がつながっていれば変えず、抜けていたら先頭のつながっている台にする */
+	void ResolveGamepad();
 
 	/** @brief 既定のキーとボタンを割り当てる */
 	void SetDefaultBindings();
@@ -261,6 +313,9 @@ private:
 	std::array<bool, kActionCount> previous_{};
 	// 前フレームにロックで止められていたか。解除した瞬間の誤判定を防ぐのに使う
 	std::array<bool, kActionCount> wasBlocked_{};
+
+	// 見ているゲームパッドの番号。Update で、つながっている台に合わせる
+	uint32_t gamepadIndex_ = 0;
 
 	// InputLockReason ごとのビット
 	uint32_t lockMask_ = 0;

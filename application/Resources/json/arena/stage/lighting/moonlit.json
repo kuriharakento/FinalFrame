@@ -1,0 +1,44 @@
+{
+  "ambientColor": {
+    "x": 1.5,
+    "y": 2.3,
+    "z": 3.9
+  },
+  "sunColor": {
+    "x": 0.72,
+    "y": 0.86,
+    "z": 1.0
+  },
+  "sunIntensity": 1.6,
+  "sunAzimuthDeg": 245.0,
+  "sunElevationDeg": 36.0,
+  "runeLightColor": {
+    "x": 0.2,
+    "y": 1.0,
+    "z": 1.0
+  },
+  "runeLightIntensity": 0.7,
+  "runeLightRadius": 15.0,
+  "torchLightColor": {
+    "x": 1.0,
+    "y": 0.62,
+    "z": 0.28
+  },
+  "torchLightIntensity": 3.0,
+  "torchLightRadius": 11.0,
+  "crystalLightColor": {
+    "x": 1.0,
+    "y": 0.72,
+    "z": 0.4
+  },
+  "crystalLightIntensity": 2.4,
+  "crystalLightRadius": 9.0,
+  "fogColor": {
+    "x": 0.045,
+    "y": 0.075,
+    "z": 0.15
+  },
+  "fogDensity": 0.006,
+  "fogSkyAmount": 0.9,
+  "fogMaxOpacity": 0.85
+}

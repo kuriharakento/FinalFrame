@@ -338,3 +338,9 @@ crowd_bench.log
 
 # ビルドの出力ログ（コミットしない）
 /build*.log
+
+# Mixamo の素材から作ったモデル。再配布できないので入れない（tools/blender/make_player_mixamo.py で作る）
+application/Resources/models/player_mixamo/
+
+# 遊ぶ人ごとの設定（起動中のゲームが書く）
+application/Resources/json/settings/game_settings.json

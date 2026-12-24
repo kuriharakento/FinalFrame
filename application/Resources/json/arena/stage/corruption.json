@@ -1,0 +1,97 @@
+{
+  "startAmount": 1.0,
+  "ambientScale": {
+    "x": 0.36,
+    "y": 0.34,
+    "z": 0.46
+  },
+  "sunScale": {
+    "x": 0.2,
+    "y": 0.22,
+    "z": 0.38
+  },
+  "torchScale": 0.7,
+  "lineScale": 0.5,
+  "fogColor": {
+    "x": 0.03,
+    "y": 0.022,
+    "z": 0.065
+  },
+  "fogDensityScale": 1.2,
+  "fogSkyAmount": 1.06,
+  "crystalColor": {
+    "x": 0.9,
+    "y": 0.25,
+    "z": 2.2
+  },
+  "crystalLightColor": {
+    "x": 0.55,
+    "y": 0.2,
+    "z": 1.0
+  },
+  "guideLightColor": {
+    "x": 0.72,
+    "y": 0.78,
+    "z": 1.0
+  },
+  "guideLightIntensity": 0.5,
+  "guideLightRadius": 13.0,
+  "guideLightHeight": 5.0,
+  "enemyLightColor": {
+    "x": 0.85,
+    "y": 0.85,
+    "z": 1.0
+  },
+  "enemyLightIntensity": 1.5,
+  "enemyLightRadius": 4.5,
+  "phase2LightTint": {
+    "x": 0.8,
+    "y": 0.5,
+    "z": 0.9
+  },
+  "phase2FogColor": {
+    "x": 0.075,
+    "y": 0.012,
+    "z": 0.1
+  },
+  "phase2Boost": 1.7,
+  "crackColor": {
+    "x": 0.95,
+    "y": 0.2,
+    "z": 2.4
+  },
+  "crackInside": 0.22,
+  "crackOutside": 0.8,
+  "crackPillar": 1.0,
+  "crackFlowSpeed": 1.6,
+  "crackRest": 0.35,
+  "holeColor": {
+    "x": 0.012,
+    "y": 0.008,
+    "z": 0.025
+  },
+  "glowBlockColor": {
+    "x": 0.8,
+    "y": 0.22,
+    "z": 2.0
+  },
+  "blockRiseHeight": 3.2,
+  "blockCycleSec": 7.0,
+  "shiftIntervalSec": 1.4,
+  "shiftSec": 0.22,
+  "shiftDistance": 0.45,
+  "skyColor": {
+    "x": 0.3,
+    "y": 0.09,
+    "z": 0.7
+  },
+  "skyDarkColor": {
+    "x": 0.006,
+    "y": 0.004,
+    "z": 0.014
+  },
+  "skyStepSec": 0.9,
+  "bloomIntensity": 1.05,
+  "bloomThreshold": 1.0,
+  "bloomRadius": 0.74
+}

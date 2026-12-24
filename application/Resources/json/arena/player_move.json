@@ -1,0 +1,7 @@
+{
+  "acceleration": 40.0,
+  "deceleration": 55.0,
+  "maxSpeed": 7.0,
+  "reverseAccelerationScale": 1.5,
+  "turnSpeedDegPerSec": 900.0
+}

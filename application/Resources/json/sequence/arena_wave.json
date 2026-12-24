@@ -1,0 +1,171 @@
+{
+    "version": 1,
+    "meta": {
+        "name": "Arena Wave",
+        "duration": 2.2,
+        "bpm": 0.0,
+        "offset": 0.0,
+        "audioClip": ""
+    },
+    "bindings": [
+        {
+            "role": "MainCam",
+            "type": "Camera",
+            "description": "演出のカメラ（自動で割り当て）"
+        }
+    ],
+    "tracks": [
+        {
+            "type": "Camera",
+            "name": "Camera",
+            "binding": "MainCam",
+            "muted": false,
+            "position": [
+                {
+                    "time": 0.0,
+                    "value": [
+                        0.0,
+                        6.0,
+                        -9.0
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 1.1,
+                    "value": [
+                        3.5,
+                        9.0,
+                        -11.0
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 2.2,
+                    "value": [
+                        0.0,
+                        6.0,
+                        -9.0
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                }
+            ],
+            "aimOffset": [
+                {
+                    "time": 0.0,
+                    "value": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 1.1,
+                    "value": [
+                        0.0,
+                        1.0,
+                        5.0
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 2.2,
+                    "value": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                }
+            ],
+            "fov": [
+                {
+                    "time": 0.0,
+                    "value": 0.873,
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 1.1,
+                    "value": 0.96,
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 2.2,
+                    "value": 0.873,
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "Text",
+            "name": "Caption",
+            "binding": "",
+            "muted": false,
+            "kind": "Lyric",
+            "charsPerSecond": 20.0,
+            "entries": [
+                {
+                    "start": 0.15,
+                    "duration": 1.95,
+                    "speaker": "",
+                    "text": "まだいる。元のバグは、この奥だ。"
+                }
+            ]
+        }
+    ],
+    "markers": []
+}

@@ -1,0 +1,23 @@
+{
+  "hitStopAttackerSec": 0.04,
+  "hitStopTargetSec": 0.05,
+  "slowScale": 1.0,
+  "slowDurationSec": 0.0,
+  "shake": { "positionIntensity": 0.06, "rotationIntensity": 0.0, "duration": 0.12, "frequency": 30.0, "falloff": "EaseOutQuad", "directionBias": 0.7, "clock": "Real" },
+  "flashColor": [7.0, 7.0, 7.0, 1.0],
+  "flashDurationSec": 0.06,
+  "flashFade": "Smooth",
+  "flashUsesRealClock": true,
+  "knockbackSpeed": 3.0,
+  "knockbackUpSpeed": 0.0,
+  "vibrationLeft": 12000,
+  "vibrationRight": 20000,
+  "vibrationDurationSec": 0.08,
+  "soundName": "hit_weak",
+  "particleName": "spark_weak",
+  "ringParticleName": "",
+  "chromaOffset": 0.0,
+  "chromaDurationSec": 0,
+  "chromaCurve": "EaseOut",
+  "intensityExponent": 1.0
+}

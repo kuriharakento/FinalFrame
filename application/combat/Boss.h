@@ -1,0 +1,322 @@
+#pragma once
+#include <array>
+#include <cstddef>
+
+#include "BossAttackTable.h"
+#include "BossTuning.h"
+#include "math/Vector3.h"
+#include "math/Vector4.h"
+
+namespace KCE
+{
+class GameObject;
+class GameObjectManager;
+namespace GameObjectComponent
+{
+class PhysicsComponent;
+} // namespace GameObjectComponent
+} // namespace KCE
+class HitFeedbackPlayer;
+class AttackCue;
+
+/**
+ * @brief ボス「コマ喰い」1体。状態機械と攻撃の実行だけを持つ。演出・HUD・ダメージの受け渡しは BossEncounter。
+ *
+ * 状態: Idle → Telegraph（予兆）→ Attack（判定）→ Recover（隙）→ Idle …
+ *       崩しゲージが満タンで Down（長い隙＋大ダメージ）→ Idle。体力が半分以下で PhaseShift → フェーズ2。HP 0 で Defeated。
+ *
+ * - 攻撃の中身は BossAttackTable（JSON の表）。ここには「種類ごとの動かし方」だけがある
+ * - 時計は Enemy。フェーズ2は phase2SpeedScale で、移動・攻撃・隙が速くなる（ダウンと移行は実時間の秒どおり）
+ * - ジャスト回避・パリィの口は RushEnemy と同じ形（GetThreat / NegateCurrentStrike / ApplyParryBreak）
+ * - 毎フレームの確保はしない。波（衝撃波）は固定数を使い回す
+ */
+class Boss
+{
+public:
+	// 体が大きいので、アリーナの端からこれだけ内側までしか行かない（m）
+	static constexpr float kEdgeMargin = 1.0f;
+
+	enum class State
+	{
+		Inactive,
+		Idle,
+		Telegraph,  // 予兆
+		Attack,     // 判定が出る
+		Recover,    // 隙
+		Down,       // 崩れた状態（崩しゲージ満タン）
+		PhaseShift, // フェーズ2へ移る演出
+		Defeated,   // HP 0。あとの演出は BossEncounter
+	};
+
+	enum class HitResult
+	{
+		Ignored,
+		Hurt,
+		Killed,
+	};
+
+	/** @brief プレイヤーに届いた攻撃1件 */
+	struct PlayerHit
+	{
+		// ボスからプレイヤーへの向き（水平の単位ベクトル）
+		KCE::Vector3 direction = { 0.0f, 0.0f, 1.0f };
+		// 表の行の番号（ダメージ・演出は表から読む）
+		size_t attackIndex = 0;
+		// 何打目か（連続攻撃のため）
+		size_t strikeIndex = 0;
+	};
+
+	// 同時に飛ぶ波の数
+	static constexpr size_t kMaxWaves = 8;
+	// 1回の攻撃の打撃の最大数（連続攻撃の hitCount の上限）
+	static constexpr size_t kMaxStrikes = 8;
+	// 1フレームに溜められるプレイヤーへの当たりの数
+	static constexpr size_t kMaxPendingHits = 8;
+	// 背中で回るフィルムのコマの数
+	static constexpr size_t kPartCount = 8;
+
+	/**
+	 * @brief GameObject と部品を作る（シーンの初期化で1回）。
+	 * @param manager 所有者（GameObjectManager）
+	 * @param tuning 調整値。所有しない（BossEncounter が持つ。このボスより長く生きる）
+	 * @param table 攻撃の表。所有しない（同上）
+	 */
+	void Create(KCE::GameObjectManager* manager, const BossTuning* tuning, const BossAttackTable* table);
+
+	/** @brief 出す。HP・ゲージ・フェーズを初期化する */
+	void Spawn(const KCE::Vector3& position);
+
+	/**
+	 * @brief 斬られた向きへ、のけぞらせる（見た目だけ。状態は変えない）。
+	 * @param direction 傾く向き（ワールド）
+	 * @param strength 強さの倍率
+	 */
+	void StartRecoil(const KCE::Vector3& direction, float strength) { recoil_.Start(direction, strength); }
+
+	/** @brief 隠して枠を空ける。フラッシュ中なら先に止める */
+	void Despawn(HitFeedbackPlayer& feedback);
+
+	/** @brief 体と波を隠す（砕けた直後用）。状態は変えない */
+	void HideBody();
+
+	/**
+	 * @brief 1フレーム進める。
+	 * @param playerPosition プレイヤーの位置
+	 * @param arenaLimit アリーナの端（中心から。m）
+	 */
+	void Update(const KCE::Vector3& playerPosition, float arenaLimit);
+
+	/**
+	 * @brief ダメージを与える。ダウン中は倍率が掛かる。体力が半分まで減ったら必ずそこで止まり、すぐフェーズ移行へ入る（ダウン中でも）。
+	 * @param damage 素のダメージ（倍率を掛ける前）
+	 * @param attackMultiplier 反撃の窓などの倍率。ダウンの倍率とは掛け合わせず、大きいほうだけ使う
+	 */
+	HitResult TakeHit(int damage, float attackMultiplier = 1.0f);
+
+	/** @brief 崩しゲージを足す。ダウン・移行・撃破の最中は無視。満タンになったらダウンへ入る */
+	void AddStagger(float amount);
+
+	/**
+	 * @brief 今の攻撃の脅威（ジャスト回避・パリィの判定用）。RushEnemy::GetThreat と同じ形。
+	 * @param outTimeToActive 判定が出るまでの秒（敵の時計）。予兆中は正、判定中は 0 以下
+	 * @param outA 判定の線分の始点（水平）。円なら中心
+	 * @param outB 判定の線分の終点。円なら始点と同じ
+	 * @param outRadius 線分からの判定の半径
+	 * @return 予兆か判定の最中で、まだ避けられていなければ true
+	 */
+	bool GetThreat(float& outTimeToActive, KCE::Vector3& outA, KCE::Vector3& outB, float& outRadius) const;
+	/**
+	 * @brief 突進が相手の体に届くまでの秒（敵の時計）。突進は走り出しではなく、ぶつかる瞬間でパリィを測る。
+	 * @param timeToActive GetThreat で得た、走り出すまでの秒
+	 * @param distance 相手までの水平の距離（m）
+	 * @return 突進以外は timeToActive をそのまま返す
+	 */
+	float GetTimeToContact(float timeToActive, float distance) const;
+
+	/** @brief 今の攻撃の表の行。攻撃中でなければ nullptr（所有しない。表が生きている間だけ有効） */
+	const BossAttackDef* GetCurrentAttack() const;
+
+	/** @brief 今の打撃を「避けられた」ことにする。当たらなくなり、GetThreat は次の打撃を返す（無ければ false） */
+	void NegateCurrentStrike();
+
+	/**
+	 * @brief パリィで崩れる。攻撃を止めて、表の parryRecoverSec の長い隙へ入る。
+	 * @return 崩せたら true。予兆・判定中以外は false
+	 */
+	bool ApplyParryBreak();
+
+	/** @brief テスト用: 次から毎回この行を出す。-1 で通常の選び方に戻す */
+	void SetForcedAttack(int index) { forcedAttack_ = index; }
+	int GetForcedAttack() const { return forcedAttack_; }
+	/** @brief テスト用: 今すぐこの攻撃の予兆に入る（Idle・Recover のときだけ） */
+	void StartAttackNow(size_t index);
+	/** @brief HP を 0 にして倒す。フェーズ移行も飛ばす（TakeHit と、撃破演出のテスト用） */
+	void Defeat();
+	/** @brief テスト用: 今すぐダウンへ */
+	void ForceDown();
+	/** @brief テスト用: 今すぐフェーズ2への移行へ（フェーズ2済みなら何もしない） */
+	void ForcePhaseShift();
+	/** @brief テスト用: HP を直接決める（1〜maxHp に丸める。撃破はしない） */
+	void SetHp(int hp);
+	/** @brief テスト用: 崩しゲージを満タンにする */
+	void FillStagger() { AddStagger(tuning_ ? tuning_->staggerMax : 0.0f); }
+
+	/** @brief プレイヤーに届いた攻撃を1件取り出す。無ければ false */
+	bool PopPlayerHit(PlayerHit& outHit);
+	/** @brief フェーズ移行に入った合図。1回読んだら消える */
+	bool ConsumePhaseShift();
+	/** @brief ダウンに入った合図。1回読んだら消える */
+	bool ConsumeDown();
+
+	State GetState() const { return state_; }
+	const char* GetStateName() const;
+	bool IsActive() const { return state_ != State::Inactive; }
+	/** @brief 攻撃を受けられるか（出ていて、まだ倒れていない） */
+	bool IsAlive() const { return state_ != State::Inactive && state_ != State::Defeated; }
+	bool IsDefeated() const { return state_ == State::Defeated; }
+	bool IsDown() const { return state_ == State::Down; }
+	/** @brief ダウン中で、復帰の予兆（色の変化）の区間か */
+	bool IsRiseWarning() const;
+	/** @brief ダウンに入ってからの秒（ダウン中のみ。それ以外は 0） */
+	float GetDownElapsed() const { return state_ == State::Down ? timer_ : 0.0f; }
+	bool IsPhase2() const { return phase2_; }
+	/** @brief 被弾の光に掛ける色。今の色（紫・赤・ダウンの青）のまま明るく見せる */
+	KCE::Vector3 GetFlashTint() const;
+	int GetHp() const { return hp_; }
+	int GetMaxHp() const { return tuning_ ? tuning_->maxHp : 0; }
+	float GetStagger() const { return stagger_; }
+	KCE::GameObject* GetGameObject() const { return object_; }
+	KCE::Vector3 GetPosition() const;
+	/** @brief 向き（水平の単位ベクトル） */
+	const KCE::Vector3& GetFacing() const { return facing_; }
+	/** @brief 今の隙が、パリィで崩されたものか */
+	bool IsParryBroken() const { return parryBroken_; }
+	/** @brief 予兆の進み（0〜1）。予兆中でなければ 0 */
+	float GetTelegraphProgress() const { return TelegraphProgress(); }
+	/** @brief 今の攻撃で、もう打ち終わった打撃の数 */
+	size_t GetPassedStrikeCount() const;
+	/** @brief 体の半径（m） */
+	float GetBodyRadius() const { return tuning_ ? tuning_->bodyRadius : 0.0f; }
+	/**
+	 * @brief 飛んでいる波を読む（見た目は EnemyAttackFx が描く）。
+	 * @param index 枠の番号（0〜kMaxWaves-1）
+	 * @return 飛んでいなければ false
+	 */
+	bool GetWave(size_t index, KCE::Vector3& outPosition, KCE::Vector3& outDirection, float& outWidth) const;
+	/** @brief 今のフェーズの基本色 */
+	KCE::Vector4 GetPhaseColor() const;
+
+	/**
+	 * @brief 予兆の地面の表示と、判定のデバッグ表示を線で描く。予兆はゲームの見た目なので常に描く。
+	 * @param showHitbox true なら、体と判定の球も描く
+	 */
+	void DrawLines(bool showHitbox) const;
+
+	/**
+	 * @brief 次の打撃の「今だ」の合図・縮む輪・足元の範囲を描く。連続攻撃は打撃ごと、波は扇の全部。
+	 * @param cue 描く部品。所有しない
+	 */
+	void DrawCue(const AttackCue& cue) const;
+
+private:
+	/** @brief 飛んでいる波1本。GameObject は使い回す */
+	struct Wave
+	{
+		bool active = false;
+		// 所有は GameObjectManager。シーンの間は生きている（枠を使い回すので Destroy しない）
+		KCE::GameObject* object = nullptr;
+		KCE::Vector3 position = { 0.0f, 0.0f, 0.0f };
+		KCE::Vector3 direction = { 0.0f, 0.0f, 1.0f };
+		float traveled = 0.0f;
+		float speed = 0.0f;
+		float range = 0.0f;
+		float width = 1.0f;
+		size_t attackIndex = 0;
+	};
+
+	/** @brief 背中で回るコマ。本体の子。バグっぽく位置がずれる */
+	struct Part
+	{
+		KCE::GameObject* object = nullptr;
+	};
+
+	void EnterIdle();
+	void EnterTelegraph(size_t attackIndex);
+	void EnterAttack();
+	void EnterRecover(float recoverSec, bool parryBroken);
+	void EnterDown();
+	void EnterPhaseShift();
+	void FaceToward(const KCE::Vector3& direction);
+	void CancelAttackState();
+	size_t SelectAttack(float distance);
+	size_t GetCurrentStrike() const;
+	size_t GetStrikeCount(const BossAttackDef& def) const;
+	KCE::Vector3 GetStrikeCenter(const BossAttackDef& def) const;
+	void LaunchWaves(const BossAttackDef& def);
+	void UpdateWaves(float rawDt);
+	void DeactivateWave(Wave& wave);
+	void UpdatePartVisual(Part& part, size_t index, unsigned int step, float intensity);
+	void PushHit(const KCE::Vector3& direction, size_t attackIndex, size_t strikeIndex);
+	void UpdateAttack(const BossAttackDef& def, float distance, const KCE::Vector3& direction, KCE::Vector3& outMove);
+	void ApplyVisual();
+	void UpdateMawColor();
+	/** @brief 技ごとの構えと打ち終わりのモデルに差し替える */
+	void UpdatePose();
+	/** @brief 構えの形への入り具合（0〜1）。予兆の前半で決まる */
+	float GetWindupAmount() const;
+	float TelegraphProgress() const;
+	float Rand01();
+
+	const BossTuning* tuning_ = nullptr;
+	const BossAttackTable* table_ = nullptr;
+
+	// 本体。所有は GameObjectManager。シーンの間は生きている（枠を使い回すので Destroy しない）
+	KCE::GameObject* object_ = nullptr;
+	// 物理。所有は object_
+	KCE::GameObjectComponent::PhysicsComponent* physics_ = nullptr;
+	std::array<Part, kPartCount> parts_{};
+	// 口の奥と目の光。所有は GameObjectManager（本体の子。寿命は本体と同じ）
+	KCE::GameObject* maw_ = nullptr;
+	std::array<Wave, kMaxWaves> waves_{};
+
+	State state_ = State::Inactive;
+	// 今の状態に入ってからの経過秒（敵の時計。Down と PhaseShift 以外はフェーズ2の倍率つき）
+	float timer_ = 0.0f;
+	int hp_ = 0;
+	float stagger_ = 0.0f;
+	float sinceStaggerGain_ = 0.0f;
+	bool phase2_ = false;
+	// フェーズ移行を済ませたか（一度きり）
+	bool phaseShiftDone_ = false;
+	KCE::Vector3 facing_ = { 0.0f, 0.0f, 1.0f };
+	KCE::Vector3 playerPosition_ = { 0.0f, 0.0f, 0.0f };
+
+	// 今の攻撃（表の行の番号）と、直前の攻撃
+	int currentAttack_ = -1;
+	int lastAttack_ = -1;
+	int forcedAttack_ = -1;
+	// 打撃ごとの記録。passed = 時間が過ぎた、negated = 避けられた・パリィされた
+	std::array<bool, kMaxStrikes> strikePassed_{};
+	std::array<bool, kMaxStrikes> strikeNegated_{};
+	// 直近の打撃からの秒（見た目のパルス用）
+	float sinceStrike_ = 1000.0f;
+	// 突進を始めた位置
+	KCE::Vector3 rushStart_ = { 0.0f, 0.0f, 0.0f };
+	// 隙が、パリィで崩された長いものか
+	bool parryBroken_ = false;
+	float recoverSec_ = 0.0f;
+	// Idle の待ち（秒）と、横歩きの向き（+1 / -1）
+	float idleWaitSec_ = 1.0f;
+	float strafeSign_ = 1.0f;
+
+	// 見た目のずれ・ちらつき用の時計（敵の時計の秒）と、乱数の種
+	float glitchClock_ = 0.0f;
+	// 斬られたときの傾き
+	EnemyMotion::Recoil recoil_;
+	unsigned int seed_ = 12345u;
+
+	std::array<PlayerHit, kMaxPendingHits> pendingHits_{};
+	size_t pendingHitCount_ = 0;
+	bool pendingPhaseShift_ = false;
+	bool pendingDown_ = false;
+};

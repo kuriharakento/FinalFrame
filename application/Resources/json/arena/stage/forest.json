@@ -1,0 +1,216 @@
+{
+  "enabled": true,
+  "useModels": true,
+  "ringCount": 4,
+  "tileLength": 3.2,
+  "tileGap": 0.14,
+  "tileHeight": 0.06,
+  "pillarCount": 30,
+  "pillarDistance": 3.5,
+  "pillarWidth": 1.5,
+  "pillarMinHeight": 7.5,
+  "pillarMaxHeight": 13.5,
+  "brokenRatio": 0.15,
+  "rockCount": 26,
+  "rockDistanceMin": 3.0,
+  "rockDistanceMax": 18.0,
+  "archEnabled": true,
+  "archDistance": 4.0,
+  "archCount": 2,
+  "treeCount": 60,
+  "landmarkScale": 1.9,
+  "landmarkDistance": 26.0,
+  "foliageBlend": 0.9,
+  "torchCount": 8,
+  "crystalCount": 6,
+  "islandCount": 5,
+  "islandDistance": 70.0,
+  "starCount": 14,
+  "fireflyCount": 40,
+  "riserCount": 4,
+  "groundColor": {
+    "x": 0.06,
+    "y": 0.1,
+    "z": 0.075
+  },
+  "tileColorA": {
+    "x": 0.135,
+    "y": 0.17,
+    "z": 0.155
+  },
+  "tileColorB": {
+    "x": 0.13,
+    "y": 0.15,
+    "z": 0.17
+  },
+  "pillarColor": {
+    "x": 0.2,
+    "y": 0.33,
+    "z": 0.31
+  },
+  "mossColor": {
+    "x": 0.14,
+    "y": 0.28,
+    "z": 0.1
+  },
+  "rockColor": {
+    "x": 0.24,
+    "y": 0.26,
+    "z": 0.29
+  },
+  "woodColor": {
+    "x": 0.16,
+    "y": 0.3,
+    "z": 0.3
+  },
+  "landmarkColor": {
+    "x": 2.4,
+    "y": 1.35,
+    "z": 0.42
+  },
+  "foliageColor": {
+    "x": 0.95,
+    "y": 0.6,
+    "z": 0.22
+  },
+  "islandColor": {
+    "x": 0.12,
+    "y": 0.2,
+    "z": 0.2
+  },
+  "runeColor": {
+    "x": 0.75,
+    "y": 0.62,
+    "z": 0.28
+  },
+  "crackColor": {
+    "x": 0.08,
+    "y": 0.14,
+    "z": 0.08
+  },
+  "edgeColor": {
+    "x": 0.5,
+    "y": 0.42,
+    "z": 0.2
+  },
+  "starColor": {
+    "x": 1.1,
+    "y": 1.5,
+    "z": 1.7
+  },
+  "fireflyColor": {
+    "x": 1.6,
+    "y": 1.15,
+    "z": 0.4
+  },
+  "riserColor": {
+    "x": 1.5,
+    "y": 1.05,
+    "z": 0.4
+  },
+  "flameColor": {
+    "x": 2.6,
+    "y": 1.25,
+    "z": 0.35
+  },
+  "crystalColor": {
+    "x": 0.35,
+    "y": 1.5,
+    "z": 1.2
+  },
+  "ambientColor": {
+    "x": 1.4,
+    "y": 2.0,
+    "z": 2.8
+  },
+  "sunColor": {
+    "x": 1.0,
+    "y": 0.8,
+    "z": 0.52
+  },
+  "sunIntensity": 2.7,
+  "sunAzimuthDeg": 245.0,
+  "sunElevationDeg": 28.0,
+  "runeLightColor": {
+    "x": 1.0,
+    "y": 0.8,
+    "z": 0.45
+  },
+  "runeLightIntensity": 0.5,
+  "runeLightRadius": 15.0,
+  "torchLightColor": {
+    "x": 1.0,
+    "y": 0.62,
+    "z": 0.28
+  },
+  "torchLightIntensity": 2.8,
+  "torchLightRadius": 10.0,
+  "torchFlicker": 0.25,
+  "crystalLightColor": {
+    "x": 0.3,
+    "y": 1.0,
+    "z": 0.85
+  },
+  "crystalLightIntensity": 1.8,
+  "crystalLightRadius": 9.0,
+  "fogEnabled": true,
+  "fogColor": {
+    "x": 0.1,
+    "y": 0.19,
+    "z": 0.23
+  },
+  "fogDensity": 0.009,
+  "fogSkyAmount": 0.9,
+  "fogMaxOpacity": 0.85,
+  "runeIntensity": 1.0,
+  "runePulseAmount": 0.25,
+  "runePulseSpeed": 1.2,
+  "fireflySize": 0.08,
+  "fireflyRiseSpeed": 0.5,
+  "fireflyMaxHeight": 6.0,
+  "riserIntervalSec": 0.35,
+  "riserRiseSpeed": 4.0,
+  "riserHeight": 3.5,
+  "awakenFogColor": {
+    "x": 0.2,
+    "y": 0.44,
+    "z": 0.68
+  },
+  "awakenGroundColor": {
+    "x": 0.12,
+    "y": 0.36,
+    "z": 0.08
+  },
+  "awakenTileColor": {
+    "x": 0.17,
+    "y": 0.27,
+    "z": 0.13
+  },
+  "awakenPillarColor": {
+    "x": 0.36,
+    "y": 0.72,
+    "z": 0.34
+  },
+  "awakenWoodColor": {
+    "x": 0.32,
+    "y": 0.72,
+    "z": 0.3
+  },
+  "awakenFoliageColor": {
+    "x": 0.62,
+    "y": 1.1,
+    "z": 0.24
+  },
+  "awakenIslandColor": {
+    "x": 0.42,
+    "y": 0.8,
+    "z": 0.4
+  },
+  "awakenLandmarkColor": {
+    "x": 3.4,
+    "y": 2.0,
+    "z": 0.62
+  },
+  "blossomEnabled": false,
+  "modelFolder": "forest"
+}

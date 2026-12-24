@@ -1,0 +1,146 @@
+#pragma once
+
+/**
+ * @brief HUD に渡す「いまの状態」。シーンが毎フレーム埋める。
+ *
+ * - HUD は戦闘やチュートリアルの中身（クラス）を知らない。数字と文字を受け取るだけ
+ * - 文字列のポインタは、その Update 呼び出しの間だけ有効でいい（HUD は中身をコピーして持つ）
+ */
+
+/** @brief プレイヤーの体力 */
+struct HudPlayerState
+{
+	// 出すか。HP の部品がまだ無いシーンでは false
+	bool visible = false;
+	int hp = 0;
+	int maxHp = 1;
+};
+
+/** @brief ボスの体力と崩しゲージ */
+struct HudBossState
+{
+	// ボスが場にいるか。false なら何も出さない
+	bool active = false;
+	int hp = 0;
+	int maxHp = 1;
+	bool phase2 = false;
+	// フェーズ2へ移る体力の割合（体力バーの目印の位置）
+	float phase2HpRatio = 0.5f;
+	// 崩しゲージ（0〜1）
+	float stagger01 = 0.0f;
+	bool down = false;
+	// ダウンの残り（1 → 0）
+	float downRemain01 = 0.0f;
+	// ダウンの経過秒（DOWN! の点滅用）
+	float downElapsed = 0.0f;
+	// 復帰の予兆の間
+	bool riseWarning = false;
+};
+
+/** @brief お供の支援スキル */
+struct HudAssistState
+{
+	bool visible = false;
+	// クールダウンの残り秒。0 以下で READY
+	float remainingSec = 0.0f;
+	// クールダウンの残りの割合（1 → 0）
+	float remain01 = 0.0f;
+};
+
+/** @brief プレイヤーのスキルゲージ */
+struct HudSkillState
+{
+	bool visible = false;
+	// 0〜1
+	float gauge01 = 0.0f;
+	bool dashReady = false;
+	bool finalReady = false;
+};
+
+/** @brief 必殺の見せ場の飾り。出ている間は、普段の HUD を全部隠す */
+struct HudFinalState
+{
+	bool active = false;
+	// 題字の濃さ（0〜1）
+	float titleAlpha = 0.0f;
+};
+
+/** @brief ジャスト回避やパリィの後の、反撃の窓 */
+struct HudCounterState
+{
+	bool active = false;
+	float multiplier = 1.0f;
+	float remainingSec = 0.0f;
+};
+
+/** @brief チュートリアルの指示パネル */
+struct HudTutorialState
+{
+	bool visible = false;
+	// 指示の文（UTF-8）
+	const char* text = "";
+	// 操作の種類（"move" / "attack" / "dodge" / "parry" / "defend" / 空）。ボタン表示の選択に使う
+	const char* action = "";
+	// 何手順目か（0 始まり）と全部の数
+	int stepIndex = 0;
+	int stepCount = 1;
+	// 必要な回数と、いまの回数
+	int requiredCount = 1;
+	int progress = 0;
+	// 成功の間
+	bool holding = false;
+	// この手順が始まってからの秒と、成功の間の経過秒（フェード用）
+	float stepElapsed = 0.0f;
+	float holdElapsed = 0.0f;
+	// フェードの長さと成功の間の長さ（秒）
+	float fadeSec = 0.35f;
+	float holdSec = 1.0f;
+	// スキップの長押しの進み（0〜1）と、案内を出すか
+	float skip01 = 0.0f;
+	bool showSkipHint = false;
+	// パッドを使っているか（ボタン表示の切り替え）
+	bool usingGamepad = false;
+};
+
+/** @brief 「今！」で何をさせるか。金の攻撃はパリィ、赤い攻撃は回避 */
+enum class DefendCue
+{
+	None,
+	Parry,
+	Dodge,
+};
+
+/** @brief ボスの見せ場の飾り（上下の帯・見出し・閃光） */
+struct HudCinematicState
+{
+	// 帯の出具合（0〜1）。0 より大きい間は、普段の HUD を隠す
+	float letterbox01 = 0.0f;
+	// 見出し。文字列リテラルを指す
+	const char* title = "";
+	const char* subTitle = "";
+	float titleAlpha = 0.0f;
+	// 画面全体の白い閃光の濃さ（0〜1）
+	float flash01 = 0.0f;
+	bool showSkipHint = false;
+};
+
+/** @brief 1フレーム分の HUD の入力 */
+struct HudFrame
+{
+	HudPlayerState player;
+	HudBossState boss;
+	HudAssistState assist;
+	HudSkillState skill;
+	// 敵の攻撃が、いま防げる範囲にあるときの指示（「今！」を出す）
+	DefendCue defendCue = DefendCue::None;
+	// もう慣れた。文字を出さず、キーの絵だけにする
+	bool defendCueCompact = false;
+	// 演出中で HUD を隠している。明けたら滑り込みからやり直す
+	bool hidden = false;
+	// 決着がついた。見せ場の飾りだけ残して、もう出さない
+	bool finished = false;
+	HudCounterState counter;
+	HudTutorialState tutorial;
+	HudCinematicState cinematic;
+	HudFinalState finalShow;
+};

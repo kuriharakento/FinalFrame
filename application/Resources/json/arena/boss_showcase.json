@@ -1,0 +1,11 @@
+{
+  "blendInSec": 0.25,
+  "blendOutSec": 0.45,
+  "introSkipDelaySec": 0.35,
+  "phaseTimeScale": 0.08,
+  "shockwaveSec": 0.8,
+  "shockwaveRadius": 16.0,
+  "flashSec": 0.45,
+  "flashAlpha": 0.7,
+  "moodSec": 0.8
+}

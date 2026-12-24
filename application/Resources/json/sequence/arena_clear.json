@@ -1,0 +1,306 @@
+{
+    "version": 1,
+    "meta": {
+        "name": "Arena Clear",
+        "duration": 8.0,
+        "bpm": 0.0,
+        "offset": 0.0,
+        "audioClip": ""
+    },
+    "bindings": [
+        {
+            "role": "MainCam",
+            "type": "Camera",
+            "description": "演出のカメラ（自動で割り当て）"
+        }
+    ],
+    "tracks": [
+        {
+            "type": "Camera",
+            "name": "Camera",
+            "binding": "MainCam",
+            "muted": false,
+            "position": [
+                {
+                    "time": 0,
+                    "value": [
+                        0.9,
+                        1.5,
+                        -4.9
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 0.9,
+                    "value": [
+                        0.85,
+                        1.5,
+                        -4.6
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 3.1,
+                    "value": [
+                        0.5,
+                        1.35,
+                        -3.1
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 3.6,
+                    "value": [
+                        0.5,
+                        1.35,
+                        -3.1
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 5.6,
+                    "value": [
+                        -1.4,
+                        2.3,
+                        -8.4
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 7.6,
+                    "value": [
+                        -0.75,
+                        1.45,
+                        -3.5
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                }
+            ],
+            "aimOffset": [
+                {
+                    "time": 0,
+                    "value": [
+                        -0.2,
+                        1.55,
+                        0.5
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 0.9,
+                    "value": [
+                        -0.2,
+                        1.55,
+                        0.5
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 3.1,
+                    "value": [
+                        -0.3,
+                        1.5,
+                        0.0
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 3.6,
+                    "value": [
+                        -0.3,
+                        1.5,
+                        0.0
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 5.6,
+                    "value": [
+                        0.3,
+                        2.9,
+                        4.0
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 7.6,
+                    "value": [
+                        -0.3,
+                        1.6,
+                        0.3
+                    ],
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                }
+            ],
+            "fov": [
+                {
+                    "time": 0,
+                    "value": 0.86,
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 0.9,
+                    "value": 0.85,
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 3.1,
+                    "value": 0.78,
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 3.6,
+                    "value": 0.78,
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 5.6,
+                    "value": 0.98,
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                },
+                {
+                    "time": 7.6,
+                    "value": 0.8,
+                    "interp": "bezier",
+                    "bezier": [
+                        0.42,
+                        0.0,
+                        0.58,
+                        1.0
+                    ]
+                }
+            ]
+        },
+        {
+            "type": "Text",
+            "name": "Caption",
+            "binding": "",
+            "muted": false,
+            "kind": "Lyric",
+            "charsPerSecond": 20.0,
+            "entries": [
+                {
+                    "start": 0.4,
+                    "duration": 2.2,
+                    "speaker": "",
+                    "text": "喰われた続きが、戻ってくる。"
+                },
+                {
+                    "start": 2.9,
+                    "duration": 1.4,
+                    "speaker": "",
+                    "text": "さあ、世界に返そう。"
+                },
+                {
+                    "start": 4.6,
+                    "duration": 2.8,
+                    "speaker": "",
+                    "text": "止まっていた世界が、動きだした。"
+                }
+            ]
+        }
+    ],
+    "markers": []
+}

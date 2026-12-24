@@ -1,11 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
   <ItemGroup>
+    <Filter Include="cinematic">
+      <UniqueIdentifier>{7d0f3c2a-5b1e-4a9c-9e57-2c6a8f1b4d30}</UniqueIdentifier>
+    </Filter>
     <Filter Include="collision">
       <UniqueIdentifier>{238A5ECB-9EEC-A846-5837-2247AF29A414}</UniqueIdentifier>
     </Filter>
+    <Filter Include="combat">
+      <UniqueIdentifier>{0DAE22C2-9C4E-BD59-254B-72521B9E74ED}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="combat\behavior">
+      <UniqueIdentifier>{7B0C6C6E-3C55-4C0B-9A0E-5D2F4E8A1B37}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="audio">
+      <UniqueIdentifier>{6B1F3C52-8D0E-4A67-9C35-2E7A41D8B90F}</UniqueIdentifier>
+    </Filter>
     <Filter Include="event">
       <UniqueIdentifier>{90631941-E692-552C-EA8B-E348E4D9260D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="feedback">
+      <UniqueIdentifier>{74206539-E678-8FA5-7C87-AF5D49A0C165}</UniqueIdentifier>
     </Filter>
     <Filter Include="gameobject">
       <UniqueIdentifier>{5242FE77-4E2F-0251-6545-8111A6DB2382}</UniqueIdentifier>
@@ -31,12 +46,138 @@
     <Filter Include="scene\play">
       <UniqueIdentifier>{14975470-86C4-D18B-27AB-5E9361D090E7}</UniqueIdentifier>
     </Filter>
+    <Filter Include="camera">
+      <UniqueIdentifier>{5B8C2E41-7A3D-4F6E-9C10-2D4A8E7F1B63}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="editor">
+      <UniqueIdentifier>{8C4E1A27-5D39-4B70-A6F2-1E9B3D7C0A45}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="scene\play\arena">
+      <UniqueIdentifier>{D3A7C3D0-9EA4-80BD-BC4D-CC6F4331AFED}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="settings">
+      <UniqueIdentifier>{6b0f3c2e-8d4a-4f6e-9c51-2a7d9e0b4f13}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ui">
+      <UniqueIdentifier>{7b1c2d3e-4f50-4a61-8b72-93a4b5c6d7e8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="scene\play\tutorial">
+      <UniqueIdentifier>{5B2E8F41-7C3A-4D96-A1E0-3F6B9C2D7A58}</UniqueIdentifier>
+    </Filter>
     <Filter Include="scene\play\title">
       <UniqueIdentifier>{10579E04-AA6D-ABB6-07A8-40C40F20C526}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="MyGame.cpp" />
+    <ClCompile Include="combat\behavior\BehaviorDebugUi.cpp">
+      <Filter>combat\behavior</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\behavior\BehaviorGraph.cpp">
+      <Filter>combat\behavior</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\behavior\BehaviorRunner.cpp">
+      <Filter>combat\behavior</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\CompanionBody.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\Companion.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\CompanionTuning.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\Boss.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\BossAttackTable.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\BossEncounter.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\BossShowcase.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\BodySeparation.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\BossTuning.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\ComboTuning.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\DodgeTuning.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\JustDodgeEffect.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\NoiseSoldier.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\ParryTuning.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\PlayerCombat.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\PlayerDodge.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\PlayerGear.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\PlayerModel.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\PlayerParry.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\PlayerSkills.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\RushEnemy.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\ShooterEnemy.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="audio\CombatAudio.cpp">
+      <Filter>audio</Filter>
+    </ClCompile>
+    <ClCompile Include="audio\SoundBoard.cpp">
+      <Filter>audio</Filter>
+    </ClCompile>
+    <ClCompile Include="feedback\EnemyAttackFx.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
+    <ClCompile Include="feedback\SpaceRift.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
+    <ClCompile Include="feedback\AttackCue.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
+    <ClCompile Include="feedback\ChromaticPulse.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
+    <ClCompile Include="feedback\FrameCut.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\FinalFrameShow.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="feedback\CyberBurst.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
+    <ClCompile Include="feedback\HitFeedbackPlayer.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
+    <ClCompile Include="feedback\HitFeedbackProfile.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
     <ClCompile Include="gameobject\component\action\common\PhysicsComponent.cpp">
       <Filter>gameobject\component\action\common</Filter>
     </ClCompile>
@@ -53,6 +194,69 @@
     <ClCompile Include="scene\debug\LiveEditScene.cpp">
       <Filter>scene\debug</Filter>
     </ClCompile>
+    <ClCompile Include="scene\play\arena\ArenaScene.cpp">
+      <Filter>scene\play\arena</Filter>
+    </ClCompile>
+    <ClCompile Include="editor\AttackEditor.cpp">
+      <Filter>editor</Filter>
+    </ClCompile>
+    <ClCompile Include="camera\FollowCameraController.cpp">
+      <Filter>camera</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\play\arena\ArenaEntrance.cpp">
+      <Filter>scene\play\arena</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\play\arena\ArenaFlow.cpp">
+      <Filter>scene\play\arena</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\SettingsPanel.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
+    <ClCompile Include="settings\GameSettings.cpp">
+      <Filter>settings</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\MenuOverlay.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
+    <ClCompile Include="cinematic\CinematicDirector.cpp">
+      <Filter>cinematic</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\ResultScreen.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\play\arena\ArenaTuning.cpp">
+      <Filter>scene\play\arena</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\play\arena\StageField.cpp">
+      <Filter>scene\play\arena</Filter>
+    </ClCompile>
+    <ClCompile Include="feedback\SwordLight.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\play\arena\WorldCorruption.cpp">
+      <Filter>scene\play\arena</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\GameHud.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\HudCanvas.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\HudTuning.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\play\tutorial\TutorialDirector.cpp">
+      <Filter>scene\play\tutorial</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\play\tutorial\TutorialRoom.cpp">
+      <Filter>scene\play\tutorial</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\play\tutorial\TutorialScene.cpp">
+      <Filter>scene\play\tutorial</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\play\tutorial\TutorialTuning.cpp">
+      <Filter>scene\play\tutorial</Filter>
+    </ClCompile>
     <ClCompile Include="scene\play\title\TitleScene.cpp">
       <Filter>scene\play\title</Filter>
     </ClCompile>
@@ -62,8 +266,131 @@
     <ClInclude Include="collision\CollisionLayer.h">
       <Filter>collision</Filter>
     </ClInclude>
+    <ClInclude Include="combat\CombatDebugDraw.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\behavior\BehaviorDebugUi.h">
+      <Filter>combat\behavior</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\behavior\BehaviorGraph.h">
+      <Filter>combat\behavior</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\behavior\BehaviorRunner.h">
+      <Filter>combat\behavior</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\CompanionBody.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\Companion.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\CompanionTuning.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\Boss.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\BossAttackTable.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\BossEncounter.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\BossShowcase.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\BodySeparation.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\BossTuning.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\ComboTuning.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\DodgeTuning.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\JustDodgeEffect.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\NoiseSoldier.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\ParryTuning.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\PlayerCombat.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\PlayerDodge.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\EnemyModel.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\EnemyMotion.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\PlayerGear.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\PlayerModel.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\PlayerParry.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\PlayerSkills.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\RushEnemy.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\ShooterEnemy.h">
+      <Filter>combat</Filter>
+    </ClInclude>
     <ClInclude Include="event\Event.h">
       <Filter>event</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\GameClockNames.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="audio\CombatAudio.h">
+      <Filter>audio</Filter>
+    </ClInclude>
+    <ClInclude Include="audio\SoundBoard.h">
+      <Filter>audio</Filter>
+    </ClInclude>
+    <ClInclude Include="audio\SoundNames.h">
+      <Filter>audio</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\EnemyAttackFx.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\SpaceRift.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\AttackCue.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\ChromaticPulse.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\FrameCut.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\FinalFrameShow.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\CyberBurst.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\HitFeedbackPlayer.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\HitFeedbackProfile.h">
+      <Filter>feedback</Filter>
     </ClInclude>
     <ClInclude Include="gameobject\GameObjectTag.h">
       <Filter>gameobject</Filter>
@@ -85,6 +412,90 @@
     </ClInclude>
     <ClInclude Include="scene\debug\LiveEditScene.h">
       <Filter>scene\debug</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\arena\ArenaScene.h">
+      <Filter>scene\play\arena</Filter>
+    </ClInclude>
+    <ClInclude Include="editor\AttackEditor.h">
+      <Filter>editor</Filter>
+    </ClInclude>
+    <ClInclude Include="camera\FollowCameraController.h">
+      <Filter>camera</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\arena\ArenaEntrance.h">
+      <Filter>scene\play\arena</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\arena\ArenaFlow.h">
+      <Filter>scene\play\arena</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\ControlsHelp.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\MenuCursor.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\SettingsPanel.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="settings\GameSettings.h">
+      <Filter>settings</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\MenuOverlay.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="cinematic\CinematicDirector.h">
+      <Filter>cinematic</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\ResultScreen.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\UiTheme.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\InputIcons.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\InputDevice.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\PlaySettings.h">
+      <Filter>scene\play</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\arena\ArenaTuning.h">
+      <Filter>scene\play\arena</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\arena\StageField.h">
+      <Filter>scene\play\arena</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\SwordLight.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\arena\WorldCorruption.h">
+      <Filter>scene\play\arena</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\GameHud.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\HudCanvas.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\HudState.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\HudTuning.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\tutorial\TutorialDirector.h">
+      <Filter>scene\play\tutorial</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\tutorial\TutorialRoom.h">
+      <Filter>scene\play\tutorial</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\tutorial\TutorialScene.h">
+      <Filter>scene\play\tutorial</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\tutorial\TutorialTuning.h">
+      <Filter>scene\play\tutorial</Filter>
     </ClInclude>
     <ClInclude Include="scene\play\title\TitleScene.h">
       <Filter>scene\play\title</Filter>

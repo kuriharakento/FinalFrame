@@ -1,0 +1,540 @@
+{
+  "formatVersion": 2,
+  "moduleSchemaVersion": 1,
+  "name": "SparkMedium",
+  "position": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+  },
+  "deltaTimeType": 0,
+  "emitters": [
+    {
+      "name": "SparkMediumEmitter",
+      "maxParticles": 256,
+      "simulationMode": 0,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followEmitterIndex": -1,
+      "gpuEventSourceEmitterIndex": -1,
+      "gpuEventTrigger": 0,
+      "gpuEventProbability": 1.0,
+      "gpuEventInheritVelocity": false,
+      "gpuEventVelocityScale": 1.0,
+      "gpuEventInheritColor": false,
+      "parameters": [],
+      "spawnOnlyWhenMoving": false,
+      "minMoveDistance": 0.01,
+      "duration": 0.0,
+      "startDelay": 0.0,
+      "loopBehavior": 0,
+      "loopCount": 1,
+      "inactiveResponse": 0,
+      "modules": [
+        {
+          "type": "SpawnBurst",
+          "version": 1,
+          "count": 14,
+          "delay": 0.0,
+          "interval": 0.0,
+          "loops": 1
+        },
+        {
+          "type": "SpawnShape",
+          "version": 1,
+          "shapeType": 1,
+          "innerRadius": 0.0,
+          "outerRadius": 0.05,
+          "boxSize": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "coneHeight": 1.0,
+          "lineStart": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "lineEnd": {
+            "x": 0,
+            "y": 1,
+            "z": 0
+          },
+          "emitFromSurface": true,
+          "initialSpeed": 6.88,
+          "spawnLocation": 0,
+          "arcAngle": 360.0
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 0.18,
+          "max": 0.3
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 0.009,
+            "y": 0.009,
+            "z": 0.18
+          },
+          "max": {
+            "x": 0.009,
+            "y": 0.009,
+            "z": 0.18
+          }
+        },
+        {
+          "type": "InitialColor",
+          "version": 1,
+          "min": {
+            "r": 0.3,
+            "g": 3.0,
+            "b": 5.0,
+            "a": 1.0
+          },
+          "max": {
+            "r": 2.0,
+            "g": 5.0,
+            "b": 6.0,
+            "a": 1.0
+          }
+        },
+        {
+          "type": "Gravity",
+          "version": 1,
+          "min": {
+            "x": 0,
+            "y": -7.0,
+            "z": 0
+          },
+          "max": {
+            "x": 0,
+            "y": -7.0,
+            "z": 0
+          }
+        },
+        {
+          "type": "Drag",
+          "version": 1,
+          "min": 2.0,
+          "max": 3.0
+        },
+        {
+          "type": "ScaleOverLifetime",
+          "version": 1,
+          "start": {
+            "x": 0.009,
+            "y": 0.009,
+            "z": 0.18
+          },
+          "end": {
+            "x": 0.0026999999999999997,
+            "y": 0.0026999999999999997,
+            "z": 0.027
+          },
+          "easingType": 0
+        },
+        {
+          "type": "FaceVelocity",
+          "version": 1,
+          "use2DAlignment": false
+        },
+        {
+          "type": "AlphaFade",
+          "version": 1,
+          "startAlpha": 1.0,
+          "endAlpha": 0.0,
+          "easeIn": false,
+          "easeOut": true
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 9,
+        "texture": "./Resources/textures/white1x1.png",
+        "blendMode": 1,
+        "billboard": false,
+        "use2DAlignment": false
+      }
+    },
+    {
+      "name": "SparkMediumEmber",
+      "maxParticles": 128,
+      "simulationMode": 0,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followEmitterIndex": -1,
+      "gpuEventSourceEmitterIndex": -1,
+      "gpuEventTrigger": 0,
+      "gpuEventProbability": 1.0,
+      "gpuEventInheritVelocity": false,
+      "gpuEventVelocityScale": 1.0,
+      "gpuEventInheritColor": false,
+      "parameters": [],
+      "spawnOnlyWhenMoving": false,
+      "minMoveDistance": 0.01,
+      "duration": 0.0,
+      "startDelay": 0.0,
+      "loopBehavior": 0,
+      "loopCount": 1,
+      "inactiveResponse": 0,
+      "modules": [
+        {
+          "type": "SpawnBurst",
+          "version": 1,
+          "count": 7,
+          "delay": 0.0,
+          "interval": 0.0,
+          "loops": 1
+        },
+        {
+          "type": "SpawnShape",
+          "version": 1,
+          "shapeType": 1,
+          "innerRadius": 0.0,
+          "outerRadius": 0.05,
+          "boxSize": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "coneHeight": 1.0,
+          "lineStart": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "lineEnd": {
+            "x": 0,
+            "y": 1,
+            "z": 0
+          },
+          "emitFromSurface": true,
+          "initialSpeed": 2.2,
+          "spawnLocation": 0,
+          "arcAngle": 360.0
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 0.396,
+          "max": 0.72
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 0.06,
+            "y": 0.06,
+            "z": 0.06
+          },
+          "max": {
+            "x": 0.06,
+            "y": 0.06,
+            "z": 0.06
+          }
+        },
+        {
+          "type": "InitialColor",
+          "version": 1,
+          "min": {
+            "r": 3.5,
+            "g": 0.2,
+            "b": 2.4,
+            "a": 1.0
+          },
+          "max": {
+            "r": 3.5,
+            "g": 0.2,
+            "b": 2.4,
+            "a": 1.0
+          }
+        },
+        {
+          "type": "Gravity",
+          "version": 1,
+          "min": {
+            "x": 0,
+            "y": -1.5,
+            "z": 0
+          },
+          "max": {
+            "x": 0,
+            "y": -1.5,
+            "z": 0
+          }
+        },
+        {
+          "type": "Drag",
+          "version": 1,
+          "min": 2.0,
+          "max": 3.0
+        },
+        {
+          "type": "ScaleOverLifetime",
+          "version": 1,
+          "start": {
+            "x": 0.06,
+            "y": 0.06,
+            "z": 0.06
+          },
+          "end": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "easingType": 0
+        },
+        {
+          "type": "AlphaFade",
+          "version": 1,
+          "startAlpha": 1.0,
+          "endAlpha": 0.0,
+          "easeIn": false,
+          "easeOut": true
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/textures/effects/fx_glow.png",
+        "blendMode": 1,
+        "billboard": true,
+        "use2DAlignment": false
+      }
+    },
+    {
+      "name": "SparkMediumGlow",
+      "maxParticles": 8,
+      "simulationMode": 0,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followEmitterIndex": -1,
+      "gpuEventSourceEmitterIndex": -1,
+      "gpuEventTrigger": 0,
+      "gpuEventProbability": 1.0,
+      "gpuEventInheritVelocity": false,
+      "gpuEventVelocityScale": 1.0,
+      "gpuEventInheritColor": false,
+      "parameters": [],
+      "spawnOnlyWhenMoving": false,
+      "minMoveDistance": 0.01,
+      "duration": 0.0,
+      "startDelay": 0.0,
+      "loopBehavior": 0,
+      "loopCount": 1,
+      "inactiveResponse": 0,
+      "modules": [
+        {
+          "type": "SpawnBurst",
+          "version": 1,
+          "count": 1,
+          "delay": 0.0,
+          "interval": 0.0,
+          "loops": 1
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 0.22,
+          "max": 0.22
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 0.42,
+            "y": 0.42,
+            "z": 0.42
+          },
+          "max": {
+            "x": 0.42,
+            "y": 0.42,
+            "z": 0.42
+          }
+        },
+        {
+          "type": "InitialColor",
+          "version": 1,
+          "min": {
+            "r": 0.15,
+            "g": 0.9,
+            "b": 1.68,
+            "a": 1.0
+          },
+          "max": {
+            "r": 0.15,
+            "g": 0.9,
+            "b": 1.68,
+            "a": 1.0
+          }
+        },
+        {
+          "type": "ScaleOverLifetime",
+          "version": 1,
+          "start": {
+            "x": 0.42,
+            "y": 0.42,
+            "z": 0.42
+          },
+          "end": {
+            "x": 0.672,
+            "y": 0.672,
+            "z": 0.672
+          },
+          "easingType": 5
+        },
+        {
+          "type": "AlphaFade",
+          "version": 1,
+          "startAlpha": 0.4,
+          "endAlpha": 0.0,
+          "easeIn": false,
+          "easeOut": true
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/textures/effects/fx_glow.png",
+        "blendMode": 1,
+        "billboard": true,
+        "use2DAlignment": false
+      }
+    },
+    {
+      "name": "SparkMediumFlare",
+      "maxParticles": 8,
+      "simulationMode": 0,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followEmitterIndex": -1,
+      "gpuEventSourceEmitterIndex": -1,
+      "gpuEventTrigger": 0,
+      "gpuEventProbability": 1.0,
+      "gpuEventInheritVelocity": false,
+      "gpuEventVelocityScale": 1.0,
+      "gpuEventInheritColor": false,
+      "parameters": [],
+      "spawnOnlyWhenMoving": false,
+      "minMoveDistance": 0.01,
+      "duration": 0.0,
+      "startDelay": 0.0,
+      "loopBehavior": 0,
+      "loopCount": 1,
+      "inactiveResponse": 0,
+      "modules": [
+        {
+          "type": "SpawnBurst",
+          "version": 1,
+          "count": 1,
+          "delay": 0.0,
+          "interval": 0.0,
+          "loops": 1
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 0.1,
+          "max": 0.1
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 1.1,
+            "y": 1.1,
+            "z": 1.1
+          },
+          "max": {
+            "x": 1.1,
+            "y": 1.1,
+            "z": 1.1
+          }
+        },
+        {
+          "type": "InitialColor",
+          "version": 1,
+          "min": {
+            "r": 1.5,
+            "g": 1.8,
+            "b": 2.0,
+            "a": 1.0
+          },
+          "max": {
+            "r": 1.5,
+            "g": 1.8,
+            "b": 2.0,
+            "a": 1.0
+          }
+        },
+        {
+          "type": "ScaleOverLifetime",
+          "version": 1,
+          "start": {
+            "x": 1.1,
+            "y": 1.1,
+            "z": 1.1
+          },
+          "end": {
+            "x": 0.385,
+            "y": 0.385,
+            "z": 0.385
+          },
+          "easingType": 5
+        },
+        {
+          "type": "AlphaFade",
+          "version": 1,
+          "startAlpha": 1.0,
+          "endAlpha": 0.0,
+          "easeIn": false,
+          "easeOut": true
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 0,
+        "texture": "./Resources/textures/effects/fx_flare.png",
+        "blendMode": 1,
+        "billboard": true,
+        "use2DAlignment": false
+      }
+    }
+  ]
+}

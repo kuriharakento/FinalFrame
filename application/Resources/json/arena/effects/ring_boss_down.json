@@ -1,0 +1,265 @@
+{
+  "formatVersion": 2,
+  "moduleSchemaVersion": 1,
+  "name": "RingBossDown",
+  "position": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+  },
+  "deltaTimeType": 0,
+  "emitters": [
+    {
+      "name": "RingBossDownEmitter",
+      "maxParticles": 256,
+      "simulationMode": 0,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followEmitterIndex": -1,
+      "gpuEventSourceEmitterIndex": -1,
+      "gpuEventTrigger": 0,
+      "gpuEventProbability": 1.0,
+      "gpuEventInheritVelocity": false,
+      "gpuEventVelocityScale": 1.0,
+      "gpuEventInheritColor": false,
+      "parameters": [],
+      "spawnOnlyWhenMoving": false,
+      "minMoveDistance": 0.01,
+      "duration": 0.0,
+      "startDelay": 0.0,
+      "loopBehavior": 0,
+      "loopCount": 1,
+      "inactiveResponse": 0,
+      "modules": [
+        {
+          "type": "SpawnBurst",
+          "version": 1,
+          "count": 1,
+          "delay": 0.0,
+          "interval": 0.0,
+          "loops": 1
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 0.35,
+          "max": 0.35
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 0.4,
+            "y": 0.4,
+            "z": 0.4
+          },
+          "max": {
+            "x": 0.4,
+            "y": 0.4,
+            "z": 0.4
+          }
+        },
+        {
+          "type": "InitialRotation",
+          "version": 1,
+          "minAngle_v3": {
+            "x": 90,
+            "y": 0,
+            "z": 0
+          },
+          "maxAngle_v3": {
+            "x": 90,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "type": "InitialColor",
+          "version": 1,
+          "min": {
+            "r": 3.15,
+            "g": 0.21,
+            "b": 0.35,
+            "a": 1.0
+          },
+          "max": {
+            "r": 4.2,
+            "g": 1.4,
+            "b": 1.4,
+            "a": 1.0
+          }
+        },
+        {
+          "type": "ScaleOverLifetime",
+          "version": 1,
+          "start": {
+            "x": 0.4,
+            "y": 0.4,
+            "z": 0.4
+          },
+          "end": {
+            "x": 3.6,
+            "y": 3.6,
+            "z": 3.6
+          },
+          "easingType": 5
+        },
+        {
+          "type": "AlphaFade",
+          "version": 1,
+          "startAlpha": 1.0,
+          "endAlpha": 0.0,
+          "easeIn": false,
+          "easeOut": true
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 1,
+        "primitiveOptions": {
+          "segments": 64,
+          "innerRadius": 0.93,
+          "outerRadius": 1.0
+        },
+        "texture": "./Resources/textures/white1x1.png",
+        "blendMode": 1,
+        "billboard": false,
+        "use2DAlignment": false
+      }
+    },
+    {
+      "name": "RingBossDownEmitterOuter",
+      "maxParticles": 256,
+      "simulationMode": 0,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followOffset": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "followEmitterIndex": -1,
+      "gpuEventSourceEmitterIndex": -1,
+      "gpuEventTrigger": 0,
+      "gpuEventProbability": 1.0,
+      "gpuEventInheritVelocity": false,
+      "gpuEventVelocityScale": 1.0,
+      "gpuEventInheritColor": false,
+      "parameters": [],
+      "spawnOnlyWhenMoving": false,
+      "minMoveDistance": 0.01,
+      "duration": 0.0,
+      "startDelay": 0.0,
+      "loopBehavior": 0,
+      "loopCount": 1,
+      "inactiveResponse": 0,
+      "modules": [
+        {
+          "type": "SpawnBurst",
+          "version": 1,
+          "count": 1,
+          "delay": 0.06,
+          "interval": 0.0,
+          "loops": 1
+        },
+        {
+          "type": "InitialLifetime",
+          "version": 1,
+          "min": 0.49,
+          "max": 0.49
+        },
+        {
+          "type": "InitialScale",
+          "version": 1,
+          "min": {
+            "x": 0.4,
+            "y": 0.4,
+            "z": 0.4
+          },
+          "max": {
+            "x": 0.4,
+            "y": 0.4,
+            "z": 0.4
+          }
+        },
+        {
+          "type": "InitialRotation",
+          "version": 1,
+          "minAngle_v3": {
+            "x": 90,
+            "y": 0,
+            "z": 0
+          },
+          "maxAngle_v3": {
+            "x": 90,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "type": "InitialColor",
+          "version": 1,
+          "min": {
+            "r": 2.1,
+            "g": 0.14,
+            "b": 1.82,
+            "a": 1.0
+          },
+          "max": {
+            "r": 2.1,
+            "g": 0.14,
+            "b": 1.82,
+            "a": 1.0
+          }
+        },
+        {
+          "type": "ScaleOverLifetime",
+          "version": 1,
+          "start": {
+            "x": 0.4,
+            "y": 0.4,
+            "z": 0.4
+          },
+          "end": {
+            "x": 5.2,
+            "y": 5.2,
+            "z": 5.2
+          },
+          "easingType": 5
+        },
+        {
+          "type": "AlphaFade",
+          "version": 1,
+          "startAlpha": 0.55,
+          "endAlpha": 0.0,
+          "easeIn": false,
+          "easeOut": true
+        }
+      ],
+      "renderer": {
+        "type": "Mesh",
+        "primitiveType": 1,
+        "primitiveOptions": {
+          "segments": 64,
+          "innerRadius": 0.97,
+          "outerRadius": 1.0
+        },
+        "texture": "./Resources/textures/white1x1.png",
+        "blendMode": 1,
+        "billboard": false,
+        "use2DAlignment": false
+      }
+    }
+  ]
+}

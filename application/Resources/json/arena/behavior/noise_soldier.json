@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "enemy": "noise_soldier",
+  "start": "idle",
+  "nodes": [
+    { "id": "idle", "type": "Wait", "editor": { "x": 60, "y": 120 } },
+    { "id": "chase", "type": "Approach", "speed": "$moveSpeed", "editor": { "x": 300, "y": 120 } },
+    { "id": "punch", "type": "Attack", "attack": "punch", "editor": { "x": 560, "y": 120 } },
+    { "id": "hit", "type": "HitStun", "seconds": "$hitStunSec", "editor": { "x": 300, "y": 320 } },
+    { "id": "parried", "type": "HitStun", "seconds": "$eventSec", "editor": { "x": 560, "y": 320 } },
+    { "id": "dead", "type": "Die", "seconds": "$deathDelaySec", "editor": { "x": 60, "y": 320 } }
+  ],
+  "edges": [
+    { "from": "idle", "to": "chase", "when": { "type": "Distance", "max": "$detectRange" } },
+    { "from": "chase", "to": "punch", "when": { "type": "Distance", "max": "$attackRange" } },
+    { "from": "punch", "to": "chase", "when": { "type": "AttackDone" } },
+    { "from": "hit", "to": "chase", "when": { "type": "TimerDone" } },
+    { "from": "parried", "to": "chase", "when": { "type": "TimerDone" } }
+  ],
+  "interrupts": [
+    { "to": "dead", "when": { "type": "Killed" }, "from": "any" },
+    { "to": "parried", "when": { "type": "Parried" }, "from": "any" },
+    { "to": "hit", "when": { "type": "Hurt" }, "from": ["idle", "chase", "punch", "hit"] }
+  ]
+}

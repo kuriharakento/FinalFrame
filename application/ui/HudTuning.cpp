@@ -1,0 +1,65 @@
+#include "HudTuning.h"
+
+HudTuning::HudTuning()
+{
+	Register("bone", &bone);
+	Register("cyan", &cyan);
+	Register("danger", &danger);
+	Register("ink", &ink);
+	Register("graphite", &graphite);
+	Register("edge", &edge);
+	Register("playerMarginX", &playerMarginX);
+	Register("playerMarginY", &playerMarginY);
+	Register("playerBarWidth", &playerBarWidth);
+	Register("playerBarHeight", &playerBarHeight);
+	Register("playerBarSlant", &playerBarSlant);
+	Register("faceSize", &faceSize);
+	Register("faceSlant", &faceSlant);
+	Register("subBarWidth", &subBarWidth);
+	Register("subBarHeight", &subBarHeight);
+	Register("subBarSlant", &subBarSlant);
+	Register("hpTextFontSize", &hpTextFontSize);
+	Register("assistFontSize", &assistFontSize);
+	Register("trailDelaySec", &trailDelaySec);
+	Register("trailSpeed", &trailSpeed);
+	Register("lowHpRatio", &lowHpRatio);
+	Register("lowHpBlinkHz", &lowHpBlinkHz);
+	Register("hitFlashSec", &hitFlashSec);
+	Register("bossBarTop", &bossBarTop);
+	Register("bossBarWidth", &bossBarWidth);
+	Register("bossBarHeight", &bossBarHeight);
+	Register("bossBarSlant", &bossBarSlant);
+	Register("bossGaugeHeight", &bossGaugeHeight);
+	Register("bossGaugeSlant", &bossGaugeSlant);
+	Register("bossNameFontSize", &bossNameFontSize);
+	Register("staggerNearRatio", &staggerNearRatio);
+	Register("bossBorder", &bossBorder);
+	Register("bossBorderPhase2", &bossBorderPhase2);
+	Register("comboMarginX", &comboMarginX);
+	Register("comboYRatio", &comboYRatio);
+	Register("comboMinShow", &comboMinShow);
+	Register("comboTimeoutSec", &comboTimeoutSec);
+	Register("comboBaseFontSize", &comboBaseFontSize);
+	Register("comboGrowPerHit", &comboGrowPerHit);
+	Register("comboMaxFontSize", &comboMaxFontSize);
+	Register("comboPopScale", &comboPopScale);
+	Register("comboPopSec", &comboPopSec);
+	Register("comboOutline", &comboOutline);
+	Register("tutorialBottom", &tutorialBottom);
+	Register("tutorialPanelWidth", &tutorialPanelWidth);
+	Register("tutorialPanelHeight", &tutorialPanelHeight);
+	Register("tutorialSlant", &tutorialSlant);
+	Register("tutorialPanelAlpha", &tutorialPanelAlpha);
+	Register("tutorialTextFontSize", &tutorialTextFontSize);
+	Register("tutorialStepFontSize", &tutorialStepFontSize);
+	Register("keyHeight", &keyHeight);
+	Register("tutorialDotSize", &tutorialDotSize);
+	Register("tutorialDotGap", &tutorialDotGap);
+	Register("tutorialSlide", &tutorialSlide);
+	Register("tutorialGlowSec", &tutorialGlowSec);
+	Register("skipBarBottom", &skipBarBottom);
+	Register("skipBarWidth", &skipBarWidth);
+	Register("skipBarHeight", &skipBarHeight);
+	Register("skipHintFontSize", &skipHintFontSize);
+	Register("skipHintAlpha", &skipHintAlpha);
+}

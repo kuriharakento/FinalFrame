@@ -1,0 +1,456 @@
+{
+  "masterVolume": 1.0,
+  "mute": false,
+  "loopFadeSec": 1.5,
+  "groupVolumes": {
+    "BGM": 0.5,
+    "SE": 1.0,
+    "Voice": 1.0,
+    "Ambient": 0.6
+  },
+  "sounds": [
+    {
+      "name": "swing_light",
+      "note": "振り 1・2段目（空振りでも鳴る）",
+      "files": [
+        "se/swing_light_01.wav",
+        "se/swing_light_02.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.5,
+      "pitchRange": 1.5,
+      "minIntervalSec": 0.05,
+      "voices": 2
+    },
+    {
+      "name": "swing_heavy",
+      "note": "振り 最終段",
+      "files": [
+        "se/swing_heavy_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.6,
+      "pitchRange": 1,
+      "minIntervalSec": 0.05,
+      "voices": 2
+    },
+    {
+      "name": "hit_weak",
+      "note": "命中 弱",
+      "files": [
+        "se/hit_weak_01.wav",
+        "se/hit_weak_02.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.65,
+      "pitchRange": 1.5,
+      "minIntervalSec": 0.04,
+      "voices": 3
+    },
+    {
+      "name": "hit_medium",
+      "note": "命中 中（低い音を重ねる）",
+      "files": [
+        "se/hit_medium_01.wav",
+        "se/hit_medium_02.wav"
+      ],
+      "layers": [
+        "hit_low"
+      ],
+      "group": "SE",
+      "volume": 0.7,
+      "pitchRange": 1.2,
+      "minIntervalSec": 0.04,
+      "voices": 3
+    },
+    {
+      "name": "hit_strong",
+      "note": "命中 強（低い音と余韻を重ねる）",
+      "files": [
+        "se/hit_strong_01.wav"
+      ],
+      "layers": [
+        "hit_low",
+        "hit_tail"
+      ],
+      "group": "SE",
+      "volume": 0.8,
+      "pitchRange": 1,
+      "minIntervalSec": 0.04,
+      "voices": 2
+    },
+    {
+      "name": "hit_low",
+      "note": "重ね用: 打撃の低い音",
+      "files": [
+        "se/hit_low_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.7,
+      "pitchRange": 1,
+      "minIntervalSec": 0.04,
+      "voices": 3
+    },
+    {
+      "name": "hit_tail",
+      "note": "重ね用: 打撃の余韻",
+      "files": [
+        "se/hit_tail_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.45,
+      "pitchRange": 1,
+      "minIntervalSec": 0.1,
+      "voices": 2
+    },
+    {
+      "name": "parry",
+      "note": "パリィ成立（高い金属音）",
+      "files": [
+        "se/parry_01.wav"
+      ],
+      "layers": [
+        "parry_low",
+        "parry_tail"
+      ],
+      "group": "SE",
+      "volume": 0.8,
+      "pitchRange": 0.5,
+      "minIntervalSec": 0.05,
+      "voices": 2
+    },
+    {
+      "name": "parry_low",
+      "note": "重ね用: パリィの低い音",
+      "files": [
+        "se/parry_low_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.7,
+      "pitchRange": 0.5,
+      "minIntervalSec": 0.05,
+      "voices": 2
+    },
+    {
+      "name": "parry_tail",
+      "note": "重ね用: パリィの余韻",
+      "files": [
+        "se/parry_tail_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.5,
+      "pitchRange": 0.5,
+      "minIntervalSec": 0.1,
+      "voices": 2
+    },
+    {
+      "name": "just_dodge",
+      "note": "ジャスト回避の成立",
+      "files": [
+        "se/just_dodge_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.8,
+      "pitchRange": 0,
+      "minIntervalSec": 0.1,
+      "voices": 1
+    },
+    {
+      "name": "dodge",
+      "note": "回避",
+      "files": [
+        "se/dodge_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.5,
+      "pitchRange": 1.5,
+      "minIntervalSec": 0.05,
+      "voices": 2
+    },
+    {
+      "name": "attack_cue",
+      "note": "敵の攻撃の合図",
+      "files": [
+        "se/attack_cue_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.6,
+      "pitchRange": 0.3,
+      "minIntervalSec": 0.08,
+      "voices": 2
+    },
+    {
+      "name": "enemy_slam",
+      "note": "ボスの叩きつけの着地（当たらなくても鳴る）",
+      "files": [
+        "se/boss_down_01.wav"
+      ],
+      "layers": [
+        "hit_low",
+        "hit_tail"
+      ],
+      "group": "SE",
+      "volume": 0.7,
+      "pitchRange": 1,
+      "minIntervalSec": 0.1,
+      "voices": 2
+    },
+    {
+      "name": "enemy_slash",
+      "note": "敵の爪・振り下ろし・波の発射",
+      "files": [
+        "se/swing_heavy_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.5,
+      "pitchRange": 1.5,
+      "minIntervalSec": 0.05,
+      "voices": 3
+    },
+    {
+      "name": "enemy_dash",
+      "note": "敵の突進の走り出し",
+      "files": [
+        "se/dodge_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.6,
+      "pitchRange": 1,
+      "minIntervalSec": 0.05,
+      "voices": 2
+    },
+    {
+      "name": "enemy_shot",
+      "note": "射撃型の発射",
+      "files": [
+        "se/swing_light_02.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.5,
+      "pitchRange": 1.5,
+      "minIntervalSec": 0.05,
+      "voices": 3
+    },
+    {
+      "name": "enemy_impact",
+      "note": "突進の急停止・弾の着弾",
+      "files": [
+        "se/hit_low_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.45,
+      "pitchRange": 1.5,
+      "minIntervalSec": 0.05,
+      "voices": 3
+    },
+    {
+      "name": "enemy_down",
+      "note": "敵の撃破",
+      "files": [
+        "se/enemy_down_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.7,
+      "pitchRange": 1.5,
+      "minIntervalSec": 0.05,
+      "voices": 3
+    },
+    {
+      "name": "player_hurt",
+      "note": "プレイヤーの被弾",
+      "files": [
+        "se/player_hurt_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.75,
+      "pitchRange": 1,
+      "minIntervalSec": 0.1,
+      "voices": 1
+    },
+    {
+      "name": "companion_assist",
+      "note": "お供の支援の発動",
+      "files": [
+        "se/companion_assist_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.65,
+      "pitchRange": 0.5,
+      "minIntervalSec": 0.1,
+      "voices": 1
+    },
+    {
+      "name": "companion_counter",
+      "note": "お供の連携の反撃の命中",
+      "files": [
+        "se/companion_counter_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.65,
+      "pitchRange": 0.8,
+      "minIntervalSec": 0.05,
+      "voices": 2
+    },
+    {
+      "name": "boss_appear",
+      "note": "ボスの登場",
+      "files": [
+        "se/boss_appear_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.9,
+      "pitchRange": 0,
+      "minIntervalSec": 0,
+      "voices": 1
+    },
+    {
+      "name": "boss_phase",
+      "note": "ボスのフェーズ移行",
+      "files": [
+        "se/boss_phase_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.9,
+      "pitchRange": 0,
+      "minIntervalSec": 0,
+      "voices": 1
+    },
+    {
+      "name": "boss_down",
+      "note": "ボスのダウン",
+      "files": [
+        "se/boss_down_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.85,
+      "pitchRange": 0,
+      "minIntervalSec": 0,
+      "voices": 1
+    },
+    {
+      "name": "boss_defeat",
+      "note": "ボスの撃破（とどめの瞬間）",
+      "files": [
+        "se/boss_defeat_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.9,
+      "pitchRange": 0,
+      "minIntervalSec": 0,
+      "voices": 1
+    },
+    {
+      "name": "boss_shatter",
+      "note": "ボスが砕ける",
+      "files": [
+        "se/boss_shatter_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 1.0,
+      "pitchRange": 0,
+      "minIntervalSec": 0,
+      "voices": 1
+    },
+    {
+      "name": "ui_select",
+      "note": "メニューの選択",
+      "files": [
+        "se/ui_select_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.5,
+      "pitchRange": 0,
+      "minIntervalSec": 0.03,
+      "voices": 2
+    },
+    {
+      "name": "ui_decide",
+      "note": "メニューの決定",
+      "files": [
+        "se/ui_decide_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.6,
+      "pitchRange": 0,
+      "minIntervalSec": 0,
+      "voices": 1
+    },
+    {
+      "name": "tutorial_success",
+      "note": "チュートリアルの手順の成功",
+      "files": [
+        "se/tutorial_success_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.7,
+      "pitchRange": 0,
+      "minIntervalSec": 0,
+      "voices": 1
+    },
+    {
+      "name": "amb_field",
+      "note": "環境音（ループ）",
+      "files": [
+        "ambient/amb_field.wav"
+      ],
+      "layers": [],
+      "group": "Ambient",
+      "volume": 0.6,
+      "pitchRange": 0,
+      "minIntervalSec": 0,
+      "voices": 1
+    },
+    {
+      "name": "bgm_battle",
+      "note": "戦闘 BGM（ループ）",
+      "files": [
+        "bgm/bgm_battle.mp3"
+      ],
+      "layers": [],
+      "group": "BGM",
+      "volume": 0.45,
+      "pitchRange": 0,
+      "minIntervalSec": 0,
+      "voices": 1
+    },
+    {
+      "name": "bgm_boss",
+      "note": "ボス BGM（ループ）",
+      "files": [
+        "bgm/bgm_boss.mp3"
+      ],
+      "layers": [],
+      "group": "BGM",
+      "volume": 0.45,
+      "pitchRange": 0,
+      "minIntervalSec": 0,
+      "voices": 1
+    }
+  ]
+}

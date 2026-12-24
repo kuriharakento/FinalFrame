@@ -1,0 +1,88 @@
+#pragma once
+#include <array>
+#include <string>
+
+#include "scene/play/arena/ArenaTuning.h"
+
+/**
+ * @brief コンボ1段ぶんの調整値。時間は秒（プレイヤーの時計。ヒットストップ中は進まない）。
+ */
+struct ComboStepTuning
+{
+	// 予備動作。構えて溜める時間。判定はまだ出ない
+	float anticipationSec = 0.1f;
+	// 判定が出ている時間
+	float activeSec = 0.1f;
+	// 後隙。判定が消えてから動けるようになるまで
+	float recoverySec = 0.2f;
+	// 後隙が始まってから、次の段へつなげられるようになるまでの時間（recoverySec 以下にする）
+	float chainStartSec = 0.1f;
+	// 判定の球の半径（m）
+	float hitRadius = 1.1f;
+	// 判定の中心を、体の前へ出す距離（m）
+	float hitForwardOffset = 1.0f;
+	// 判定の中心の高さ（足元から。m）
+	float hitHeight = 0.9f;
+	// 判定が出ているあいだに前進する距離（m）
+	float advanceDistance = 0.8f;
+	// 与えるダメージ
+	int damage = 10;
+	// ヒット演出の強さ（0〜1）。段が進むほど強くする
+	float intensity = 0.4f;
+	// ヒット演出のプロファイル名（weak / medium / strong）
+	std::string hitProfile = "weak";
+	// 体の動きに使うコンボの段（1〜3）。分岐だけ JSON に出す
+	int motionStep = 1;
+	// 当てたときに、自機と敵が止まる時間（秒。実時間）。強さの影響は受けない
+	float hitStopSec = 0.05f;
+	// 火花とカメラの揺れに掛ける倍率
+	float impactScale = 1.0f;
+	// 敵ののけぞりに掛ける倍率
+	float recoilScale = 1.0f;
+	// 当たった所に残す、斬った向きの線の長さ（m）
+	float slashLength = 2.4f;
+};
+
+/**
+ * @brief 近接コンボの調整値。JSON は Resources/json/arena/combo.json。
+ *
+ * - JSON の項目名は step1_anticipationSec のように、段の番号（分岐は sweep / thrust）を頭に付ける
+ */
+class ComboTuning : public ArenaTuningBase
+{
+public:
+	// コンボの段数
+	static constexpr size_t kStepCount = 3;
+	// 分岐。段のうしろに並べる
+	static constexpr size_t kSweep = kStepCount;      // 2段目のあと、間を空けて押す。囲まれたときの締め
+	static constexpr size_t kThrust = kStepCount + 1; // 回避直後に押す。離れた相手に詰める入り。2段目につながる
+	static constexpr size_t kMoveCount = kStepCount + 2;
+
+	ComboTuning();
+
+	// 段と分岐
+	std::array<ComboStepTuning, kMoveCount> steps;
+	// 2段目の判定が消えてから、薙ぎ払いを受け付ける時間の始まりと終わり（秒）。始まりは2段目の後隙に合わせる
+	float sweepStartSec = 0.24f;
+	float sweepEndSec = 0.85f;
+	// 回避が終わってから、突きを受け付ける時間（秒）
+	float thrustWindowSec = 0.25f;
+	// 突きが相手へ向く距離（m）と、入力の向きから探す角度（片側。度）
+	float thrustAimRange = 7.5f;
+	float thrustAimDegrees = 50.0f;
+	// 突きが相手の手前で止まる距離（m）
+	float thrustStopDistance = 1.2f;
+	// 入力バッファ。攻撃ボタンを、動けるようになる少し前に押しても、この時間は覚えておく（秒）
+	float inputBufferSec = 0.25f;
+	// プレイヤーの最大 HP
+	int playerMaxHp = 100;
+	// 被弾後の無敵時間（秒）
+	float playerInvincibleSec = 0.6f;
+	// 斬った向きの線が消えるまで（秒。実時間）
+	float slashMarkSec = 0.16f;
+	// 3段目を当てたときのカメラの寄り（視野角の差。度。負で寄る）と、戻りきるまで（秒）
+	float finisherZoomFovDegrees = -5.0f;
+	float finisherZoomSec = 0.35f;
+	// 判定の範囲を線で描くか（デバッグ表示）
+	bool showHitbox = true;
+};

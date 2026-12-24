@@ -17,6 +17,8 @@
 #include "input/GameInput.h"
 #include "input/SensorInput.h"
 #include "audio/Audio.h"
+#include "audio/SoundBoard.h"
+#include "settings/GameSettings.h"
 
 #include "base/PathManager.h"
 #include "editor/EditorContext.h"
@@ -26,9 +28,52 @@
 #include "manager/graphics/ResourceManifest.h"
 #include "gameobject/component/collision/GameObjectCollisionManager.h"
 #include "gameobject/manager/GameObjectManager.h"
+#include "time/TimeManager.h"
+#include "feedback/FrameCut.h"
+#include "feedback/GameClockNames.h"
 
 namespace KCE
 {
+namespace
+{
+// この環境変数があると、確認用の起動とみなす。普段の起動では付けない
+constexpr const wchar_t* kBackgroundLaunchVariable = L"FF_BACKGROUND";
+
+/** @brief メインではないモニターを1つ見つけたら、作業領域（タスクバーを除いた範囲）を渡して探すのをやめる */
+BOOL CALLBACK FindSubMonitor(HMONITOR monitor, HDC, LPRECT, LPARAM result)
+{
+	MONITORINFO info{};
+	info.cbSize = sizeof(info);
+	if (!GetMonitorInfo(monitor, &info) || (info.dwFlags & MONITORINFOF_PRIMARY) != 0)
+	{
+		return TRUE;
+	}
+	*reinterpret_cast<RECT*>(result) = info.rcWork;
+	return FALSE;
+}
+
+/** @brief ウィンドウを作る瞬間に割り込んで、置き場所をサブモニターに変え、前面に出るのを止める */
+LRESULT CALLBACK BackgroundLaunchHook(int code, WPARAM wparam, LPARAM lparam)
+{
+	if (code == HCBT_ACTIVATE)
+	{
+		return 1;
+	}
+	if (code == HCBT_CREATEWND)
+	{
+		CREATESTRUCT* create = reinterpret_cast<CBT_CREATEWND*>(lparam)->lpcs;
+		RECT work{};
+		EnumDisplayMonitors(nullptr, nullptr, FindSubMonitor, reinterpret_cast<LPARAM>(&work));
+		if (!create->hwndParent && !IsRectEmpty(&work))
+		{
+			create->x = work.left;
+			create->y = work.top;
+		}
+	}
+	return CallNextHookEx(nullptr, code, wparam, lparam);
+}
+} // namespace
+
 ///=============================================================================
 ///						初期化・終了処理
 ///=============================================================================
@@ -38,8 +83,22 @@ void MyGame::Initialize()
 	// アプリケーションリソースルートの設定
 	PathManager::SetApplicationResourceRoot("application/Resources");
 
+	// 確認用の起動は、作業中の画面と入力を奪わないようサブモニターに出す
+	const bool isBackgroundLaunch = GetEnvironmentVariableW(kBackgroundLaunchVariable, nullptr, 0) > 0;
+	const HHOOK launchHook = isBackgroundLaunch ? SetWindowsHookEx(WH_CBT, BackgroundLaunchHook, nullptr, GetCurrentThreadId()) : nullptr;
+
 	// フレームワークの初期化
 	Framework::Initialize();
+
+	// 起動が済んだら外す。あとからクリックすれば普通に操作できる
+	if (launchHook)
+	{
+		UnhookWindowsHookEx(launchHook);
+	}
+
+	// ゲーム固有の時計。攻撃側と被弾側を別々にヒットストップするため、起動時に作っておく（どのシーンからも名前で使える）
+	TimeManager::GetInstance().CreateClock(std::string(GameClockNames::kPlayer));
+	TimeManager::GetInstance().CreateClock(std::string(GameClockNames::kEnemy));
 
 	// 影の範囲をカメラのファークリップ(100m)に合わせる。広すぎると遠いカスケードが粗くなって影が消える
 	constexpr float kShadowNearPlane = 0.1f;
@@ -85,6 +144,9 @@ void MyGame::Initialize()
 	dxCommon_->ExecuteAndWait();
 	TextureManager::GetInstance()->ClearIntermediateResources();
 
+	// 必殺で止めた世界を斬るパス。ポストプロセスより前に置いて、斬り口をブルームで光らせる
+	GetRenderPipeline()->InsertPassAfter("DepthOfField", std::make_unique<FrameCutPass>());
+
 	// アクション入力の初期化。シーンの初期化でロックを掛けられるよう先にやる
 	GameInput::GetInstance()->Initialize();
 
@@ -95,6 +157,11 @@ void MyGame::Initialize()
 
 	// 当たり判定の準備は1回だけ。コライダーの掃除は、シーンの切り替えのたびに SceneManager が行う
 	GameObjectCollisionManager::GetInstance()->Initialize();
+
+	// 音の一覧を読む。最初のシーンから鳴らせるよう先にやる
+	SoundBoard::GetInstance().Initialize();
+	// 保存してある設定を反映する（音量は音の一覧を読んだ後）
+	GameSettings::GetInstance().Load();
 
 	// ゲームの初期化処理
 	sceneManager_->Initialize(context);
@@ -140,6 +207,8 @@ void MyGame::Finalize()
 
 	// DebugUIManager が消える前に、アクション入力のデバッグ表示を外す
 	GameInput::GetInstance()->Finalize();
+	// 音は Audio と DebugUIManager が消える前に片付ける
+	SoundBoard::GetInstance().Finalize();
 
 	// フレームワークの終了処理
 	Framework::Finalize();
@@ -190,6 +259,9 @@ void MyGame::Update()
 	GameObjectManager::GetInstance()->Update();
 	GameObjectCollisionManager::GetInstance()->CheckCollisions();
 	renderProfiler_->EndCpuSection(RenderProfiler::CpuSection::SceneUpdate);
+
+	// BGM・環境音のフェードを進める。スローの間も同じ速さで進める
+	SoundBoard::GetInstance().Update(RealClock().GetDeltaTime());
 
 	// パーティクルマネージャーの更新
 	ParticleManager::GetInstance()->Update(cameraManager_.get());
