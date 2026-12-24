@@ -48,6 +48,9 @@ constexpr float kDegToRad = std::numbers::pi_v<float> / 180.0f;
 constexpr float kTwoPi = std::numbers::pi_v<float> * 2.0f;
 // 体の球の高さ（体の中心。当たり判定は水平に近い球どうしで見る）
 constexpr float kBodyCenterHeight = 1.8f;
+// フェーズ2と砕ける瞬間の閃光の大きさ（CyberBurst の倍率）
+constexpr float kPhaseBurstSize = 2.5f;
+constexpr float kShatterBurstSize = 4.0f;
 
 // 破片（砕けたときに飛ぶ）。ノイズ兵より大きく、速く、長く残る
 constexpr Vector3 kDebrisHiddenPosition = { 0.0f, -100.0f, 0.0f };
@@ -124,6 +127,7 @@ void BossEncounter::Initialize(KCE::GameObjectManager* manager, HitFeedbackPlaye
 	}
 
 	boss_.Create(manager, &tuning_, &table_);
+	showcase_.Initialize();
 
 	for (size_t i = 0; i < debris_.size(); ++i)
 	{
@@ -143,8 +147,9 @@ void BossEncounter::Finalize()
 	// 時計はシーンより長く生きるので、スローを必ず戻す
 	RestoreTimeScale();
 	defeatPhase_ = DefeatPhase::None;
-	defeatStarted_ = false;
+	cinematicStarted_ = false;
 	bodyHidden_ = false;
+	showcase_.Reset();
 	// GameObject はマネージャーが片付ける。枠の中の参照だけ捨てる
 	boss_ = Boss{};
 	debris_ = {};
@@ -190,14 +195,17 @@ void BossEncounter::Spawn(const Vector3& playerPosition)
 	bodyHidden_ = false;
 	debugForcedAttack_ = -1;
 	boss_.SetForcedAttack(-1);
+	showcase_.StartIntro(boss_.GetPosition(), playerPosition);
+	cinematicStarted_ = true;
 }
 
 void BossEncounter::Despawn()
 {
 	RestoreTimeScale();
 	defeatPhase_ = DefeatPhase::None;
-	defeatStarted_ = false;
+	cinematicStarted_ = false;
 	bodyHidden_ = false;
+	showcase_.Reset();
 	for (Debris& d : debris_)
 	{
 		if (d.active && d.object)
@@ -228,6 +236,13 @@ void BossEncounter::FlushEvents()
 	if (boss_.ConsumePhaseShift())
 	{
 		PlayEventProfile(kProfilePhase, tuning_.eventFeedbackIntensity);
+		if (player_)
+		{
+			showcase_.StartPhaseShift(boss_.GetPosition(), player_->GetPosition());
+			cinematicStarted_ = true;
+		}
+		const Vector3 center = boss_.GetPosition();
+		feedback_->Burst({ center.x, kBodyCenterHeight, center.z }, kPhaseBurstSize);
 	}
 	if (boss_.ConsumeDown())
 	{
@@ -248,10 +263,10 @@ void BossEncounter::PlayEventProfile(ProfileKind kind, float intensity)
 	feedback_->Play(profiles_[kind], context);
 }
 
-bool BossEncounter::ConsumeDefeatStart()
+bool BossEncounter::ConsumeCinematicStart()
 {
-	const bool value = defeatStarted_;
-	defeatStarted_ = false;
+	const bool value = cinematicStarted_;
+	cinematicStarted_ = false;
 	return value;
 }
 
@@ -259,7 +274,12 @@ void BossEncounter::StartDefeat(const HitContext& context)
 {
 	defeatPhase_ = DefeatPhase::HitStop;
 	defeatTimer_ = 0.0f;
-	defeatStarted_ = true;
+	cinematicStarted_ = true;
+	RestoreTimeScale();
+	if (player_)
+	{
+		showcase_.StartFinish(boss_.GetPosition(), player_->GetPosition(), tuning_.defeatSlowDelaySec + tuning_.defeatSlowSec);
+	}
 	if (feedback_)
 	{
 		HitContext c = context;
@@ -269,8 +289,27 @@ void BossEncounter::StartDefeat(const HitContext& context)
 	}
 }
 
+void BossEncounter::ApplyCinematic()
+{
+	// 撃破演出の最中は、そちらが時計の倍率を持つ
+	if (defeatPhase_ == DefeatPhase::None)
+	{
+		float scale = 1.0f;
+		if (showcase_.GetTimeScale(scale))
+		{
+			ApplySlowScale(scale);
+			slowApplied_ = true;
+		}
+		else
+		{
+			RestoreTimeScale();
+		}
+	}
+}
+
 void BossEncounter::UpdateRealTime()
 {
+	showcase_.Update(KCE::RealClock().GetDeltaTime());
 	if (defeatPhase_ == DefeatPhase::None)
 	{
 		return;
@@ -305,11 +344,15 @@ void BossEncounter::UpdateRealTime()
 			boss_.HideBody();
 			bodyHidden_ = true;
 			SpawnDebris({ center.x, kBodyCenterHeight, center.z });
+			showcase_.Shatter();
 			if (feedback_)
 			{
 				HitContext c;
 				c.intensity = tuning_.defeatFeedbackIntensity;
 				feedback_->Play(profiles_[kProfileBurst], c);
+				// 砕ける閃光を、高さを変えて重ねる
+				feedback_->Burst({ center.x, kBodyCenterHeight, center.z }, kShatterBurstSize);
+				feedback_->Burst({ center.x, kBodyCenterHeight * 2.0f, center.z }, kPhaseBurstSize);
 			}
 			defeatPhase_ = DefeatPhase::Shatter;
 			defeatTimer_ = 0.0f;
@@ -584,6 +627,7 @@ void BossEncounter::UpdateDebris()
 void BossEncounter::DrawLines(bool showHitbox) const
 {
 	boss_.DrawLines(showHitbox);
+	showcase_.DrawLines();
 }
 
 void BossEncounter::ApplyCueGlow(const AttackCue& cue)
@@ -769,6 +813,13 @@ void BossEncounter::DrawImGui()
 	{
 		ImGui::PushID("boss_tuning");
 		tuning_.DrawTuningImGui();
+		ImGui::PopID();
+		ImGui::TreePop();
+	}
+	if (ImGui::TreeNode("見せ場（boss_showcase.json）"))
+	{
+		ImGui::PushID("boss_showcase");
+		showcase_.GetTuning().DrawTuningImGui();
 		ImGui::PopID();
 		ImGui::TreePop();
 	}

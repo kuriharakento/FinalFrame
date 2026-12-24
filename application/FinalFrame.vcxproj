@@ -143,6 +143,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="combat\Boss.cpp" />
     <ClCompile Include="combat\BossAttackTable.cpp" />
     <ClCompile Include="combat\BossEncounter.cpp" />
+    <ClCompile Include="combat\BossShowcase.cpp" />
     <ClCompile Include="combat\BossTuning.cpp" />
     <ClCompile Include="combat\ComboTuning.cpp" />
     <ClCompile Include="combat\DodgeTuning.cpp" />
@@ -199,6 +200,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="combat\Boss.h" />
     <ClInclude Include="combat\BossAttackTable.h" />
     <ClInclude Include="combat\BossEncounter.h" />
+    <ClInclude Include="combat\BossShowcase.h" />
     <ClInclude Include="combat\BossTuning.h" />
     <ClInclude Include="combat\ComboTuning.h" />
     <ClInclude Include="combat\DodgeTuning.h" />

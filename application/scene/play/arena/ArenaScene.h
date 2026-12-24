@@ -96,6 +96,10 @@ private:
 	SkillTuning skillTuning_;
 	PlayerSkills skills_;
 
+	/** @brief ボスの登場の間の更新。戦闘は進めず、見た目と飾りだけ動かす */
+	void UpdateBossIntro();
+	/** @brief ボスのフェーズ2の色味をステージへ渡す */
+	void ApplyBossMood();
 	/**
 	 * @brief ポーズと結果のメニューを進める。
 	 * @return メニューが開いていて、このフレームはゲームを進めないなら true

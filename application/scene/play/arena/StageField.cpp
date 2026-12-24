@@ -941,6 +941,14 @@ void StageField::ApplyFogAndLights(bool on)
 		// 来る方角と高さから、光の進む向き（逆向き）を作る
 		sun.direction = { -std::sin(azimuth) * std::cos(elevation), -std::sin(elevation), -std::cos(azimuth) * std::cos(elevation) };
 		sun.ambient = ToColor(muteAmbient_ ? Vector3{ 0.0f, 0.0f, 0.0f } : tuning_.ambientColor);
+		// ボスのフェーズ2の色味
+		const Vector3 tint = Vector3{ 1.0f, 1.0f, 1.0f } + (moodLightTint_ - Vector3{ 1.0f, 1.0f, 1.0f }) * moodWeight_;
+		sun.color.x *= tint.x;
+		sun.color.y *= tint.y;
+		sun.color.z *= tint.z;
+		sun.ambient.x *= tint.x;
+		sun.ambient.y *= tint.y;
+		sun.ambient.z *= tint.z;
 		lightManager_->SetDirectionalLight(sun);
 
 		for (const StageLight& light : lights_)
@@ -968,7 +976,7 @@ void StageField::ApplyFogAndLights(bool on)
 		{
 			KCE::FogRenderer::Settings& s = fog->GetSettings();
 			s.enabled = true;
-			s.color = tuning_.fogColor;
+			s.color = tuning_.fogColor + (moodFogColor_ - tuning_.fogColor) * moodWeight_;
 			s.density = tuning_.fogDensity;
 			s.skyAmount = tuning_.fogSkyAmount;
 			s.maxOpacity = tuning_.fogMaxOpacity;

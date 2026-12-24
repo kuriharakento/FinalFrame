@@ -5,6 +5,7 @@
 
 #include "Boss.h"
 #include "BossAttackTable.h"
+#include "BossShowcase.h"
 #include "BossTuning.h"
 #include "feedback/HitFeedbackPlayer.h"
 #include "feedback/HitFeedbackProfile.h"
@@ -61,8 +62,22 @@ public:
 	/** @brief 撃破演出を進める。実時間で数える。justDodge_.Update() より後で呼ぶ（スローの倍率を上書きするため） */
 	void UpdateRealTime();
 
-	/** @brief 撃破が始まった合図。1回読んだら消える（ジャスト回避のスローを止めるのに使う） */
-	bool ConsumeDefeatStart();
+	/** @brief 見せ場（登場・フェーズ2・撃破）が始まった合図。1回読んだら消える（ジャスト回避のスローを止めるのに使う） */
+	bool ConsumeCinematicStart();
+
+	/** @brief 登場の最中か（操作と戦闘を止める） */
+	bool IsIntroPlaying() const { return showcase_.IsIntroPlaying(); }
+	/** @brief 登場を飛ばす */
+	void SkipIntro() { showcase_.SkipIntro(); }
+
+	/**
+	 * @brief 見せ場のスローを掛ける。ほかのスローより後で呼ぶ。
+	 */
+	void ApplyCinematic();
+
+	/** @brief HUD に出す見せ場の飾り */
+	HudCinematicState GetCinematicOverlay() const { return showcase_.GetOverlay(); }
+	const BossShowcase& GetShowcase() const { return showcase_; }
 
 	/** @brief プレイヤーの攻撃を受けられるか */
 	bool CanBeHit() const { return boss_.IsAlive(); }
@@ -203,7 +218,8 @@ private:
 	DefeatPhase defeatPhase_ = DefeatPhase::None;
 	// 今の段階に入ってからの実時間の秒
 	float defeatTimer_ = 0.0f;
-	bool defeatStarted_ = false;
+	bool cinematicStarted_ = false;
+	BossShowcase showcase_;
 	// 砕けたあと、体を隠した（HUD も消す）
 	bool bodyHidden_ = false;
 	// 撃破演出がスローを掛けているか（戻し忘れ防止）

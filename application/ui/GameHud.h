@@ -91,8 +91,8 @@ private:
 	void SubmitWipe();
 	/** @brief 被弾したときの、画面の端の赤み */
 	void SubmitDamageEdge();
-	/** @brief ボス登場の帯 */
-	void SubmitBossBanner(float dt);
+	/** @brief ボスの見せ場の帯・見出し・閃光 */
+	void SubmitCinematic(const HudCinematicState& cinematic);
 	void SubmitCallout(float dt);
 	void SubmitMessage(float dt);
 	void SubmitCounter(const HudCounterState& counter);
@@ -102,8 +102,6 @@ private:
 
 	// HUD の中の時計（点滅用。UI の時計で進む）
 	float time_ = 0.0f;
-	// ボス登場の帯の経過。大きいと出さない
-	float bossBanner_ = 1000.0f;
 	// 中央の大きな文字。文字列リテラルを指す（所有しない）
 	const char* calloutText_ = nullptr;
 	float callout_ = 1000.0f;
