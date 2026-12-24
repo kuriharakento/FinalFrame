@@ -168,6 +168,11 @@ public:
 	 */
 	void ApplyParryBreak(float stunSec);
 
+	/** @brief 盾を持つ。盾がある間は通常攻撃が効かない。パリィ・拘束・スキルで砕ける */
+	void RaiseShield() { shielded_ = true; }
+	void BreakShield() { shielded_ = false; }
+	bool IsShielded() const { return shielded_; }
+
 	/** @brief 今の状態名（ImGui 用） */
 	const char* GetStateName() const;
 
@@ -176,6 +181,13 @@ public:
 
 private:
 	void EnterState(State next);
+	/** @brief 状態を進める */
+	void UpdateState(const NoiseSoldierTuning& tuning, const KCE::Vector3& playerPosition, float arenaLimit);
+	/** @brief 状態に合わせて体を動かす */
+	void ApplyMotion(const NoiseSoldierTuning& tuning);
+	// 体の動きに使う通算秒
+	float motionClock_ = 0.0f;
+	bool shielded_ = false;
 	void FaceToward(const KCE::Vector3& direction);
 	/** @brief グラフの今のノードを、周り（GetThreat・AttackCue など）が見る State に直す */
 	State GetGraphState() const;
@@ -229,6 +241,11 @@ public:
 
 	/** @brief 1体出す。空きがなければ false */
 	bool Spawn(const KCE::Vector3& position);
+
+	/** @brief every 体に1体、盾を持たせる。0 で持たせない */
+	void SetShieldEvery(int every) { shieldEvery_ = every; spawnCount_ = 0; }
+	/** @brief 盾を線で描く */
+	void DrawShields() const;
 
 	/** @brief 全部消す（破片も）。フラッシュも止める */
 	void ClearAll();
@@ -291,6 +308,8 @@ private:
 	// ヒット演出の実行側。所有しない（シーンのメンバ）。フラッシュを止めるのに使う
 	HitFeedbackPlayer* feedback_ = nullptr;
 	float arenaLimit_ = 14.0f;
+	int shieldEvery_ = 0;
+	int spawnCount_ = 0;
 	// 破片の出方に変化を付けるための連番（乱数の代わり。毎回同じ並びで再現しやすい）
 	unsigned int debrisSeed_ = 0;
 

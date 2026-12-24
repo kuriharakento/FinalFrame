@@ -46,6 +46,17 @@ bool HudCanvas::Initialize(KCE::SceneManager* sceneManager)
 		sprite->Initialize(spriteCommon_, kWhiteTexture);
 		sprite->SetAnchorPoint({ 0.0f, 0.0f });
 	}
+	for (const InputIconInfo& info : kInputIcons)
+	{
+		KCE::TextureManager::GetInstance()->LoadTexture(info.path, KCE::ResourceLifetime::Resident);
+	}
+	for (IconSlot& slot : iconSlots_)
+	{
+		slot.sprite = std::make_unique<KCE::Sprite>();
+		slot.sprite->Initialize(spriteCommon_, kWhiteTexture);
+		slot.sprite->SetAnchorPoint({ 0.0f, 0.0f });
+		slot.icon = InputIcon::Count;
+	}
 	// 文字は、アトラスとパイプラインがあるときだけ。無ければ矩形だけ出す
 	if (sceneManager->GetGlyphAtlas() && sceneManager->GetTextSpritePipeline())
 	{
@@ -62,8 +73,11 @@ bool HudCanvas::Initialize(KCE::SceneManager* sceneManager)
 void HudCanvas::Begin()
 {
 	rectCount_ = 0;
+	iconCount_ = 0;
 	textCount_ = 0;
 	alpha_ = 1.0f;
+	offsetX_ = 0.0f;
+	offsetY_ = 0.0f;
 }
 
 void HudCanvas::Rect(float x, float y, float width, float height, const KCE::Vector4& color)
@@ -73,11 +87,21 @@ void HudCanvas::Rect(float x, float y, float width, float height, const KCE::Vec
 		return;
 	}
 	RectCommand& command = rects_[rectCount_++];
-	command.x = x;
-	command.y = y;
+	command.x = x + offsetX_;
+	command.y = y + offsetY_;
 	command.width = width;
 	command.height = height;
 	command.color = { color.x, color.y, color.z, color.w * alpha_ };
+}
+
+float HudCanvas::Icon(InputIcon icon, float x, float y, float height, float alpha)
+{
+	const float width = InputIconWidth(icon, height);
+	if (ready_ && iconCount_ < kMaxIcons && alpha_ * alpha > 0.0f)
+	{
+		icons_[iconCount_++] = { icon, x + offsetX_, y + offsetY_, height, alpha * alpha_ };
+	}
+	return width;
 }
 
 bool HudCanvas::PutText(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align, float maxWidth)
@@ -95,7 +119,7 @@ bool HudCanvas::PutText(const char* utf8, float x, float y, float fontSize, cons
 	slot.sprite.SetFontSize(fontSize);
 	slot.sprite.SetAlign(align);
 	slot.sprite.SetMaxWidth(maxWidth);
-	slot.sprite.SetPosition({ x, y });
+	slot.sprite.SetPosition({ x + offsetX_, y + offsetY_ });
 	slot.sprite.SetColor({ color.x, color.y, color.z, color.w * alpha_ });
 	return true;
 }
@@ -131,7 +155,7 @@ void HudCanvas::Draw()
 	{
 		return;
 	}
-	if (rectCount_ > 0)
+	if (rectCount_ > 0 || iconCount_ > 0)
 	{
 		// ほかの描画で設定が変わっていても、Sprite 用に戻してから描く
 		spriteCommon_->CommonRenderingSetting();
@@ -144,6 +168,21 @@ void HudCanvas::Draw()
 			sprite.SetColor(command.color);
 			sprite.Update();
 			sprite.Draw();
+		}
+		for (size_t i = 0; i < iconCount_; ++i)
+		{
+			const IconCommand& command = icons_[i];
+			IconSlot& slot = iconSlots_[i];
+			if (slot.icon != command.icon)
+			{
+				slot.icon = command.icon;
+				slot.sprite->SetTexture(kInputIcons[static_cast<size_t>(command.icon)].path);
+			}
+			slot.sprite->SetPosition({ command.x, command.y });
+			slot.sprite->SetSize({ InputIconWidth(command.icon, command.height), command.height });
+			slot.sprite->SetColor({ 1.0f, 1.0f, 1.0f, command.alpha });
+			slot.sprite->Update();
+			slot.sprite->Draw();
 		}
 	}
 	for (size_t i = 0; i < textCount_; ++i)

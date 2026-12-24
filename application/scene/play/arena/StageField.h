@@ -46,6 +46,8 @@ public:
 	bool enabled = true;
 
 	// --- 数・形（開き直しで反映）---
+	// モデルを読むフォルダ（Resources/models/<名前>）。stage は遺跡、forest は森
+	std::string modelFolder = "stage";
 	// Blender で作ったモデルを使うか。オフか、読めないモデルは立方体で代用する
 	bool useModels = true;
 	// 石畳の同心円の数と、石 1 枚の長さ・すき間・厚み（m）。立方体で代用するときだけ使う

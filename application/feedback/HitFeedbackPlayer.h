@@ -1,14 +1,17 @@
 #pragma once
 #include <array>
 #include <cstddef>
+#include <string>
 
 #include "ChromaticPulse.h"
+#include "CyberBurst.h"
 #include "HitFeedbackProfile.h"
 #include "math/Vector3.h"
 #include "math/Vector4.h"
 
 namespace KCE
 {
+class ParticleEffect;
 class Camera;
 class GameObject;
 class PostProcessManager;
@@ -32,6 +35,21 @@ struct HitContext
 	KCE::Vector3 position = { 0.0f, 0.0f, 0.0f };
 	bool hasPosition = false;
 };
+
+/**
+ * @brief Resources/json/arena/effects/<name>.json の光を、その場に1回出す。
+ * @return 出せたら true（定義が無ければ false）
+ */
+bool PlayEffect(const std::string& name, const KCE::Vector3& position);
+
+/**
+ * @brief 出し続ける光を始める。位置は SetPosition で動かす。
+ * @return ParticleManager が持つ（所有しない）。使い終わったら ReleaseEffect に渡すまで生きている。作れなければ nullptr
+ */
+KCE::ParticleEffect* PlayLoopEffect(const std::string& name, const KCE::Vector3& position);
+
+/** @brief PlayLoopEffect の光を止めて手放す。粒が消えたら ParticleManager が片付ける */
+void ReleaseEffect(KCE::ParticleEffect*& effect);
 
 /**
  * @brief プロファイルに従って、ヒット演出をまとめて出す。
@@ -85,6 +103,12 @@ public:
 	 */
 	void CancelTarget(const KCE::GameObject* target);
 
+	/** @brief ヒットの線の演出を積む。シーンの Draw3D で呼ぶ */
+	/** @brief 線の筋とグリッチを、その場に1回出す（敵の消滅など） */
+	void Burst(const KCE::Vector3& position, float size) { burst_.Emit(position, { 0.0f, 0.0f, 0.0f }, size, CyberBurst::Tone::Break); }
+
+	void Draw3D() const { burst_.Draw(camera_); }
+
 	/** @brief 今動いているフラッシュの数（確認用） */
 	size_t GetActiveFlashCount() const;
 
@@ -119,7 +143,7 @@ private:
 	void PlayKnockback(const HitFeedbackProfile& profile, const HitContext& context, float scale) const;
 	void PlayVibration(const HitFeedbackProfile& profile, float scale);
 	/** @brief 火花と衝撃波の輪を出す */
-	void PlayParticles(const HitFeedbackProfile& profile, const HitContext& context) const;
+	void PlayParticles(const HitFeedbackProfile& profile, const HitContext& context);
 	/** @brief 色収差パルスを始める */
 	void PlayChroma(const HitFeedbackProfile& profile, float scale);
 
@@ -132,6 +156,9 @@ private:
 	KCE::Camera* camera_ = nullptr;
 
 	std::array<FlashSlot, kMaxFlashSlots> flashes_{};
+
+	// 当たった瞬間の線の演出
+	CyberBurst burst_;
 
 	// 色収差パルス（CRT の後処理を借りる）。実時間で数える
 	ChromaticPulse chroma_;

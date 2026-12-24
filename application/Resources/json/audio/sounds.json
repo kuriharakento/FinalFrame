@@ -362,11 +362,11 @@
       "name": "bgm_battle",
       "note": "戦闘 BGM（ループ）",
       "files": [
-        "bgm/bgm_battle.wav"
+        "bgm/bgm_battle.mp3"
       ],
       "layers": [],
       "group": "BGM",
-      "volume": 0.8,
+      "volume": 0.45,
       "pitchRange": 0,
       "minIntervalSec": 0,
       "voices": 1
@@ -375,11 +375,11 @@
       "name": "bgm_boss",
       "note": "ボス BGM（ループ）",
       "files": [
-        "bgm/bgm_boss.wav"
+        "bgm/bgm_boss.mp3"
       ],
       "layers": [],
       "group": "BGM",
-      "volume": 0.8,
+      "volume": 0.45,
       "pitchRange": 0,
       "minIntervalSec": 0,
       "voices": 1

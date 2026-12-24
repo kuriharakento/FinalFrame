@@ -117,8 +117,8 @@ constexpr float kPointLightDecay = 1.5f;
 
 // モデル。並びは StageField::ModelKind と同じ。models/<名前>/<末尾の名前>.obj を読む
 constexpr const char* kModelNames[] = {
-	"stage/pillar", "stage/pillar_broken", "stage/arch", "stage/rock_a", "stage/rock_b", "stage/rock_c", "stage/tree",
-	"stage/crystal", "stage/torch", "stage/flame", "stage/floor_a", "stage/floor_b", "stage/ground", "stage/island",
+	"pillar", "pillar_broken", "arch", "rock_a", "rock_b", "rock_c", "tree",
+	"crystal", "torch", "flame", "floor_a", "floor_b", "ground", "island",
 };
 constexpr char kModelExtension[] = ".obj";
 // モデルの元の寸法（tools/blender/stage1_models.py と合わせる。m）
@@ -207,6 +207,7 @@ StageFieldTuning::StageFieldTuning()
 {
 	Register("enabled", &enabled);
 	Register("useModels", &useModels);
+	Register("modelFolder", &modelFolder);
 	Register("ringCount", &ringCount);
 	Register("tileLength", &tileLength);
 	Register("tileGap", &tileGap);
@@ -343,8 +344,8 @@ void StageField::LoadModels()
 		if (tuning_.useModels)
 		{
 			// 読めなければ登録されず nullptr が返る（原因はエンジンがログに出す）
-			models->LoadModel(kModelNames[i], kModelExtension);
-			modelReady_[i] = models->FindModel(kModelNames[i]) != nullptr;
+			models->LoadModel((tuning_.modelFolder + "/" + kModelNames[i]), kModelExtension);
+			modelReady_[i] = models->FindModel((tuning_.modelFolder + "/" + kModelNames[i])) != nullptr;
 		}
 	}
 }
@@ -401,7 +402,7 @@ KCE::GameObject* StageField::MakeBox(const std::string& name, const Vector3& pos
 
 KCE::GameObject* StageField::MakeModel(ModelKind kind, const std::string& name, const Vector3& position, const Vector3& scale, float yaw, Paint paint, bool emissive)
 {
-	return MakePiece(name, kModelNames[static_cast<size_t>(kind)], position, scale, yaw, paint, emissive, 0.0f);
+	return MakePiece(name, (tuning_.modelFolder + "/" + kModelNames[static_cast<size_t>(kind)]), position, scale, yaw, paint, emissive, 0.0f);
 }
 
 bool StageField::IsInGate(float x, float z) const

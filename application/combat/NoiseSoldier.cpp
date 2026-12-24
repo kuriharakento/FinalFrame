@@ -1,4 +1,7 @@
+#include "manager/graphics/LineManager.h"
 #include "NoiseSoldier.h"
+#include "combat/EnemyMotion.h"
+#include "EnemyModel.h"
 
 #include <algorithm>
 #include <cmath>
@@ -32,6 +35,8 @@ constexpr std::array<std::string_view, 5> kBehaviorParams = { "moveSpeed", "dete
 constexpr std::array<std::string_view, 1> kBehaviorAttacks = { "punch" };
 
 // ノイズ兵（仮のキューブ）。scale は半分の大きさ。足元が y=0 になるように置く
+// 消滅の線の大きさ
+constexpr float kDeathBurstSize = 1.8f;
 constexpr Vector3 kSoldierScale = { 0.6f, 0.9f, 0.6f };
 constexpr float kSoldierHeight = kSoldierScale.y;
 // 基本色（バグった魔物っぽい紫）、予兆の色、殴りの瞬間の色。後ろ2つは HDR で光らせる
@@ -136,6 +141,7 @@ void NoiseSoldier::Create(KCE::GameObjectManager* manager, size_t index)
 		return;
 	}
 	object_->SetClock(GameClockNames::kEnemy);
+	ApplyEnemyModel(*object_, "noise_soldier");
 	object_->SetScale(kSoldierScale);
 	object_->SetColor(kBaseColor);
 	physics_ = object_->AddComponent<KCE::GameObjectComponent::PhysicsComponent>();
@@ -176,6 +182,7 @@ void NoiseSoldier::Spawn(const NoiseSoldierTuning& tuning, const Vector3& positi
 	}
 	facing_ = { 0.0f, 0.0f, 1.0f };
 	attackHitChecked_ = false;
+	shielded_ = false;
 	pendingPlayerHit_ = false;
 	pendingShatter_ = false;
 	parryStunSec_ = 0.0f;
@@ -288,6 +295,11 @@ NoiseSoldier::HitResult NoiseSoldier::TakeHit(const NoiseSoldierTuning& tuning, 
 		}
 		return HitResult::Hurt;
 	}
+	// 予兆と殴りの最中は、斬っても止まらない（連打で潰せないように）。避けるかパリィで返す
+	if (state_ == State::Telegraph || state_ == State::Attack)
+	{
+		return HitResult::Hurt;
+	}
 	// パリィで崩れている間は、叩いてものけぞりを延ばさない（永久に固まるのを防ぐ）
 	if (state_ == State::Hit && parryStunSec_ > 0.0f)
 	{
@@ -343,6 +355,7 @@ void NoiseSoldier::NegateCurrentAttack()
 
 void NoiseSoldier::ApplyParryBreak(float stunSec)
 {
+	shielded_ = false;
 	if (!IsAlive() || !object_)
 	{
 		return;
@@ -464,6 +477,48 @@ Vector3 NoiseSoldier::UpdateByGraph(const NoiseSoldierTuning& tuning, const Vect
 }
 
 void NoiseSoldier::Update(const NoiseSoldierTuning& tuning, const Vector3& playerPosition, float arenaLimit)
+{
+	UpdateState(tuning, playerPosition, arenaLimit);
+	ApplyMotion(tuning);
+}
+
+void NoiseSoldier::ApplyMotion(const NoiseSoldierTuning& tuning)
+{
+	if (state_ == State::Inactive || !object_)
+	{
+		return;
+	}
+	motionClock_ += object_->GetDeltaTime();
+	EnemyMotion::Kind kind = EnemyMotion::Kind::Idle;
+	float progress = 0.0f;
+	switch (state_)
+	{
+	case State::Chase:
+		kind = EnemyMotion::Kind::Walk;
+		break;
+	case State::Telegraph:
+		kind = EnemyMotion::Kind::Windup;
+		progress = std::clamp(timer_ / (std::max)(tuning.telegraphSec, kMinDuration), 0.0f, 1.0f);
+		break;
+	case State::Attack:
+		kind = EnemyMotion::Kind::Strike;
+		break;
+	case State::Hit:
+		kind = EnemyMotion::Kind::Stunned;
+		break;
+	case State::Dead:
+		kind = EnemyMotion::Kind::Death;
+		progress = std::clamp(timer_ / (std::max)(tuning.deathDelaySec, kMinDuration), 0.0f, 1.0f);
+		break;
+	default:
+		break;
+	}
+	// 予兆の縮みで高さを合わせているときは、そのままにする
+	const float height = state_ == State::Telegraph ? object_->GetPosition().y : kSoldierHeight;
+	EnemyMotion::Apply(*object_, kind, motionClock_, timer_, progress, height, kSoldierScale, std::atan2(facing_.x, facing_.z));
+}
+
+void NoiseSoldier::UpdateState(const NoiseSoldierTuning& tuning, const Vector3& playerPosition, float arenaLimit)
 {
 	if (state_ == State::Inactive || !object_)
 	{
@@ -665,6 +720,10 @@ bool NoiseSoldierField::Spawn(const Vector3& position)
 		if (!s.IsActive() && s.GetGameObject())
 		{
 			s.Spawn(tuning_, { std::clamp(position.x, -limit, limit), 0.0f, std::clamp(position.z, -limit, limit) }, tuning_.useBehaviorGraph && behaviorGraph_.IsValid() ? &behaviorGraph_ : nullptr);
+			if (shieldEvery_ > 0 && ++spawnCount_ % shieldEvery_ == 0)
+			{
+				s.RaiseShield();
+			}
 			return true;
 		}
 	}
@@ -702,6 +761,43 @@ void NoiseSoldierField::GetPlayerHit(size_t i, size_t& outSoldierIndex, Vector3&
 	outDirection = hitDirection_[i];
 }
 
+void NoiseSoldierField::DrawShields() const
+{
+	KCE::LineManager* lines = KCE::LineManager::GetInstance();
+	constexpr int kSides = 6;
+	constexpr int kRings = 4;
+	constexpr float kRadius = 1.05f;
+	constexpr float kRingGap = 0.45f;
+	constexpr float kStep = 6.2831853f / kSides;
+	const Vector4 color = { 0.5f, 2.6f, 4.0f, 1.0f };
+	for (const NoiseSoldier& soldier : soldiers_)
+	{
+		if (!soldier.IsAlive() || !soldier.IsShielded())
+		{
+			continue;
+		}
+		const Vector3 center = soldier.GetPosition();
+		for (int r = 0; r < kRings; ++r)
+		{
+			const float y = (static_cast<float>(r) - 1.5f) * kRingGap;
+			// 段ごとに半分ずらして、網目に見せる
+			const float twist = (r % 2) * kStep * 0.5f;
+			for (int i = 0; i < kSides; ++i)
+			{
+				const float a0 = twist + kStep * static_cast<float>(i);
+				const Vector3 p0 = center + Vector3{ std::cos(a0) * kRadius, y, std::sin(a0) * kRadius };
+				const Vector3 p1 = center + Vector3{ std::cos(a0 + kStep) * kRadius, y, std::sin(a0 + kStep) * kRadius };
+				lines->DrawLine(p0, p1, color);
+				if (r + 1 < kRings)
+				{
+					const float b = a0 + (r % 2 == 0 ? 0.5f : -0.5f) * kStep;
+					lines->DrawLine(p0, center + Vector3{ std::cos(b) * kRadius, y + kRingGap, std::sin(b) * kRadius }, color);
+				}
+			}
+		}
+	}
+}
+
 void NoiseSoldierField::Update(const Vector3& playerPosition)
 {
 	playerHitCount_ = 0;
@@ -721,8 +817,10 @@ void NoiseSoldierField::Update(const Vector3& playerPosition)
 		if (s.ConsumeShatter(shatterPosition))
 		{
 			SpawnDebris(shatterPosition);
+			PlayEffect("enemy_death", shatterPosition);
 			if (feedback_)
 			{
+				feedback_->Burst(shatterPosition, kDeathBurstSize);
 				s.Despawn(*feedback_);
 			}
 		}

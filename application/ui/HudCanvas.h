@@ -6,6 +6,7 @@
 #include "base/GraphicsTypes.h"
 #include "graphics/2d/Sprite.h"
 #include "graphics/2d/TextSprite.h"
+#include "InputIcons.h"
 
 namespace KCE
 {
@@ -45,6 +46,8 @@ public:
 	// 1フレームに置ける矩形・文字の数（Initialize で作る数）
 	static constexpr size_t kMaxRects = 320;
 	static constexpr size_t kMaxTexts = 96;
+	// 1フレームに置けるキー・ボタンの絵の数
+	static constexpr size_t kMaxIcons = 40;
 	// グラデーションの列の数
 	static constexpr int kGradientColumns = 6;
 	static constexpr float kScreenWidth = KCE::Sprite::kCoordinateWidth;
@@ -65,6 +68,13 @@ public:
 
 	/** @brief 以降の Rect / Text に掛ける不透明度（0〜1）。Begin で 1 に戻る */
 	void SetAlpha(float alpha) { alpha_ = alpha; }
+
+	/** @brief 以降の Rect / Text をずらす量（px）。滑り込みや揺れに使う。Begin で 0 に戻る */
+	void SetOffset(float x, float y)
+	{
+		offsetX_ = x;
+		offsetY_ = y;
+	}
 
 	/**
 	 * @brief 塗りつぶしの矩形を置く。
@@ -92,6 +102,16 @@ public:
 	void Text(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align = KCE::TextAlign::Left, bool shadow = true, float maxWidth = 0.0f, bool bold = false, float outline = 0.0f);
 
 	/**
+	 * @brief キー・ボタンの絵を置く。矩形より手前、文字より奥に出る。
+	 * @param x 左上の X
+	 * @param y 左上の Y
+	 * @param height 高さ（幅は絵の縦横比で決まる）
+	 * @param alpha 不透明度
+	 * @return 置いた幅（横に並べる用）
+	 */
+	float Icon(InputIcon icon, float x, float y, float height, float alpha = 1.0f);
+
+	/**
 	 * @brief 平行四辺形（左右の辺が斜め、上下は水平）を置く。細い横帯を1段ずつずらして重ねて作る。
 	 * @param x 下の辺の左端の X
 	 * @param y 上端の Y
@@ -117,7 +137,7 @@ public:
 	 */
 	void ParallelogramGradient(float x, float y, float fullWidth, float height, float slant, float fillWidth, const KCE::Vector4& left, const KCE::Vector4& right);
 
-	/** @brief 置いた矩形 → 文字の順に描く */
+	/** @brief 置いた矩形 → 絵 → 文字の順に描く */
 	void Draw();
 
 	/**
@@ -144,6 +164,21 @@ private:
 		KCE::Vector4 color{};
 	};
 
+	struct IconCommand
+	{
+		InputIcon icon = InputIcon::Count;
+		float x = 0.0f;
+		float y = 0.0f;
+		float height = 0.0f;
+		float alpha = 1.0f;
+	};
+	struct IconSlot
+	{
+		std::unique_ptr<KCE::Sprite> sprite;
+		// 今貼っている絵。変わったときだけ差し替える
+		InputIcon icon = InputIcon::Count;
+	};
+
 	bool PutText(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align, float maxWidth);
 
 	// 所有しない。シーンの SceneManager が先に死なない前提
@@ -153,7 +188,12 @@ private:
 	std::array<std::unique_ptr<TextSlot>, kMaxTexts> texts_{};
 	std::array<RectCommand, kMaxRects> rects_{};
 	size_t rectCount_ = 0;
+	std::array<IconSlot, kMaxIcons> iconSlots_{};
+	std::array<IconCommand, kMaxIcons> icons_{};
+	size_t iconCount_ = 0;
 	size_t textCount_ = 0;
 	float alpha_ = 1.0f;
+	float offsetX_ = 0.0f;
+	float offsetY_ = 0.0f;
 	bool ready_ = false;
 };

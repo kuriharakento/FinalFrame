@@ -169,6 +169,12 @@ public:
 
 private:
 	void EnterState(State next);
+	/** @brief 状態を進める */
+	void UpdateState(const RushEnemyTuning& tuning, const KCE::Vector3& playerPosition, float arenaLimit);
+	/** @brief 状態に合わせて体を動かす */
+	void ApplyMotion(const RushEnemyTuning& tuning);
+	// 体の動きに使う通算秒
+	float motionClock_ = 0.0f;
 	void FaceToward(const KCE::Vector3& direction);
 
 	// 本体。所有は GameObjectManager。シーンの間は生きている（枠を使い回すので Destroy しない）

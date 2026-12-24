@@ -30,6 +30,8 @@ public:
 	float rangeMarginMeters = 0.6f;
 	// 突進型は通り道が長いので、構えたまま遠くからは受けられないようにする。突進型の体からこの距離以内（m）
 	float rusherReachMeters = 4.0f;
+	// 受け止められる攻撃が来ている間の、敵の時間の速さ（1 で補助なし）
+	float cueSlowScale = 0.55f;
 
 	// --- 成立したときの敵の崩れ ---
 	// ノイズ兵ののけぞりの長さ（秒。敵の時計）

@@ -2,11 +2,9 @@
 
 HudTuning::HudTuning()
 {
-	Register("lime", &lime);
-	Register("limeDark", &limeDark);
+	Register("bone", &bone);
 	Register("cyan", &cyan);
 	Register("danger", &danger);
-	Register("dangerDark", &dangerDark);
 	Register("ink", &ink);
 	Register("graphite", &graphite);
 	Register("edge", &edge);
@@ -54,9 +52,7 @@ HudTuning::HudTuning()
 	Register("tutorialPanelAlpha", &tutorialPanelAlpha);
 	Register("tutorialTextFontSize", &tutorialTextFontSize);
 	Register("tutorialStepFontSize", &tutorialStepFontSize);
-	Register("keyFontSize", &keyFontSize);
 	Register("keyHeight", &keyHeight);
-	Register("keySlant", &keySlant);
 	Register("tutorialDotSize", &tutorialDotSize);
 	Register("tutorialDotGap", &tutorialDotGap);
 	Register("tutorialSlide", &tutorialSlide);

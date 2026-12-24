@@ -21,10 +21,39 @@ using KCE::Vector3;
 // Mixamo の素材は git に入らないので、作っていない環境では仮の人型を使う
 constexpr const char* kFallbackModelName = "player_dummy";
 
-// 剣の軌跡。残る長さ（クリップの秒）・色・刃のどこに線を引くか（0 が根元、1 が先端）
+// 剣の軌跡。残る長さ（クリップの秒）と、刃のどこに出すか（0 が根元、1 が先端）
 constexpr float kTrailLengthSec = 0.22f;
-constexpr KCE::Vector3 kTrailColor = { 0.3f, 1.0f, 1.0f };
-constexpr std::array<float, 8> kTrailRatios = { 0.45f, 0.55f, 0.65f, 0.73f, 0.8f, 0.87f, 0.94f, 1.0f };
+constexpr float kTrailInnerRatio = 0.3f;
+constexpr float kTrailOuterRatio = 1.08f;
+// 線を詰めて面に見せる本数と、記録点の間を割る数
+constexpr int kTrailLaneCount = 64;
+constexpr int kTrailSubdivisions = 4;
+// 外側は白っぽい芯、真ん中はシアン、内側は深い青。色の層で厚みを出す
+constexpr KCE::Vector3 kTrailCoreColor = { 4.5f, 6.0f, 6.5f };
+constexpr KCE::Vector3 kTrailMidColor = { 0.25f, 2.6f, 4.0f };
+constexpr KCE::Vector3 kTrailDeepColor = { 0.15f, 0.2f, 1.4f };
+// 刃先の外にずらして出す、赤紫の色ずれの縁
+constexpr KCE::Vector3 kTrailSplitColor = { 3.6f, 0.2f, 2.4f };
+constexpr float kTrailSplitRatio = 0.05f;
+constexpr int kTrailSplitLanes = 4;
+// コマごとに縁を飛ばすグリッチの間隔（秒）と、飛ぶ量
+constexpr float kTrailGlitchStepSec = 0.035f;
+constexpr float kTrailGlitchRatio = 0.12f;
+constexpr float kTrailCoreStart = 0.86f;
+// ちぎれ方。内側の線ほど早く切れる。筋の抜けもここで決める
+constexpr float kTrailTearMin = 0.25f;
+constexpr float kTrailGapRate = 0.12f;
+// 弧から飛び散る破片
+constexpr int kShardCount = 36;
+constexpr float kShardSpeed = 2.4f;
+constexpr float kShardLength = 0.22f;
+
+// 毎フレーム同じ形になる 0〜1 の乱数（軌跡がちらつかないように）
+float Hash01(int seed)
+{
+	const float value = std::sin(static_cast<float>(seed) * 12.9898f) * 43758.5453f;
+	return value - std::floor(value);
+}
 
 constexpr const char* kIdleClip = "idle";
 constexpr const char* kRunClip = "run";
@@ -171,17 +200,86 @@ void PlayerModel::DrawSlashTrail() const
 		return Vector3{ position.x + x * cosYaw + z * sinYaw, position.y - feetOffset_ + y, position.z - x * sinYaw + z * cosYaw };
 	};
 
-	KCE::LineManager* lines = KCE::LineManager::GetInstance();
-	for (size_t i = first; i < last; ++i)
+	if (last <= first)
 	{
-		// 古いところほど暗くする
-		const float fade = static_cast<float>(i - first + 1) / static_cast<float>(last - first);
-		const KCE::Vector4 color = { kTrailColor.x * fade, kTrailColor.y * fade, kTrailColor.z * fade, 1.0f };
-		for (const float ratio : kTrailRatios)
+		return;
+	}
+
+	// 振り終わったあとは全体を細らせて消す
+	const float after = (std::max)(0.0f, clipTime_ - tuning_.attackActiveEnd) / kTrailLengthSec;
+	const float strength = std::clamp(1.0f - after, 0.0f, 1.0f);
+	const int steps = static_cast<int>(last - first) * kTrailSubdivisions;
+	// 記録点の間をつないで、弧の上の点を出す（along は 0 が古い側、1 が今）
+	const auto arcAt = [&](float along, float ratio)
+	{
+		const float position01 = static_cast<float>(first) + along * static_cast<float>(last - first);
+		const size_t index = (std::min)(static_cast<size_t>(position01), last - 1);
+		const Vector3 from = pointAt(index, ratio);
+		const Vector3 to = pointAt(index + 1, ratio);
+		const float t = position01 - static_cast<float>(index);
+		return Vector3{ Lerp(from.x, to.x, t), Lerp(from.y, to.y, t), Lerp(from.z, to.z, t) };
+	};
+	const auto mix = [](const Vector3& a, const Vector3& b, float t)
+	{
+		return Vector3{ Lerp(a.x, b.x, t), Lerp(a.y, b.y, t), Lerp(a.z, b.z, t) };
+	};
+
+	KCE::LineManager* lines = KCE::LineManager::GetInstance();
+	for (int lane = 0; lane < kTrailLaneCount; ++lane)
+	{
+		// depth は 0 が内側、1 が刃先
+		const float depth = static_cast<float>(lane) / static_cast<float>(kTrailLaneCount - 1);
+		const bool core = depth >= kTrailCoreStart;
+		if (!core && Hash01(lane) < kTrailGapRate)
 		{
-			lines->DrawLine(pointAt(i, ratio), pointAt(i + 1, ratio), color);
+			continue;
 		}
-		lines->DrawLine(pointAt(i + 1, kTrailRatios.front()), pointAt(i + 1, 1.0f), color);
+		const float ratio = Lerp(kTrailInnerRatio, kTrailOuterRatio, depth);
+		const Vector3 base = core ? mix(kTrailMidColor, kTrailCoreColor, (depth - kTrailCoreStart) / (1.0f - kTrailCoreStart))
+			: mix(kTrailDeepColor, kTrailMidColor, depth / kTrailCoreStart);
+		// 内側の線ほど尾が短いので、後ろがギザギザにちぎれて見える
+		const float tear = Lerp(kTrailTearMin, 1.0f, depth * 0.6f + Hash01(lane + kTrailLaneCount) * 0.4f);
+		const float tail = 1.0f - tear * strength;
+		for (int i = 0; i < steps; ++i)
+		{
+			const float along0 = static_cast<float>(i) / static_cast<float>(steps);
+			const float along1 = static_cast<float>(i + 1) / static_cast<float>(steps);
+			if (along1 <= tail)
+			{
+				continue;
+			}
+			const float fade = std::clamp((along1 - tail) / (std::max)(1.0f - tail, kMinDivisor), 0.0f, 1.0f) * strength;
+			lines->DrawLine(arcAt(along0, ratio), arcAt(along1, ratio), { base.x * fade, base.y * fade, base.z * fade, 1.0f });
+		}
+	}
+
+	// 赤紫の縁。ところどころ外へ飛んで、映像が乱れたように見せる
+	const int glitchStep = static_cast<int>(clipTime_ / kTrailGlitchStepSec);
+	for (int lane = 0; lane < kTrailSplitLanes; ++lane)
+	{
+		const float base = kTrailOuterRatio + kTrailSplitRatio + static_cast<float>(lane) * 0.008f;
+		for (int i = 0; i < steps; ++i)
+		{
+			const float along0 = static_cast<float>(i) / static_cast<float>(steps);
+			const float along1 = static_cast<float>(i + 1) / static_cast<float>(steps);
+			const float ratio = base + (Hash01(glitchStep * 31 + i / 3) > 0.85f ? kTrailGlitchRatio : 0.0f);
+			const float fade = along1 * along1 * strength;
+			lines->DrawLine(arcAt(along0, ratio), arcAt(along1, ratio),
+				{ kTrailSplitColor.x * fade, kTrailSplitColor.y * fade, kTrailSplitColor.z * fade, 1.0f });
+		}
+	}
+
+	// 破片は弧の外へ流れていく
+	for (int shard = 0; shard < kShardCount; ++shard)
+	{
+		const float along = Hash01(shard * 3 + 1);
+		const float drift = (Hash01(shard * 3 + 2) + after) * kShardSpeed * (1.0f - along) * 0.25f;
+		const float ratio = kTrailOuterRatio + drift;
+		const float length = kShardLength * Hash01(shard * 3 + 3) * strength;
+		const float fade = along * strength;
+		const Vector3 color = mix(kTrailMidColor, kTrailCoreColor, Hash01(shard));
+		lines->DrawLine(arcAt(along, ratio), arcAt((std::max)(0.0f, along - length), ratio + drift * 0.2f),
+			{ color.x * fade, color.y * fade, color.z * fade, 1.0f });
 	}
 }
 
@@ -206,6 +304,18 @@ void PlayerModel::PlayHit()
 	hitRemaining_ = tuning_.hitSec;
 	renderer_->RestartAnimation(kHitClip, false, tuning_.hitFadeSec);
 	renderer_->SetSpeed(1.0f);
+	motion_ = Motion::Hit;
+}
+
+void PlayerModel::PlaySkill(float sec)
+{
+	if (!renderer_ || sec <= 0.0f)
+	{
+		return;
+	}
+	hitRemaining_ = sec;
+	renderer_->RestartAnimation(kAttackClips[ComboTuning::kStepCount - 1], false, tuning_.attackFadeSec);
+	renderer_->SetSpeed(tuning_.attackClipEnd / sec);
 	motion_ = Motion::Hit;
 }
 

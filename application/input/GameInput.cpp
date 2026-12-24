@@ -55,7 +55,7 @@ namespace KCE
 		}
 
 		// デバッグ表示用の名前。enum の並びと合わせる
-		constexpr const char* kActionNames[] = {"Primary", "Secondary", "Pause", "Select", "MoveForward", "MoveBack", "MoveLeft", "MoveRight", "Attack", "Dodge", "Parry", "Assist", "Skip", "CameraReset"};
+		constexpr const char* kActionNames[] = {"Primary", "Secondary", "Pause", "Select", "MoveForward", "MoveBack", "MoveLeft", "MoveRight", "Attack", "Dodge", "Parry", "Assist", "Skip", "CameraReset", "SkillDash", "SkillFinal"};
 		static_assert(std::size(kActionNames) == static_cast<size_t>(GameAction::Count), "アクション名の数が合わない");
 
 		constexpr const char* kLockNames[] = {"Intro", "Pause", "DebugCamera"};
@@ -185,13 +185,18 @@ namespace KCE
 		AddBinding(GameAction::Assist, {Device::Keyboard, DIK_Q});
 		AddBinding(GameAction::Assist, {Device::Gamepad, XINPUT_GAMEPAD_Y});
 
-		// チュートリアルのスキップ。Tab / パッド Start（長押しで使う）
+		// チュートリアルのスキップ。Tab / パッド BACK（長押しで使う。START はポーズ）
 		AddBinding(GameAction::Skip, {Device::Keyboard, DIK_TAB});
-		AddBinding(GameAction::Skip, {Device::Gamepad, XINPUT_GAMEPAD_START});
+		AddBinding(GameAction::Skip, {Device::Gamepad, XINPUT_GAMEPAD_BACK});
 
 		// カメラのリセット。R / 右スティック押し込み（R3）。既存のキー（WASD・矢印・J・K・Q・Tab・Space・LShift・1〜6・B N V P C H G・F1）と重ならない
 		AddBinding(GameAction::CameraReset, {Device::Keyboard, DIK_R});
 		AddBinding(GameAction::CameraReset, {Device::Gamepad, XINPUT_GAMEPAD_RIGHT_THUMB});
+		// プレイヤーのスキル。抜刀突進は E / RB、必殺は F / 左スティック押し込み（L3）
+		AddBinding(GameAction::SkillDash, {Device::Keyboard, DIK_E});
+		AddBinding(GameAction::SkillDash, {Device::Gamepad, XINPUT_GAMEPAD_RIGHT_SHOULDER});
+		AddBinding(GameAction::SkillFinal, {Device::Keyboard, DIK_F});
+		AddBinding(GameAction::SkillFinal, {Device::Gamepad, XINPUT_GAMEPAD_LEFT_THUMB});
 		SetIgnoreLock(GameAction::Pause, true);
 	}
 

@@ -118,6 +118,9 @@
     <ClCompile Include="combat\PlayerParry.cpp">
       <Filter>combat</Filter>
     </ClCompile>
+    <ClCompile Include="combat\PlayerSkills.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
     <ClCompile Include="combat\RushEnemy.cpp">
       <Filter>combat</Filter>
     </ClCompile>
@@ -131,6 +134,9 @@
       <Filter>feedback</Filter>
     </ClCompile>
     <ClCompile Include="feedback\ChromaticPulse.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
+    <ClCompile Include="feedback\CyberBurst.cpp">
       <Filter>feedback</Filter>
     </ClCompile>
     <ClCompile Include="feedback\HitFeedbackPlayer.cpp">
@@ -163,6 +169,15 @@
     </ClCompile>
     <ClCompile Include="camera\FollowCameraController.cpp">
       <Filter>camera</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\play\arena\ArenaFlow.cpp">
+      <Filter>scene\play\arena</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\MenuOverlay.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\ResultScreen.cpp">
+      <Filter>ui</Filter>
     </ClCompile>
     <ClCompile Include="scene\play\arena\ArenaTuning.cpp">
       <Filter>scene\play\arena</Filter>
@@ -248,10 +263,19 @@
     <ClInclude Include="combat\PlayerDodge.h">
       <Filter>combat</Filter>
     </ClInclude>
+    <ClInclude Include="combat\EnemyModel.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\EnemyMotion.h">
+      <Filter>combat</Filter>
+    </ClInclude>
     <ClInclude Include="combat\PlayerModel.h">
       <Filter>combat</Filter>
     </ClInclude>
     <ClInclude Include="combat\PlayerParry.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\PlayerSkills.h">
       <Filter>combat</Filter>
     </ClInclude>
     <ClInclude Include="combat\RushEnemy.h">
@@ -276,6 +300,9 @@
       <Filter>feedback</Filter>
     </ClInclude>
     <ClInclude Include="feedback\ChromaticPulse.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\CyberBurst.h">
       <Filter>feedback</Filter>
     </ClInclude>
     <ClInclude Include="feedback\HitFeedbackPlayer.h">
@@ -313,6 +340,30 @@
     </ClInclude>
     <ClInclude Include="camera\FollowCameraController.h">
       <Filter>camera</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\arena\ArenaFlow.h">
+      <Filter>scene\play\arena</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\ControlsHelp.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\MenuOverlay.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\ResultScreen.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\UiTheme.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\InputIcons.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\InputDevice.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\PlaySettings.h">
+      <Filter>scene\play</Filter>
     </ClInclude>
     <ClInclude Include="scene\play\arena\ArenaTuning.h">
       <Filter>scene\play\arena</Filter>

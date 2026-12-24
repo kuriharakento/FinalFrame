@@ -1,4 +1,6 @@
 #include "RushEnemy.h"
+#include "combat/EnemyMotion.h"
+#include "EnemyModel.h"
 
 #include <algorithm>
 #include <cmath>
@@ -22,6 +24,8 @@ using KCE::Vector4;
 constexpr char kTuningPath[] = "json/arena/rush_enemy.json";
 
 // 突進型（仮のキューブ）。scale は半分の大きさ。足元が y=0 になるように置く
+// 消滅の線の大きさ
+constexpr float kDeathBurstSize = 1.8f;
 constexpr Vector3 kRusherScale = { 0.7f, 0.8f, 0.7f };
 constexpr float kRusherHeight = kRusherScale.y;
 // 基本色（ノイズ兵の紫と区別できる深い赤）、予兆の色、突進中の色、隙の色。HDR で光らせる
@@ -102,6 +106,7 @@ void RushEnemy::Create(KCE::GameObjectManager* manager, size_t index)
 		return;
 	}
 	object_->SetClock(GameClockNames::kEnemy);
+	ApplyEnemyModel(*object_, "rush_enemy");
 	object_->SetScale(kRusherScale);
 	object_->SetColor(kBaseColor);
 	physics_ = object_->AddComponent<KCE::GameObjectComponent::PhysicsComponent>();
@@ -236,7 +241,7 @@ RushEnemy::HitResult RushEnemy::TakeHit(const RushEnemyTuning& tuning, int damag
 		return HitResult::Killed;
 	}
 	// 突進中と隙は怯まない（隙が長くなる／突進が止まるのを避ける）。それ以外はのけぞって追跡へ戻る
-	if (state_ == State::Idle || state_ == State::Chase || state_ == State::Telegraph || state_ == State::Hit)
+	if (state_ == State::Idle || state_ == State::Chase || state_ == State::Hit)
 	{
 		EnterState(State::Hit);
 		if (physics_)
@@ -310,6 +315,51 @@ void RushEnemy::ApplyParryBreak(float recoverSec)
 }
 
 void RushEnemy::Update(const RushEnemyTuning& tuning, const Vector3& playerPosition, float arenaLimit)
+{
+	UpdateState(tuning, playerPosition, arenaLimit);
+	ApplyMotion(tuning);
+}
+
+void RushEnemy::ApplyMotion(const RushEnemyTuning& tuning)
+{
+	if (state_ == State::Inactive || !object_)
+	{
+		return;
+	}
+	motionClock_ += object_->GetDeltaTime();
+	EnemyMotion::Kind kind = EnemyMotion::Kind::Idle;
+	float progress = 0.0f;
+	switch (state_)
+	{
+	case State::Chase:
+		kind = EnemyMotion::Kind::Walk;
+		break;
+	case State::Telegraph:
+		kind = EnemyMotion::Kind::Windup;
+		progress = std::clamp(timer_ / (std::max)(tuning.telegraphSec, kMinDuration), 0.0f, 1.0f);
+		break;
+	case State::Rush:
+		kind = EnemyMotion::Kind::Strike;
+		break;
+	case State::Recover:
+		kind = EnemyMotion::Kind::Stunned;
+		break;
+	case State::Hit:
+		kind = EnemyMotion::Kind::Stunned;
+		break;
+	case State::Dead:
+		kind = EnemyMotion::Kind::Death;
+		progress = std::clamp(timer_ / (std::max)(tuning.deathDelaySec, kMinDuration), 0.0f, 1.0f);
+		break;
+	default:
+		break;
+	}
+	// 予兆の縮みで高さを合わせているときは、そのままにする
+	const float height = state_ == State::Telegraph ? object_->GetPosition().y : kRusherHeight;
+	EnemyMotion::Apply(*object_, kind, motionClock_, timer_, progress, height, kRusherScale, std::atan2(facing_.x, facing_.z));
+}
+
+void RushEnemy::UpdateState(const RushEnemyTuning& tuning, const Vector3& playerPosition, float arenaLimit)
 {
 	if (state_ == State::Inactive || !object_)
 	{
@@ -538,6 +588,8 @@ void RushEnemyField::Update(const Vector3& playerPosition)
 		}
 		if (r.ConsumeVanish() && feedback_)
 		{
+			PlayEffect("enemy_death", r.GetPosition());
+			feedback_->Burst(r.GetPosition(), kDeathBurstSize);
 			r.Despawn(*feedback_);
 		}
 	}

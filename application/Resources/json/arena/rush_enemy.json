@@ -3,7 +3,7 @@
   "moveSpeed": 3.5,
   "detectRange": 40.0,
   "telegraphRange": 10.0,
-  "telegraphSec": 0.9,
+  "telegraphSec": 1.2,
   "telegraphLockSec": 0.35,
   "telegraphShrink": 0.4,
   "rushSpeed": 22.0,
@@ -14,6 +14,6 @@
   "hitProfile": "strong",
   "hitIntensity": 0.8,
   "hitStunSec": 0.25,
-  "deathDelaySec": 0.2,
+  "deathDelaySec": 0.45,
   "bodyRadius": 0.8
 }

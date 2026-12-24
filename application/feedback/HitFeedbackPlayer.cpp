@@ -7,6 +7,7 @@
 
 #include "audio/SoundBoard.h"
 #include "base/Camera.h"
+#include "effects/particle/ParticleEffect.h"
 #include "effects/particle/ParticleManager.h"
 #include "gameobject/base/GameObject.h"
 #include "gameobject/component/action/common/PhysicsComponent.h"
@@ -74,6 +75,42 @@ bool NormalizeHorizontal(const Vector3& v, Vector3& out)
 }
 } // namespace
 
+bool PlayEffect(const std::string& name, const KCE::Vector3& position)
+{
+	KCE::ParticleManager& particles = *KCE::ParticleManager::GetInstance();
+	if (!EnsureParticleDefinition(particles, name))
+	{
+		return false;
+	}
+	particles.Play(name, position);
+	return true;
+}
+
+KCE::ParticleEffect* PlayLoopEffect(const std::string& name, const KCE::Vector3& position)
+{
+	KCE::ParticleManager& particles = *KCE::ParticleManager::GetInstance();
+	if (!EnsureParticleDefinition(particles, name))
+	{
+		return nullptr;
+	}
+	KCE::ParticleEffect* effect = particles.Play(name, position);
+	if (effect)
+	{
+		effect->SetAutoRemove(false);
+	}
+	return effect;
+}
+
+void ReleaseEffect(KCE::ParticleEffect*& effect)
+{
+	if (effect)
+	{
+		effect->Stop();
+		effect->SetAutoRemove(true);
+		effect = nullptr;
+	}
+}
+
 void HitFeedbackPlayer::Play(const HitFeedbackProfile& profile, const HitContext& context)
 {
 	const float scale = ComputeScale(context.intensity, profile.intensityExponent);
@@ -95,7 +132,18 @@ void HitFeedbackPlayer::Play(const HitFeedbackProfile& profile, const HitContext
 	}
 }
 
-void HitFeedbackPlayer::PlayParticles(const HitFeedbackProfile& profile, const HitContext& context) const
+namespace
+{
+/** @brief 火花の名前から、線の演出の大きさと色を決める */
+void BurstStyle(const std::string& name, float& size, CyberBurst::Tone& tone)
+{
+	const auto has = [&name](const char* key) { return name.find(key) != std::string::npos; };
+	tone = has("parry") ? CyberBurst::Tone::Guard : (has("boss") ? CyberBurst::Tone::Break : CyberBurst::Tone::Hit);
+	size = has("boss") ? 2.6f : has("parry") ? 1.7f : has("strong") ? 1.4f : has("just") ? 1.2f : has("weak") ? 0.65f : 1.0f;
+}
+} // namespace
+
+void HitFeedbackPlayer::PlayParticles(const HitFeedbackProfile& profile, const HitContext& context)
 {
 	if (profile.particleName.empty() && profile.ringParticleName.empty())
 	{
@@ -118,6 +166,14 @@ void HitFeedbackPlayer::PlayParticles(const HitFeedbackProfile& profile, const H
 	else
 	{
 		return;
+	}
+
+	if (!profile.particleName.empty())
+	{
+		float size = 1.0f;
+		CyberBurst::Tone tone = CyberBurst::Tone::Hit;
+		BurstStyle(profile.particleName, size, tone);
+		burst_.Emit(position, context.direction, size, tone);
 	}
 
 	KCE::ParticleManager& particles = *KCE::ParticleManager::GetInstance();
@@ -371,6 +427,8 @@ void HitFeedbackPlayer::Update()
 		}
 	}
 
+	burst_.Update(realDt);
+
 	// 色収差パルス
 	chroma_.Update(realDt);
 
@@ -403,6 +461,7 @@ void HitFeedbackPlayer::Update()
 void HitFeedbackPlayer::Reset()
 {
 	chroma_.Reset();
+	burst_.Clear();
 	for (FlashSlot& slot : flashes_)
 	{
 		slot = FlashSlot{};
