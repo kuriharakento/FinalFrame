@@ -335,14 +335,15 @@ void RushEnemy::ApplyMotion(const RushEnemyTuning& tuning)
 		kind = EnemyMotion::Kind::Walk;
 		break;
 	case State::Telegraph:
-		kind = EnemyMotion::Kind::Windup;
+		kind = EnemyMotion::Kind::Crouch;
 		progress = std::clamp(timer_ / (std::max)(tuning.telegraphSec, kMinDuration), 0.0f, 1.0f);
 		break;
 	case State::Rush:
-		kind = EnemyMotion::Kind::Strike;
+		kind = EnemyMotion::Kind::Rush;
 		break;
 	case State::Recover:
-		kind = EnemyMotion::Kind::Stunned;
+		kind = EnemyMotion::Kind::Stagger;
+		progress = std::clamp(timer_ / (std::max)(parryRecoverSec_ > 0.0f ? parryRecoverSec_ : tuning.recoverySec, kMinDuration), 0.0f, 1.0f);
 		break;
 	case State::Hit:
 		kind = EnemyMotion::Kind::Stunned;
@@ -356,7 +357,7 @@ void RushEnemy::ApplyMotion(const RushEnemyTuning& tuning)
 	}
 	// 予兆の縮みで高さを合わせているときは、そのままにする
 	const float height = state_ == State::Telegraph ? object_->GetPosition().y : kRusherHeight;
-	EnemyMotion::Apply(*object_, kind, motionClock_, timer_, progress, height, kRusherScale, std::atan2(facing_.x, facing_.z));
+	EnemyMotion::Apply(*object_, kind, motionClock_, timer_, progress, height, kRusherScale, std::atan2(facing_.x, facing_.z), kRushEnemyPoses);
 }
 
 void RushEnemy::UpdateState(const RushEnemyTuning& tuning, const Vector3& playerPosition, float arenaLimit)
