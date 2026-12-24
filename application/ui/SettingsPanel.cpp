@@ -19,6 +19,7 @@ using KCE::Vector4;
 
 enum Row
 {
+	kRowDifficulty,
 	kRowBgm,
 	kRowSe,
 	kRowSensitivity,
@@ -27,7 +28,7 @@ enum Row
 	kRowBack,
 	kRowCount,
 };
-constexpr const char* kRowLabels[kRowCount] = { "BGM の音量", "効果音の音量", "カメラの感度", "視点の上下反転", "パッドの振動", "もどる" };
+constexpr const char* kRowLabels[kRowCount] = { "難しさ", "BGM の音量", "効果音の音量", "カメラの感度", "視点の上下反転", "パッドの振動", "もどる" };
 
 // スティックを倒したとみなすしきい値
 constexpr float kStickThreshold = 0.6f;
@@ -126,7 +127,7 @@ void SettingsPanel::Update()
 	}
 
 	// 決定で切り替わる行だけ光らせる（音量などは決定では動かない）
-	if (select && (cursor_ == kRowInvertY || cursor_ == kRowVibration))
+	if (select && (cursor_ == kRowDifficulty || cursor_ == kRowInvertY || cursor_ == kRowVibration))
 	{
 		motion_.Flash();
 	}
@@ -136,6 +137,7 @@ void SettingsPanel::Update()
 	GameSettings::Values values = before;
 	switch (cursor_)
 	{
+	case kRowDifficulty: values.easyMode = (change != 0 || select) ? !values.easyMode : values.easyMode; break;
 	case kRowBgm: values.bgmVolume += change; break;
 	case kRowSe: values.seVolume += change; break;
 	case kRowSensitivity: values.cameraSensitivity += change; break;
@@ -148,7 +150,7 @@ void SettingsPanel::Update()
 	// 端で押し続けた分は、値が変わらないので書かない
 	if (after.bgmVolume != before.bgmVolume || after.seVolume != before.seVolume
 		|| after.cameraSensitivity != before.cameraSensitivity || after.invertCameraY != before.invertCameraY
-		|| after.vibration != before.vibration)
+		|| after.vibration != before.vibration || after.easyMode != before.easyMode)
 	{
 		settings.Save();
 		// 変えた後の音量で鳴らすので、効果音の大きさを耳で確かめられる
@@ -187,6 +189,7 @@ void SettingsPanel::Submit(HudCanvas& canvas, float visible)
 		const float textY = y + UiTheme::kRowTextInsetY;
 		switch (i)
 		{
+		case kRowDifficulty: canvas.Text(values.easyMode ? "やさしい（合図が出る）" : "ふつう", kValueX, textY, kValueFontSize, color, TextAlign::Left, false); break;
 		case kRowBgm: DrawGauge(canvas, values.bgmVolume, GameSettings::kMaxVolume, y, color); break;
 		case kRowSe: DrawGauge(canvas, values.seVolume, GameSettings::kMaxVolume, y, color); break;
 		case kRowSensitivity: DrawGauge(canvas, values.cameraSensitivity, GameSettings::kMaxSensitivity, y, color); break;

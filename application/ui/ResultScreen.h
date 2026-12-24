@@ -10,6 +10,10 @@ struct ResultStats
 	int parryCount = 0;
 	int justDodgeCount = 0;
 	int damageTaken = 0;
+	// 攻撃を受けた回数。防御の成功率に使う
+	int hitsTaken = 0;
+	// 途中で一度でも「やさしい」にしたか
+	bool easyMode = false;
 	// どこまで進んだか（負けたときに出す。文字列リテラル）
 	const char* reached = "";
 };
@@ -41,6 +45,8 @@ private:
 	void SubmitChoices(float appear, const KCE::Vector4& accent);
 	/** @brief 見出しを1文字ずつ置く。delay 秒から始めて、順に落ちてくる */
 	void SubmitHeadline(const char* text, float y, float size, const KCE::Vector4& color, float delay);
+	/** @brief 攻撃を防いだ割合（0〜1）。パリィとジャスト回避が成功で、被弾が失敗。どちらも無ければ 0 */
+	float DefenseRate() const;
 	char Rank() const;
 
 	HudCanvas canvas_;

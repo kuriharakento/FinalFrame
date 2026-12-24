@@ -27,6 +27,7 @@
 #include "manager/scene/CameraManager.h"
 #include "scene/manager/SceneManager.h"
 #include "scene/play/PlaySettings.h"
+#include "settings/GameSettings.h"
 #include "time/TimeManager.h"
 
 #ifdef USE_IMGUI
@@ -79,6 +80,8 @@ constexpr float kFocusSameEnemyMeters = 2.5f;
 constexpr float kFocusSwitchMeters = 1.5f;
 // パリィとジャスト回避をこの回数成功したら、「今！」の文字を出さない
 constexpr int kDefendCueLearnedCount = 5;
+// 「ふつう」では、防げないままこの回数続けて受けたら「今！」の指示を出す
+constexpr int kDefendCueHelpHits = 3;
 // 構えの盾を出す、主人公からの距離（m）
 constexpr float kGuardShieldDistance = 0.9f;
 
@@ -186,6 +189,7 @@ constexpr Vector4 kWindowReadyColor = { 0.5f, 3.0f, 4.0f, 1.0f };
 constexpr float kHudShowSec = 0.9f;
 // パリィの調整値と演出の置き場（application/Resources からの相対）
 constexpr char kParryPath[] = "json/arena/parry.json";
+constexpr char kParryEasyPath[] = "json/arena/parry_easy.json";
 constexpr char kPlayerModelPath[] = "json/arena/player_model.json";
 constexpr char kParryHitPath[] = "json/arena/hit/parry.json";
 // 敵の攻撃の合図の調整値
@@ -393,6 +397,8 @@ void ArenaScene::Initialize()
 	parryCount_ = 0;
 	justDodgeCount_ = 0;
 	damageTaken_ = 0;
+	hitsTaken_ = 0;
+	hitsSinceDefend_ = 0;
 	reachedLabel_ = "開始直後";
 	soldiers_.SetShieldEvery(flowTuning_.shieldEvery);
 	playSec_ = 0.0f;
@@ -409,7 +415,9 @@ void ArenaScene::Initialize()
 	LoadHitFeedbackProfile(kJustDodgeHitPath, justDodgeProfile_);
 
 	// パリィ。調整値と演出のプロファイルを読む（無ければ既定値のまま）
-	parryTuning_.Load(kParryPath);
+	easyMode_ = GameSettings::GetInstance().Get().easyMode;
+	usedEasyMode_ = easyMode_;
+	parryTuning_.Load(easyMode_ ? kParryEasyPath : kParryPath);
 	parry_.SetTuning(&parryTuning_);
 	parry_.Reset();
 	strcpy_s(parryPath_.data(), kParryPathLength, kParryHitPath);
@@ -520,6 +528,7 @@ void ArenaScene::CommonUpdate()
 	{
 		return;
 	}
+	ApplyDifficulty();
 	// ボスの登場の間は、戦闘と操作を止める
 	if (boss_.IsIntroPlaying())
 	{
@@ -623,6 +632,18 @@ void ArenaScene::ApplyBossMood()
 	stageField_.SetMood(showcase.GetTuning().moodLightTint, showcase.GetTuning().moodFogColor, showcase.GetMoodWeight());
 }
 
+void ArenaScene::ApplyDifficulty()
+{
+	const bool easy = GameSettings::GetInstance().Get().easyMode;
+	if (easy == easyMode_)
+	{
+		return;
+	}
+	easyMode_ = easy;
+	usedEasyMode_ = usedEasyMode_ || easy;
+	parryTuning_.Load(easyMode_ ? kParryEasyPath : kParryPath);
+}
+
 bool ArenaScene::UpdateMenu()
 {
 	KCE::GameInput* input = KCE::GameInput::GetInstance();
@@ -676,7 +697,7 @@ void ArenaScene::OpenPause()
 void ArenaScene::OpenResult(bool cleared)
 {
 	menuKind_ = MenuKind::Result;
-	resultScreen_.Open({ cleared, playSec_, parryCount_, justDodgeCount_, damageTaken_, reachedLabel_ });
+	resultScreen_.Open({ cleared, playSec_, parryCount_, justDodgeCount_, damageTaken_, hitsTaken_, usedEasyMode_, reachedLabel_ });
 	KCE::TimeManager::GetInstance().Pause(KCE::TimeManager::GetInstance().GameClock());
 	KCE::GameInput::GetInstance()->StopVibration();
 }
@@ -1170,6 +1191,8 @@ void ArenaScene::ProcessEnemyAttackHits()
 		}
 		playerStatus_->SetInvincibleTimer(comboTuning_.playerInvincibleSec);
 		damageTaken_ += damage;
+		++hitsTaken_;
+		++hitsSinceDefend_;
 
 		// 殴られたら攻撃も回避も中断。見た目も戻す
 		combat_.Reset();
@@ -1400,6 +1423,7 @@ void ArenaScene::TriggerJustDodge()
 {
 	justDodge_.Trigger();
 	++justDodgeCount_;
+	hitsSinceDefend_ = 0;
 	skills_.AddGauge(skillTuning_.gainJustDodge);
 	hud_.ShowCallout("JUST DODGE");
 
@@ -1474,6 +1498,8 @@ void ArenaScene::ProcessParry()
 	{
 		return timeToActive <= parryTuning_.windowBeforeSec && timeToActive >= -parryTuning_.windowAfterSec;
 	};
+	// 構えた瞬間がどれだけぎりぎりだったかで報酬を分ける。成立すると構えの経過が消えるので、先に取っておく
+	const float perfectBeforeSec = parryTuning_.perfectBeforeSec - parry_.GetStanceElapsed();
 	// プレイヤーから敵への水平の向き
 	const auto directionTo = [&p](const Vector3& enemyPosition)
 	{
@@ -1502,8 +1528,9 @@ void ArenaScene::ProcessParry()
 			continue;
 		}
 		// 先に崩してから演出を出す（フラッシュの戻り先の色が崩れ色になるように）
-		soldier.ApplyParryBreak(parryTuning_.soldierStaggerSec);
-		TriggerParrySuccess(soldier.GetGameObject(), directionTo(soldier.GetPosition()));
+		const bool perfect = timeToActive <= perfectBeforeSec;
+		soldier.ApplyParryBreak(perfect ? parryTuning_.soldierStaggerSec : parryTuning_.earlySoldierStaggerSec);
+		TriggerParrySuccess(soldier.GetGameObject(), directionTo(soldier.GetPosition()), perfect);
 	}
 
 	const RushEnemyTuning& rushTuning = rushers_.GetTuning();
@@ -1523,37 +1550,44 @@ void ArenaScene::ProcessParry()
 		{
 			continue;
 		}
-		rusher.ApplyParryBreak(parryTuning_.rusherRecoverySec);
-		TriggerParrySuccess(rusher.GetGameObject(), directionTo(rusher.GetPosition()));
+		const bool perfect = timeToActive <= perfectBeforeSec;
+		rusher.ApplyParryBreak(perfect ? parryTuning_.rusherRecoverySec : parryTuning_.earlyRusherRecoverySec);
+		TriggerParrySuccess(rusher.GetGameObject(), directionTo(rusher.GetPosition()), perfect);
 	}
 
 	// ボス。表の parryable が false の攻撃は受けられない。成立すると崩しゲージが溜まる
 	Vector3 bossDirection;
 	KCE::GameObject* bossObject = nullptr;
-	if (boss_.ProcessParry(p, margin, parryTuning_.windowBeforeSec, parryTuning_.windowAfterSec, bossDirection, bossObject))
+	bool bossPerfect = false;
+	if (boss_.ProcessParry(p, margin, parryTuning_.windowBeforeSec, parryTuning_.windowAfterSec, perfectBeforeSec,
+		parryTuning_.earlyBossStaggerScale, bossDirection, bossObject, bossPerfect))
 	{
-		TriggerParrySuccess(bossObject, bossDirection);
+		TriggerParrySuccess(bossObject, bossDirection, bossPerfect);
 	}
 }
 
-void ArenaScene::TriggerParrySuccess(KCE::GameObject* enemy, const Vector3& direction)
+void ArenaScene::TriggerParrySuccess(KCE::GameObject* enemy, const Vector3& direction, bool perfect)
 {
 	// 構えを後隙へ。反撃の窓が開く（重なったら始め直し）
-	parry_.OnSuccess();
+	parry_.OnSuccess(perfect);
 	++parryCount_;
-	skills_.AddGauge(skillTuning_.gainParry);
-	hud_.ShowCallout("PARRY");
+	hitsSinceDefend_ = 0;
+	skills_.AddGauge(skillTuning_.gainParry * (perfect ? 1.0f : parryTuning_.earlyGaugeScale));
+	hud_.ShowCallout(perfect ? "PERFECT PARRY" : "PARRY");
 
 	// 強いヒットストップ・白いフラッシュ・シェイク・振動。攻撃側はプレイヤー、被弾側は受け止めた敵
 	HitContext context;
 	context.attacker = enemy ? player_ : nullptr;
 	context.target = enemy;
 	context.direction = direction;
-	context.intensity = parryTuning_.feedbackIntensity;
+	context.intensity = parryTuning_.feedbackIntensity * (perfect ? 1.0f : parryTuning_.earlyFeedbackScale);
 	hitPlayer_.Play(parryProfile_, context);
 
-	// お供も一緒に受け止めて、連携の反撃へ入る
-	companion_.OnParrySuccess();
+	// ぎりぎりのときだけ、お供も一緒に受け止めて連携の反撃へ入る
+	if (perfect)
+	{
+		companion_.OnParrySuccess();
+	}
 }
 
 void ArenaScene::DrawParryLines() const
@@ -1671,12 +1705,14 @@ void ArenaScene::UpdateDefendAssist()
 {
 	const Vector3 p = player_->GetPosition();
 	const float margin = kPlayerRadius + parryTuning_.rangeMarginMeters;
+	// 敵の光と同じ時刻に出す。「ふつう」のパリィの窓だけだと、見てからでは間に合わない
+	const float leadSec = (std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec);
 	// 赤（回避だけ）と青が重なったら、赤の指示を優先する
 	bool blue = false;
 	bool red = false;
 	const auto consider = [&](bool parryable, float timeToActive, const Vector3& a, const Vector3& b, float radius)
 	{
-		if (timeToActive <= parryTuning_.windowBeforeSec && timeToActive > 0.0f && DistanceToSegmentXZ(p, a, b) <= radius + margin)
+		if (timeToActive <= leadSec && timeToActive > 0.0f && DistanceToSegmentXZ(p, a, b) <= radius + margin)
 		{
 			(parryable ? blue : red) = true;
 		}
@@ -2010,7 +2046,7 @@ void ArenaScene::UpdateEnemyDebug()
 	// G でボスをスポーン（いたら置き換え）
 	if (input->TriggerKey(DIK_G) && player_) { boss_.Spawn(player_->GetPosition()); }
 	// 敵がいなくても、パリィの演出だけ試せる
-	if (input->TriggerKey(DIK_P)) { TriggerParrySuccess(nullptr, { 0.0f, 0.0f, 0.0f }); }
+	if (input->TriggerKey(DIK_P)) { TriggerParrySuccess(nullptr, { 0.0f, 0.0f, 0.0f }, true); }
 	if (input->TriggerKey(DIK_H) && playerStatus_)
 	{
 		playerStatus_->SetMaxHp(comboTuning_.playerMaxHp);
@@ -2375,7 +2411,7 @@ void ArenaScene::DrawDebugImGui()
 			ImGui::Text("反撃の窓: パリィ %.2f 秒（x%.1f） / 全体の倍率 x%.1f", parry_.GetCounterRemaining(), parry_.GetDamageMultiplier(), GetCounterMultiplier());
 			if (ImGui::Button("パリィを発動（テスト。P キーも同じ）"))
 			{
-				TriggerParrySuccess(nullptr, { 0.0f, 0.0f, 0.0f });
+				TriggerParrySuccess(nullptr, { 0.0f, 0.0f, 0.0f }, true);
 			}
 			ImGui::SameLine();
 			if (ImGui::Button("構えを解く"))
@@ -2595,8 +2631,10 @@ void ArenaScene::UpdateHud()
 	frame.assist.visible = true;
 	frame.assist.remainingSec = companion_.GetCooldownRemaining();
 	frame.assist.remain01 = companion_.GetCooldownRatio();
-	frame.defendCue = defendCue_;
-	frame.defendCueCompact = parryCount_ + justDodgeCount_ >= kDefendCueLearnedCount;
+	// 「ふつう」は敵の動きと光を見て決めてもらう。何度も続けて受けたときだけ助け舟を出す
+	const bool needHelp = hitsSinceDefend_ >= kDefendCueHelpHits;
+	frame.defendCue = easyMode_ || needHelp ? defendCue_ : DefendCue::None;
+	frame.defendCueCompact = !needHelp && parryCount_ + justDodgeCount_ >= kDefendCueLearnedCount;
 	frame.hidden = cinematics_.IsBusy();
 	frame.skill = { true, skills_.GetGauge01(), skills_.CanDash(), skills_.CanFinal(), skills_.GetPhase() == PlayerSkills::Phase::Final };
 	frame.counter = { IsCounterActive(), GetCounterMultiplier(), GetCounterRemainingSec() };

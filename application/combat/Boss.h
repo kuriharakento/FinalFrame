@@ -97,7 +97,7 @@ public:
 	void Update(const KCE::Vector3& playerPosition, float arenaLimit);
 
 	/**
-	 * @brief ダメージを与える。ダウン中は倍率が掛かる。体力が半分以下になったらフェーズ移行へ入る。
+	 * @brief ダメージを与える。ダウン中は倍率が掛かる。体力が半分まで減ったら必ずそこで止まり、すぐフェーズ移行へ入る（ダウン中でも）。
 	 * @param damage 素のダメージ
 	 */
 	HitResult TakeHit(int damage);
@@ -114,6 +114,13 @@ public:
 	 * @return 予兆か判定の最中で、まだ避けられていなければ true
 	 */
 	bool GetThreat(float& outTimeToActive, KCE::Vector3& outA, KCE::Vector3& outB, float& outRadius) const;
+	/**
+	 * @brief 突進が相手の体に届くまでの秒（敵の時計）。突進は走り出しではなく、ぶつかる瞬間でパリィを測る。
+	 * @param timeToActive GetThreat で得た、走り出すまでの秒
+	 * @param distance 相手までの水平の距離（m）
+	 * @return 突進以外は timeToActive をそのまま返す
+	 */
+	float GetTimeToContact(float timeToActive, float distance) const;
 
 	/** @brief 今の攻撃の表の行。攻撃中でなければ nullptr（所有しない。表が生きている間だけ有効） */
 	const BossAttackDef* GetCurrentAttack() const;
@@ -132,6 +139,8 @@ public:
 	int GetForcedAttack() const { return forcedAttack_; }
 	/** @brief テスト用: 今すぐこの攻撃の予兆に入る（Idle・Recover のときだけ） */
 	void StartAttackNow(size_t index);
+	/** @brief HP を 0 にして倒す。フェーズ移行も飛ばす（TakeHit と、撃破演出のテスト用） */
+	void Defeat();
 	/** @brief テスト用: 今すぐダウンへ */
 	void ForceDown();
 	/** @brief テスト用: 今すぐフェーズ2への移行へ（フェーズ2済みなら何もしない） */
@@ -248,8 +257,6 @@ private:
 	bool phase2_ = false;
 	// フェーズ移行を済ませたか（一度きり）
 	bool phaseShiftDone_ = false;
-	// ダウン中に半分を切ったので、ダウンが明けたら移行する
-	bool phasePending_ = false;
 	KCE::Vector3 facing_ = { 0.0f, 0.0f, 1.0f };
 	KCE::Vector3 playerPosition_ = { 0.0f, 0.0f, 0.0f };
 

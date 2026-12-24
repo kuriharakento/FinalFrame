@@ -59,8 +59,9 @@ public:
 	/**
 	 * @brief パリィが成立した。短い後隙に入って、反撃の窓が開く（重なったら始め直す）。
 	 * @details 構え中でなくても呼べる（デバッグのテスト発動用）
+	 * @param perfect ぎりぎりで受けたか。早めの構えなら false で、反撃の窓が短く弱い
 	 */
-	void OnSuccess();
+	void OnSuccess(bool perfect = true);
 
 	/** @brief 被弾などで構えと後隙を打ち切る。反撃の窓は残す */
 	void Interrupt();
@@ -70,6 +71,8 @@ public:
 	bool IsBusy() const { return phase_ != ParryPhase::Idle; }
 	/** @brief 構えの最中か（この間だけ敵の攻撃を受け止める） */
 	bool IsStance() const { return phase_ == ParryPhase::Stance; }
+	/** @brief 構えてからの秒（プレイヤーの時計）。構えていなければ 0 */
+	float GetStanceElapsed() const { return IsStance() ? timer_ : 0.0f; }
 	/** @brief 今の段階の進み具合（0〜1） */
 	float GetPhaseProgress() const;
 	/** @brief 今の後隙が、外したときのものか */
@@ -98,5 +101,8 @@ private:
 	// 今の後隙が外したときのものか
 	bool whiff_ = false;
 	float counterRemaining_ = 0.0f;
+	// 今の反撃の窓の長さと倍率。ぎりぎりか早めかで変わるので、成立したときに決めておく
+	float counterWindowSec_ = 0.0f;
+	float counterMultiplier_ = 1.0f;
 	float sinceSuccess_ = 1000.0f;
 };

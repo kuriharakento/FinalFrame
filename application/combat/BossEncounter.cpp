@@ -474,7 +474,8 @@ bool BossEncounter::ProcessJustDodge(const Vector3& playerPosition, float margin
 	return true;
 }
 
-bool BossEncounter::ProcessParry(const Vector3& playerPosition, float margin, float windowBeforeSec, float windowAfterSec, Vector3& outDirection, KCE::GameObject*& outObject)
+bool BossEncounter::ProcessParry(const Vector3& playerPosition, float margin, float windowBeforeSec, float windowAfterSec, float perfectBeforeSec,
+	float earlyStaggerScale, Vector3& outDirection, KCE::GameObject*& outObject, bool& outPerfect)
 {
 	if (!boss_.IsAlive())
 	{
@@ -494,6 +495,11 @@ bool BossEncounter::ProcessParry(const Vector3& playerPosition, float margin, fl
 	{
 		return false;
 	}
+	const Vector3 pos = boss_.GetPosition();
+	const float dx = pos.x - playerPosition.x;
+	const float dz = pos.z - playerPosition.z;
+	const float distance = std::sqrt(dx * dx + dz * dz);
+	timeToActive = boss_.GetTimeToContact(timeToActive, distance);
 	if (timeToActive > windowBeforeSec || timeToActive < -windowAfterSec)
 	{
 		return false;
@@ -503,10 +509,6 @@ bool BossEncounter::ProcessParry(const Vector3& playerPosition, float margin, fl
 		return false;
 	}
 	// 通り道が長い攻撃は、ボスの体の近くにいるときだけ受けられる
-	const Vector3 pos = boss_.GetPosition();
-	const float dx = pos.x - playerPosition.x;
-	const float dz = pos.z - playerPosition.z;
-	const float distance = std::sqrt(dx * dx + dz * dz);
 	if (def->parryReach > 0.0f && distance > def->parryReach)
 	{
 		return false;
@@ -516,7 +518,8 @@ bool BossEncounter::ProcessParry(const Vector3& playerPosition, float margin, fl
 		return false;
 	}
 	// 崩しゲージ。満タンならそのままダウンへ入る
-	boss_.AddStagger(tuning_.staggerOnParry);
+	outPerfect = timeToActive <= perfectBeforeSec;
+	boss_.AddStagger(tuning_.staggerOnParry * (outPerfect ? 1.0f : earlyStaggerScale));
 	outDirection = distance > kDirectionEpsilon ? Vector3{ dx / distance, 0.0f, dz / distance } : Vector3{ 0.0f, 0.0f, 0.0f };
 	outObject = boss_.GetGameObject();
 	return true;
@@ -771,8 +774,9 @@ void BossEncounter::DrawImGui()
 			HitContext context;
 			context.attacker = player_;
 			context.intensity = 1.0f;
-			if (boss_.TakeHit(boss_.GetHp() * 100) == Boss::HitResult::Killed)
+			if (boss_.IsAlive())
 			{
+				boss_.Defeat();
 				StartDefeat(context);
 			}
 		}

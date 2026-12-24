@@ -2,7 +2,7 @@
 #include "scene/play/arena/ArenaTuning.h"
 
 /**
- * @brief パリィの調整値。JSON は Resources/json/arena/parry.json。
+ * @brief パリィの調整値。JSON は「ふつう」が Resources/json/arena/parry.json、「やさしい」とチュートリアルが parry_easy.json。
  *
  * - 構えと後隙の時間はプレイヤーの時計の秒（ヒットストップ中は進まない）
  * - 窓（敵の攻撃の判定が出る前後）は敵の時計の秒。ジャスト回避の窓と同じ測り方
@@ -26,6 +26,8 @@ public:
 	float windowBeforeSec = 0.20f;
 	// 敵の判定が出てから何秒後まで、パリィにするか
 	float windowAfterSec = 0.10f;
+	// 構えた瞬間が、判定の出る何秒前以内なら「ぎりぎり」にするか。これより早い構えは、成立しても報酬が小さい
+	float perfectBeforeSec = 0.20f;
 	// 攻撃の範囲から、プレイヤーがこの距離以内にいればパリィの対象にする余白（m）。構えは動けないので小さめ
 	float rangeMarginMeters = 0.6f;
 	// 突進型は通り道が長いので、構えたまま遠くからは受けられないようにする。突進型の体からこの距離以内（m）
@@ -44,6 +46,18 @@ public:
 	float counterWindowSec = 3.0f;
 	// 反撃の窓の間のダメージ倍率。ジャスト回避の反撃と重なったら、強いほうを使う
 	float counterDamageMultiplier = 2.2f;
+
+	// --- 早めに構えて成立したとき（小さな報酬） ---
+	// ノイズ兵と突進型が崩れる長さ（秒。敵の時計）
+	float earlySoldierStaggerSec = 0.8f;
+	float earlyRusherRecoverySec = 1.8f;
+	// 反撃の窓（秒。実時間）と、その間のダメージ倍率
+	float earlyCounterWindowSec = 1.5f;
+	float earlyCounterDamageMultiplier = 1.3f;
+	// ボスの崩しゲージ・スキルのゲージ・演出の強さに掛ける倍率
+	float earlyBossStaggerScale = 0.4f;
+	float earlyGaugeScale = 0.4f;
+	float earlyFeedbackScale = 0.5f;
 
 	// --- 演出・デバッグ ---
 	// パリィの演出の強さ（0〜1）。ヒット演出のプロファイル hit/parry.json に掛かる

@@ -74,6 +74,8 @@ private:
 	void UpdatePlayerSkills(float dt);
 	/** @brief 受け止められる攻撃があるかを調べて、敵を少し遅くする（タイミングを取りやすくする） */
 	void UpdateDefendAssist();
+	/** @brief 設定の難しさが変わっていたら、パリィの調整値を読み直す。毎フレーム呼んでよい */
+	void ApplyDifficulty();
 	/** @brief 結果画面を開く */
 	void OpenResult(bool cleared);
 	// クリア・敗北の画面と、そこに出す戦績
@@ -81,6 +83,13 @@ private:
 	int parryCount_ = 0;
 	int justDodgeCount_ = 0;
 	int damageTaken_ = 0;
+	int hitsTaken_ = 0;
+	// 最後に防いでから続けて受けた回数。続いたら「ふつう」でも「今！」の指示を出す
+	int hitsSinceDefend_ = 0;
+	// いま読んでいる調整値が「やさしい」か
+	bool easyMode_ = false;
+	// 途中で一度でも「やさしい」にしたか（戦績に出す）
+	bool usedEasyMode_ = false;
 	const char* reachedLabel_ = "";
 	// いま受け止められる攻撃があるか、そのために敵を遅くしているか
 	DefendCue defendCue_ = DefendCue::None;
@@ -171,8 +180,9 @@ private:
 	 * @brief パリィが成立した。後隙・反撃の窓・ヒット演出を始める。
 	 * @param enemy 受け止めた敵。所有しない。nullptr なら敵への演出（フラッシュ・ヒットストップ・ノックバック）なし
 	 * @param direction プレイヤーから敵への向き（水平）。ゼロなら向きなし
+	 * @param perfect ぎりぎりで受けたか。早めの構えなら false で、報酬も演出も小さい
 	 */
-	void TriggerParrySuccess(KCE::GameObject* enemy, const KCE::Vector3& direction);
+	void TriggerParrySuccess(KCE::GameObject* enemy, const KCE::Vector3& direction, bool perfect);
 
 	/** @brief パリィの窓の可視化と、構え・成立の演出（輪）を線で描く */
 	void DrawParryLines() const;

@@ -267,7 +267,6 @@ void Boss::Spawn(const Vector3& position)
 	sinceStaggerGain_ = 0.0f;
 	phase2_ = false;
 	phaseShiftDone_ = false;
-	phasePending_ = false;
 	facing_ = { 0.0f, 0.0f, -1.0f };
 	currentAttack_ = -1;
 	lastAttack_ = -1;
@@ -472,7 +471,6 @@ void Boss::EnterPhaseShift()
 	timer_ = 0.0f;
 	stagger_ = 0.0f;
 	phaseShiftDone_ = true;
-	phasePending_ = false;
 	pendingPhaseShift_ = true;
 }
 
@@ -589,32 +587,36 @@ Boss::HitResult Boss::TakeHit(int damage)
 		scaled *= (std::max)(tuning_->downDamageMultiplier, 0.0f);
 	}
 	const int applied = (std::max)(static_cast<int>(std::lround(scaled)), 0);
+	// 境目で必ず止めてフェーズ移行へ。大きな一撃やダウン中の連打で、第2形態を飛ばせないようにする
+	if (!phaseShiftDone_)
+	{
+		const int border = (std::max)(static_cast<int>(std::lround(static_cast<float>(tuning_->maxHp) * tuning_->phase2HpRatio)), 1);
+		if (hp_ - applied <= border)
+		{
+			hp_ = (std::min)(hp_, border);
+			EnterPhaseShift();
+			return HitResult::Hurt;
+		}
+	}
 	hp_ = (std::max)(hp_ - applied, 0);
 	if (hp_ <= 0)
 	{
-		CancelAttackState();
-		state_ = State::Defeated;
-		timer_ = 0.0f;
-		if (physics_)
-		{
-			physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
-		}
+		Defeat();
 		return HitResult::Killed;
 	}
-	// 体力が半分を切ったらフェーズ移行。ダウン中なら、ダウンが明けてから
-	const float ratio = static_cast<float>(hp_) / static_cast<float>((std::max)(tuning_->maxHp, 1));
-	if (!phaseShiftDone_ && ratio <= tuning_->phase2HpRatio)
-	{
-		if (state_ == State::Down)
-		{
-			phasePending_ = true;
-		}
-		else
-		{
-			EnterPhaseShift();
-		}
-	}
 	return HitResult::Hurt;
+}
+
+void Boss::Defeat()
+{
+	hp_ = 0;
+	CancelAttackState();
+	state_ = State::Defeated;
+	timer_ = 0.0f;
+	if (physics_)
+	{
+		physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+	}
 }
 
 void Boss::AddStagger(float amount)
@@ -735,6 +737,19 @@ bool Boss::GetThreat(float& outTimeToActive, Vector3& outA, Vector3& outB, float
 		break;
 	}
 	return true;
+}
+
+float Boss::GetTimeToContact(float timeToActive, float distance) const
+{
+	const BossAttackDef* def = GetCurrentAttack();
+	// もうぶつかった後なら、走り出しからの秒のまま（後から受けたことにしない）
+	if (!def || def->type != BossAttackType::Rush || def->speed <= 0.0f || strikePassed_[0])
+	{
+		return timeToActive;
+	}
+	const float sm = phase2_ ? (std::max)(tuning_->phase2SpeedScale, kMinScale) : 1.0f;
+	const float travel = (std::max)(distance - def->width - kPlayerBodyRadius, 0.0f) / (def->speed * sm);
+	return (std::max)(timeToActive, 0.0f) + travel;
 }
 
 void Boss::NegateCurrentStrike()
@@ -1099,27 +1114,13 @@ void Boss::Update(const Vector3& playerPosition, float arenaLimit)
 	case State::Recover:
 		if (timer_ >= recoverSec_)
 		{
-			if (phasePending_)
-			{
-				EnterPhaseShift();
-			}
-			else
-			{
-				EnterIdle();
-			}
+			EnterIdle();
 		}
 		break;
 	case State::Down:
 		if (timer_ >= tuning_->downSec)
 		{
-			if (phasePending_)
-			{
-				EnterPhaseShift();
-			}
-			else
-			{
-				EnterIdle();
-			}
+			EnterIdle();
 		}
 		break;
 	case State::PhaseShift:

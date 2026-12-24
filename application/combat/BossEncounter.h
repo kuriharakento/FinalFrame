@@ -114,11 +114,15 @@ public:
 
 	/**
 	 * @brief パリィの判定。窓の中で構えが範囲に重なれば、ボスを崩して崩しゲージを溜める。
+	 * @param perfectBeforeSec 判定が出るまでの残りがこの秒以内なら「ぎりぎり」
+	 * @param earlyStaggerScale 早めに受けたときに、溜まる崩しゲージへ掛ける倍率
 	 * @param outDirection プレイヤーからボスへの向き（水平）
 	 * @param outObject 受け止めたボス。所有しない
+	 * @param outPerfect ぎりぎりで受けたか
 	 * @return 成立したら true
 	 */
-	bool ProcessParry(const KCE::Vector3& playerPosition, float margin, float windowBeforeSec, float windowAfterSec, KCE::Vector3& outDirection, KCE::GameObject*& outObject);
+	bool ProcessParry(const KCE::Vector3& playerPosition, float margin, float windowBeforeSec, float windowAfterSec, float perfectBeforeSec,
+		float earlyStaggerScale, KCE::Vector3& outDirection, KCE::GameObject*& outObject, bool& outPerfect);
 
 	/**
 	 * @brief プレイヤーに届いたボスの攻撃を1件取り出す。

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <iterator>
 #include <cstring>
 
 #include "UiTheme.h"
@@ -26,7 +27,7 @@ constexpr float kHeadlineDelay = 0.25f;
 constexpr float kLetterStagger = 0.06f;
 constexpr float kLetterSec = 0.28f;
 constexpr float kRowsDelay = 1.2f;
-constexpr float kRowStagger = 0.3f;
+constexpr float kRowStagger = 0.22f;
 constexpr float kCountSec = 0.45f;
 constexpr float kRankDelay = 2.6f;
 constexpr float kRankSec = 0.22f;
@@ -42,6 +43,8 @@ constexpr float kRowPitch = 84.0f;
 constexpr float kRankX = 1400.0f;
 constexpr float kRankY = 370.0f;
 constexpr float kRankSize = 300.0f;
+constexpr float kDifficultyY = 760.0f;
+constexpr float kDifficultyFontSize = 28.0f;
 constexpr float kChoiceY = 880.0f;
 constexpr float kChoiceWidth = 360.0f;
 constexpr float kChoiceHeight = 76.0f;
@@ -167,13 +170,30 @@ void ResultScreen::SubmitHeadline(const char* text, float y, float size, const V
 	canvas_.SetAlpha(1.0f);
 }
 
+float ResultScreen::DefenseRate() const
+{
+	const int success = stats_.parryCount + stats_.justDodgeCount;
+	const int total = success + stats_.hitsTaken;
+	return total > 0 ? static_cast<float>(success) / static_cast<float>(total) : 0.0f;
+}
+
 char ResultScreen::Rank() const
 {
-	// 速さと被弾で引いて、受けと回避で足す
+	// 半分は防御の成功率。残りを速さと被ダメージで分ける
+	constexpr float kDefensePoints = 50.0f;
+	constexpr float kTimePoints = 25.0f;
+	constexpr float kDamagePoints = 25.0f;
+	// この秒までは満点。同じ秒だけ過ぎると 0 点
 	constexpr float kParSec = 180.0f;
-	const float score = 100.0f - (std::max)(0.0f, stats_.playSec - kParSec) * 0.25f - static_cast<float>(stats_.damageTaken) * 0.25f
-		+ static_cast<float>(stats_.parryCount + stats_.justDodgeCount) * 2.0f;
-	return score >= 95.0f ? 'S' : score >= 78.0f ? 'A' : score >= 55.0f ? 'B' : 'C';
+	// 合計でこれだけ受けると 0 点
+	constexpr float kDamageLimit = 100.0f;
+	constexpr float kRankS = 90.0f;
+	constexpr float kRankA = 75.0f;
+	constexpr float kRankB = 55.0f;
+	const float time = 1.0f - std::clamp((stats_.playSec - kParSec) / kParSec, 0.0f, 1.0f);
+	const float damage = 1.0f - std::clamp(static_cast<float>(stats_.damageTaken) / kDamageLimit, 0.0f, 1.0f);
+	const float score = kDefensePoints * DefenseRate() + kTimePoints * time + kDamagePoints * damage;
+	return score >= kRankS ? 'S' : score >= kRankA ? 'A' : score >= kRankB ? 'B' : 'C';
 }
 
 void ResultScreen::SubmitClear()
@@ -196,9 +216,12 @@ void ResultScreen::SubmitClear()
 	}
 	SubmitHeadline("STAGE CLEAR", kHeadlineY, kHeadlineSize, UiTheme::kBone, kHeadlineDelay);
 
-	const char* labels[] = { "クリアタイム", "パリィ", "ジャスト回避", "受けたダメージ" };
-	const int values[] = { static_cast<int>(stats_.playSec), stats_.parryCount, stats_.justDodgeCount, stats_.damageTaken };
-	for (int i = 0; i < 4; ++i)
+	const char* labels[] = { "クリアタイム", "パリィ", "ジャスト回避", "防御の成功率", "受けたダメージ" };
+	constexpr int kDefenseRow = 3;
+	constexpr float kPercent = 100.0f;
+	const int values[] = { static_cast<int>(stats_.playSec), stats_.parryCount, stats_.justDodgeCount,
+		static_cast<int>(std::lround(DefenseRate() * kPercent)), stats_.damageTaken };
+	for (int i = 0; i < static_cast<int>(std::size(labels)); ++i)
 	{
 		const float delay = kRowsDelay + kRowStagger * static_cast<float>(i);
 		const float appear = EaseOutCubic(Progress(age_, delay, 0.3f));
@@ -211,6 +234,10 @@ void ResultScreen::SubmitClear()
 		if (i == 0)
 		{
 			std::snprintf(value, sizeof(value), "%d:%02d", shown / 60, shown % 60);
+		}
+		else if (i == kDefenseRow)
+		{
+			std::snprintf(value, sizeof(value), "%d%%", shown);
 		}
 		else
 		{
@@ -239,6 +266,7 @@ void ResultScreen::SubmitClear()
 		}
 		canvas_.Text("RANK", kRankX, kRankY - 10.0f, 36.0f, UiTheme::kGold, TextAlign::Center, false);
 		canvas_.Text(letter, kRankX, kRankY + 20.0f - (scale - 1.0f) * kRankSize * 0.5f, kRankSize * scale, UiTheme::kGold, TextAlign::Center, false, 0.0f, true);
+		canvas_.Text(stats_.easyMode ? "難しさ：やさしい" : "難しさ：ふつう", kRankX, kDifficultyY, kDifficultyFontSize, UiTheme::kBoneDim, TextAlign::Center, false);
 	}
 	SubmitChoices(Progress(age_, kChoiceDelay, 0.3f), UiTheme::kGold);
 

@@ -35,6 +35,7 @@ void GameSettings::Load()
 			values.cameraSensitivity = json.value("cameraSensitivity", values.cameraSensitivity);
 			values.invertCameraY = json.value("invertCameraY", values.invertCameraY);
 			values.vibration = json.value("vibration", values.vibration);
+			values.easyMode = json.value("easyMode", values.easyMode);
 		}
 		catch (const nlohmann::json::exception& e)
 		{
@@ -54,6 +55,7 @@ void GameSettings::Save() const
 	json["cameraSensitivity"] = values_.cameraSensitivity;
 	json["invertCameraY"] = values_.invertCameraY;
 	json["vibration"] = values_.vibration;
+	json["easyMode"] = values_.easyMode;
 
 	const auto path = KCE::PathManager::ResolveApplicationResource(kSettingsPath);
 	std::error_code error;

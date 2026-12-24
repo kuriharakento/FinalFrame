@@ -71,7 +71,7 @@ void PlayerParry::UpdateRealTime(float realDt)
 	}
 }
 
-void PlayerParry::OnSuccess()
+void PlayerParry::OnSuccess(bool perfect)
 {
 	if (!tuning_)
 	{
@@ -81,7 +81,14 @@ void PlayerParry::OnSuccess()
 	timer_ = 0.0f;
 	whiff_ = false;
 	recoverySec_ = tuning_->successRecoverySec;
-	counterRemaining_ = tuning_->counterWindowSec;
+	// 強い反撃の窓が開いている間は、早めの成立で弱い窓に上書きしない
+	const float multiplier = perfect ? tuning_->counterDamageMultiplier : tuning_->earlyCounterDamageMultiplier;
+	if (perfect || !IsCounterActive() || counterMultiplier_ <= multiplier)
+	{
+		counterWindowSec_ = perfect ? tuning_->counterWindowSec : tuning_->earlyCounterWindowSec;
+		counterRemaining_ = counterWindowSec_;
+		counterMultiplier_ = multiplier;
+	}
 	sinceSuccess_ = 0.0f;
 }
 
@@ -110,14 +117,14 @@ float PlayerParry::GetPhaseProgress() const
 
 float PlayerParry::GetCounterRatio() const
 {
-	if (!tuning_ || tuning_->counterWindowSec <= 0.0f)
+	if (counterWindowSec_ <= 0.0f)
 	{
 		return 0.0f;
 	}
-	return std::clamp(counterRemaining_ / tuning_->counterWindowSec, 0.0f, 1.0f);
+	return std::clamp(counterRemaining_ / counterWindowSec_, 0.0f, 1.0f);
 }
 
 float PlayerParry::GetDamageMultiplier() const
 {
-	return IsCounterActive() && tuning_ ? (std::max)(tuning_->counterDamageMultiplier, 0.0f) : 1.0f;
+	return IsCounterActive() ? (std::max)(counterMultiplier_, 0.0f) : 1.0f;
 }

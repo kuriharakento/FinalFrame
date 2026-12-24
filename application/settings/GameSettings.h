@@ -1,7 +1,7 @@
 #pragma once
 
 /**
- * @brief 遊ぶ人が変える設定（音量・カメラ・振動）。json/settings/game_settings.json に残す。
+ * @brief 遊ぶ人が変える設定（難しさ・音量・カメラ・振動）。json/settings/game_settings.json に残す。
  *
  * - 音量と感度は 0〜10 などの段で持つ（画面の表示と保存の値をそろえる）
  * - ファイルが無ければ既定値。メインスレッドからだけ使う
@@ -22,6 +22,8 @@ public:
 		int cameraSensitivity = kDefaultSensitivity;
 		bool invertCameraY = false;
 		bool vibration = true;
+		// やさしい: パリィの受付が長く、「今！」の指示が出る。false で「ふつう」
+		bool easyMode = false;
 	};
 
 	/** @brief アプリに1つだけの実体 */
