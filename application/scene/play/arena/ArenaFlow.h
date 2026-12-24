@@ -50,6 +50,7 @@ struct ArenaFlowEvent
 		None,
 		SpawnWave, // wave の数だけ敵を出す。number は何ウェーブ目か（1始まり）
 		SpawnBoss,
+		WaveCleared, // ウェーブを倒しきった（次のウェーブがあるときだけ。ボス前は出さない）
 		Cleared,
 		Defeated,
 	};

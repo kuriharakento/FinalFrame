@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
   <ItemGroup>
+    <Filter Include="cinematic">
+      <UniqueIdentifier>{7d0f3c2a-5b1e-4a9c-9e57-2c6a8f1b4d30}</UniqueIdentifier>
+    </Filter>
     <Filter Include="collision">
       <UniqueIdentifier>{238A5ECB-9EEC-A846-5837-2247AF29A414}</UniqueIdentifier>
     </Filter>
@@ -188,6 +191,9 @@
     <ClCompile Include="ui\MenuOverlay.cpp">
       <Filter>ui</Filter>
     </ClCompile>
+    <ClCompile Include="cinematic\CinematicDirector.cpp">
+      <Filter>cinematic</Filter>
+    </ClCompile>
     <ClCompile Include="ui\ResultScreen.cpp">
       <Filter>ui</Filter>
     </ClCompile>
@@ -373,6 +379,9 @@
     </ClInclude>
     <ClInclude Include="ui\MenuOverlay.h">
       <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="cinematic\CinematicDirector.h">
+      <Filter>cinematic</Filter>
     </ClInclude>
     <ClInclude Include="ui\ResultScreen.h">
       <Filter>ui</Filter>

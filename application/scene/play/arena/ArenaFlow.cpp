@@ -76,6 +76,10 @@ ArenaFlowEvent ArenaFlow::Update(float dt, size_t aliveEnemies, bool playerDown,
 		{
 			state_ = State::Waiting;
 			timer_ = tuning_->intervalSec;
+			if (nextWave_ < ArenaFlowTuning::kWaveCount)
+			{
+				event.type = ArenaFlowEvent::Type::WaveCleared;
+			}
 		}
 		break;
 	case State::Boss:
