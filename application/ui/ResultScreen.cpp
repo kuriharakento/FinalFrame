@@ -273,7 +273,7 @@ void ResultScreen::SubmitDefeat()
 	const int sec = static_cast<int>(stats_.playSec);
 	std::snprintf(line, sizeof(line), "到達  %s      生存  %d:%02d", stats_.reached, sec / 60, sec % 60);
 	canvas_.Text(line, kCenterX, 600.0f, 44.0f, UiTheme::kBone, TextAlign::Center, false, 0.0f, true);
-	canvas_.Text("敵の「今！」でパリィか回避。盾はパリィで砕ける。", kCenterX, 670.0f, 28.0f, UiTheme::kGold, TextAlign::Center, false);
+	canvas_.Text("青い攻撃はパリィ、赤い攻撃は回避。盾はパリィで砕ける。", kCenterX, 670.0f, 28.0f, UiTheme::kGold, TextAlign::Center, false);
 	constexpr float kTipIconHeight = 44.0f;
 	constexpr float kTipY = 712.0f;
 	canvas_.Icon(usingGamepad_ ? InputIcon::PadB : InputIcon::KeyK, kCenterX - 130.0f, kTipY, kTipIconHeight);

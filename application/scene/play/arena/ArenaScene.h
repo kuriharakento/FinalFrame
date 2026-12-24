@@ -82,7 +82,9 @@ private:
 	int damageTaken_ = 0;
 	const char* reachedLabel_ = "";
 	// いま受け止められる攻撃があるか、そのために敵を遅くしているか
-	bool defendNow_ = false;
+	DefendCue defendCue_ = DefendCue::None;
+	// 赤い攻撃の意味を教えたか
+	bool taughtRed_ = false;
 	bool assistSlowing_ = false;
 	/**
 	 * @brief 球の中の敵（ボスも）にダメージを与える。

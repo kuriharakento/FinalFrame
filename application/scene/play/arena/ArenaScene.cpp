@@ -1402,7 +1402,7 @@ void ArenaScene::ProcessParry()
 		Vector3 a;
 		Vector3 b;
 		float radius = 0.0f;
-		if (!rusher.GetThreat(rushTuning, timeToActive, a, b, radius) || !inWindow(timeToActive))
+		if (!rushTuning.parryable || !rusher.GetThreat(rushTuning, timeToActive, a, b, radius) || !inWindow(timeToActive))
 		{
 			continue;
 		}
@@ -1507,7 +1507,7 @@ void ArenaScene::DrawParryLines() const
 		Vector3 a;
 		Vector3 b;
 		float radius = 0.0f;
-		if (rushers_.GetRusher(i).GetThreat(rushTuning, timeToActive, a, b, radius) && inWindow(timeToActive))
+		if (rushTuning.parryable && rushers_.GetRusher(i).GetThreat(rushTuning, timeToActive, a, b, radius) && inWindow(timeToActive))
 		{
 			const bool inRange = DistanceToSegmentXZ(pos, a, b) <= radius + margin && DistanceToSegmentXZ(pos, a, a) <= parryTuning_.rusherReachMeters;
 			const Vector4 color = windowColor(inRange);
@@ -1559,10 +1559,15 @@ void ArenaScene::UpdateDefendAssist()
 {
 	const Vector3 p = player_->GetPosition();
 	const float margin = kPlayerRadius + parryTuning_.rangeMarginMeters;
-	bool found = false;
-	const auto consider = [&](float timeToActive, const Vector3& a, const Vector3& b, float radius)
+	// 赤（回避だけ）と青が重なったら、赤の指示を優先する
+	bool blue = false;
+	bool red = false;
+	const auto consider = [&](bool parryable, float timeToActive, const Vector3& a, const Vector3& b, float radius)
 	{
-		found = found || (timeToActive <= parryTuning_.windowBeforeSec && timeToActive > 0.0f && DistanceToSegmentXZ(p, a, b) <= radius + margin);
+		if (timeToActive <= parryTuning_.windowBeforeSec && timeToActive > 0.0f && DistanceToSegmentXZ(p, a, b) <= radius + margin)
+		{
+			(parryable ? blue : red) = true;
+		}
 	};
 	float timeToActive = 0.0f;
 	float radius = 0.0f;
@@ -1572,24 +1577,32 @@ void ArenaScene::UpdateDefendAssist()
 	{
 		if (soldiers_.GetSoldier(i).GetThreat(soldiers_.GetTuning(), timeToActive, a, radius))
 		{
-			consider(timeToActive, a, a, radius);
+			consider(true, timeToActive, a, a, radius);
 		}
 	}
 	for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
 	{
 		if (rushers_.GetRusher(i).GetThreat(rushers_.GetTuning(), timeToActive, a, b, radius))
 		{
-			consider(timeToActive, a, b, radius);
+			consider(rushers_.GetTuning().parryable, timeToActive, a, b, radius);
 		}
 	}
 	if (boss_.GetBoss().IsAlive() && boss_.GetBoss().GetThreat(timeToActive, a, b, radius))
 	{
-		consider(timeToActive, a, b, radius);
+		const BossAttackDef* def = boss_.GetBoss().GetCurrentAttack();
+		consider(def && def->parryable, timeToActive, a, b, radius);
 	}
-	defendNow_ = found && !dodge_.IsBusy() && !parry_.IsBusy() && !skills_.IsBusy();
+	const bool canAct = !dodge_.IsBusy() && !parry_.IsBusy() && !skills_.IsBusy();
+	defendCue_ = !canAct ? DefendCue::None : red ? DefendCue::Dodge : blue ? DefendCue::Parry : DefendCue::None;
+	// 初めて赤が来たときに、意味を一度だけ教える
+	if (red && !taughtRed_)
+	{
+		taughtRed_ = true;
+		hud_.ShowCallout("赤はパリィできない。よけろ");
+	}
 
 	// ほかのスロー（反撃の窓・撃破・必殺）が掛かっていないときだけ触る
-	const bool slow = defendNow_ && !IsCounterActive() && parryTuning_.cueSlowScale < 1.0f;
+	const bool slow = defendCue_ != DefendCue::None && !IsCounterActive() && parryTuning_.cueSlowScale < 1.0f;
 	if (slow != assistSlowing_)
 	{
 		assistSlowing_ = slow;
@@ -2465,7 +2478,7 @@ void ArenaScene::UpdateHud()
 	frame.assist.visible = true;
 	frame.assist.remainingSec = companion_.GetCooldownRemaining();
 	frame.assist.remain01 = companion_.GetCooldownRatio();
-	frame.defendNow = defendNow_;
+	frame.defendCue = defendCue_;
 	frame.skill = { true, skills_.GetGauge01(), skills_.CanDash(), skills_.CanFinal(), skills_.GetPhase() == PlayerSkills::Phase::Final };
 	frame.counter = { IsCounterActive(), GetCounterMultiplier(), GetCounterRemainingSec() };
 	hud_.Update(frame);

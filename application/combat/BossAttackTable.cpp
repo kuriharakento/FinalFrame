@@ -36,7 +36,7 @@ BossAttackDef MakeRush()
 	d.weight = 3.0f;
 	d.weightPhase2 = 3.0f;
 	d.minDistance = 6.0f;
-	d.telegraphColor = { 4.0f, 0.5f, 0.3f, 1.0f };
+	d.telegraphColor = { 0.3f, 1.4f, 4.0f, 1.0f };
 	return d;
 }
 
@@ -54,7 +54,7 @@ BossAttackDef MakeSlam()
 	d.weight = 2.0f;
 	d.weightPhase2 = 3.0f;
 	d.maxDistance = 8.0f;
-	d.telegraphColor = { 4.0f, 3.0f, 0.4f, 1.0f };
+	d.telegraphColor = { 4.0f, 0.4f, 0.25f, 1.0f };
 	return d;
 }
 
@@ -77,7 +77,7 @@ BossAttackDef MakeCombo()
 	d.weight = 3.0f;
 	d.weightPhase2 = 2.0f;
 	d.maxDistance = 7.0f;
-	d.telegraphColor = { 4.0f, 1.2f, 0.3f, 1.0f };
+	d.telegraphColor = { 0.3f, 1.4f, 4.0f, 1.0f };
 	return d;
 }
 
@@ -86,6 +86,7 @@ BossAttackDef MakeWave()
 	BossAttackDef d;
 	d.name = "wave";
 	d.type = BossAttackType::Wave;
+	d.parryable = false;
 	d.telegraphSec = 1.0f;
 	d.activeSec = 0.25f;
 	d.recoverySec = 1.4f;
@@ -99,7 +100,7 @@ BossAttackDef MakeWave()
 	d.weight = 2.0f;
 	d.weightPhase2 = 3.0f;
 	d.minDistance = 5.0f;
-	d.telegraphColor = { 3.0f, 0.6f, 3.5f, 1.0f };
+	d.telegraphColor = { 4.0f, 0.4f, 0.25f, 1.0f };
 	return d;
 }
 } // namespace

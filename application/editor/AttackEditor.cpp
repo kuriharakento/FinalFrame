@@ -1033,10 +1033,10 @@ void AttackEditor::DrawPreview(const Vector3& playerPosition, float playerYaw, c
 		{
 		case BossAttackType::Rush:
 		{
-			cue.DrawLaneArea(origin, dir, d.range, d.width, telegraphing ? progress : 1.0f);
+			cue.DrawLaneArea(origin, dir, d.range, d.width, telegraphing ? progress : 1.0f, d.parryable);
 			if (telegraphing)
 			{
-				cue.DrawSignal(this, origin, origin, d.width, timeToHit);
+				cue.DrawSignal(this, origin, origin, d.width, timeToHit, d.parryable);
 			}
 			else if (active)
 			{
@@ -1046,10 +1046,10 @@ void AttackEditor::DrawPreview(const Vector3& playerPosition, float playerYaw, c
 			break;
 		}
 		case BossAttackType::Slam:
-			cue.DrawCircleArea(origin, d.range, telegraphing ? progress : 1.0f);
+			cue.DrawCircleArea(origin, d.range, telegraphing ? progress : 1.0f, d.parryable);
 			if (telegraphing)
 			{
-				cue.DrawSignal(this, origin, origin, d.range, timeToHit);
+				cue.DrawSignal(this, origin, origin, d.range, timeToHit, d.parryable);
 			}
 			else if (active)
 			{
@@ -1071,10 +1071,10 @@ void AttackEditor::DrawPreview(const Vector3& playerPosition, float playerYaw, c
 			}
 			const float untilNext = tl.hits[next] - t;
 			const float span = next == 0 ? tl.hits[0] : d.hitIntervalSec;
-			cue.DrawCircleArea(center, d.width, untilNext > 0.0f ? std::clamp(1.0f - untilNext / (std::max)(span, kMinDivisor), 0.0f, 1.0f) : 1.0f);
+			cue.DrawCircleArea(center, d.width, untilNext > 0.0f ? std::clamp(1.0f - untilNext / (std::max)(span, kMinDivisor), 0.0f, 1.0f) : 1.0f, d.parryable);
 			if (untilNext > 0.0f)
 			{
-				cue.DrawSignal(this, origin, center, d.width, untilNext);
+				cue.DrawSignal(this, origin, center, d.width, untilNext, d.parryable);
 			}
 			for (size_t k = 0; k < tl.hitCount; ++k)
 			{
@@ -1092,7 +1092,7 @@ void AttackEditor::DrawPreview(const Vector3& playerPosition, float playerYaw, c
 			{
 				const float offset = (static_cast<float>(i) - static_cast<float>(count - 1) * 0.5f) * d.fanAngleDeg * kDegToRad;
 				const Vector3 lane = RotateY(dir, offset);
-				cue.DrawLaneArea(origin, lane, d.range, d.width, telegraphing ? progress : 1.0f);
+				cue.DrawLaneArea(origin, lane, d.range, d.width, telegraphing ? progress : 1.0f, d.parryable);
 				if (!telegraphing)
 				{
 					const float run = (std::min)(d.speed * sinceHit, d.range);
@@ -1101,7 +1101,7 @@ void AttackEditor::DrawPreview(const Vector3& playerPosition, float playerYaw, c
 			}
 			if (telegraphing)
 			{
-				cue.DrawSignal(this, origin, origin, d.width, timeToHit);
+				cue.DrawSignal(this, origin, origin, d.width, timeToHit, d.parryable);
 			}
 			break;
 		}
@@ -1113,10 +1113,10 @@ void AttackEditor::DrawPreview(const Vector3& playerPosition, float playerYaw, c
 	{
 		const NoiseSoldierTuning& s = *context_.soldier;
 		const Vector3 center = { origin.x + dir.x * s.attackReach, 0.0f, origin.z + dir.z * s.attackReach };
-		cue.DrawCircleArea(center, s.attackRadius, telegraphing ? progress : 1.0f);
+		cue.DrawCircleArea(center, s.attackRadius, telegraphing ? progress : 1.0f, true);
 		if (telegraphing)
 		{
-			cue.DrawSignal(this, origin, center, s.attackRadius, timeToHit);
+			cue.DrawSignal(this, origin, center, s.attackRadius, timeToHit, true);
 		}
 		else if (active)
 		{
@@ -1126,10 +1126,10 @@ void AttackEditor::DrawPreview(const Vector3& playerPosition, float playerYaw, c
 	}
 
 	const RushEnemyTuning& r = *context_.rusher;
-	cue.DrawLaneArea(origin, dir, r.rushDistance, r.rushHitRadius, telegraphing ? progress : 1.0f);
+	cue.DrawLaneArea(origin, dir, r.rushDistance, r.rushHitRadius, telegraphing ? progress : 1.0f, r.parryable);
 	if (telegraphing)
 	{
-		cue.DrawSignal(this, origin, origin, r.rushHitRadius, timeToHit);
+		cue.DrawSignal(this, origin, origin, r.rushHitRadius, timeToHit, r.parryable);
 	}
 	else if (active)
 	{

@@ -58,6 +58,10 @@ public:
 	KCE::Vector3 markColor = { 4.0f, 4.0f, 4.0f };
 	KCE::Vector3 accentColor = { 0.2f, 2.4f, 3.2f };
 	KCE::Vector3 dangerColor = { 3.5f, 0.35f, 0.3f };
+	// パリィできる攻撃の色（青）。できない攻撃は dangerColor（赤）
+	KCE::Vector3 parryColor = { 0.25f, 1.4f, 4.0f };
+	// パリィできる攻撃の光のパーティクル名
+	std::string glowParticleParry = "attack_glow_blue";
 
 	// --- 縮む輪 ---
 	// 輪が縮み始めてから当たるまでの長さ（秒）
@@ -79,6 +83,7 @@ public:
 /**
  * @brief 敵の攻撃の「いつ・どこ」を見せる共通部品。線（LineManager）だけで描く。
  *
+ * - 青はパリィできる攻撃、赤は回避だけの攻撃。合図の形も変える（青はひし形、赤は三角）
  * - 状態を持たない。敵が毎フレーム「当たるまであと何秒か」と範囲を渡して描く（だから敵ごとのコピーは要らない）
  * - 合図は、パリィとジャスト回避の窓の始まり（SetLeadSec）で出る。敵の時計の秒で測るので、スロー中も窓と同じ速さで進む
  * - 避けられた・パリィされた攻撃は、敵側が描かない（GetThreat が false になる）
@@ -106,14 +111,15 @@ public:
 	 * @param ringCenter 輪の中心（打撃の位置）
 	 * @param ringEndRadius 輪が縮み切る半径（m）。当たる範囲の半径
 	 * @param timeToHit 当たるまでの秒（敵の時計）。0 以下は何も出さない
+	 * @param parryable パリィできる攻撃なら青、できなければ赤
 	 */
-	void DrawSignal(const void* owner, const KCE::Vector3& markBase, const KCE::Vector3& ringCenter, float ringEndRadius, float timeToHit) const;
+	void DrawSignal(const void* owner, const KCE::Vector3& markBase, const KCE::Vector3& ringCenter, float ringEndRadius, float timeToHit, bool parryable) const;
 
 	/**
 	 * @brief 足元の円形の範囲。外周は常に、内側は progress に応じて中心から塗られる。
 	 * @param progress 予兆の進み（0〜1）
 	 */
-	void DrawCircleArea(const KCE::Vector3& center, float radius, float progress) const;
+	void DrawCircleArea(const KCE::Vector3& center, float radius, float progress, bool parryable) const;
 
 	/**
 	 * @brief 足元の帯状の範囲（突進や波）。外周は常に、内側は始点から progress ぶん塗られる。
@@ -123,14 +129,14 @@ public:
 	 * @param halfWidth 横幅の半分（m）
 	 * @param progress 予兆の進み（0〜1）
 	 */
-	void DrawLaneArea(const KCE::Vector3& start, const KCE::Vector3& direction, float length, float halfWidth, float progress) const;
+	void DrawLaneArea(const KCE::Vector3& start, const KCE::Vector3& direction, float length, float halfWidth, float progress, bool parryable) const;
 
 	/**
 	 * @brief 敵の体を、窓の始まりに一瞬光らせる。敵の色を更新したあと（Update のあと）に毎フレーム呼ぶ。
 	 * @param object 光らせる敵の本体。所有しない。nullptr なら何もしない
 	 * @param timeToHit 当たるまでの秒（敵の時計）
 	 */
-	void ApplyBodyGlow(KCE::GameObject* object, float timeToHit) const;
+	void ApplyBodyGlow(KCE::GameObject* object, float timeToHit, bool parryable) const;
 
 	/** @brief 範囲を出す設定か（敵側が計算を省く用） */
 	bool IsAreaVisible() const { return tuning_.enabled && tuning_.areaEnabled; }
@@ -138,6 +144,8 @@ public:
 	bool IsSignalVisible() const { return tuning_.enabled && (tuning_.signalEnabled || tuning_.ringEnabled); }
 
 private:
+	const KCE::Vector3& KindColor(bool parryable) const { return parryable ? tuning_.parryColor : tuning_.dangerColor; }
+
 	AttackCueTuning tuning_;
 	// 所有しない（CameraManager）
 	const KCE::Camera* camera_ = nullptr;

@@ -52,6 +52,8 @@ public:
 	float recoverySec = 1.6f;
 	// プレイヤーへのダメージ
 	int damage = 20;
+	// パリィできるか。突進は回避だけ（赤い予兆）
+	bool parryable = false;
 	// プレイヤーに当てたときのヒット演出（プロファイル名と強さ）
 	std::string hitProfile = "strong";
 	float hitIntensity = 0.8f;
