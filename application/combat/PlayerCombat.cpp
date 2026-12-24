@@ -23,6 +23,7 @@ void PlayerCombat::Reset()
 	timer_ = 0.0f;
 	bufferRemaining_ = 0.0f;
 	hitMask_ = 0;
+	cameraImpactUsed_ = false;
 	sinceSecondStep_ = kSweepClosed;
 	thrustRemaining_ = 0.0f;
 	thrustAim_ = { 0.0f, 0.0f, 0.0f };
@@ -65,6 +66,7 @@ void PlayerCombat::StartStep(size_t step, const KCE::Vector3& moveDirection, flo
 	timer_ = 0.0f;
 	bufferRemaining_ = 0.0f;
 	hitMask_ = 0;
+	cameraImpactUsed_ = false;
 	sinceSecondStep_ = kSweepClosed;
 	thrustRemaining_ = 0.0f;
 	advanceDistance_ = GetStep().advanceDistance;

@@ -98,8 +98,17 @@ public:
 
 	/** @brief この振りで、この敵にもう当てたか（同じ振りで多段ヒットさせない） */
 	bool HasHit(size_t enemyIndex) const { return (hitMask_ & (1u << enemyIndex)) != 0; }
+	/** @brief この振りで当てた敵の印（ビット）。増えたら新しく当たっている */
+	unsigned int GetHitMask() const { return hitMask_; }
 	/** @brief この振りで、この敵に当てたと記録する */
 	void MarkHit(size_t enemyIndex) { hitMask_ |= (1u << enemyIndex); }
+	/** @brief この振りで最初の1回だけ true。カメラの演出を、何体に当てても1回にするため */
+	bool ConsumeCameraImpact()
+	{
+		const bool first = !cameraImpactUsed_;
+		cameraImpactUsed_ = true;
+		return first;
+	}
 
 private:
 	/** @brief 指定の技を始める。向きはここで決める */
@@ -129,4 +138,6 @@ private:
 	float advanceDistance_ = 0.0f;
 	// 今の振りで当てた敵（ビット）。敵の上限は 32 以下にする
 	unsigned int hitMask_ = 0;
+	// 今の振りで、カメラの演出をもう出したか
+	bool cameraImpactUsed_ = false;
 };

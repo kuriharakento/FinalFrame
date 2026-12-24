@@ -18,5 +18,9 @@
   "deathDelaySec": 0.42,
   "bodyRadius": 0.7,
   "debrisCount": 8,
-  "useBehaviorGraph": false
+  "useBehaviorGraph": false,
+  "recoilDegrees": 28.0,
+  "recoilSquash": 0.2,
+  "recoilSec": 0.34,
+  "recoilGuardedRatio": 0.35
 }

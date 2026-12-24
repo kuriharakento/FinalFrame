@@ -16,6 +16,7 @@ enum class TutorialEvent
 	JustDodge,  // ジャスト回避が成立した
 	CounterHit, // 反撃の窓の間に攻撃が当たった
 	Parry,      // パリィが成立した
+	Defend,     // 光の色に合った操作で防いだ（金はパリィ、赤は回避）
 	ExitEnter,  // 開いた出口に入った
 	Count
 };
@@ -26,6 +27,8 @@ enum class TutorialEnemyKind
 	None,    // 敵なし
 	Dummy,   // 動かない的（壊れても復活する）
 	Soldier, // 訓練用のノイズ兵（予兆が長く、攻撃が弱い）
+	Rusher,  // 訓練用の突進型。パリィできない赤い攻撃をする
+	Mixed,   // ノイズ兵と突進型を1体ずつ、入れ替えて出す
 };
 
 /**
@@ -39,15 +42,15 @@ struct TutorialStepDef
 	std::string text;
 	// 成功したときに画面の中央へ出す文字（英字）
 	std::string successText;
-	// 指示の横に出すボタン表示の種類（move / attack / dodge / parry / 空）
+	// 指示の横に出すボタン表示の種類（move / attack / dodge / parry / defend / 空）
 	std::string action;
-	// 待つ出来事（move / attack / dodge / just_dodge / counter / parry / exit）
+	// 待つ出来事（move / attack / dodge / just_dodge / counter / parry / defend / exit）
 	std::string event = "attack";
 	// 必要な回数
 	int count = 1;
-	// 成功時の演出名（floor_glow / shatter / afterimage / slow / sparks / door_glow）
+	// 成功時の演出名（floor_glow / shatter / afterimage / slow / sparks / rift_glow）
 	std::string effect;
-	// 場に出す敵（none / dummy / soldier）
+	// 場に出す敵（none / dummy / soldier / rusher / mixed）
 	std::string enemy = "none";
 	// 光る床の位置（event が move のときだけ使う。部屋の中心から。m）
 	float x = 0.0f;

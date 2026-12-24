@@ -1,0 +1,24 @@
+{
+  "swingColor": {
+    "x": 0.45,
+    "y": 0.8,
+    "z": 1.0
+  },
+  "hitColor": {
+    "x": 0.8,
+    "y": 0.92,
+    "z": 1.0
+  },
+  "step1Intensity": 2.0,
+  "step2Intensity": 2.8,
+  "step3Intensity": 4.4,
+  "sweepIntensity": 4.2,
+  "thrustIntensity": 3.8,
+  "radiusMin": 6.5,
+  "radiusMax": 11.0,
+  "hitBoost": 0.9,
+  "hitFadeSec": 0.2,
+  "riseSec": 0.03,
+  "fadeSec": 0.16,
+  "minHeight": 1.2
+}

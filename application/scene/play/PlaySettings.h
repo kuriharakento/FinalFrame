@@ -9,6 +9,8 @@ namespace PlaySettings
 inline bool arenaSandbox = false;
 // true ならフィールドは森、false なら遺跡
 inline bool forestField = false;
+// 「もう一度」で入り直すとき、入場の演出を短くするか。アリーナが読んだら false に戻す
+inline bool quickEntrance = false;
 // タイトルで選んでいた行（タイトルを作り直しても戻れるように覚える）
 inline int titleCursor = 0;
 

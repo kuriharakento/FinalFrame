@@ -99,6 +99,40 @@ public:
 	// 攻撃のあと、主人公のそばへ戻る速さ（m/s。実時間）
 	float returnSpeed = 14.0f;
 
+	// --- 体の動き（見た目だけ。位置と技の速さは変わらない。時間は実時間の秒、角度は度） ---
+	// 息の伸び縮みの割合と、速さ（ラジアン/秒）
+	float breathAmount = 0.08f;
+	float breathSpeed = 3.2f;
+	// 待っている間の、耳・ひれ・尾の揺れ
+	float earSwayDegrees = 22.0f;
+	float finSwayDegrees = 22.0f;
+	float tailSwayDegrees = 26.0f;
+	// この速さ（m/秒）で動くと、体が leanDegrees 傾いて、耳とひれと尾が flowDegrees 後ろへ流れる
+	float leanFullSpeed = 7.0f;
+	float leanDegrees = 30.0f;
+	float flowDegrees = 50.0f;
+	// ばねの固さ（大きいほど早く追いつく）と、止まりやすさ（小さいほど揺れが残る）。体と、耳・ひれ・尾
+	float bodySpring = 24.0f;
+	float bodyDamping = 0.5f;
+	float limbSpring = 15.0f;
+	float limbDamping = 0.3f;
+	// まばたきと、きょろきょろの間隔。きょろきょろで首を振る角度
+	float blinkIntervalSec = 3.0f;
+	float lookIntervalSec = 6.0f;
+	float lookDegrees = 45.0f;
+	// 技のときの形の強さ（1 でそのまま）。光の弾を撃つ前に縮む時間と、撃って伸びる時間。撃つ間隔は変わらない
+	float actionAmount = 1.0f;
+	float boltChargeSec = 0.4f;
+	float shotSec = 0.35f;
+	// 喜び・驚き・宙返りの長さと高さ（m）。宙返りの回数
+	float joySec = 0.9f;
+	float joyHeight = 0.5f;
+	float surpriseSec = 0.7f;
+	float surpriseHeight = 0.7f;
+	float victorySec = 1.1f;
+	float victoryHeight = 0.9f;
+	float victoryFlips = 1.0f;
+
 	// --- デバッグ ---
 	// 目標位置・飛ぶ先の線を描くか
 	bool showDebug = false;

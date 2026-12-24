@@ -26,6 +26,7 @@ constexpr EventName kEventNames[] = {
 	{ "just_dodge", TutorialEvent::JustDodge },
 	{ "counter", TutorialEvent::CounterHit },
 	{ "parry", TutorialEvent::Parry },
+	{ "defend", TutorialEvent::Defend },
 	{ "exit", TutorialEvent::ExitEnter },
 };
 
@@ -52,11 +53,12 @@ void TutorialDirector::SetDefaultSteps()
 	steps_.clear();
 	steps_.push_back(MakeStep("move", "光る床まで歩こう", "NICE!", "move", "move", 1, "floor_glow", "none", 0.0f, 2.5f));
 	steps_.push_back(MakeStep("attack", "的を攻撃しよう", "SMASH!", "attack", "attack", 3, "shatter", "dummy"));
-	steps_.push_back(MakeStep("dodge", "敵の予兆を見て回避しよう", "DODGE!", "dodge", "dodge", 2, "afterimage", "soldier"));
-	steps_.push_back(MakeStep("just_dodge", "攻撃が当たる直前に回避しよう", "JUST!", "dodge", "just_dodge", 1, "slow", "soldier"));
-	steps_.push_back(MakeStep("counter", "ジャスト回避のあと、すぐ攻撃しよう", "COUNTER!", "attack", "counter", 1, "shatter", "soldier"));
-	steps_.push_back(MakeStep("parry", "敵の攻撃に合わせてパリィしよう", "PARRY!", "parry", "parry", 2, "sparks", "soldier"));
-	steps_.push_back(MakeStep("exit", "光る扉から先へ進もう", "GO!", "move", "exit", 1, "door_glow", "none"));
+	steps_.push_back(MakeStep("dodge", "赤の光が出たら回避", "DODGE!", "dodge", "dodge", 2, "afterimage", "rusher"));
+	steps_.push_back(MakeStep("just_dodge", "赤の光を、ぎりぎりで回避", "NICE!", "dodge", "just_dodge", 1, "slow", "rusher"));
+	steps_.push_back(MakeStep("counter", "赤の光を回避して、すぐ斬り返す", "NICE!", "attack", "counter", 1, "shatter", "rusher"));
+	steps_.push_back(MakeStep("parry", "金の光が出たらパリィ", "NICE!", "parry", "parry", 2, "sparks", "soldier"));
+	steps_.push_back(MakeStep("mixed", "金はパリィ、赤は回避", "PERFECT!", "defend", "defend", 4, "sparks", "mixed"));
+	steps_.push_back(MakeStep("exit", "空間のゆがみへ飛び込め", "", "move", "exit", 1, "rift_glow", "none"));
 	ResolveAll();
 	Reset();
 }
@@ -79,6 +81,14 @@ void TutorialDirector::Resolve(TutorialStepDef& step) const
 	else if (step.enemy == "soldier")
 	{
 		step.enemyKind = TutorialEnemyKind::Soldier;
+	}
+	else if (step.enemy == "rusher")
+	{
+		step.enemyKind = TutorialEnemyKind::Rusher;
+	}
+	else if (step.enemy == "mixed")
+	{
+		step.enemyKind = TutorialEnemyKind::Mixed;
 	}
 	else
 	{

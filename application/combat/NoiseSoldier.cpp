@@ -143,6 +143,10 @@ NoiseSoldierTuning::NoiseSoldierTuning()
 	Register("bodyRadius", &bodyRadius);
 	Register("debrisCount", &debrisCount);
 	Register("useBehaviorGraph", &useBehaviorGraph);
+	Register("recoilDegrees", &recoil.degrees);
+	Register("recoilSquash", &recoil.squash);
+	Register("recoilSec", &recoil.sec);
+	Register("recoilGuardedRatio", &recoil.guardedRatio);
 }
 
 // ------------------------------------------------------------
@@ -184,6 +188,7 @@ void NoiseSoldier::Spawn(const NoiseSoldierTuning& tuning, const Vector3& positi
 	{
 		return;
 	}
+	recoil_.Reset();
 	object_->SetPosition({ position.x, kSoldierHeight, position.z });
 	object_->SetRotation({ 0.0f, 0.0f, 0.0f });
 	object_->SetScale(kSoldierScale);
@@ -565,6 +570,7 @@ void NoiseSoldier::ApplyMotion(const NoiseSoldierTuning& tuning)
 	// 予兆の縮みで高さを合わせているときは、そのままにする
 	const float height = state_ == State::Telegraph ? object_->GetPosition().y : kSoldierHeight;
 	EnemyMotion::Apply(*object_, kind, motionClock_, timer_, progress, height, kSoldierScale, std::atan2(facing_.x, facing_.z), kNoiseSoldierPoses);
+	recoil_.Apply(*object_, tuning.recoil, state_ == State::Telegraph || state_ == State::Attack);
 }
 
 void NoiseSoldier::ApplyCrumble(float progress)

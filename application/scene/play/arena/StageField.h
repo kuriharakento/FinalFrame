@@ -17,6 +17,27 @@ class LightManager;
 } // namespace KCE
 
 /**
+ * @brief 世界の壊れ具合で、ステージの光と霧をどう変えるか（WorldCorruption が作る）。weight が 0 なら何も変えない。
+ */
+struct StageGrade
+{
+	float weight = 0.0f;
+	// 環境光・主光・燭台の明かり・床の線に掛ける倍率
+	KCE::Vector3 ambientScale = { 1.0f, 1.0f, 1.0f };
+	KCE::Vector3 sunScale = { 1.0f, 1.0f, 1.0f };
+	float torchScale = 1.0f;
+	float lineScale = 1.0f;
+	// 寄せる先の霧の色と、濃さの倍率
+	KCE::Vector3 fogColor = { 0.0f, 0.0f, 0.0f };
+	float fogDensityScale = 1.0f;
+	// 寄せる先の、空にかける霧の量（fogSkyAmount）
+	float fogSkyAmount = 1.0f;
+	// 寄せる先の水晶の色と、その明かりの色
+	KCE::Vector3 crystalColor = { 0.0f, 0.0f, 0.0f };
+	KCE::Vector3 crystalLightColor = { 0.0f, 0.0f, 0.0f };
+};
+
+/**
  * @brief ステージ1のフィールド（見た目）の調整値。ステージ2、3は JSON を差し替えるだけで色と飾りを変える。
  *
  * - 色は Vector3（1 超えの HDR 可）。ライトで暗くなるぶんを見込んで、少し明るめに置く
@@ -154,6 +175,30 @@ public:
 	float riserIntervalSec = 0.35f;
 	float riserRiseSpeed = 4.0f;
 	float riserHeight = 3.5f;
+
+	// --- 世界が動きだした後（クリア演出）---
+	// 足元からの波が通った物から、この色と光に変わっていく
+	KCE::Vector3 awakenFogColor = { 0.24f, 0.46f, 0.76f };
+	float awakenFogDensity = 0.003f;
+	KCE::Vector3 awakenAmbientColor = { 3.0f, 3.4f, 4.0f };
+	KCE::Vector3 awakenSunColor = { 1.0f, 0.9f, 0.72f };
+	float awakenSunIntensity = 2.9f;
+	KCE::Vector3 awakenGroundColor = { 0.2f, 0.42f, 0.1f };
+	KCE::Vector3 awakenTileColor = { 0.24f, 0.28f, 0.19f };
+	KCE::Vector3 awakenPillarColor = { 0.5f, 0.48f, 0.42f };
+	KCE::Vector3 awakenWoodColor = { 0.5f, 0.38f, 0.28f };
+	KCE::Vector3 awakenFoliageColor = { 0.5f, 0.38f, 0.28f };
+	KCE::Vector3 awakenIslandColor = { 0.34f, 0.46f, 0.26f };
+	KCE::Vector3 awakenLandmarkColor = { 1.0f, 1.0f, 1.0f };
+	KCE::Vector3 awakenMoteColor = { 2.2f, 1.5f, 0.5f };
+	KCE::Vector3 blossomColor = { 0.95f, 0.62f, 0.75f };
+	KCE::Vector3 flowerColor = { 0.85f, 0.85f, 0.85f };
+	KCE::Vector3 petalColor = { 1.5f, 0.85f, 1.1f };
+	// 枯れ木に花を咲かせるか（葉のある森では使わない）
+	bool blossomEnabled = true;
+	// 草花のかたまりと、舞う花びらの数（シーンを開き直すと反映）
+	int flowerCount = 170;
+	int petalCount = 70;
 };
 
 /**
@@ -201,6 +246,32 @@ public:
 		moodWeight_ = weight;
 	}
 
+	/** @brief クリア演出で使う草花・木の花・花びらを、隠して作っておく。Initialize の後に1回呼ぶ。呼ばなければ何も増えない */
+	void PrepareAwakening();
+
+	/**
+	 * @brief 世界を直す準備をする。この時点では見た目は変わらない。SetRestoreProgress で進める。
+	 * @param center 広がり始める場所（自機の足元）
+	 */
+	void StartAwakening(const KCE::Vector3& center);
+
+	/**
+	 * @brief 世界の直り具合。色・花・空・光・波の位置は、全部この値から決まる。戻る向きには動かない。
+	 * @param progress 0 で直す前、1 で直りきった姿。StartAwakening の後に渡す
+	 */
+	void SetRestoreProgress(float progress);
+	/** @brief 今の直り具合（0〜1） */
+	float GetRestoreProgress() const { return restore_; }
+
+	/** @brief 壊れ具合による光と霧の変え方を渡す。次の Update から効く。渡さなければ今までどおり */
+	void SetGrade(const StageGrade& grade) { grade_ = grade; }
+
+	/**
+	 * @brief 広場の外に立つ柱・木・門を集める（壊れた見た目を付ける相手）。
+	 * @param out 足す先。中身の所有は GameObjectManager
+	 */
+	void CollectBackdrop(std::vector<KCE::GameObject*>& out) const;
+
 	/** @brief 床の線（魔法陣・割れ目・縁）の明るさ。戦闘中は下げて、攻撃の範囲を見やすくする。なめらかに変わる */
 	void SetLineBrightness(float brightness) { lineBrightnessTarget_ = brightness; }
 
@@ -233,7 +304,7 @@ private:
 	/** @brief 色の塗り直し用の分類。 */
 	enum class Paint
 	{
-		Tile, Pillar, Moss, Rock, Island, Star, Firefly, Riser, Rune, Ground, Wood, Flame, Crystal, Landmark
+		Tile, Pillar, Moss, Rock, Island, Star, Firefly, Riser, Rune, Ground, Wood, Flame, Crystal, Landmark, Flower, Blossom, Petal
 	};
 
 	/** @brief 点光源の種類。 */
@@ -295,6 +366,13 @@ private:
 	void ApplyColors();
 	KCE::Vector3 ColorOf(const Piece& piece) const;
 	float Rand01();
+
+	/** @brief 動きだした世界を1フレーム進める（色・草花・花びら） */
+	void UpdateAwakening(float dt);
+	/** @brief 波が足元から distance の所をどれだけ通ったか（0〜1） */
+	float AwakenAmount(float distance) const;
+	/** @brief 動きだした後の色。変わらない物は元の色 */
+	KCE::Vector3 AwakenColorOf(const Piece& piece) const;
 
 	/** @brief 魔法陣の円を線で描く。 */
 	void DrawCircle(float radius, float y, const KCE::Vector3& color, int segments) const;
@@ -385,6 +463,33 @@ private:
 	KCE::Vector3 moodLightTint_ = { 1.0f, 1.0f, 1.0f };
 	KCE::Vector3 moodFogColor_ = { 0.0f, 0.0f, 0.0f };
 	float moodWeight_ = 0.0f;
+
+	// 直り具合（0〜1）
+	float restore_ = 0.0f;
+	// 直り始めてからの秒（島や花びらの動き用）。負なら、StartAwakening の前
+	float awakenSec_ = -1.0f;
+	// 光と霧の変わり具合（0〜1）
+	float awakenLight_ = 0.0f;
+	// 色を塗り終わったか（終わったら毎フレーム塗らない）
+	bool awakenPainted_ = false;
+	KCE::Vector3 awakenCenter_ = { 0.0f, 0.0f, 0.0f };
+	// 後から咲く物・立ち直る物。piece は pieces_ の添字、scale は咲ききった大きさ
+	struct Bloom
+	{
+		size_t piece = 0;
+		KCE::Vector3 scale;
+		float distance = 0.0f;
+		// 入れ替わりに隠す物（欠けた柱）の添字。無ければ負
+		int replaced = -1;
+	};
+	std::vector<Bloom> blooms_;
+	// 舞う花びら（pieces_ の添字の範囲）
+	size_t petalBegin_ = 0;
+	size_t petalEnd_ = 0;
+
+	// 壊れ具合による光と霧の変え方（SetGrade）と、水晶に塗ってある分の重み
+	StageGrade grade_;
+	float paintedGradeWeight_ = 0.0f;
 
 	// カメラの位置（SetViewPosition）。渡されなければ粒は消さない
 	KCE::Vector3 viewPosition_ = { 0.0f, 0.0f, 0.0f };

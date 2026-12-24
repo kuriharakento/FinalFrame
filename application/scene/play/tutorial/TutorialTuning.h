@@ -17,10 +17,10 @@ public:
 	float roomHalfSize = 7.5f;
 	// 光る床に着いたとみなす半径（m）
 	float moveGoalRadius = 1.0f;
-	// 出口の扉の幅の半分（m）
-	float exitHalfWidth = 1.6f;
-	// 出口に入ったとみなす、壁からの深さ（m）
-	float exitDepth = 1.4f;
+	// 空間のゆがみが、自機からどれだけ離れて開くか（m）
+	float riftDistance = 5.0f;
+	// ここまで近づいたら吸い込まれる（m）
+	float riftEnterRadius = 1.4f;
 
 	// --- 進行 ---
 	// 成功の間（秒。実時間）。この間に成功の演出を見せて、次の手順へ進む
@@ -39,6 +39,13 @@ public:
 	int trainDamage = 3;
 	// 追いかける速さ（m/s）。遅く
 	float trainMoveSpeed = 1.8f;
+	// 突進型が予兆に入る距離（m）と、突進の長さ（m）。部屋が狭いので本編より短くして、反撃が届く所で止める
+	float trainRushRange = 5.5f;
+	float trainRushDistance = 7.5f;
+	// 突進型が、当たる何秒前から向きを固定するか。合図の光より早くして、光を見て横へ避ければ必ず外れるようにする
+	float trainRushLockSec = 0.9f;
+	// 金と赤が混ざる手順で、正しく防いでから次の色の敵に替えるまで（秒。実時間）
+	float mixedSwapSec = 1.0f;
 	// 的（動かない敵）の HP
 	int dummyHp = 60;
 	// 敵・的が倒れてから、補充するまでの間（秒。実時間）

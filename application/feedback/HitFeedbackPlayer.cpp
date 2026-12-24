@@ -123,7 +123,10 @@ void HitFeedbackPlayer::Play(const HitFeedbackProfile& profile, const HitContext
 	}
 	PlayHitStop(profile, context, scale);
 	PlaySlow(profile, scale);
-	PlayShake(profile, context, scale);
+	if (context.shakesCamera)
+	{
+		PlayShake(profile, context, scale);
+	}
 	PlayFlash(profile, context, scale);
 	PlayKnockback(profile, context, scale);
 	PlayVibration(profile, scale);
@@ -176,8 +179,9 @@ void HitFeedbackPlayer::PlayParticles(const HitFeedbackProfile& profile, const H
 		float size = 1.0f;
 		CyberBurst::Tone tone = CyberBurst::Tone::Hit;
 		BurstStyle(profile.particleName, size, tone);
-		burst_.Emit(position, context.direction, size, tone);
+		burst_.Emit(position, context.direction, size * context.impactScale, tone);
 	}
+	burst_.EmitSlash(position, context.slashDirection, context.slashLength, context.slashSec);
 
 	KCE::ParticleManager& particles = *KCE::ParticleManager::GetInstance();
 	if (!profile.particleName.empty() && EnsureParticleDefinition(particles, profile.particleName))
@@ -200,7 +204,8 @@ void HitFeedbackPlayer::PlayHitStop(const HitFeedbackProfile& profile, const Hit
 {
 	auto& time = KCE::TimeManager::GetInstance();
 	const KCE::GameObject* objects[2] = { context.attacker, context.target };
-	const float seconds[2] = { profile.hitStopAttackerSec * scale, profile.hitStopTargetSec * scale };
+	const bool fixed = context.hitStopSec >= 0.0f;
+	const float seconds[2] = { fixed ? context.hitStopSec : profile.hitStopAttackerSec * scale, fixed ? context.hitStopSec : profile.hitStopTargetSec * scale };
 	for (int i = 0; i < 2; ++i)
 	{
 		if (!objects[i] || seconds[i] <= 0.0f)
@@ -249,8 +254,8 @@ void HitFeedbackPlayer::PlayShake(const HitFeedbackProfile& profile, const HitCo
 	}
 	// 強さだけ変えたコピーを渡す（clock は "Real" など短い名前なので文字列の確保は起きない想定）
 	KCE::ShakeProfile shake = profile.shake;
-	shake.positionIntensity *= scale;
-	shake.rotationIntensity *= scale;
+	shake.positionIntensity *= scale * context.impactScale;
+	shake.rotationIntensity *= scale * context.impactScale;
 	camera_->StartShake(shake, context.direction);
 }
 
@@ -310,9 +315,13 @@ void HitFeedbackPlayer::PlayFlash(const HitFeedbackProfile& profile, const HitCo
 		slot->baseLighting = renderable->IsEnableLighting();
 		slot->baseForward = renderable->GetRenderingType() == KCE::RenderingType::Forward;
 	}
+	else
+	{
+		FollowBaseColor(*slot);
+	}
 	slot->active = true;
 	slot->target = context.target;
-	slot->flashRgb = { profile.flashColor[0], profile.flashColor[1], profile.flashColor[2] };
+	slot->flashRgb = { profile.flashColor[0] * context.flashTint.x, profile.flashColor[1] * context.flashTint.y, profile.flashColor[2] * context.flashTint.z };
 	slot->peak = std::clamp(scale, 0.0f, 1.0f);
 	slot->duration = profile.flashDurationSec;
 	slot->remaining = profile.flashDurationSec;
@@ -375,7 +384,21 @@ void HitFeedbackPlayer::PlayVibration(const HitFeedbackProfile& profile, float s
 	KCE::Input::GetInstance()->SetVibration(vibrationPad_, static_cast<WORD>(left), static_cast<WORD>(right));
 }
 
-void HitFeedbackPlayer::ApplyFlash(const FlashSlot& slot) const
+void HitFeedbackPlayer::FollowBaseColor(FlashSlot& slot) const
+{
+	KCE::IRenderable3d* renderable = slot.target->GetRenderable3d();
+	if (!renderable)
+	{
+		return;
+	}
+	const KCE::Vector4 current = renderable->GetColor();
+	if (current.x != slot.applied.x || current.y != slot.applied.y || current.z != slot.applied.z || current.w != slot.applied.w)
+	{
+		slot.baseColor = current;
+	}
+}
+
+void HitFeedbackPlayer::ApplyFlash(FlashSlot& slot) const
 {
 	KCE::IRenderable3d* renderable = slot.target->GetRenderable3d();
 	if (!renderable)
@@ -386,11 +409,12 @@ void HitFeedbackPlayer::ApplyFlash(const FlashSlot& slot) const
 	const float t = slot.duration > 0.0f ? std::clamp(slot.remaining / slot.duration, 0.0f, 1.0f) : 0.0f;
 	const float mix = slot.peak * (slot.fade == HitFlashFade::Smooth ? std::pow(t, kSmoothFadePower) : 1.0f);
 	const KCE::Vector4& base = slot.baseColor;
-	renderable->SetColor({
+	slot.applied = {
 		base.x + (slot.flashRgb.x - base.x) * mix,
 		base.y + (slot.flashRgb.y - base.y) * mix,
 		base.z + (slot.flashRgb.z - base.z) * mix,
-		base.w });
+		base.w };
+	renderable->SetColor(slot.applied);
 }
 
 void HitFeedbackPlayer::RestoreFlash(FlashSlot& slot) const
@@ -419,6 +443,7 @@ void HitFeedbackPlayer::Update()
 		{
 			continue;
 		}
+		FollowBaseColor(slot);
 		const float dt = slot.useRealClock ? realDt : slot.target->GetDeltaTime();
 		slot.remaining -= dt;
 		if (slot.remaining <= 0.0f)

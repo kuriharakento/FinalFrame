@@ -260,6 +260,12 @@ void SoundBoard::SetUserVolume(float bgm, float se)
 	ApplyLoopVolumes();
 }
 
+void SoundBoard::SetBgmDuck(float scale)
+{
+	bgmDuck_ = std::clamp(scale, 0.0f, 1.0f);
+	ApplyLoopVolumes();
+}
+
 void SoundBoard::ApplyLoopVolumes() const
 {
 	for (const Sound& sound : sounds_)

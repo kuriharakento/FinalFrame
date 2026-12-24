@@ -75,6 +75,10 @@ RushEnemyTuning::RushEnemyTuning()
 	Register("hitStunSec", &hitStunSec);
 	Register("deathDelaySec", &deathDelaySec);
 	Register("bodyRadius", &bodyRadius);
+	Register("recoilDegrees", &recoil.degrees);
+	Register("recoilSquash", &recoil.squash);
+	Register("recoilSec", &recoil.sec);
+	Register("recoilGuardedRatio", &recoil.guardedRatio);
 }
 
 // ------------------------------------------------------------
@@ -116,6 +120,7 @@ void RushEnemy::Spawn(const RushEnemyTuning& tuning, const Vector3& position)
 	{
 		return;
 	}
+	recoil_.Reset();
 	object_->SetPosition({ position.x, kRusherHeight, position.z });
 	object_->SetRotation({ 0.0f, 0.0f, 0.0f });
 	object_->SetScale(kRusherScale);
@@ -345,6 +350,11 @@ void RushEnemy::ApplyMotion(const RushEnemyTuning& tuning)
 	// 予兆の縮みで高さを合わせているときは、そのままにする
 	const float height = state_ == State::Telegraph ? object_->GetPosition().y : kRusherHeight;
 	EnemyMotion::Apply(*object_, kind, motionClock_, timer_, progress, height, kRusherScale, std::atan2(facing_.x, facing_.z), kRushEnemyPoses);
+	if (state_ == State::Dead)
+	{
+		recoil_.Reset();
+	}
+	recoil_.Apply(*object_, tuning.recoil, state_ == State::Telegraph || state_ == State::Rush);
 }
 
 void RushEnemy::UpdateState(const RushEnemyTuning& tuning, const Vector3& playerPosition, float arenaLimit)

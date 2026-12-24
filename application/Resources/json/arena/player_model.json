@@ -17,6 +17,7 @@
   "dodgeClipEnd": 1.0,
   "parryStanceEnd": 0.5,
   "parryClipEnd": 1.0,
+  "slashScale": 1.6,
   "scarfGravity": 7.0,
   "scarfBackPush": 3.2,
   "scarfDrag": 3.0,

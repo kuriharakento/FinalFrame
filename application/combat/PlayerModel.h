@@ -60,6 +60,8 @@ public:
 	// パリィのクリップで、構えが終わる秒・全体の長さ
 	float parryStanceEnd = 0.5f;
 	float parryClipEnd = 1.0f;
+	// 剣の軌跡の大きさ。刃先に近いほど外へ広げる（1 で剣の長さどおり）
+	float slashScale = 1.6f;
 
 	// 首のマフラーの揺れ方
 	PlayerScarfTuning scarf;
@@ -95,14 +97,47 @@ public:
 	 */
 	void Update(float dt, const PlayerCombat& combat, const PlayerDodge& dodge, const PlayerParry& parry, float moveSpeed);
 
+	/** @brief 画の切り替えで急に向きを変えたとき、マフラーが体に巻き付かないように垂らし直す */
+	void ResetScarf();
+
 	/** @brief 被弾の動きを頭から出す。続けて当たっても毎回出し直す */
 	void PlayHit();
 
 	/** @brief 攻撃の動きを、指定の秒で1回振り切る（スキル用。終わるまで移動の動きに戻さない） */
 	void PlaySkill(float sec);
 
+	/** @brief 飛び込んで着地する動きを、指定の秒で1回見せる（入場の演出用） */
+	void PlayLeap(float sec);
+
+	/**
+	 * @brief 必殺の構えと振り抜きを、進みに合わせて見せる。見せている間は毎フレーム、Update の前に呼ぶ。
+	 * @param motion 0〜1 が構え、1〜2 が振り抜き
+	 * @param restart 始めの1回だけ true
+	 */
+	void PoseFinal(float motion, bool restart);
+
+	/**
+	 * @brief クリアの動き。待機から剣を振り上げて、振り抜いて、構え直して立つ。演出の間は Update の代わりに毎フレーム呼ぶ。
+	 * @param elapsedSec 演出が始まってからの秒
+	 */
+	void UpdateVictory(float elapsedSec);
+
 	/** @brief 攻撃中なら、剣の通った跡を光の線で描く。軌跡のデータが無ければ何もしない */
 	void DrawSlashTrail() const;
+
+	/**
+	 * @brief 今の攻撃の動きで、刃が画面の上を通る向き（ワールド。奥行きは見ない）。
+	 * @return 長さ1の向き。軌跡のデータが無ければ、自機から見て右
+	 */
+	KCE::Vector3 GetSlashDirection() const;
+
+	/**
+	 * @brief 攻撃中の剣の位置を求める（剣の光を置く所）。
+	 * @param ratio 根元が 0、先端が 1
+	 * @param out ワールドの位置
+	 * @return 攻撃中で、軌跡のデータがあれば true
+	 */
+	bool GetSwordPoint(float ratio, KCE::Vector3& out) const;
 
 	PlayerModelTuning& GetTuning() { return tuning_; }
 
@@ -118,6 +153,7 @@ private:
 		Dodge,
 		Parry,
 		Hit,
+		Victory,
 	};
 
 	/** @brief モデルと一緒に作った剣の軌跡（trail.json）を読む。無くても動く */

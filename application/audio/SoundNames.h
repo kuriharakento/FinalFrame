@@ -15,6 +15,11 @@ inline constexpr char kPlayerHurt[] = "player_hurt";
 
 // --- 敵 ---
 inline constexpr char kAttackCue[] = "attack_cue";
+inline constexpr char kEnemySlam[] = "enemy_slam";
+inline constexpr char kEnemySlash[] = "enemy_slash";
+inline constexpr char kEnemyDash[] = "enemy_dash";
+inline constexpr char kEnemyShot[] = "enemy_shot";
+inline constexpr char kEnemyImpact[] = "enemy_impact";
 inline constexpr char kEnemyDown[] = "enemy_down";
 inline constexpr char kBossAppear[] = "boss_appear";
 

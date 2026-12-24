@@ -5,6 +5,7 @@
 
 #include "math/Vector3.h"
 #include "math/Vector4.h"
+#include "EnemyMotion.h"
 #include "scene/play/arena/ArenaTuning.h"
 
 namespace KCE
@@ -69,6 +70,8 @@ public:
 	float deathDelaySec = 0.45f;
 	// 体の当たり判定の半径（m）
 	float bodyRadius = 0.75f;
+	// 斬られたときの、のけぞり（見た目だけ）
+	EnemyMotion::RecoilTuning recoil;
 };
 
 /**
@@ -117,6 +120,13 @@ public:
 
 	/** @brief 出す。HP・色・大きさを初期化する */
 	void Spawn(const ShooterEnemyTuning& tuning, const KCE::Vector3& position);
+
+	/**
+	 * @brief 斬られた向きへ、のけぞらせる（見た目だけ。状態は変えない）。
+	 * @param direction 傾く向き（ワールド）
+	 * @param strength 強さの倍率
+	 */
+	void StartRecoil(const KCE::Vector3& direction, float strength) { recoil_.Start(direction, strength); }
 
 	/** @brief 弾ごと隠して枠を空ける。フラッシュ中なら先に止める */
 	void Despawn(HitFeedbackPlayer& feedback);
@@ -214,6 +224,8 @@ private:
 	// 今の状態に入ってからの経過秒（敵の時計）
 	float timer_ = 0.0f;
 	float motionClock_ = 0.0f;
+	// 斬られたときの傾き
+	EnemyMotion::Recoil recoil_;
 	// 次の予兆までの残り秒
 	float cooldown_ = 0.0f;
 	// 横へ流れる向き（1 か -1）と、撃つ時刻をずらす枠の番号

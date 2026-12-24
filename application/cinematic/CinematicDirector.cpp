@@ -30,6 +30,7 @@ void CinematicDirector::Initialize(KCE::SceneManager* sceneManager)
 	canvas_.Initialize(sceneManager);
 	hasPending_ = false;
 	playing_ = false;
+	holding_ = false;
 	barRate_ = 0.0f;
 	cover_ = 1.0f;
 }
@@ -58,17 +59,24 @@ void CinematicDirector::Update()
 			cutscene->Skip();
 		}
 	}
-	else if (hasPending_ && !cutscene->IsPlaying())
+	else if (hasPending_ && (!cutscene->IsPlaying() || (pending_.cut && cutscene->GetState() == KCE::CutsceneManager::State::BlendingOut)))
 	{
 		hasPending_ = false;
 		KCE::CutsceneRequest request;
 		request.sequencePath = pending_.file;
-		request.blendInTime = kBlendInSec;
+		request.blendInTime = pending_.cut ? 0.0f : kBlendInSec;
 		request.blendOutTime = kBlendOutSec;
 		request.useOrigin = pending_.useOrigin;
 		request.originPosition = pending_.origin;
 		request.originYaw = pending_.yaw;
+		request.holdCameraAfterFinish = pending_.holdCamera;
 		playing_ = cutscene->Play(request);
+		holding_ = playing_ && pending_.holdCamera;
+		if (playing_ && pending_.cut)
+		{
+			// 画が切り替わるので、帯も最初から出しておく
+			barRate_ = 1.0f;
+		}
 	}
 
 	cover_ = (std::max)(0.0f, cover_ - (std::min)(KCE::RealClock().GetDeltaTime(), kCoverMaxStepSec) / kCoverFadeSec);
@@ -79,10 +87,11 @@ void CinematicDirector::Update()
 void CinematicDirector::Stop()
 {
 	hasPending_ = false;
-	if (playing_)
+	if (playing_ || holding_)
 	{
 		KCE::CutsceneManager::GetInstance()->Stop();
 		playing_ = false;
+		holding_ = false;
 	}
 	barRate_ = 0.0f;
 }

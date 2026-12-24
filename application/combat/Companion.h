@@ -1,4 +1,5 @@
 #pragma once
+#include "CompanionBody.h"
 #include "CompanionTuning.h"
 #include "math/Vector3.h"
 
@@ -94,6 +95,9 @@ public:
 	 */
 	void Reset(const KCE::Vector3& playerPosition);
 
+	/** @brief 演出のために、位置を直接決める。Update の後に呼ぶ */
+	void SetPosition(const KCE::Vector3& position);
+
 	/**
 	 * @brief 動きを1フレーム進める。
 	 * @param dt プレイヤーの時計の経過秒
@@ -113,6 +117,17 @@ public:
 	 */
 	void OnParrySuccess();
 
+	/**
+	 * @brief クリアの演出に入る。主人公の肩の横に並ぶ。Reset まで続く
+	 * @param playerPosition 主人公の位置
+	 * @param playerYaw 主人公の向き（Y 回転、ラジアン）
+	 */
+	void StartEnding(const KCE::Vector3& playerPosition, float playerYaw);
+	/** @brief 吸い込んだ力の量（0〜1）。強いほど光って、少し昇る */
+	void SetEndingGlow(float glow) { endingGlow_ = glow; }
+	/** @brief 体の位置。破片を吸い込む先に使う */
+	const KCE::Vector3& GetEndingPosition() const { return position_; }
+
 	/** @brief ジャスト回避が成立した。justDodgeSupport が true なら、短く援護の反撃を入れる */
 	void OnJustDodge();
 
@@ -129,8 +144,21 @@ public:
 	 */
 	bool ConsumeStrike(CompanionStrike& outStrike);
 
+	/**
+	 * @brief 喜ぶ・驚く・宙返りの動きをさせる。見た目だけで、位置や技には影響しない。
+	 * @details 演出から好きなときに呼んでよい。技の最中なら、喜びと宙返りは終わってから始まる
+	 */
+	void PlayEmote(CompanionEmote emote) { body_.PlayEmote(emote); }
+
 	/** @brief クールダウンを即座に終わらせる（デバッグ用） */
 	void ResetCooldown() { cooldownRemaining_ = 0.0f; }
+
+	/**
+	 * @brief このフレームだけ画面から外す。居場所は変えないので、次の更新で元に戻る。
+	 *
+	 * - 必殺技の画で、カメラの前をふさがないように使う
+	 */
+	void HideVisual();
 
 	/** @brief 線の演出（ガードの輪・受け止めの輪・衝撃波）とデバッグ表示を描く */
 	void DrawLines() const;
@@ -167,6 +195,9 @@ private:
 	/** @brief アリーナの外に出ないように位置を収める */
 	void ClampToArena();
 
+	/** @brief クリアの演出の間の位置 */
+	KCE::Vector3 ComputeEndingTarget(const CompanionContext& context) const;
+
 	/** @brief 戦闘中か（敵がいて、カメラの向きが分かる） */
 	static bool IsCombat(const CompanionContext& context) { return context.hasEnemy && context.hasView; }
 	/** @brief 戦闘中に左右どちらへ出るかを決めて、なめらかに寄せる */
@@ -187,12 +218,20 @@ private:
 	/** @brief まとう光を付いてこさせる。戦闘に入ったら弱いほうに替える */
 	void UpdateAura();
 
-	/** @brief 見た目（位置・色・大きさ）をオブジェクトに反映する */
-	void ApplyVisual();
+	/** @brief もうすぐ光の弾を撃つなら、溜めの進み（0〜1）。撃たないなら 0 */
+	float GetBoltCharge() const;
+	/** @brief 状態から、体の動作を選ぶ */
+	CompanionMotion SelectMotion() const;
 
-	// 見た目のオブジェクト。所有は GameObjectManager。シーンの間は生きている（Finalize で捨てる）
-	KCE::GameObject* object_ = nullptr;
-	// 足元を回る輪。所有は GameObjectManager。object_ と同じ寿命
+	/**
+	 * @brief 見た目（位置・色・大きさ・体の形）をオブジェクトに反映する
+	 * @param realDt 体の形を進める実時間の秒
+	 */
+	void ApplyVisual(float realDt);
+
+	// 体。部品に分かれていて、形はここが決める
+	CompanionBody body_;
+	// 足元を回る輪。所有は GameObjectManager。シーンの間は生きている（Finalize で捨てる）
 	KCE::GameObject* halo_ = nullptr;
 	// 輪の回転（ラジアン。2π で巻き戻す）
 	float haloAngle_ = 0.0f;
@@ -218,6 +257,10 @@ private:
 	// 光の粒の強さと体の明るさ（1 でふだんどおり。戦闘中は combatLightScale / combatBodyScale へ寄る）
 	float lightScale_ = 1.0f;
 	float bodyScale_ = 1.0f;
+
+	// クリアの演出の間か。吸い込んだ力の量（0〜1）
+	bool ending_ = false;
+	float endingGlow_ = 0.0f;
 
 	// 構えが終わったあと、前に残る残り秒（プレイヤーの時計）
 	float guardHoldRemaining_ = 0.0f;

@@ -79,6 +79,9 @@
     <ClCompile Include="combat\behavior\BehaviorRunner.cpp">
       <Filter>combat\behavior</Filter>
     </ClCompile>
+    <ClCompile Include="combat\CompanionBody.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
     <ClCompile Include="combat\Companion.cpp">
       <Filter>combat</Filter>
     </ClCompile>
@@ -148,11 +151,23 @@
     <ClCompile Include="audio\SoundBoard.cpp">
       <Filter>audio</Filter>
     </ClCompile>
+    <ClCompile Include="feedback\EnemyAttackFx.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
+    <ClCompile Include="feedback\SpaceRift.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
     <ClCompile Include="feedback\AttackCue.cpp">
       <Filter>feedback</Filter>
     </ClCompile>
     <ClCompile Include="feedback\ChromaticPulse.cpp">
       <Filter>feedback</Filter>
+    </ClCompile>
+    <ClCompile Include="feedback\FrameCut.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\FinalFrameShow.cpp">
+      <Filter>combat</Filter>
     </ClCompile>
     <ClCompile Include="feedback\CyberBurst.cpp">
       <Filter>feedback</Filter>
@@ -188,6 +203,9 @@
     <ClCompile Include="camera\FollowCameraController.cpp">
       <Filter>camera</Filter>
     </ClCompile>
+    <ClCompile Include="scene\play\arena\ArenaEntrance.cpp">
+      <Filter>scene\play\arena</Filter>
+    </ClCompile>
     <ClCompile Include="scene\play\arena\ArenaFlow.cpp">
       <Filter>scene\play\arena</Filter>
     </ClCompile>
@@ -212,6 +230,12 @@
     <ClCompile Include="scene\play\arena\StageField.cpp">
       <Filter>scene\play\arena</Filter>
     </ClCompile>
+    <ClCompile Include="feedback\SwordLight.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\play\arena\WorldCorruption.cpp">
+      <Filter>scene\play\arena</Filter>
+    </ClCompile>
     <ClCompile Include="ui\GameHud.cpp">
       <Filter>ui</Filter>
     </ClCompile>
@@ -222,6 +246,9 @@
       <Filter>ui</Filter>
     </ClCompile>
     <ClCompile Include="scene\play\tutorial\TutorialDirector.cpp">
+      <Filter>scene\play\tutorial</Filter>
+    </ClCompile>
+    <ClCompile Include="scene\play\tutorial\TutorialRoom.cpp">
       <Filter>scene\play\tutorial</Filter>
     </ClCompile>
     <ClCompile Include="scene\play\tutorial\TutorialScene.cpp">
@@ -250,6 +277,9 @@
     </ClInclude>
     <ClInclude Include="combat\behavior\BehaviorRunner.h">
       <Filter>combat\behavior</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\CompanionBody.h">
+      <Filter>combat</Filter>
     </ClInclude>
     <ClInclude Include="combat\Companion.h">
       <Filter>combat</Filter>
@@ -335,11 +365,23 @@
     <ClInclude Include="audio\SoundNames.h">
       <Filter>audio</Filter>
     </ClInclude>
+    <ClInclude Include="feedback\EnemyAttackFx.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\SpaceRift.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
     <ClInclude Include="feedback\AttackCue.h">
       <Filter>feedback</Filter>
     </ClInclude>
     <ClInclude Include="feedback\ChromaticPulse.h">
       <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\FrameCut.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\FinalFrameShow.h">
+      <Filter>combat</Filter>
     </ClInclude>
     <ClInclude Include="feedback\CyberBurst.h">
       <Filter>feedback</Filter>
@@ -379,6 +421,9 @@
     </ClInclude>
     <ClInclude Include="camera\FollowCameraController.h">
       <Filter>camera</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\arena\ArenaEntrance.h">
+      <Filter>scene\play\arena</Filter>
     </ClInclude>
     <ClInclude Include="scene\play\arena\ArenaFlow.h">
       <Filter>scene\play\arena</Filter>
@@ -422,6 +467,12 @@
     <ClInclude Include="scene\play\arena\StageField.h">
       <Filter>scene\play\arena</Filter>
     </ClInclude>
+    <ClInclude Include="feedback\SwordLight.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\arena\WorldCorruption.h">
+      <Filter>scene\play\arena</Filter>
+    </ClInclude>
     <ClInclude Include="ui\GameHud.h">
       <Filter>ui</Filter>
     </ClInclude>
@@ -435,6 +486,9 @@
       <Filter>ui</Filter>
     </ClInclude>
     <ClInclude Include="scene\play\tutorial\TutorialDirector.h">
+      <Filter>scene\play\tutorial</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\tutorial\TutorialRoom.h">
       <Filter>scene\play\tutorial</Filter>
     </ClInclude>
     <ClInclude Include="scene\play\tutorial\TutorialScene.h">

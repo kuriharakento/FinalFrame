@@ -33,6 +33,14 @@ struct ComboStepTuning
 	std::string hitProfile = "weak";
 	// 体の動きに使うコンボの段（1〜3）。分岐だけ JSON に出す
 	int motionStep = 1;
+	// 当てたときに、自機と敵が止まる時間（秒。実時間）。強さの影響は受けない
+	float hitStopSec = 0.05f;
+	// 火花とカメラの揺れに掛ける倍率
+	float impactScale = 1.0f;
+	// 敵ののけぞりに掛ける倍率
+	float recoilScale = 1.0f;
+	// 当たった所に残す、斬った向きの線の長さ（m）
+	float slashLength = 2.4f;
 };
 
 /**
@@ -70,6 +78,11 @@ public:
 	int playerMaxHp = 100;
 	// 被弾後の無敵時間（秒）
 	float playerInvincibleSec = 0.6f;
+	// 斬った向きの線が消えるまで（秒。実時間）
+	float slashMarkSec = 0.16f;
+	// 3段目を当てたときのカメラの寄り（視野角の差。度。負で寄る）と、戻りきるまで（秒）
+	float finisherZoomFovDegrees = -5.0f;
+	float finisherZoomSec = 0.35f;
 	// 判定の範囲を線で描くか（デバッグ表示）
 	bool showHitbox = true;
 };

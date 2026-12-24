@@ -139,6 +139,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="combat\behavior\BehaviorGraph.cpp" />
     <ClCompile Include="combat\behavior\BehaviorRunner.cpp" />
     <ClCompile Include="combat\Companion.cpp" />
+    <ClCompile Include="combat\CompanionBody.cpp" />
     <ClCompile Include="combat\CompanionTuning.cpp" />
     <ClCompile Include="combat\Boss.cpp" />
     <ClCompile Include="combat\BossAttackTable.cpp" />
@@ -162,7 +163,11 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="audio\CombatAudio.cpp" />
     <ClCompile Include="audio\SoundBoard.cpp" />
     <ClCompile Include="feedback\AttackCue.cpp" />
+    <ClCompile Include="feedback\SpaceRift.cpp" />
     <ClCompile Include="feedback\ChromaticPulse.cpp" />
+    <ClCompile Include="feedback\EnemyAttackFx.cpp" />
+    <ClCompile Include="feedback\FrameCut.cpp" />
+    <ClCompile Include="combat\FinalFrameShow.cpp" />
     <ClCompile Include="feedback\HitFeedbackPlayer.cpp" />
     <ClCompile Include="feedback\CyberBurst.cpp" />
     <ClCompile Include="feedback\HitFeedbackProfile.cpp" />
@@ -171,18 +176,22 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="camera\FollowCameraController.cpp" />
     <ClCompile Include="scene\play\arena\ArenaTuning.cpp" />
     <ClCompile Include="scene\play\arena\ArenaFlow.cpp" />
+    <ClCompile Include="scene\play\arena\ArenaEntrance.cpp" />
     <ClCompile Include="ui\MenuOverlay.cpp" />
     <ClCompile Include="ui\SettingsPanel.cpp" />
     <ClCompile Include="settings\GameSettings.cpp" />
     <ClCompile Include="ui\ResultScreen.cpp" />
     <ClCompile Include="cinematic\CinematicDirector.cpp" />
     <ClCompile Include="scene\play\arena\StageField.cpp" />
+    <ClCompile Include="feedback\SwordLight.cpp" />
+    <ClCompile Include="scene\play\arena\WorldCorruption.cpp" />
     <ClCompile Include="scene\play\title\TitleScene.cpp" />
     <ClCompile Include="ui\GameHud.cpp" />
     <ClCompile Include="ui\HudCanvas.cpp" />
     <ClCompile Include="ui\HudTuning.cpp" />
     <ClCompile Include="scene\play\tutorial\TutorialDirector.cpp" />
     <ClCompile Include="scene\play\tutorial\TutorialScene.cpp" />
+    <ClCompile Include="scene\play\tutorial\TutorialRoom.cpp" />
     <ClCompile Include="scene\play\tutorial\TutorialTuning.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -200,6 +209,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="combat\behavior\BehaviorGraph.h" />
     <ClInclude Include="combat\behavior\BehaviorRunner.h" />
     <ClInclude Include="combat\Companion.h" />
+    <ClInclude Include="combat\CompanionBody.h" />
     <ClInclude Include="combat\CompanionTuning.h" />
     <ClInclude Include="combat\Boss.h" />
     <ClInclude Include="combat\BossAttackTable.h" />
@@ -228,7 +238,11 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="audio\SoundBoard.h" />
     <ClInclude Include="audio\SoundNames.h" />
     <ClInclude Include="feedback\AttackCue.h" />
+    <ClInclude Include="feedback\EnemyAttackFx.h" />
+    <ClInclude Include="feedback\SpaceRift.h" />
     <ClInclude Include="feedback\ChromaticPulse.h" />
+    <ClInclude Include="feedback\FrameCut.h" />
+    <ClInclude Include="combat\FinalFrameShow.h" />
     <ClInclude Include="feedback\HitFeedbackPlayer.h" />
     <ClInclude Include="feedback\CyberBurst.h" />
     <ClInclude Include="feedback\HitFeedbackProfile.h" />
@@ -237,6 +251,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="camera\FollowCameraController.h" />
     <ClInclude Include="scene\play\arena\ArenaTuning.h" />
     <ClInclude Include="scene\play\arena\ArenaFlow.h" />
+    <ClInclude Include="scene\play\arena\ArenaEntrance.h" />
     <ClInclude Include="scene\play\PlaySettings.h" />
     <ClInclude Include="ui\MenuOverlay.h" />
     <ClInclude Include="ui\MenuCursor.h" />
@@ -249,6 +264,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="ui\InputDevice.h" />
     <ClInclude Include="ui\ControlsHelp.h" />
     <ClInclude Include="scene\play\arena\StageField.h" />
+    <ClInclude Include="feedback\SwordLight.h" />
+    <ClInclude Include="scene\play\arena\WorldCorruption.h" />
     <ClInclude Include="scene\play\title\TitleScene.h" />
     <ClInclude Include="ui\GameHud.h" />
     <ClInclude Include="ui\HudCanvas.h" />
@@ -256,6 +273,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="ui\HudTuning.h" />
     <ClInclude Include="scene\play\tutorial\TutorialDirector.h" />
     <ClInclude Include="scene\play\tutorial\TutorialScene.h" />
+    <ClInclude Include="scene\play\tutorial\TutorialRoom.h" />
     <ClInclude Include="scene\play\tutorial\TutorialTuning.h" />
   </ItemGroup>
   <ItemGroup>

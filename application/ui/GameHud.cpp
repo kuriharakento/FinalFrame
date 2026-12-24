@@ -100,11 +100,22 @@ constexpr float kTitleFontSize = 88.0f;
 constexpr float kTitleSubFontSize = 28.0f;
 constexpr float kSkipHintInset = 56.0f;
 constexpr const char* kIntroSkipText = "攻撃 / 回避でスキップ";
+// 必殺の題字。右端の位置と、下に引く線、ずらして重ねる影
+constexpr float kFinalTitleRight = 1800.0f;
+constexpr float kFinalTitleY = 800.0f;
+constexpr float kFinalTitleFontSize = 116.0f;
+constexpr float kFinalLineTop = 142.0f;
+constexpr float kFinalLineWidth = 660.0f;
+constexpr float kFinalLineHeight = 6.0f;
+constexpr float kFinalLineParts[] = { 400.0f, 120.0f, 56.0f, 24.0f, 12.0f };
+constexpr float kFinalLineGap = 12.0f;
+constexpr float kFinalGhostShift = 9.0f;
+constexpr Vector4 kFinalCyan = { 0.10f, 0.85f, 1.0f, 1.0f };
 // 中央の大きな文字
 constexpr float kCalloutSec = 0.7f;
-// 中央下の短い文と、反撃の窓の表示
+// 上の短い文と、反撃の窓の表示。中央に出すと自機と重なる
 constexpr float kMessageSec = 1.4f;
-constexpr float kMessageY = 500.0f;
+constexpr float kMessageY = 170.0f;
 constexpr float kMessageFontSize = 46.0f;
 // 反撃の札。敵と光が集まる中央を避けて、コンボの反対側（右）に出す
 constexpr float kCounterRight = 90.0f;
@@ -179,6 +190,7 @@ constexpr ActionKeys kActionKeys[] = {
 	{ "attack", { InputIcon::KeyJ, InputIcon::MouseLeft, kNone, kNone, kNone }, { InputIcon::PadX, kNone, kNone } },
 	{ "dodge", { InputIcon::KeySpace, InputIcon::KeyShift, kNone, kNone, kNone }, { InputIcon::PadA, kNone, kNone } },
 	{ "parry", { InputIcon::KeyK, InputIcon::MouseRight, kNone, kNone, kNone }, { InputIcon::PadB, InputIcon::PadLB, kNone } },
+	{ "defend", { InputIcon::KeyK, InputIcon::KeySpace, kNone, kNone, kNone }, { InputIcon::PadB, InputIcon::PadA, kNone } },
 };
 
 Vector4 ColorOf(const Vector3& rgb, float alpha = 1.0f)
@@ -314,11 +326,16 @@ void GameHud::Update(const HudFrame& frame)
 	usingGamepad_ = UpdateUsingGamepad(usingGamepad_);
 
 	canvas_.Begin();
-	enterTime_ = frame.hidden || frame.cinematic.letterbox01 > 0.0f ? 0.0f : enterTime_ + dt;
+	enterTime_ = frame.hidden || frame.finalShow.active || frame.cinematic.letterbox01 > 0.0f ? 0.0f : enterTime_ + dt;
 	// 見せ場の間は、普段の HUD を出さない（文字は帯より手前に出てしまう）
-	if (frame.cinematic.letterbox01 > 0.0f)
+	if (frame.cinematic.letterbox01 > 0.0f || frame.finished)
 	{
 		SubmitCinematic(frame.cinematic);
+		return;
+	}
+	if (frame.finalShow.active)
+	{
+		SubmitFinal(frame.finalShow);
 		return;
 	}
 	SubmitDamageEdge();
@@ -414,6 +431,32 @@ void GameHud::SubmitCinematic(const HudCinematicState& cinematic)
 	}
 }
 
+void GameHud::SubmitFinal(const HudFinalState& state)
+{
+	// 前の「PERFECT」などが、見せ場の後に出てこないように捨てる
+	calloutText_ = nullptr;
+	messageText_ = nullptr;
+	canvas_.SetOffset(0.0f, 0.0f);
+	canvas_.SetAlpha(1.0f);
+	if (state.titleAlpha <= 0.0f)
+	{
+		return;
+	}
+	// 自機は左、敵は中央より右に映るので、空いている右下に置く
+	canvas_.SetAlpha(state.titleAlpha);
+	// 自機の色の影をずらして重ねて、信号がぶれたように見せる
+	canvas_.Text("FINAL FRAME", kFinalTitleRight - kFinalGhostShift, kFinalTitleY, kFinalTitleFontSize, kFinalCyan, TextAlign::Right, false, 0.0f, true);
+	canvas_.Text("FINAL FRAME", kFinalTitleRight, kFinalTitleY, kFinalTitleFontSize, ColorOf(tuning_.bone), TextAlign::Right, false, 0.0f, true, tuning_.comboOutline);
+	// 下線は、右へ行くほど短く途切れるデータの帯
+	float x = kFinalTitleRight - kFinalLineWidth;
+	for (const float width : kFinalLineParts)
+	{
+		canvas_.Rect(x, kFinalTitleY + kFinalLineTop, width, kFinalLineHeight, kFinalCyan);
+		x += width + kFinalLineGap;
+	}
+	canvas_.SetAlpha(1.0f);
+}
+
 void GameHud::SubmitCallout(float dt)
 {
 	if (!calloutText_ || callout_ >= kCalloutSec)
@@ -446,7 +489,7 @@ void GameHud::SubmitMessage(float dt)
 	// 後半で薄くする
 	canvas_.SetAlpha(std::clamp((1.0f - message_ / kMessageSec) * 2.0f, 0.0f, 1.0f));
 	canvas_.Text(messageText_, HudCanvas::kScreenWidth * kHalf, kMessageY, kMessageFontSize,
-		ColorOf(tuning_.bone), TextAlign::Center, true, 0.0f, true);
+		ColorOf(tuning_.bone), TextAlign::Center, true, 0.0f, true, tuning_.comboOutline);
 	canvas_.SetAlpha(1.0f);
 }
 
@@ -553,16 +596,6 @@ void GameHud::SubmitSkill(const HudSkillState& skill, const HudAssistState& assi
 	constexpr float kBottom = 118.0f;
 	constexpr float kDashMark = 0.3f;
 	constexpr float kFontSize = 26.0f;
-	constexpr float kCinemaBar = 110.0f;
-	if (skill.cinematic)
-	{
-		const float w = HudCanvas::kScreenWidth;
-		const float h = HudCanvas::kScreenHeight;
-		canvas_.Rect(0.0f, 0.0f, w, h, { 0.02f, 0.02f, 0.08f, 0.35f });
-		canvas_.Rect(0.0f, 0.0f, w, kCinemaBar, UiTheme::kInk);
-		canvas_.Rect(0.0f, h - kCinemaBar, w, kCinemaBar, UiTheme::kInk);
-		return;
-	}
 	const float x = (HudCanvas::kScreenWidth - kWidth) * 0.5f;
 	const float y = HudCanvas::kScreenHeight - kBottom;
 	const Vector4 color = skill.finalReady ? UiTheme::kGold : UiTheme::kAccent;
@@ -614,7 +647,7 @@ void GameHud::SubmitAssist(const HudAssistState& assist, float x, float iconY)
 // ------------------------------------------------------------
 void GameHud::SubmitDefendPrompt(const HudFrame& frame)
 {
-	// チュートリアルの板があるときは、その上へ逃がす
+	// チュートリアルの板があるときは、その上へ逃がす。自機と床の光に重ならないように右へずらす
 	const float kCenterY = frame.tutorial.visible ? 690.0f : 800.0f;
 	constexpr float kIconHeight = 64.0f;
 	constexpr float kSlotWidth = 152.0f;
@@ -625,7 +658,8 @@ void GameHud::SubmitDefendPrompt(const HudFrame& frame)
 	constexpr float kLabelFontSize = 26.0f;
 	constexpr float kPulseHz = 6.0f;
 	const float pulse = 0.5f + 0.5f * std::sin(time_ * kPulseHz * kTwoPi);
-	const float x = HudCanvas::kScreenWidth * kHalf;
+	constexpr float kTutorialShiftX = 330.0f;
+	const float x = HudCanvas::kScreenWidth * kHalf + (frame.tutorial.visible ? kTutorialShiftX : 0.0f);
 	const float grow = 8.0f * pulse;
 	// 予兆と同じ色。金はパリィ、赤は回避
 	const Vector4 kParryColor = { 1.0f, 0.74f, 0.2f, 1.0f };

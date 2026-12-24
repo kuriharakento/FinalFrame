@@ -29,6 +29,7 @@
 #include "gameobject/component/collision/GameObjectCollisionManager.h"
 #include "gameobject/manager/GameObjectManager.h"
 #include "time/TimeManager.h"
+#include "feedback/FrameCut.h"
 #include "feedback/GameClockNames.h"
 
 namespace KCE
@@ -142,6 +143,9 @@ void MyGame::Initialize()
 	// GPUの完了待ちをしてから中間リソースを解放
 	dxCommon_->ExecuteAndWait();
 	TextureManager::GetInstance()->ClearIntermediateResources();
+
+	// 必殺で止めた世界を斬るパス。ポストプロセスより前に置いて、斬り口をブルームで光らせる
+	GetRenderPipeline()->InsertPassAfter("DepthOfField", std::make_unique<FrameCutPass>());
 
 	// アクション入力の初期化。シーンの初期化でロックを掛けられるよう先にやる
 	GameInput::GetInstance()->Initialize();

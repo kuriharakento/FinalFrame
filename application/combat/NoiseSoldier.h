@@ -6,6 +6,7 @@
 #include "combat/behavior/BehaviorRunner.h"
 #include "math/Vector3.h"
 #include "math/Vector4.h"
+#include "EnemyMotion.h"
 #include "scene/play/arena/ArenaTuning.h"
 
 namespace KCE
@@ -69,6 +70,8 @@ public:
 	int debrisCount = 8;
 	// 行動グラフ（json/arena/behavior/noise_soldier.json）で動かすか。false は旧実装。切り替えは次に出す敵から効く
 	bool useBehaviorGraph = false;
+	// 斬られたときの、のけぞり（見た目だけ）
+	EnemyMotion::RecoilTuning recoil;
 };
 
 /**
@@ -111,6 +114,13 @@ public:
 	 * @param graph 動かす行動グラフ。所有しない（倒れて枠が空くまで生きている前提）。nullptr なら旧実装で動く
 	 */
 	void Spawn(const NoiseSoldierTuning& tuning, const KCE::Vector3& position, const BehaviorGraph* graph = nullptr);
+
+	/**
+	 * @brief 斬られた向きへ、のけぞらせる（見た目だけ。状態は変えない）。
+	 * @param direction 傾く向き（ワールド）
+	 * @param strength 強さの倍率
+	 */
+	void StartRecoil(const KCE::Vector3& direction, float strength) { recoil_.Start(direction, strength); }
 
 	/** @brief 隠して枠を空ける。フラッシュ中なら先に止める */
 	void Despawn(HitFeedbackPlayer& feedback);
@@ -198,6 +208,8 @@ private:
 	void ApplyCrumble(float progress);
 	// 体の動きに使う通算秒
 	float motionClock_ = 0.0f;
+	// 斬られたときの傾き
+	EnemyMotion::Recoil recoil_;
 	bool shielded_ = false;
 	void FaceToward(const KCE::Vector3& direction);
 	/** @brief 踏み込みの速さ（m/s）。プレイヤーの手前で止まる速さまでに抑える */

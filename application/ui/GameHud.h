@@ -49,7 +49,7 @@ public:
 	void ShowCallout(const char* text);
 
 	/**
-	 * @brief 中央の少し下に、短い文を一瞬出す（チュートリアルの成功など）。
+	 * @brief 画面の上に、短い文を一瞬出す（チュートリアルの成功など）。
 	 * @param text ポインタを持ち続けるので、表示が終わるまで生きている文字列を渡す
 	 */
 	void ShowMessage(const char* text);
@@ -80,7 +80,7 @@ private:
 	void SubmitBoss(const HudBossState& boss, float dt);
 	/** @brief お供の拘束。スキル欄の右端に並べる */
 	void SubmitAssist(const HudAssistState& assist, float x, float iconY);
-	/** @brief 画面下中央のスキルゲージと、必殺中の帯 */
+	/** @brief 画面下中央のスキルゲージ */
 	void SubmitSkill(const HudSkillState& skill, const HudAssistState& assist);
 	/** @brief 回避・パリィを押すタイミングの合図 */
 	void SubmitDefendPrompt(const HudFrame& frame);
@@ -94,6 +94,8 @@ private:
 	void SubmitDamageEdge();
 	/** @brief ボスの見せ場の帯・見出し・閃光 */
 	void SubmitCinematic(const HudCinematicState& cinematic);
+	/** @brief 必殺の見せ場の帯と題字 */
+	void SubmitFinal(const HudFinalState& state);
 	void SubmitCallout(float dt);
 	void SubmitMessage(float dt);
 	void SubmitCounter(const HudCounterState& counter);
@@ -108,7 +110,7 @@ private:
 	// 中央の大きな文字。文字列リテラルを指す（所有しない）
 	const char* calloutText_ = nullptr;
 	float callout_ = 1000.0f;
-	// 中央下の短い文。持ち主はシーン（所有しない）
+	// 上の短い文。持ち主はシーン（所有しない）
 	const char* messageText_ = nullptr;
 	float message_ = 1000.0f;
 

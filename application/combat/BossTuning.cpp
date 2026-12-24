@@ -31,4 +31,8 @@ BossTuning::BossTuning()
 	Register("defeatDebrisPower", &defeatDebrisPower);
 	Register("eventFeedbackIntensity", &eventFeedbackIntensity);
 	Register("defeatFeedbackIntensity", &defeatFeedbackIntensity);
+	Register("recoilDegrees", &recoil.degrees);
+	Register("recoilSquash", &recoil.squash);
+	Register("recoilSec", &recoil.sec);
+	Register("recoilGuardedRatio", &recoil.guardedRatio);
 }

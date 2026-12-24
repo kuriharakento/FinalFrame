@@ -1,0 +1,51 @@
+{
+  "enabled": true,
+  "brightness": 1.0,
+  "bossColor": {
+    "x": 2.4,
+    "y": 0.35,
+    "z": 4.2
+  },
+  "bossPhase2Color": {
+    "x": 4.2,
+    "y": 0.15,
+    "z": 1.7
+  },
+  "mobColor": {
+    "x": 2.6,
+    "y": 0.3,
+    "z": 3.6
+  },
+  "coreColor": {
+    "x": 4.6,
+    "y": 3.2,
+    "z": 5.2
+  },
+  "phase2Boost": 1.6,
+  "chargeCount": 16,
+  "chargeRadius": 3.2,
+  "chargeBrightness": 0.55,
+  "rushTrailLength": 5.0,
+  "rushGhostSpacing": 1.6,
+  "rushGhostSec": 0.28,
+  "rushGhostAlpha": 0.45,
+  "rushSkidShards": 16,
+  "rushSkidSec": 0.7,
+  "slamRingSec": 0.32,
+  "slamWallHeight": 1.9,
+  "slamCrackSec": 1.1,
+  "slamShards": 26,
+  "slamShakePosition": 0.4,
+  "slamShakeRotation": 1.2,
+  "slamShakeSec": 0.4,
+  "clawSweepSec": 0.07,
+  "clawFadeSec": 0.2,
+  "clawFinalScale": 1.5,
+  "waveHeight": 2.0,
+  "waveTrailSpacing": 0.9,
+  "waveTrailSec": 0.35,
+  "soldierSweepSec": 0.06,
+  "soldierFadeSec": 0.16,
+  "mobShards": 7,
+  "boltTailLength": 2.2
+}

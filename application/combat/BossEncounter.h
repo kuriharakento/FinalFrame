@@ -56,6 +56,23 @@ public:
 	/** @brief ボスを消す。撃破演出も止めて、スローを戻す */
 	void Despawn();
 
+	/** @brief 真なら、撃破の破片を消さずに宙で止めておく（クリアの演出で使う） */
+	void SetHoldDebris(bool hold) { holdDebris_ = hold; }
+
+	/**
+	 * @brief 止まっている破片を、次の画に収まるように並べ直す。画を切り替えた瞬間に呼ぶ。
+	 * @param center 並べる中心（自機の足元）
+	 * @param viewYaw カメラが見ている向き（ラジアン）。手前側には置かない
+	 */
+	void ArrangeDebris(const KCE::Vector3& center, float viewYaw);
+
+	/**
+	 * @brief 破片を光に変えて、1点へ吸い込む。ArrangeDebris の後で毎フレーム呼ぶ。
+	 * @param target 吸い込む先
+	 * @param progress 0 で始まり、1 で全部吸い終わる
+	 */
+	void AbsorbDebris(const KCE::Vector3& target, float progress);
+
 	/** @brief 1フレーム進める（敵の更新の位置で呼ぶ）。ボス・破片・イベントの演出 */
 	void Update(const KCE::Vector3& playerPosition);
 
@@ -150,6 +167,8 @@ public:
 	/** @brief ImGui「戦闘」の中に出すボスの項目 */
 	void DrawImGui();
 
+	/** @brief ボスの見せ場（登場・フェーズ移行・撃破）の最中か。時計とカメラはその間ボス側が持つ */
+	bool IsCinematicPlaying() const { return defeatPhase_ != DefeatPhase::None || showcase_.IsPlaying(); }
 	Boss& GetBoss() { return boss_; }
 	const Boss& GetBoss() const { return boss_; }
 	BossTuning& GetTuning() { return tuning_; }
@@ -191,6 +210,10 @@ private:
 		// 種類ごとの落ちる速さと跳ね方
 		float gravity = 0.0f;
 		float bounce = 0.0f;
+		// 吸い込みの始まりの位置と色、光の尾の端
+		KCE::Vector3 start = { 0.0f, 0.0f, 0.0f };
+		KCE::Vector4 startColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+		KCE::Vector3 tail = { 0.0f, 0.0f, 0.0f };
 	};
 
 	/** @brief ボスのイベント（フェーズ移行・ダウン）の演出を出す */
@@ -232,6 +255,12 @@ private:
 
 	std::array<Debris, kMaxDebris> debris_{};
 	unsigned int debrisSeed_ = 777u;
+	// 破片を宙で止めておくか
+	bool holdDebris_ = false;
+	// 並べ直した後か（ここから先は AbsorbDebris が動かす）
+	bool debrisArranged_ = false;
+	// 吸い込みの進み（0〜1）
+	float absorb_ = 0.0f;
 
 	// ImGui 用。強制する攻撃の選択（-1 で通常）
 	int debugForcedAttack_ = -1;

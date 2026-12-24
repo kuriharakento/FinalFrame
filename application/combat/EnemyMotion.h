@@ -4,6 +4,8 @@
 
 #include "gameobject/base/GameObject.h"
 #include "EnemyModel.h"
+#include "math/MatrixFunc.h"
+#include "time/TimeManager.h"
 
 /**
  * @brief 雑魚の体の動き。ポーズ違いのモデルと、傾き・上下・伸び縮みで状態と重さを見せる。
@@ -186,4 +188,132 @@ inline void Apply(KCE::GameObject& object, Kind kind, float clock, float stateTi
 	object.SetPosition(position);
 	object.SetRotation({ pitch, yaw + twist, roll });
 }
+
+/** @brief 斬られたときの、のけぞりの調整値。敵ごとの JSON に recoil〜 の名前で出す */
+struct RecoilTuning
+{
+	// いちばん傾いたときの角度（度）
+	float degrees = 28.0f;
+	// つぶれる割合（0.2 で高さ 0.8 倍）
+	float squash = 0.2f;
+	// 戻りきるまで（秒。敵の時計）
+	float sec = 0.34f;
+	// 構えと攻撃の最中に掛ける割合。予兆を読めるように弱める
+	float guardedRatio = 0.35f;
+};
+
+// 傾ききるまで（秒。実時間）。ヒットストップ中に傾く動きが見えるようにする
+inline constexpr float kRecoilRiseSec = 0.035f;
+// 戻る間の揺れ（ラジアン）。最後に少しだけ反対へ振れる
+inline constexpr float kRecoilSwing = 4.2f;
+// つぶれた分を横へ広げる割合
+inline constexpr float kRecoilWiden = 0.6f;
+
+/**
+ * @brief 斬られた向きへ体を傾けて、少しつぶして戻す。見た目だけで、位置と状態には触らない。
+ *
+ * 傾き始めは実時間、戻りは敵の時計。ヒットストップの間は傾いたまま止まって見える。
+ */
+class Recoil
+{
+public:
+	/**
+	 * @brief 始める。続けて斬られたら頭からやり直す。
+	 * @param direction 傾く向き（ワールド。水平成分だけ使う）
+	 * @param strength 強さの倍率
+	 */
+	void Start(const KCE::Vector3& direction, float strength)
+	{
+		const float length = std::sqrt(direction.x * direction.x + direction.z * direction.z);
+		if (length <= kMinLength)
+		{
+			return;
+		}
+		direction_ = { direction.x / length, 0.0f, direction.z / length };
+		strength_ = strength;
+		realAge_ = 0.0f;
+		age_ = 0.0f;
+		active_ = true;
+	}
+
+	void Reset() { active_ = false; }
+
+	/**
+	 * @brief 姿勢と大きさを決めた後に重ねる。毎フレーム1回。
+	 * @param guarded 構えか攻撃の最中なら true
+	 */
+	void Apply(KCE::GameObject& object, const RecoilTuning& tuning, bool guarded)
+	{
+		// 大きさを毎フレーム決めない状態もある。前に重ねた分が残っていたら、先に戻す
+		const KCE::Vector3 current = object.GetScale();
+		if (written_ && current.x == writtenScale_.x && current.y == writtenScale_.y && current.z == writtenScale_.z)
+		{
+			object.SetScale(sourceScale_);
+		}
+		written_ = false;
+		if (!active_)
+		{
+			return;
+		}
+		realAge_ += KCE::RealClock().GetDeltaTime();
+		age_ += object.GetDeltaTime();
+		const float t = age_ / (std::max)(tuning.sec, kMinLength);
+		if (t >= 1.0f)
+		{
+			active_ = false;
+			return;
+		}
+		const float amount = (std::min)(realAge_ / kRecoilRiseSec, 1.0f) * strength_ * (guarded ? tuning.guardedRatio : 1.0f);
+		const float fade = (1.0f - t) * (1.0f - t);
+		constexpr float kDegToRad = 3.14159265f / 180.0f;
+		Tilt(object, tuning.degrees * kDegToRad * amount * fade * std::cos(t * kRecoilSwing));
+
+		const float squash = tuning.squash * amount * fade;
+		sourceScale_ = object.GetScale();
+		writtenScale_ = { sourceScale_.x * (1.0f + squash * kRecoilWiden), sourceScale_.y * (1.0f - squash), sourceScale_.z * (1.0f + squash * kRecoilWiden) };
+		object.SetScale(writtenScale_);
+		written_ = true;
+	}
+
+private:
+	static constexpr float kMinLength = 1e-4f;
+
+	/** @brief 今の姿勢を、ワールドの傾く向きへ倒す。回転は X→Y→Z の順なので、行列で重ねてから角度に戻す */
+	void Tilt(KCE::GameObject& object, float radians) const
+	{
+		const KCE::Vector3 rotation = object.GetRotation();
+		KCE::Matrix4x4 m = KCE::MakeRotateMatrix(rotation);
+		// 上（+Y）を direction_ へ倒す軸
+		const KCE::Vector3 axis = { direction_.z, 0.0f, -direction_.x };
+		const float c = std::cos(radians);
+		const float s = std::sin(radians);
+		for (int row = 0; row < 3; ++row)
+		{
+			const KCE::Vector3 v = { m.m[row][0], m.m[row][1], m.m[row][2] };
+			const float along = (axis.x * v.x + axis.z * v.z) * (1.0f - c);
+			m.m[row][0] = v.x * c - axis.z * v.y * s + axis.x * along;
+			m.m[row][1] = v.y * c + (axis.z * v.x - axis.x * v.z) * s;
+			m.m[row][2] = v.z * c + axis.x * v.y * s + axis.z * along;
+		}
+		// 同じ姿勢の表し方は2通りある。元の Y 回転に近いほうを選ぶ
+		const float side = std::cos(rotation.y) >= 0.0f ? 1.0f : -1.0f;
+		const float cosY = std::sqrt(m.m[0][0] * m.m[0][0] + m.m[0][1] * m.m[0][1]);
+		if (cosY <= kMinLength)
+		{
+			return;
+		}
+		object.SetRotation({ std::atan2(side * m.m[1][2], side * m.m[2][2]), std::atan2(-m.m[0][2], side * cosY), std::atan2(side * m.m[0][1], side * m.m[0][0]) });
+	}
+
+	bool active_ = false;
+	KCE::Vector3 direction_ = { 0.0f, 0.0f, 1.0f };
+	float strength_ = 1.0f;
+	// 傾き始めからの秒（実時間）と、戻りの秒（敵の時計）
+	float realAge_ = 0.0f;
+	float age_ = 0.0f;
+	// 重ねる前と後の大きさ
+	bool written_ = false;
+	KCE::Vector3 sourceScale_ = { 1.0f, 1.0f, 1.0f };
+	KCE::Vector3 writtenScale_ = { 1.0f, 1.0f, 1.0f };
+};
 } // namespace EnemyMotion

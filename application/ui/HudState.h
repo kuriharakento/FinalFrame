@@ -55,8 +55,14 @@ struct HudSkillState
 	float gauge01 = 0.0f;
 	bool dashReady = false;
 	bool finalReady = false;
-	// 必殺の時間停止中（画面を絞る）
-	bool cinematic = false;
+};
+
+/** @brief 必殺の見せ場の飾り。出ている間は、普段の HUD を全部隠す */
+struct HudFinalState
+{
+	bool active = false;
+	// 題字の濃さ（0〜1）
+	float titleAlpha = 0.0f;
 };
 
 /** @brief ジャスト回避やパリィの後の、反撃の窓 */
@@ -73,7 +79,7 @@ struct HudTutorialState
 	bool visible = false;
 	// 指示の文（UTF-8）
 	const char* text = "";
-	// 操作の種類（"move" / "attack" / "dodge" / "parry" / 空）。ボタン表示の選択に使う
+	// 操作の種類（"move" / "attack" / "dodge" / "parry" / "defend" / 空）。ボタン表示の選択に使う
 	const char* action = "";
 	// 何手順目か（0 始まり）と全部の数
 	int stepIndex = 0;
@@ -131,7 +137,10 @@ struct HudFrame
 	bool defendCueCompact = false;
 	// 演出中で HUD を隠している。明けたら滑り込みからやり直す
 	bool hidden = false;
+	// 決着がついた。見せ場の飾りだけ残して、もう出さない
+	bool finished = false;
 	HudCounterState counter;
 	HudTutorialState tutorial;
 	HudCinematicState cinematic;
+	HudFinalState finalShow;
 };

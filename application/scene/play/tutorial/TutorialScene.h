@@ -8,6 +8,7 @@
 #include "scene/play/arena/ArenaTuning.h"
 #include "camera/FollowCameraController.h"
 #include "TutorialDirector.h"
+#include "TutorialRoom.h"
 #include "TutorialTuning.h"
 #include "audio/CombatAudio.h"
 #include "combat/BodySeparation.h"
@@ -20,10 +21,13 @@
 #include "combat/PlayerDodge.h"
 #include "combat/PlayerModel.h"
 #include "combat/PlayerParry.h"
+#include "combat/RushEnemy.h"
 #include "feedback/AttackCue.h"
 #include "feedback/HitFeedbackPlayer.h"
 #include "feedback/HitFeedbackProfile.h"
+#include "feedback/SpaceRift.h"
 #include "ui/GameHud.h"
+#include "ui/HudCanvas.h"
 #include "ui/MenuOverlay.h"
 
 namespace KCE
@@ -38,14 +42,14 @@ class StatusComponent;
 } // namespace KCE
 
 /**
- * @brief チュートリアル（ステージ0）。アリーナより小さな部屋で、移動・攻撃・回避・ジャスト回避・反撃・パリィを1つずつ教える。
+ * @brief チュートリアル（ステージ0）。アリーナより小さな部屋で、移動・攻撃・回避・ジャスト回避・反撃・パリィを1つずつ教えて、最後に金と赤の見分けを確かめる。
  *
  * - 手順は TutorialDirector（JSON の表）が持つ。このシーンは「起きたこと」を Notify するだけで、手順の中身は知らない
  * - 戦闘の部品（PlayerCombat / PlayerDodge / PlayerParry / JustDodgeEffect / NoiseSoldierField / HitFeedbackPlayer）は
  *   アリーナと同じものを使う。判定の接続部分だけ、チュートリアルに要る分を ArenaScene から写している（ArenaScene は触らない）
  * - 訓練用の値（敵の予兆の長さ・攻撃の弱さ・窓の甘さ）は TutorialTuning から毎フレーム上書きする
  * - プレイヤーは倒れない（HP が減ったら回復する）
- * - 出口が開いて入ると kNextSceneName のシーンへ移る。Tab / Start の長押しで出口まで飛べる
+ * - 練習が終わると空間のゆがみが開き、入ると吸い込まれて kNextSceneName のシーンへ移る。Tab / Start の長押しで出口まで飛べる
  */
 class TutorialScene : public KCE::BaseScene
 {
@@ -74,8 +78,15 @@ private:
 	void ProcessEnemyAttackHits();
 	/** @brief 回避の入力・状態を進める */
 	void UpdatePlayerDodge(float dt);
-	/** @brief 回避が最後まで通ったか見て、Dodge を知らせる */
+	/** @brief 回避で攻撃をやり過ごしたか見て、Dodge を知らせる */
 	void TrackDodge();
+	/** @brief 攻撃を回避でやり過ごした。赤なら成功、金の練習中なら間違いとして知らせる */
+	void NotifyDodged();
+	/**
+	 * @brief 攻撃を受けたとき、何を間違えたかを短い文で出す。
+	 * @param red 赤い攻撃（突進型）か
+	 */
+	void ShowHurtHint(bool red);
 	/** @brief 無敵の最中に敵の攻撃の窓が重なっていたらジャスト回避にする */
 	void ProcessJustDodge();
 	/** @brief ジャスト回避が成立した。スロー・ズーム・演出・反撃の窓を始めて、JustDodge を知らせる */
@@ -104,8 +115,14 @@ private:
 	void ApplyTrainingTuning();
 	/** @brief 手順の切り替えで敵を入れ替え、敵が足りなければ補充する */
 	void UpdateEnemies(float realDt);
-	/** @brief プレイヤーから一番遠い候補の位置へ、敵を1体出す */
+	/** @brief 今出す敵の種類。混ざる手順では、防いだ回数から次の色を決める */
+	TutorialEnemyKind GetWantedEnemyKind() const;
+	/** @brief 今の種類の敵を1体、プレイヤーからほどよい距離の候補の位置へ出す */
 	void SpawnEnemy();
+	/** @brief 敵を全部消す */
+	void ClearEnemies();
+	/** @brief 金の光をパリィで防ぐ手順か（回避では進まない） */
+	bool IsParryTraining() const;
 	/** @brief HP が減ったら全回復する（チュートリアルでは倒れない） */
 	void HealPlayer();
 	/** @brief 光る床と出口への到達を調べて、出来事を知らせる */
@@ -122,12 +139,17 @@ private:
 	void PlaySuccessEffect(const TutorialStepDef& step);
 	/** @brief キーボードとパッドのどちらを使っているか見る（ボタン表示の切り替え用） */
 	void UpdateInputDevice();
-	/** @brief 敵の予兆に回避・パリィの対象となる敵がいるか */
+	/** @brief 近くに、攻撃の最中の敵がいるか */
 	bool IsEnemyThreatNear() const;
 
-	/** @brief 部屋の床のグリッドと外周を線で描く */
-	void DrawRoomLines() const;
-	/** @brief 光る床と出口の扉を線で描く */
+	/** @brief 出口の手順に入ったら、カメラの前に空間のゆがみを開く */
+	void OpenRift();
+	/** @brief 吸い込まれている間の、自機とカメラを動かす。終わったら本編へ移る */
+	void UpdateSuction(float realDt);
+	/** @brief 吸い込みが始まっているか。始まったら操作は受け付けない */
+	bool IsSucked() const { return suctionAge_ >= 0.0f; }
+
+	/** @brief 光る床と、空間のゆがみへの道しるべを線で描く */
 	void DrawGoalLines() const;
 	/** @brief 攻撃の判定・敵の予兆・頭上の HP バーを線で描く */
 	void DrawCombatLines() const;
@@ -170,6 +192,8 @@ private:
 	PlayerParry parry_;
 	// 敵（的を含む）の置き場
 	NoiseSoldierField soldiers_;
+	// 突進型の置き場。赤い攻撃の練習に使う
+	RushEnemyField rushers_;
 	// 敵とプレイヤーの体の重なりを離す
 	BodySeparation separation_;
 	// ヒット演出の実行側と、弱・中・強のプロファイル
@@ -203,12 +227,18 @@ private:
 	// 回避の成否の見張り。回避を始めたときに敵の攻撃が近くにあったか／回避の間に被弾したか／前フレームの段階
 	bool dodgeThreat_ = false;
 	bool dodgeHurt_ = false;
-	DodgePhase lastDodgePhase_ = DodgePhase::Idle;
+	// 見張っている攻撃が赤か。回避を始めたときに決める
+	bool dodgeThreatRed_ = false;
+	// 最後に回避・パリィを押してからの秒（実時間）。何を間違えたかの判断に使う
+	float sinceDodgeInput_ = 1000.0f;
+	float sinceParryInput_ = 1000.0f;
 
 	// 今場に出している敵の種類（手順が変わって種類が違えば入れ替える）
 	TutorialEnemyKind spawnedKind_ = TutorialEnemyKind::None;
 	// 敵がいなくなってからの経過（補充のタイマー。実時間）
 	float respawnTimer_ = 0.0f;
+	// 混ざる手順で、次の色の敵に替えるまでの経過（実時間）
+	float mixedSwapTimer_ = 0.0f;
 	// 次の手順に入ったとき、種類が同じでも敵を入れ替えるか（ImGui で手順を飛んだとき）
 	bool forceEnemyClear_ = false;
 
@@ -229,12 +259,23 @@ private:
 	static constexpr size_t kSuccessTextLength = 32;
 	std::array<char, kSuccessTextLength> successText_{};
 	float successTextAge_ = 1000.0f;
-	// 出口の扉が光った（door_glow）あとの経過（実時間）
-	float doorFlashAge_ = 1000.0f;
+	// このフレームに「PARRY」などの大きな文字を出したか。同じ意味の成功の文字を重ねない
+	bool calledOut_ = false;
 	// 光る床が光った（floor_glow）あとの経過（実時間）
 	float goalFlashAge_ = 1000.0f;
 	// 光る床の脈動などに使う、シーン開始からの経過（実時間）
 	float sceneTime_ = 0.0f;
+
+	// 暗い部屋の見た目と、出口になる空間のゆがみ
+	TutorialRoom room_;
+	SpaceRift rift_;
+	// 吸い込まれ始めてからの秒（実時間）。負ならまだ
+	float suctionAge_ = -1.0f;
+	// 吸い込まれ始めたときの自機とカメラの位置
+	KCE::Vector3 suctionFrom_ = { 0.0f, 0.0f, 0.0f };
+	KCE::Vector3 suctionCameraFrom_ = { 0.0f, 0.0f, 0.0f };
+	// 次のシーンへ移る前の幕
+	HudCanvas curtain_;
 
 	// 出口から次のシーンへ移る指示を出したか
 	bool leaving_ = false;

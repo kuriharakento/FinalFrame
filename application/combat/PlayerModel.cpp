@@ -26,8 +26,10 @@ constexpr float kTrailLengthSec = 0.22f;
 constexpr float kTrailInnerRatio = 0.3f;
 constexpr float kTrailOuterRatio = 1.08f;
 // 線を詰めて面に見せる本数と、記録点の間を割る数
-constexpr int kTrailLaneCount = 64;
-constexpr int kTrailSubdivisions = 4;
+constexpr int kTrailLaneCount = 110;
+constexpr int kTrailSubdivisions = 3;
+// 弧を広げるときの中心の高さ（足元から。m）
+constexpr float kTrailPivotHeight = 1.0f;
 // 外側は白っぽい芯、真ん中はシアン、内側は深い青。色の層で厚みを出す
 constexpr KCE::Vector3 kTrailCoreColor = { 4.5f, 6.0f, 6.5f };
 constexpr KCE::Vector3 kTrailMidColor = { 0.25f, 2.6f, 4.0f };
@@ -62,8 +64,21 @@ constexpr const char* kDodgeClip = "dodge";
 constexpr const char* kParryClip = "parry";
 constexpr const char* kHitClip = "hit";
 
+// クリアの動き。1段目の攻撃のクリップを、ゆっくり流して使う。お供が力を溜めると剣を掲げて、放つ瞬間に足元へ下ろす
+constexpr const char* kVictoryClip = "attack1";
+constexpr float kVictoryFadeSec = 0.3f;
+struct VictoryKey
+{
+	// 演出が始まってからの秒と、そこで見せるクリップの時刻
+	float sec;
+	float clipTime;
+};
+constexpr VictoryKey kVictoryKeys[] = { { 2.4f, 0.0f }, { 3.2f, 0.1f }, { 3.4f, 0.13f }, { 3.65f, 0.36f }, { 4.3f, 0.42f }, { 5.8f, 1.0f } };
+
 // 走りの速さの下限。動き始めに足が止まって見えるのを防ぐ
 constexpr float kMinRunPlaybackSpeed = 0.5f;
+// 必殺を振り抜いた姿を残す秒
+constexpr float kFinalPoseHoldSec = 0.12f;
 // 0 で割らないための下限
 constexpr float kMinDivisor = 0.001f;
 
@@ -96,6 +111,7 @@ PlayerModelTuning::PlayerModelTuning()
 	Register("dodgeClipEnd", &dodgeClipEnd);
 	Register("parryStanceEnd", &parryStanceEnd);
 	Register("parryClipEnd", &parryClipEnd);
+	Register("slashScale", &slashScale);
 
 	Register("scarfGravity", &scarf.gravity);
 	Register("scarfBackPush", &scarf.backPush);
@@ -178,6 +194,23 @@ void PlayerModel::LoadTrail(const std::string& modelName)
 	}
 }
 
+bool PlayerModel::GetSwordPoint(float ratio, Vector3& out) const
+{
+	if (!player_ || motion_ != Motion::Attack || variant_ >= trail_.size() || trail_[variant_].empty())
+	{
+		return false;
+	}
+	const auto& samples = trail_[variant_];
+	const std::array<float, 6>& s = samples[(std::min)(samples.size() - 1, static_cast<size_t>(clipTime_ * trailSamplesPerSec_))];
+	const float x = Lerp(s[0], s[3], ratio) * tuning_.modelScale;
+	const float y = Lerp(s[1], s[4], ratio) * tuning_.modelScale;
+	const float z = Lerp(s[2], s[5], ratio) * tuning_.modelScale;
+	const Vector3 position = player_->GetPosition();
+	const float yaw = player_->GetRotation().y;
+	out = { position.x + x * std::cos(yaw) + z * std::sin(yaw), position.y - feetOffset_ + y, position.z - x * std::sin(yaw) + z * std::cos(yaw) };
+	return true;
+}
+
 void PlayerModel::DrawSlashTrail() const
 {
 	if (!player_ || !tuning_.useModel || motion_ != Motion::Attack || variant_ >= trail_.size() || trail_[variant_].empty())
@@ -202,9 +235,11 @@ void PlayerModel::DrawSlashTrail() const
 	const auto pointAt = [&](size_t index, float ratio)
 	{
 		const std::array<float, 6>& s = samples[index];
-		const float x = Lerp(s[0], s[3], ratio) * tuning_.modelScale;
-		const float y = Lerp(s[1], s[4], ratio) * tuning_.modelScale;
-		const float z = Lerp(s[2], s[5], ratio) * tuning_.modelScale;
+		// 根元は剣に付けたまま、刃先へ向かって外へ広げる
+		const float spread = tuning_.modelScale * Lerp(1.0f, tuning_.slashScale, ratio);
+		const float x = Lerp(s[0], s[3], ratio) * spread;
+		const float y = kTrailPivotHeight + (Lerp(s[1], s[4], ratio) - kTrailPivotHeight) * spread;
+		const float z = Lerp(s[2], s[5], ratio) * spread;
 		return Vector3{ position.x + x * cosYaw + z * sinYaw, position.y - feetOffset_ + y, position.z - x * sinYaw + z * cosYaw };
 	};
 
@@ -291,6 +326,28 @@ void PlayerModel::DrawSlashTrail() const
 	}
 }
 
+Vector3 PlayerModel::GetSlashDirection() const
+{
+	const float yaw = player_ ? player_->GetRotation().y : 0.0f;
+	float side = 1.0f;
+	float up = 0.0f;
+	if (variant_ < trail_.size() && !trail_[variant_].empty())
+	{
+		// 判定の始まりと終わりの刃先を結ぶ
+		const auto& samples = trail_[variant_];
+		const auto sampleAt = [&](float sec) { return samples[(std::min)(samples.size() - 1, static_cast<size_t>(sec * trailSamplesPerSec_))]; };
+		const std::array<float, 6> from = sampleAt(tuning_.attackAnticipationEnd);
+		const std::array<float, 6> to = sampleAt(tuning_.attackActiveEnd);
+		const float length = std::hypot(to[3] - from[3], to[4] - from[4]);
+		if (length > kMinDivisor)
+		{
+			side = (to[3] - from[3]) / length;
+			up = (to[4] - from[4]) / length;
+		}
+	}
+	return { side * std::cos(yaw), up, -side * std::sin(yaw) };
+}
+
 void PlayerModel::Finalize()
 {
 	player_ = nullptr;
@@ -302,6 +359,14 @@ void PlayerModel::Finalize()
 	motion_ = Motion::None;
 	variant_ = 0;
 	phaseIndex_ = 0;
+}
+
+void PlayerModel::ResetScarf()
+{
+	if (gear_)
+	{
+		gear_->ResetScarf();
+	}
 }
 
 void PlayerModel::PlayHit()
@@ -326,6 +391,38 @@ void PlayerModel::PlaySkill(float sec)
 	renderer_->RestartAnimation(kAttackClips[ComboTuning::kStepCount - 1], false, tuning_.attackFadeSec);
 	renderer_->SetSpeed(tuning_.attackClipEnd / sec);
 	motion_ = Motion::Hit;
+}
+
+void PlayerModel::PlayLeap(float sec)
+{
+	if (!renderer_ || sec <= 0.0f)
+	{
+		return;
+	}
+	hitRemaining_ = sec;
+	renderer_->RestartAnimation(kDodgeClip, false, tuning_.dodgeFadeSec);
+	renderer_->SetSpeed(tuning_.dodgeClipEnd / sec);
+	motion_ = Motion::Hit;
+}
+
+void PlayerModel::PoseFinal(float motion, bool restart)
+{
+	if (!renderer_)
+	{
+		return;
+	}
+	if (restart)
+	{
+		renderer_->RestartAnimation(kAttackClips[ComboTuning::kStepCount - 1], false, tuning_.locomotionFadeSec);
+		// 時刻はこっちで決めるので、自動では進めない
+		renderer_->SetSpeed(0.0f);
+		motion_ = Motion::Hit;
+	}
+	// 呼ばれなくなったら、少し残してから普段の動きへ戻る
+	hitRemaining_ = kFinalPoseHoldSec;
+	clipTime_ = motion < 1.0f ? Lerp(0.0f, tuning_.attackAnticipationEnd, motion)
+		: Lerp(tuning_.attackAnticipationEnd, tuning_.attackActiveEnd, motion - 1.0f);
+	renderer_->GetSkinnedObject3d()->GetAnimator()->SetCurrentTime(clipTime_);
 }
 
 void PlayerModel::Update(float dt, const PlayerCombat& combat, const PlayerDodge& dodge, const PlayerParry& parry, float moveSpeed)
@@ -376,6 +473,34 @@ void PlayerModel::Update(float dt, const PlayerCombat& combat, const PlayerDodge
 	{
 		UpdateLocomotion(moveSpeed);
 	}
+}
+
+void PlayerModel::UpdateVictory(float elapsedSec)
+{
+	if (!renderer_)
+	{
+		return;
+	}
+	ApplyVisibility();
+	ApplyTransform();
+	hitRemaining_ = 0.0f;
+	if (elapsedSec < kVictoryKeys[0].sec)
+	{
+		UpdateLocomotion(0.0f);
+		return;
+	}
+	float clipTime = kVictoryKeys[std::size(kVictoryKeys) - 1].clipTime;
+	for (size_t i = 1; i < std::size(kVictoryKeys); ++i)
+	{
+		const VictoryKey& from = kVictoryKeys[i - 1];
+		const VictoryKey& to = kVictoryKeys[i];
+		if (elapsedSec < to.sec)
+		{
+			clipTime = Lerp(from.clipTime, to.clipTime, (elapsedSec - from.sec) / (to.sec - from.sec));
+			break;
+		}
+	}
+	UpdatePhased(Motion::Victory, kVictoryClip, 0, 0, clipTime, kVictoryFadeSec);
 }
 
 void PlayerModel::ApplyVisibility()

@@ -28,18 +28,46 @@ public:
 	float dashRadius = 1.8f;
 	int dashDamage = 30;
 	float dashAimRange = 12.0f;
-	// ファイナルフレーム: 消費、時間を止める秒、届く半径（m）、ダメージ
+	// ファイナルフレーム: 消費、届く半径（m）、ダメージ
 	float finalCost = 100.0f;
-	float finalFreezeSec = 1.1f;
 	float finalRadius = 16.0f;
-	int finalDamage = 130;
+	int finalDamage = 300;
+	// 流れ（実時間の秒）: 構え、振り抜き、止まって斬れる、静けさ、砕けてカメラが戻る
+	float finalReadySec = 0.55f;
+	float finalSwingSec = 0.2f;
+	float finalCutSec = 0.4f;
+	float finalHushSec = 0.5f;
+	float finalReturnSec = 0.6f;
+	// 寄りの画へ移る秒
+	float finalBlendInSec = 0.16f;
+	// 寄りの画: 相手の側・横・高さ（プレイヤーの体の中心から。m）と画角（度）
+	float finalCloseForward = 0.9f;
+	float finalCloseSide = 2.5f;
+	float finalCloseHeight = -0.1f;
+	float finalCloseFov = 46.0f;
+	// 引きの画: 後ろ・横・高さ（m）と画角（度）
+	float finalWideBack = 3.4f;
+	float finalWideSide = 1.5f;
+	float finalWideHeight = 0.3f;
+	float finalWideFov = 58.0f;
+	// 斬れた所がずれる量（画面の高さに対する割合）
+	float finalSplit = 0.022f;
+	// 止まっている間の BGM の音量の倍率
+	float finalBgmDuck = 0.12f;
+	// 砕けた直後の敵の速さ。カメラが戻るのに合わせて元へ戻す
+	float finalEnemySlow = 0.15f;
+	// 戻りのこの割合が過ぎたら HUD を出す（0〜1）
+	float finalHudShowRatio = 0.45f;
+
+	/** @brief 始めてから砕けるまでの秒 */
+	float GetFinalSec() const { return finalReadySec + finalSwingSec + finalCutSec + finalHushSec; }
 };
 
 /**
  * @brief プレイヤーのスキル（抜刀突進・ファイナルフレーム）のゲージと進行。お供の拘束の印も持つ。
  *
  * - 当たり判定と演出はシーンが出す。ここは状態と線の描画だけ
- * - 時間停止中（Final）の秒は実時間で進める
+ * - 時間停止中（Final）の秒は実時間で進める。見た目は FinalFrameShow が持つ
  * - 毎フレームの確保なし
  */
 class PlayerSkills
@@ -52,8 +80,8 @@ public:
 		Final,
 	};
 
-	/** @brief 必殺で斬る相手の数の上限 */
-	static constexpr size_t kMaxTargets = 16;
+	/** @brief 鎖の印を付けられる相手の数の上限 */
+	static constexpr size_t kMaxBinds = 16;
 
 	/** @param tuning 所有しない。シーンのメンバで、このクラスより長く生きる */
 	void SetTuning(const SkillTuning* tuning) { tuning_ = tuning; }
@@ -65,14 +93,12 @@ public:
 	bool StartDash(const KCE::Vector3& origin, const KCE::Vector3& direction);
 	/** @brief 必殺を始める。ゲージが足りなければ false */
 	bool StartFinal();
-	/** @brief 必殺で斬る相手を足す（StartFinal の直後） */
-	void AddTarget(const KCE::Vector3& position);
 
 	/**
 	 * @brief 進める。
 	 * @param dt プレイヤーの時計の秒（突進に使う）
 	 * @param realDt 実時間の秒（必殺と線に使う）
-	 * @return 必殺の時間停止が明けて、斬撃をまとめて当てるフレームなら true
+	 * @return 必殺で止めた世界が崩れて、ダメージを当てるフレームなら true
 	 */
 	bool Update(float dt, float realDt);
 
@@ -83,7 +109,7 @@ public:
 	/** @brief お供が縛った相手に鎖の印を付ける。object は所有しない（敵の枠はシーンの間ずっと生きている） */
 	void AddBind(const KCE::GameObject* object, float sec);
 
-	/** @brief 突進の軌跡・必殺の斬撃・拘束の鎖を線で描く */
+	/** @brief 突進の軌跡・拘束の鎖を線で描く */
 	void DrawLines() const;
 
 	Phase GetPhase() const { return phase_; }
@@ -110,8 +136,6 @@ private:
 	KCE::Vector3 dashDirection_ = { 0.0f, 0.0f, 1.0f };
 	// 突進の跡が消えるまでの残り秒
 	float trailRemaining_ = 0.0f;
-	std::array<KCE::Vector3, kMaxTargets> targets_{};
-	size_t targetCount_ = 0;
-	std::array<Bind, kMaxTargets> binds_{};
+	std::array<Bind, kMaxBinds> binds_{};
 	float clock_ = 0.0f;
 };

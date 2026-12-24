@@ -47,5 +47,31 @@ CompanionTuning::CompanionTuning()
 	Register("boltRadius", &boltRadius);
 	Register("boltDamage", &boltDamage);
 
+	Register("breathAmount", &breathAmount);
+	Register("breathSpeed", &breathSpeed);
+	Register("earSwayDegrees", &earSwayDegrees);
+	Register("finSwayDegrees", &finSwayDegrees);
+	Register("tailSwayDegrees", &tailSwayDegrees);
+	Register("leanFullSpeed", &leanFullSpeed);
+	Register("leanDegrees", &leanDegrees);
+	Register("flowDegrees", &flowDegrees);
+	Register("bodySpring", &bodySpring);
+	Register("bodyDamping", &bodyDamping);
+	Register("limbSpring", &limbSpring);
+	Register("limbDamping", &limbDamping);
+	Register("blinkIntervalSec", &blinkIntervalSec);
+	Register("lookIntervalSec", &lookIntervalSec);
+	Register("lookDegrees", &lookDegrees);
+	Register("actionAmount", &actionAmount);
+	Register("boltChargeSec", &boltChargeSec);
+	Register("shotSec", &shotSec);
+	Register("joySec", &joySec);
+	Register("joyHeight", &joyHeight);
+	Register("surpriseSec", &surpriseSec);
+	Register("surpriseHeight", &surpriseHeight);
+	Register("victorySec", &victorySec);
+	Register("victoryHeight", &victoryHeight);
+	Register("victoryFlips", &victoryFlips);
+
 	Register("showDebug", &showDebug);
 }

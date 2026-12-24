@@ -86,6 +86,13 @@ public:
 	/** @brief 出す。HP・ゲージ・フェーズを初期化する */
 	void Spawn(const KCE::Vector3& position);
 
+	/**
+	 * @brief 斬られた向きへ、のけぞらせる（見た目だけ。状態は変えない）。
+	 * @param direction 傾く向き（ワールド）
+	 * @param strength 強さの倍率
+	 */
+	void StartRecoil(const KCE::Vector3& direction, float strength) { recoil_.Start(direction, strength); }
+
 	/** @brief 隠して枠を空ける。フラッシュ中なら先に止める */
 	void Despawn(HitFeedbackPlayer& feedback);
 
@@ -173,6 +180,8 @@ public:
 	/** @brief ダウンに入ってからの秒（ダウン中のみ。それ以外は 0） */
 	float GetDownElapsed() const { return state_ == State::Down ? timer_ : 0.0f; }
 	bool IsPhase2() const { return phase2_; }
+	/** @brief 被弾の光に掛ける色。今の色（紫・赤・ダウンの青）のまま明るく見せる */
+	KCE::Vector3 GetFlashTint() const;
 	int GetHp() const { return hp_; }
 	int GetMaxHp() const { return tuning_ ? tuning_->maxHp : 0; }
 	float GetStagger() const { return stagger_; }
@@ -180,6 +189,20 @@ public:
 	KCE::Vector3 GetPosition() const;
 	/** @brief 向き（水平の単位ベクトル） */
 	const KCE::Vector3& GetFacing() const { return facing_; }
+	/** @brief 今の隙が、パリィで崩されたものか */
+	bool IsParryBroken() const { return parryBroken_; }
+	/** @brief 予兆の進み（0〜1）。予兆中でなければ 0 */
+	float GetTelegraphProgress() const { return TelegraphProgress(); }
+	/** @brief 今の攻撃で、もう打ち終わった打撃の数 */
+	size_t GetPassedStrikeCount() const;
+	/** @brief 体の半径（m） */
+	float GetBodyRadius() const { return tuning_ ? tuning_->bodyRadius : 0.0f; }
+	/**
+	 * @brief 飛んでいる波を読む（見た目は EnemyAttackFx が描く）。
+	 * @param index 枠の番号（0〜kMaxWaves-1）
+	 * @return 飛んでいなければ false
+	 */
+	bool GetWave(size_t index, KCE::Vector3& outPosition, KCE::Vector3& outDirection, float& outWidth) const;
 	/** @brief 今のフェーズの基本色 */
 	KCE::Vector4 GetPhaseColor() const;
 
@@ -288,6 +311,8 @@ private:
 
 	// 見た目のずれ・ちらつき用の時計（敵の時計の秒）と、乱数の種
 	float glitchClock_ = 0.0f;
+	// 斬られたときの傾き
+	EnemyMotion::Recoil recoil_;
 	unsigned int seed_ = 12345u;
 
 	std::array<PlayerHit, kMaxPendingHits> pendingHits_{};

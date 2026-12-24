@@ -21,5 +21,9 @@
   "reflectHitProfile": "strong",
   "hitStunSec": 0.45,
   "deathDelaySec": 0.45,
-  "bodyRadius": 0.75
+  "bodyRadius": 0.75,
+  "recoilDegrees": 30.0,
+  "recoilSquash": 0.2,
+  "recoilSec": 0.34,
+  "recoilGuardedRatio": 0.35
 }

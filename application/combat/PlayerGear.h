@@ -79,6 +79,8 @@ public:
 	bool Build(KCE::GameObjectComponent::SkinnedModelRendererComponent* body);
 
 	void SetScarfTuning(const PlayerScarfTuning& tuning) { scarf_ = tuning; }
+	/** @brief 次に位置を決めるとき、マフラーを背中に垂らし直す。画が切り替わって急に向きを変えたときに使う */
+	void ResetScarf() { needsReset_ = true; }
 	/** @brief 人型と同じ色を掛ける（被弾の光やパリィの色も一緒に出す） */
 	void SetColor(const KCE::Vector4& color);
 

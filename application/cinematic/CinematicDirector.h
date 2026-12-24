@@ -18,6 +18,10 @@ struct CinematicShot
 	bool useOrigin = false;
 	KCE::Vector3 origin = { 0.0f, 0.0f, 0.0f };
 	float yaw = 0.0f;
+	// 真なら、つながずに画を切り替えて始める。ほかの演出がカメラを戻している途中でも待たない
+	bool cut = false;
+	// 真なら、終わった後も最後の画を残す（Stop で手放す）
+	bool holdCamera = false;
 };
 
 /**
@@ -62,6 +66,8 @@ private:
 	bool hasPending_ = false;
 	// 自分が始めた再生が続いているか
 	bool playing_ = false;
+	// 最後の画を残す演出を始めたか。Stop で手放す
+	bool holding_ = false;
 	// 黒帯の出具合（0〜1）
 	float barRate_ = 0.0f;
 	// シーン開始の幕の濃さ（1 → 0）

@@ -3,7 +3,8 @@
 使い方（リポジトリ直下で）:
   blender --background --factory-startup --python tools/blender/make_companion_model.py -- [確認画像のフォルダ]
 
-- application/Resources/models/companion/<名前>/<名前>.obj を書き出す（spirit と halo）
+- application/Resources/models/companion/<名前>/<名前>.obj を書き出す（spirit と halo、動かすために分けた部品）
+- 部品は PIVOTS の付け根が原点。全部を付け根に置くと spirit と同じ形になる。付け根を変えたら CompanionBody.cpp も直す
 - 立方体と同じ ±1 の枠。Blender の中では Z が上、正面は -Y
 - 影は付けずに描くので、陰影は面の向きで色を塗り分けて焼き込む
 """
@@ -24,6 +25,14 @@ BASE = [(1.0, 0.93, 0.76), (1.0, 0.68, 0.22), (0.07, 0.07, 0.20), (0.45, 0.95, 0
 SHADES = (0.62, 0.82, 1.0)
 PALETTE = [tuple(c * s for c in color) for color in BASE for s in SHADES]
 FUR, GOLD, EYE, GEM = range(4)
+# 部品の付け根。左右は side が -1 / 1（ゲームでは X が反転するので、1 が左）
+PIVOTS = {
+    "body": (0, 0, 0),
+    "eyes": (0, -0.40, 0.14),
+    "ear_r": (-0.24, 0.02, 0.42), "ear_l": (0.24, 0.02, 0.42),
+    "fin_r": (-0.30, 0.22, -0.12), "fin_l": (0.30, 0.22, -0.12),
+    "tail": (0, 0.14, -0.46),
+}
 LIGHT = Vector((-0.4, -0.6, 0.7)).normalized()
 CELL = 16
 
@@ -48,27 +57,29 @@ def spike(parts, start, end, radius, color, sides=6, flat=1.0):
 
 
 def spirit():
-    """大きな頭と耳、羽、ふわっとした尾を持つ小さな精霊。"""
-    p = []
+    """大きな頭と耳、羽、ふわっとした尾を持つ小さな精霊。部品ごとに分けて返す。"""
+    parts = {name: [] for name in PIVOTS}
+    p = parts["body"]
     ball(p, (0, 0, 0.12), 0.46, FUR, scale=(1.06, 0.94, 0.94))
     ball(p, (0, 0.04, -0.36), 0.24, FUR, scale=(1, 0.9, 1.1))
     for side in (-1, 1):
+        ear, fin = (parts[name + ("_l" if side > 0 else "_r")] for name in ("ear", "fin"))
         # 耳（先は金）
-        spike(p, (side * 0.24, 0.02, 0.42), (side * 0.55, 0.08, 1.00), 0.18, FUR, flat=0.55)
-        spike(p, (side * 0.43, 0.055, 0.78), (side * 0.57, 0.08, 1.04), 0.085, GOLD, flat=0.6)
+        spike(ear, (side * 0.24, 0.02, 0.42), (side * 0.55, 0.08, 1.00), 0.18, FUR, flat=0.55)
+        spike(ear, (side * 0.43, 0.055, 0.78), (side * 0.57, 0.08, 1.04), 0.085, GOLD, flat=0.6)
         # 目とほっぺ
-        ball(p, (side * 0.19, -0.40, 0.14), 0.095, EYE, scale=(0.85, 0.5, 1.25))
-        ball(p, (side * 0.17, -0.455, 0.19), 0.028, GEM, subdivisions=2)
+        ball(parts["eyes"], (side * 0.19, -0.40, 0.14), 0.095, EYE, scale=(0.85, 0.5, 1.25))
+        ball(parts["eyes"], (side * 0.17, -0.455, 0.19), 0.028, GEM, subdivisions=2)
         ball(p, (side * 0.31, -0.355, -0.01), 0.06, GOLD, scale=(1.2, 0.4, 0.6), subdivisions=2)
         # 羽（3枚ずつ）
         for i, (tip_x, tip_z, radius) in enumerate(((1.00, 0.34, 0.15), (0.96, -0.02, 0.13), (0.76, -0.34, 0.10))):
-            spike(p, (side * 0.30, 0.22, -0.06 - i * 0.07), (side * tip_x, 0.38, tip_z), radius, GEM if i != 1 else FUR, flat=0.22)
+            spike(fin, (side * 0.30, 0.22, -0.06 - i * 0.07), (side * tip_x, 0.38, tip_z), radius, GEM if i != 1 else FUR, flat=0.22)
     # 額の宝石と尾
     spike(p, (0, -0.42, 0.34), (0, -0.47, 0.52), 0.08, GEM, sides=4, flat=0.5)
     spike(p, (0, -0.42, 0.34), (0, -0.45, 0.22), 0.08, GEM, sides=4, flat=0.5)
-    spike(p, (0, 0.14, -0.46), (0, 0.46, -0.96), 0.17, FUR)
-    spike(p, (0, 0.34, -0.77), (0, 0.55, -1.02), 0.08, GOLD)
-    return p
+    spike(parts["tail"], (0, 0.14, -0.46), (0, 0.46, -0.96), 0.17, FUR)
+    spike(parts["tail"], (0, 0.34, -0.77), (0, 0.55, -1.02), 0.08, GOLD)
+    return parts
 
 
 def halo():
@@ -96,7 +107,7 @@ def shade_of(normal):
     return 2 if d > 0.35 else 1 if d > -0.3 else 0
 
 
-def write(name, parts):
+def write(name, parts, pivot=(0, 0, 0)):
     folder = os.path.join(OUT, name)
     os.makedirs(folder, exist_ok=True)
     pos, nrm, faces = {}, {}, []
@@ -109,7 +120,7 @@ def write(name, parts):
             n = f.normal
             ni = index(nrm, "%.4f %.4f %.4f" % (n.x, n.z, -n.y))
             uv = color * len(SHADES) + (2 if color == EYE else shade_of(n)) + 1
-            face = ["%d/%d/%d" % (index(pos, "%.5f %.5f %.5f" % (v.co.x, v.co.z, -v.co.y)), uv, ni) for v in f.verts]
+            face = ["%d/%d/%d" % (index(pos, "%.5f %.5f %.5f" % (v.co.x - pivot[0], v.co.z - pivot[2], pivot[1] - v.co.y)), uv, ni) for v in f.verts]
             faces.append("f " + " ".join(face))
     with open(os.path.join(folder, name + ".obj"), "w", newline="\n") as f:
         f.write("# tools/blender/make_companion_model.py\nmtllib %s.mtl\no %s\n" % (name, name))
@@ -130,9 +141,12 @@ image.filepath_raw = os.path.join(OUT, "palette.png")
 image.file_format = "PNG"
 image.save()
 
-models = {"spirit": spirit(), "halo": halo()}
+models = {"spirit": [part for parts in spirit().values() for part in parts], "halo": halo()}
 for name, parts in models.items():
     write(name, parts)
+# write は形を書き換えるので、部品は作り直して渡す（使い回すと面の向きが変わる）
+for name, parts in spirit().items():
+    write(name, parts, PIVOTS[name])
 
 if PREVIEW:
     os.makedirs(PREVIEW, exist_ok=True)

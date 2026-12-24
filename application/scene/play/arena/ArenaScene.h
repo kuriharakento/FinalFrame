@@ -6,12 +6,15 @@
 #include "base/ShakeProfile.h"
 #include "math/Vector3.h"
 #include "scene/interface/BaseScene.h"
+#include "ArenaEntrance.h"
 #include "ArenaFlow.h"
 #include "ArenaTuning.h"
 #include "StageField.h"
+#include "WorldCorruption.h"
 #include "audio/CombatAudio.h"
 #include "camera/FollowCameraController.h"
 #include "cinematic/CinematicDirector.h"
+#include "combat/FinalFrameShow.h"
 #include "combat/PlayerSkills.h"
 #include "combat/BodySeparation.h"
 #include "combat/BossEncounter.h"
@@ -29,8 +32,10 @@
 #include "combat/ShooterEnemy.h"
 #include "editor/AttackEditor.h"
 #include "feedback/AttackCue.h"
+#include "feedback/EnemyAttackFx.h"
 #include "feedback/HitFeedbackPlayer.h"
 #include "feedback/HitFeedbackProfile.h"
+#include "feedback/SwordLight.h"
 #include "ui/GameHud.h"
 #include "ui/MenuOverlay.h"
 
@@ -108,11 +113,22 @@ private:
 	// プレイヤーのスキルと調整値
 	SkillTuning skillTuning_;
 	PlayerSkills skills_;
+	// 必殺の見せ場（カメラ・斬れる画面・音）
+	FinalFrameShow finalShow_;
+	/**
+	 * @brief 必殺を始める。向きとカメラの側を決めて、見せ場を出す。
+	 * @return 届く所に敵がいなければ false（ゲージは減らない）
+	 */
+	bool StartFinalFrame();
 
 	/** @brief ボスの登場の間の更新。戦闘は進めず、見た目と飾りだけ動かす */
 	void UpdateBossIntro();
 	/** @brief ボスのフェーズ2の色味をステージへ渡す */
 	void ApplyBossMood();
+	/** @brief 世界の壊れ具合とステージを1フレーム進める */
+	void UpdateWorldLook();
+	/** @brief 剣の振りと当たりを見て、剣の光を進める */
+	void UpdateSwordLight();
 	/**
 	 * @brief ポーズと結果のメニューを進める。
 	 * @return メニューが開いていて、このフレームはゲームを進めないなら true
@@ -121,6 +137,8 @@ private:
 
 	/** @brief 本編の進行。敵を出して、決着がついたら結果を出す */
 	void UpdateFlow(float dt);
+	/** @brief 入場の演出の間、自機とお供を動かす */
+	void UpdateEntrance();
 
 	/** @brief ゲームの時計を止めてメニューを開く */
 	void OpenPause();
@@ -148,6 +166,12 @@ private:
 
 	/** @brief 攻撃の状態に合わせて、プレイヤーの体を伸ばす・縮める・光らせる */
 	void ApplyPlayerPose();
+
+	/** @brief 今の技で、刃が通る向き（ワールドの単位ベクトル） */
+	KCE::Vector3 GetSlashDirection() const;
+
+	/** @brief 自機から敵への向き（水平の単位ベクトル）。重なっていたら攻撃の向き */
+	KCE::Vector3 GetPushDirection(const KCE::Vector3& enemyPosition) const;
 
 	/** @brief 判定が出ているとき、ノイズ兵に当たったか調べて、当たったらダメージとヒット演出を出す */
 	void ProcessPlayerAttackHits();
@@ -368,6 +392,11 @@ private:
 
 	// ステージのフィールド（石畳・魔法陣・周囲の飾り・ライト・霧）。調整値は json/arena/stage/stage1.json
 	StageField stageField_;
+	// 世界の壊れ具合（1 が壊れた世界、0 が直った世界）。SetAmount で動かす
+	WorldCorruption corruption_;
+	// 剣を振ったときの光と、前のフレームの当たりの印（増えたら新しく当たった）
+	SwordLight swordLight_;
+	unsigned int lastHitMask_ = 0;
 
 	// 画面の HUD（アリーナとチュートリアルで共通）
 	GameHud hud_;
@@ -387,6 +416,24 @@ private:
 	bool sandbox_ = false;
 	// 導入・ウェーブの合間・クリアの演出
 	CinematicDirector cinematics_;
+	// 本編に入ったときの、空間のゆがみから飛び出す演出
+	ArenaEntrance entrance_;
+	/** @brief クリアの演出を始める。画を切り替える */
+	void StartEnding();
+	/** @brief 画が切り替わったフレームで、自機とお供をカメラへ向けて、破片を並べる */
+	void PoseEnding();
+	// 切り替わりを待っているか。演出のカメラの向き（ラジアン）
+	bool endingPosePending_ = false;
+	float endingYaw_ = 0.0f;
+	/** @brief クリアの演出を進める。破片の吸い込み・お供の光・世界の直り具合を、経過秒から決める */
+	void UpdateEnding(float dt);
+
+	// ボスを倒した。ここから結果画面まで HUD を出さない
+	bool bossDefeated_ = false;
+	// 撃破の見せ場が終わるのを待って、クリアの演出を始める
+	bool endingPending_ = false;
+	// クリアの演出が始まってからの秒。負なら、まだ始まっていない
+	float endingSec_ = -1.0f;
 	// クリアの演出が終わったら結果を出す
 	bool clearResultPending_ = false;
 	// 本編の経過秒と、結果画面に出す文字
@@ -394,6 +441,8 @@ private:
 	std::array<char, 64> clearTimeText_{};
 	// 敵の攻撃の合図・縮む輪・足元の範囲（アリーナとチュートリアルで共通）
 	AttackCue attackCue_;
+	// 敵の攻撃そのもののエフェクト（溜め・斬撃・衝撃波・火花）
+	EnemyAttackFx attackFx_;
 	// 攻撃エディタ（コンボ・ボス・雑魚・突進の攻撃を時間軸で編集する。閉じているあいだは何もしない）
 	AttackEditor attackEditor_;
 	// 戦闘の状態を見て音を鳴らす（アリーナとチュートリアルで共通）

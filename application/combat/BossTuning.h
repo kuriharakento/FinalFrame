@@ -1,4 +1,5 @@
 #pragma once
+#include "EnemyMotion.h"
 #include "scene/play/arena/ArenaTuning.h"
 
 /**
@@ -81,4 +82,7 @@ public:
 	float eventFeedbackIntensity = 1.0f;
 	// 撃破の演出（hit/boss_defeat.json）の強さ（0〜1）
 	float defeatFeedbackIntensity = 1.0f;
+
+	// 斬られたときの、のけぞり（見た目だけ）
+	EnemyMotion::RecoilTuning recoil = { 11.0f, 0.07f, 0.32f, 0.4f };
 };

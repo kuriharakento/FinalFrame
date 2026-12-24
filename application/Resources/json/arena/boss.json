@@ -27,5 +27,9 @@
   "defeatDebrisCount": 80,
   "defeatDebrisPower": 1.0,
   "eventFeedbackIntensity": 1.0,
-  "defeatFeedbackIntensity": 1.0
+  "defeatFeedbackIntensity": 1.0,
+  "recoilDegrees": 11.0,
+  "recoilSquash": 0.07,
+  "recoilSec": 0.32,
+  "recoilGuardedRatio": 0.4
 }

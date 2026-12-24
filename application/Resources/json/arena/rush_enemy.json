@@ -16,5 +16,9 @@
   "hitIntensity": 0.8,
   "hitStunSec": 0.25,
   "deathDelaySec": 0.45,
-  "bodyRadius": 0.8
+  "bodyRadius": 0.8,
+  "recoilDegrees": 26.0,
+  "recoilSquash": 0.2,
+  "recoilSec": 0.34,
+  "recoilGuardedRatio": 0.35
 }

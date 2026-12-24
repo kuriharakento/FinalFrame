@@ -68,6 +68,9 @@ public:
 	/** @brief 1フレーム進める（実時間） */
 	void Update(float realDt);
 
+	/** @brief どれかの見せ場の最中か（カメラの戻りも含む） */
+	bool IsPlaying() const { return shot_ != Shot::None; }
+
 	/** @brief 登場の最中で、操作と戦闘を止めておくべきか */
 	bool IsIntroPlaying() const;
 	/** @brief 登場を飛ばす。カメラはなめらかに戻る */

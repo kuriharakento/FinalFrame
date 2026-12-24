@@ -93,6 +93,10 @@ ShooterEnemyTuning::ShooterEnemyTuning()
 	Register("hitStunSec", &hitStunSec);
 	Register("deathDelaySec", &deathDelaySec);
 	Register("bodyRadius", &bodyRadius);
+	Register("recoilDegrees", &recoil.degrees);
+	Register("recoilSquash", &recoil.squash);
+	Register("recoilSec", &recoil.sec);
+	Register("recoilGuardedRatio", &recoil.guardedRatio);
 }
 
 // ------------------------------------------------------------
@@ -141,6 +145,7 @@ void ShooterEnemy::Spawn(const ShooterEnemyTuning& tuning, const Vector3& positi
 	{
 		return;
 	}
+	recoil_.Reset();
 	object_->SetPosition({ position.x, kShooterHeight, position.z });
 	object_->SetRotation({ 0.0f, 0.0f, 0.0f });
 	object_->SetScale(kShooterScale);
@@ -550,6 +555,11 @@ void ShooterEnemy::ApplyMotion(const ShooterEnemyTuning& tuning)
 		break;
 	}
 	EnemyMotion::Apply(*object_, kind, motionClock_, timer_, progress, kShooterHeight, kShooterScale, std::atan2(facing_.x, facing_.z), kShooterEnemyPoses);
+	if (state_ == State::Dead)
+	{
+		recoil_.Reset();
+	}
+	recoil_.Apply(*object_, tuning.recoil, state_ == State::Telegraph);
 }
 
 bool ShooterEnemy::ConsumePlayerHit(Vector3& outDirection)

@@ -37,6 +37,20 @@ constexpr int kColumnCount = 10;
 constexpr float kColumnRadius = 0.9f;
 constexpr float kColumnHeight = 1.8f;
 
+// 斬った向きの線。真ん中が太く、両端が細い。線を並べて面に見せる
+constexpr int kSlashLanes = 36;
+constexpr float kSlashHalfWidthRatio = 0.045f;
+// ここより内側は白い芯、外側はシアンの縁
+constexpr float kSlashCoreRatio = 0.55f;
+// 伸びきるまでと、細り始めるまで（消えるまでの時間に対する割合）
+constexpr float kSlashGrowRatio = 0.2f;
+constexpr float kSlashShrinkAt = 0.35f;
+constexpr float kSlashStartLength = 0.45f;
+// 体に埋もれないよう、カメラ側へずらす距離（m）
+constexpr float kSlashLift = 0.6f;
+constexpr Vector3 kSlashCoreColor = { 7.0f, 7.5f, 8.0f };
+constexpr Vector3 kSlashEdgeColor = { 0.4f, 3.0f, 4.6f };
+
 struct Palette
 {
 	Vector3 core;
@@ -88,8 +102,38 @@ void CyberBurst::Emit(const Vector3& position, const Vector3& direction, float s
 	*slot = { position, unit, size, 0.0f, kBaseSec + kSecPerSize * size, nextSeed_, tone };
 }
 
+void CyberBurst::EmitSlash(const Vector3& position, const Vector3& direction, float length, float sec)
+{
+	const float size = direction.Length();
+	if (length <= 0.0f || sec <= 0.0f || size <= 0.0001f)
+	{
+		return;
+	}
+	Slash* slot = &slashes_[0];
+	for (Slash& slash : slashes_)
+	{
+		if (slash.age >= slash.duration)
+		{
+			slot = &slash;
+			break;
+		}
+		if (slash.age > slot->age)
+		{
+			slot = &slash;
+		}
+	}
+	*slot = { position, direction * (1.0f / size), length, 0.0f, sec };
+}
+
 void CyberBurst::Update(float realDt)
 {
+	for (Slash& slash : slashes_)
+	{
+		if (slash.age < slash.duration)
+		{
+			slash.age += realDt;
+		}
+	}
 	for (Burst& burst : bursts_)
 	{
 		if (burst.age < burst.duration)
@@ -108,6 +152,7 @@ void CyberBurst::Draw(const KCE::Camera* camera) const
 	const auto& world = camera->GetWorldMatrix();
 	const Vector3 right = { world.m[0][0], world.m[0][1], world.m[0][2] };
 	const Vector3 up = { world.m[1][0], world.m[1][1], world.m[1][2] };
+	DrawSlashes(camera->GetTranslate());
 	for (const Burst& burst : bursts_)
 	{
 		if (burst.age >= burst.duration)
@@ -161,6 +206,36 @@ void CyberBurst::Draw(const KCE::Camera* camera) const
 				const Vector3 rise = { 0.0f, kColumnHeight * size * t, 0.0f };
 				Line(base + rise * 0.4f, base + rise, palette.main, fade);
 			}
+		}
+	}
+}
+
+void CyberBurst::DrawSlashes(const Vector3& cameraPosition) const
+{
+	for (const Slash& slash : slashes_)
+	{
+		if (slash.age >= slash.duration)
+		{
+			continue;
+		}
+		const Vector3 toCamera = (cameraPosition - slash.position).Normalize();
+		// 太さは、画面に正対する向きに付ける
+		const Vector3 side = { slash.direction.y * toCamera.z - slash.direction.z * toCamera.y,
+			slash.direction.z * toCamera.x - slash.direction.x * toCamera.z,
+			slash.direction.x * toCamera.y - slash.direction.y * toCamera.x };
+		const float t = slash.age / slash.duration;
+		const float grow = (std::min)(t / kSlashGrowRatio, 1.0f);
+		const float thin = 1.0f - (std::max)(t - kSlashShrinkAt, 0.0f) / (1.0f - kSlashShrinkAt);
+		const float halfLength = slash.length * 0.5f * (kSlashStartLength + (1.0f - kSlashStartLength) * grow);
+		const float halfWidth = slash.length * kSlashHalfWidthRatio * thin;
+		const Vector3 center = slash.position + toCamera * kSlashLift;
+		for (int lane = 0; lane < kSlashLanes; ++lane)
+		{
+			const float across = 2.0f * static_cast<float>(lane) / static_cast<float>(kSlashLanes - 1) - 1.0f;
+			const float reach = halfLength * std::sqrt(1.0f - std::abs(across));
+			const Vector3 middle = center + side * (across * halfWidth);
+			const Vector3& color = std::abs(across) < kSlashCoreRatio ? kSlashCoreColor : kSlashEdgeColor;
+			Line(middle - slash.direction * reach, middle + slash.direction * reach, color, thin);
 		}
 	}
 }

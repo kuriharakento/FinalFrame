@@ -74,13 +74,8 @@ constexpr float kInputEpsilon = 0.01f;
 constexpr float kMinDelta = 1e-5f;
 
 // 部屋
-constexpr float kGridSpacing = 1.5f;
-constexpr float kGridLift = 0.01f;
-constexpr float kBorderTopHeight = 0.6f;
 constexpr float kFloorThickness = 0.2f;
-constexpr Vector4 kFloorColor = { 0.02f, 0.03f, 0.06f, 1.0f };
-constexpr Vector4 kGridColor = { 0.05f, 0.35f, 0.5f, 1.0f };
-constexpr Vector4 kBorderColor = { 0.2f, 1.2f, 1.6f, 1.0f };
+constexpr Vector4 kFloorColor = { 0.022f, 0.027f, 0.036f, 1.0f };
 // プレイヤーの開始位置（出口の反対側の壁から）
 constexpr float kPlayerStartFromWall = 2.5f;
 
@@ -109,6 +104,8 @@ constexpr Vector4 kPlayerWhiffColor = { 0.35f, 0.35f, 0.5f, 1.0f };
 // 敵
 constexpr float kSpawnCandidateRatio = 0.55f;
 constexpr float kPreferredSpawnDistance = 5.5f;
+// カメラの後ろになる候補を後回しにする重み（m）。攻撃の光が見えない所から始めない
+constexpr float kBehindCameraPenalty = 20.0f;
 constexpr float kDodgeThreatRange = 4.5f;
 constexpr float kHpBarHeight = 2.4f;
 constexpr float kHpBarWidth = 1.0f;
@@ -117,6 +114,17 @@ constexpr Vector4 kEnemyHpColor = { 1.4f, 0.3f, 0.3f, 1.0f };
 constexpr Vector4 kHitboxAnticipationColor = { 0.3f, 0.5f, 0.6f, 1.0f };
 constexpr Vector4 kHitboxActiveColor = { 1.5f, 1.8f, 0.4f, 1.0f };
 constexpr float kCounterIntensityBonus = 0.3f;
+// 金と赤が混ざる手順で、出す順番（防いだ回数で進む）。間違えたら同じ色をもう一度
+constexpr TutorialEnemyKind kMixedOrder[] = { TutorialEnemyKind::Rusher, TutorialEnemyKind::Soldier, TutorialEnemyKind::Soldier, TutorialEnemyKind::Rusher };
+
+// 間違えたときの短い文。赤にパリィは本編と同じ文
+constexpr char kHintRedParried[] = "赤はパリィできない。よけろ";
+constexpr char kHintRedLate[] = "赤の光で、横へ回避";
+constexpr char kHintRedHurt[] = "赤の光は回避";
+constexpr char kHintGoldEarly[] = "金の光が出てからパリィ";
+constexpr char kHintGoldHurt[] = "金の光はパリィ";
+// 押してからこの秒数までに攻撃を受けたら、その操作が間違いだったとみなす（実時間）
+constexpr float kMistakeMemorySec = 2.0f;
 
 // 輪
 constexpr float kRingHeight = 0.05f;
@@ -142,14 +150,30 @@ constexpr float kGoalBeamHeight = 3.0f;
 constexpr int kGoalBeamCount = 4;
 constexpr float kGoalInnerRatio = 0.5f;
 constexpr float kGoalBeamBrightness = 0.5f;
-constexpr Vector4 kDoorClosedColor = { 0.7f, 0.12f, 0.12f, 1.0f };
-constexpr Vector4 kDoorOpenColor = { 0.5f, 3.0f, 4.0f, 1.0f };
-constexpr float kDoorHeight = 3.2f;
-constexpr float kDoorFlashSec = 1.0f;
-constexpr float kDoorFlashBoost = 2.0f;
-constexpr float kDoorStripeSpacing = 0.4f;
-constexpr float kDoorStripeBrightness = 0.35f;
-constexpr float kDoorSillBrightness = 0.6f;
+// 空間のゆがみ。床の端からこれだけ内側に開く（m）
+constexpr float kRiftWallMargin = 1.2f;
+// カメラの正面がふさがっているときに、左右へずらして探す角度の刻みと回数
+constexpr float kRiftSearchStep = 25.0f * kDegToRad;
+constexpr int kRiftSearchCount = 7;
+constexpr float kRiftGlowRadius = 3.5f;
+// 道しるべの矢印
+constexpr Vector4 kGuideColor = { 0.4f, 2.4f, 3.4f, 1.0f };
+constexpr float kGuideSpacing = 0.8f;
+constexpr float kGuideSize = 0.28f;
+constexpr float kGuideSpeed = 1.6f;
+constexpr float kGuideMargin = 0.9f;
+// 吸い込み。自機が裂け目の裏へ消えて、カメラがあとを追って飛び込む
+constexpr float kSuctionSec = 1.25f;
+constexpr float kSuctionBodySec = 0.6f;
+constexpr float kSuctionBehind = 1.2f;
+constexpr float kSuctionBodyScale = 0.35f;
+constexpr float kSuctionPull = 5.0f;
+constexpr float kSuctionRunSpeed = 6.0f;
+constexpr float kSuctionCameraDelay = 0.1f;
+constexpr float kSuctionCameraFront = 0.7f;
+constexpr float kSuctionFovAdd = 0.35f;
+constexpr float kSuctionFadeSec = 0.16f;
+constexpr Vector4 kCurtainColor = { 0.0f, 0.0f, 0.0f, 1.0f };
 constexpr float kGoalFlashSec = 0.6f;
 
 // 成功の演出
@@ -234,6 +258,22 @@ float DistanceXZ(const Vector3& a, const Vector3& b)
 	return std::sqrt(dx * dx + dz * dz);
 }
 
+/** @brief XZ 平面で、点から線分までの距離 */
+float DistanceToSegmentXZ(const Vector3& p, const Vector3& a, const Vector3& b)
+{
+	const Vector3 ab = { b.x - a.x, 0.0f, b.z - a.z };
+	const float lengthSq = ab.LengthSquared();
+	const float t = lengthSq > kMinDelta ? std::clamp(((p.x - a.x) * ab.x + (p.z - a.z) * ab.z) / lengthSq, 0.0f, 1.0f) : 0.0f;
+	return DistanceXZ(p, a + ab * t);
+}
+
+/** @brief 0〜1 を、出だしと終わりがゆっくりの 0〜1 にする */
+float Smooth(float t)
+{
+	t = std::clamp(t, 0.0f, 1.0f);
+	return t * t * (3.0f - 2.0f * t);
+}
+
 /** @brief 色の rgb を倍率で暗く（明るく）する（HDR の色を fade で消すのに使う） */
 Vector4 Scaled(const Vector4& color, float k)
 {
@@ -243,6 +283,7 @@ Vector4 Scaled(const Vector4& color, float k)
 /** @brief 手順の演出名から、輪の色を決める */
 Vector4 EffectColor(const std::string& effect)
 {
+	if (effect == "rift_glow") { return { 0.5f, 1.6f, 4.0f, 1.0f }; }
 	if (effect == "floor_glow") { return { 0.6f, 3.0f, 1.2f, 1.0f }; }
 	if (effect == "shatter") { return { 4.0f, 3.0f, 0.6f, 1.0f }; }
 	if (effect == "afterimage") { return { 0.3f, 1.6f, 2.4f, 1.0f }; }
@@ -291,6 +332,9 @@ void TutorialScene::Initialize()
 		floor->SetScale({ half, kFloorThickness * 0.5f, half });
 		floor->SetColor(kFloorColor);
 	}
+	room_.Initialize(sceneManager_->GetLightManager(), half);
+	rift_.Initialize(sceneManager_->GetObject3dCommon(), sceneManager_->GetLightManager(), PlaySettings::forestField ? RiftView::Forest : RiftView::Ruins);
+	curtain_.Initialize(sceneManager_);
 
 	// プレイヤー。出口の反対側の壁の近くから始める
 	const Vector3 startPosition = { 0.0f, kPlayerScale.y, -half + kPlayerStartFromWall };
@@ -348,6 +392,7 @@ void TutorialScene::Initialize()
 
 	// 敵。枠は先に作って使い回す。元の値は、的にして戻すときのために覚える
 	soldiers_.Initialize(manager, &hitPlayer_, half - kPlayerRadius);
+	rushers_.Initialize(manager, &hitPlayer_, half - kPlayerRadius);
 	separation_.Initialize();
 	baseDetectRange_ = soldiers_.GetTuning().detectRange;
 	baseAttackRange_ = soldiers_.GetTuning().attackRange;
@@ -372,7 +417,7 @@ void TutorialScene::Initialize()
 	hud_.Initialize(GetSceneManager());
 	menu_.Initialize(GetSceneManager());
 	// 練習の部屋なので、曲は流さず環境音だけ
-	combatAudio_.Initialize({ &combat_, &dodge_, &soldiers_ }, false);
+	combatAudio_.Initialize({ &combat_, &dodge_, &soldiers_, &rushers_ }, false);
 
 #ifdef USE_IMGUI
 	KCE::DebugUIManager::GetInstance()->RegisterGameSection(this, "チュートリアル", [this]() { this->DrawDebugImGui(); });
@@ -384,12 +429,15 @@ void TutorialScene::OnFinalize()
 	// ImGui の登録は BaseScene のデストラクタが外す。ゲームオブジェクトは SceneManager が片付ける
 	// 振動・スローを止める（時計はシーンより長く生きる）
 	hitPlayer_.Reset();
+	room_.Finalize();
+	rift_.Finalize();
 	hitPlayer_.SetCamera(nullptr);
 	hitPlayer_.SetPostProcess(nullptr);
 	justDodge_.Reset();
 	dodge_.Reset();
 	parry_.Reset();
 	soldiers_.Finalize();
+	rushers_.Finalize();
 	combatAudio_.Finalize();
 	// ポーズ中に抜けても、時計が止まったままにならないように
 	menu_.Close();
@@ -418,19 +466,31 @@ void TutorialScene::CommonUpdate()
 	const float dt = player_->GetDeltaTime();
 	const float realDt = KCE::RealClock().GetDeltaTime();
 	sceneTime_ += realDt;
+	sinceDodgeInput_ += realDt;
+	sinceParryInput_ += realDt;
+	calledOut_ = false;
 
 	ApplyTrainingTuning();
 	UpdateEnemies(realDt);
 
-	UpdatePlayerDodge(dt);
-	UpdatePlayerParry(dt);
-	UpdatePlayerCombat(dt);
-	UpdatePlayerMove(dt);
+	room_.Update(realDt, camera_ ? camera_->GetTranslate() : player_->GetPosition());
+	rift_.Update(realDt);
+	// 吸い込まれている間は操作を受け付けない
+	if (!IsSucked())
+	{
+		UpdatePlayerDodge(dt);
+		UpdatePlayerParry(dt);
+		UpdatePlayerCombat(dt);
+		UpdatePlayerMove(dt);
+	}
 	UpdateFollowCamera(dt);
+	UpdateSuction(realDt);
 	soldiers_.Update(player_->GetPosition());
+	rushers_.Update(player_->GetPosition());
 	separation_.Begin();
 	separation_.Add(soldiers_);
-	separation_.Solve(player_, dodge_.IsBusy(), tuning_.roomHalfSize - kPlayerRadius, dt);
+	separation_.Add(rushers_);
+	separation_.Solve(player_, dodge_.IsBusy() || IsSucked(), tuning_.roomHalfSize - kPlayerRadius, dt);
 
 	// 敵の攻撃が当たる前に、パリィとジャスト回避を判定する（成立したら、その攻撃は無かったことになる）
 	ProcessParry();
@@ -441,7 +501,7 @@ void TutorialScene::CommonUpdate()
 	HealPlayer();
 	ApplyPlayerPose();
 	const KCE::Vector3 moveVelocity = physics_->GetMovementVelocity();
-	playerModel_.Update(dt, combat_, dodge_, parry_, std::sqrt(moveVelocity.x * moveVelocity.x + moveVelocity.z * moveVelocity.z));
+	playerModel_.Update(dt, combat_, dodge_, parry_, IsSucked() ? kSuctionRunSpeed : std::sqrt(moveVelocity.x * moveVelocity.x + moveVelocity.z * moveVelocity.z));
 
 	// スローと反撃の窓は実時間で進める
 	justDodge_.Update();
@@ -479,6 +539,14 @@ void TutorialScene::ApplyTrainingTuning()
 		soldier.damage = tuning_.trainDamage;
 	}
 
+	// 突進型は、出始めの距離と突進の長さも部屋に合わせる。パリィできないのは本編のまま
+	RushEnemyTuning& rusher = rushers_.GetTuning();
+	rusher.telegraphRange = tuning_.trainRushRange;
+	rusher.telegraphSec = tuning_.trainTelegraphSec;
+	rusher.telegraphLockSec = tuning_.trainRushLockSec;
+	rusher.rushDistance = tuning_.trainRushDistance;
+	rusher.damage = tuning_.trainDamage;
+
 	// 窓を甘くする
 	dodgeTuning_.justBeforeSec = tuning_.trainJustBeforeSec;
 	dodgeTuning_.justAfterSec = tuning_.trainJustAfterSec;
@@ -492,27 +560,66 @@ void TutorialScene::ApplyTrainingTuning()
 	parryTuning_.showParryWindow = showDebugLines_;
 }
 
-void TutorialScene::UpdateEnemies(float realDt)
+TutorialEnemyKind TutorialScene::GetWantedEnemyKind() const
 {
 	const TutorialStepDef* step = director_.GetCurrent();
-	const TutorialEnemyKind kind = step ? step->enemyKind : TutorialEnemyKind::None;
+	if (!step)
+	{
+		return TutorialEnemyKind::None;
+	}
+	if (step->enemyKind != TutorialEnemyKind::Mixed)
+	{
+		return step->enemyKind;
+	}
+	// 終わったあとの成功の間は、最後の敵のまま
+	if (director_.IsHolding())
+	{
+		return spawnedKind_;
+	}
+	return kMixedOrder[static_cast<size_t>(director_.GetProgress()) % std::size(kMixedOrder)];
+}
+
+void TutorialScene::ClearEnemies()
+{
+	soldiers_.ClearAll();
+	rushers_.ClearAll();
+}
+
+void TutorialScene::UpdateEnemies(float realDt)
+{
+	const TutorialEnemyKind kind = GetWantedEnemyKind();
 	if (director_.ConsumeStepChanged())
 	{
 		// 種類が変わったら入れ替える（同じ種類が続くなら、そのまま。反撃の手順で敵が残るように）
 		if (kind != spawnedKind_ || forceEnemyClear_)
 		{
-			soldiers_.ClearAll();
-			respawnTimer_ = tuning_.respawnDelaySec;
+			ClearEnemies();
+			// 攻撃してくる敵は、指示を読む間を置いてから出す
+			respawnTimer_ = kind == TutorialEnemyKind::Dummy ? tuning_.respawnDelaySec : 0.0f;
 		}
 		spawnedKind_ = kind;
 		forceEnemyClear_ = false;
+		mixedSwapTimer_ = 0.0f;
+	}
+	else if (kind != spawnedKind_)
+	{
+		// 混ざる手順の途中。防いだ手ごたえを見せてから、次の色の敵に替える
+		mixedSwapTimer_ += realDt;
+		if (mixedSwapTimer_ < tuning_.mixedSwapSec)
+		{
+			return;
+		}
+		ClearEnemies();
+		spawnedKind_ = kind;
+		respawnTimer_ = tuning_.respawnDelaySec;
+		mixedSwapTimer_ = 0.0f;
 	}
 	if (kind == TutorialEnemyKind::None)
 	{
 		return;
 	}
 	// 足りなくなったら、少し間を置いて補充する
-	if (soldiers_.GetAliveCount() > 0)
+	if (soldiers_.GetAliveCount() + rushers_.GetAliveCount() > 0)
 	{
 		respawnTimer_ = 0.0f;
 		return;
@@ -533,16 +640,25 @@ void TutorialScene::SpawnEnemy()
 	const Vector3 p = player_->GetPosition();
 	Vector3 best = candidates[0];
 	float bestScore = FLT_MAX;
+	const float yaw = cameraController_.GetYawRadians(cameraTuning_);
 	for (const Vector3& candidate : candidates)
 	{
-		const float score = std::fabs(DistanceXZ(p, candidate) - kPreferredSpawnDistance);
+		const bool behind = (candidate.x - p.x) * std::sin(yaw) + (candidate.z - p.z) * std::cos(yaw) < 0.0f;
+		const float score = std::fabs(DistanceXZ(p, candidate) - kPreferredSpawnDistance) + (behind ? kBehindCameraPenalty : 0.0f);
 		if (score < bestScore)
 		{
 			bestScore = score;
 			best = candidate;
 		}
 	}
-	soldiers_.Spawn(best);
+	if (spawnedKind_ == TutorialEnemyKind::Rusher)
+	{
+		rushers_.Spawn(best);
+	}
+	else
+	{
+		soldiers_.Spawn(best);
+	}
 }
 
 void TutorialScene::HealPlayer()
@@ -657,15 +773,22 @@ void TutorialScene::UpdateFollowCamera(float dt)
 	// いちばん近い敵を画面に収める。説明の板や自分の後ろに隠さない
 	CameraFocus focus;
 	float nearest = 0.0f;
-	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	const auto consider = [&](bool alive, const Vector3& position)
 	{
-		const auto& soldier = soldiers_.GetSoldier(i);
-		const float distance = (soldier.GetPosition() - player_->GetPosition()).Length();
-		if (soldier.IsAlive() && (!focus.active || distance < nearest))
+		const float distance = (position - player_->GetPosition()).Length();
+		if (alive && (!focus.active || distance < nearest))
 		{
-			focus = { true, soldier.GetPosition(), false };
+			focus = { true, position, false };
 			nearest = distance;
 		}
+	};
+	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	{
+		consider(soldiers_.GetSoldier(i).IsAlive(), soldiers_.GetSoldier(i).GetPosition());
+	}
+	for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
+	{
+		consider(rushers_.GetRusher(i).IsAlive(), rushers_.GetRusher(i).GetPosition());
 	}
 	cameraController_.SetFocus(focus);
 	// 回転の入力は実時間、プレイヤーへの追従の遅れはゲームの dt（ヒットストップ中は 0）で進める
@@ -787,6 +910,30 @@ void TutorialScene::ProcessPlayerAttackHits()
 	// 反撃の窓の間は、ダメージが増えてヒット演出も強くなる
 	const int damage = static_cast<int>(std::lround(static_cast<float>(step.damage) * GetCounterMultiplier()));
 	const float intensity = (std::min)(1.0f, step.intensity + (IsCounterActive() ? kCounterIntensityBonus : 0.0f));
+	const Vector3 slashDirection = playerModel_.GetSlashDirection();
+	const Vector3 recoilDirection = combat_.GetDirection() + slashDirection;
+	// 当たった敵にヒット演出を出して、出来事を知らせる。反撃の窓の間の命中は、反撃としても数える
+	const auto onHit = [&](KCE::GameObject* target)
+	{
+		HitContext context;
+		context.attacker = player_;
+		context.target = target;
+		context.direction = combat_.GetDirection();
+		context.intensity = intensity;
+		// 本編と同じ手ごたえにする
+		context.hitStopSec = step.hitStopSec;
+		context.impactScale = step.impactScale;
+		context.slashDirection = slashDirection;
+		context.slashLength = step.slashLength;
+		context.slashSec = comboTuning_.slashMarkSec;
+		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
+		hud_.NotifyPlayerHit();
+		director_.Notify(TutorialEvent::AttackHit);
+		if (IsCounterActive())
+		{
+			director_.Notify(TutorialEvent::CounterHit);
+		}
+	};
 
 	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
 	{
@@ -809,40 +956,47 @@ void TutorialScene::ProcessPlayerAttackHits()
 		{
 			continue;
 		}
-		HitContext context;
-		context.attacker = player_;
-		context.target = soldier.GetGameObject();
-		context.direction = combat_.GetDirection();
-		context.intensity = intensity;
-		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
-		hud_.NotifyPlayerHit();
+		soldier.StartRecoil(recoilDirection, step.recoilScale);
+		onHit(soldier.GetGameObject());
+	}
 
-		// 出来事を知らせる。反撃の窓の間の命中は、反撃としても数える
-		director_.Notify(TutorialEvent::AttackHit);
-		if (IsCounterActive())
+	// 突進型。当てた記録の番号は、ノイズ兵の枠のあとに続ける
+	const RushEnemyTuning& rushTuning = rushers_.GetTuning();
+	for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
+	{
+		RushEnemy& rusher = rushers_.GetRusher(i);
+		const size_t hitIndex = NoiseSoldierField::kMaxSoldiers + i;
+		if (!rusher.IsAlive() || combat_.HasHit(hitIndex))
 		{
-			director_.Notify(TutorialEvent::CounterHit);
+			continue;
+		}
+		const Vector3 diff = rusher.GetPosition() - center;
+		const float reach = radius + rushTuning.bodyRadius;
+		if (diff.LengthSquared() > reach * reach)
+		{
+			continue;
+		}
+		combat_.MarkHit(hitIndex);
+		if (rusher.TakeHit(rushTuning, damage) != RushEnemy::HitResult::Ignored)
+		{
+			rusher.StartRecoil(recoilDirection, step.recoilScale);
+			onHit(rusher.GetGameObject());
 		}
 	}
 }
 
 void TutorialScene::ProcessEnemyAttackHits()
 {
-	const NoiseSoldierTuning& enemyTuning = soldiers_.GetTuning();
-	for (size_t k = 0; k < soldiers_.GetPlayerHitCount(); ++k)
+	const auto applyHit = [this](KCE::GameObject* attacker, const Vector3& direction, int damage, const std::string& profileName, float intensity, bool red)
 	{
-		size_t soldierIndex = 0;
-		Vector3 direction;
-		soldiers_.GetPlayerHit(k, soldierIndex, direction);
-
 		// 回避の無敵中は当たらない（ジャスト回避の判定は ProcessJustDodge が先に済ませている）
 		if (dodge_.IsInvincible())
 		{
-			continue;
+			return;
 		}
-		if (!playerStatus_ || !playerStatus_->ApplyDamage(enemyTuning.damage))
+		if (!playerStatus_ || !playerStatus_->ApplyDamage(damage))
 		{
-			continue;
+			return;
 		}
 		playerStatus_->SetInvincibleTimer(comboTuning_.playerInvincibleSec);
 
@@ -854,13 +1008,43 @@ void TutorialScene::ProcessEnemyAttackHits()
 		playerModel_.PlayHit();
 
 		HitContext context;
-		context.attacker = soldiers_.GetSoldier(soldierIndex).GetGameObject();
+		context.attacker = attacker;
 		context.target = player_;
 		context.direction = direction;
-		context.intensity = enemyTuning.hitIntensity;
-		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(enemyTuning.hitProfile)], context);
+		context.intensity = intensity;
+		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(profileName)], context);
 		SoundBoard::GetInstance().Play(SoundNames::kPlayerHurt);
+		ShowHurtHint(red);
+	};
+
+	const NoiseSoldierTuning& enemyTuning = soldiers_.GetTuning();
+	for (size_t k = 0; k < soldiers_.GetPlayerHitCount(); ++k)
+	{
+		size_t soldierIndex = 0;
+		Vector3 direction;
+		soldiers_.GetPlayerHit(k, soldierIndex, direction);
+		applyHit(soldiers_.GetSoldier(soldierIndex).GetGameObject(), direction, enemyTuning.damage, enemyTuning.hitProfile, enemyTuning.hitIntensity, false);
 	}
+	const RushEnemyTuning& rushTuning = rushers_.GetTuning();
+	for (size_t k = 0; k < rushers_.GetPlayerHitCount(); ++k)
+	{
+		size_t rusherIndex = 0;
+		Vector3 direction;
+		rushers_.GetPlayerHit(k, rusherIndex, direction);
+		applyHit(rushers_.GetRusher(rusherIndex).GetGameObject(), direction, rushTuning.damage, rushTuning.hitProfile, rushTuning.hitIntensity, true);
+	}
+}
+
+void TutorialScene::ShowHurtHint(bool red)
+{
+	const bool parried = sinceParryInput_ < kMistakeMemorySec;
+	if (red)
+	{
+		const bool dodged = sinceDodgeInput_ < kMistakeMemorySec;
+		hud_.ShowMessage(parried ? kHintRedParried : dodged ? kHintRedLate : kHintRedHurt);
+		return;
+	}
+	hud_.ShowMessage(parried ? kHintGoldEarly : kHintGoldHurt);
 }
 
 // ------------------------------------------------------------
@@ -897,7 +1081,9 @@ void TutorialScene::UpdatePlayerDodge(float dt)
 		dodge_.Start(direction);
 		// 回避を始めたとき、敵の攻撃が近くにあったか（予兆を見て避けたことになるか）
 		dodgeThreat_ = IsEnemyThreatNear();
+		dodgeThreatRed_ = rushers_.GetAliveCount() > 0;
 		dodgeHurt_ = false;
+		sinceDodgeInput_ = 0.0f;
 	}
 
 	// 回避中は攻撃を始めない（入力は覚えておくので、キャンセルできる時に出る）
@@ -911,14 +1097,40 @@ void TutorialScene::UpdatePlayerDodge(float dt)
 
 void TutorialScene::TrackDodge()
 {
-	// 回避の動きが最後まで通って、その間に殴られていなければ「回避した」
-	const DodgePhase phase = dodge_.GetPhase();
-	if (lastDodgePhase_ == DodgePhase::Dodge && phase != DodgePhase::Dodge && dodgeThreat_ && !dodgeHurt_)
+	if (!dodgeThreat_)
+	{
+		return;
+	}
+	if (dodgeHurt_)
+	{
+		dodgeThreat_ = false;
+		return;
+	}
+	// 回避したあと、その攻撃が終わるまで殴られなければ「回避した」。突進は光のあとに走ってくるので、終わりまで見る
+	if (dodge_.GetPhase() != DodgePhase::Dodge && !IsEnemyThreatNear())
+	{
+		NotifyDodged();
+	}
+}
+
+void TutorialScene::NotifyDodged()
+{
+	dodgeThreat_ = false;
+	if (dodgeThreatRed_)
 	{
 		director_.Notify(TutorialEvent::Dodge);
-		dodgeThreat_ = false;
+		director_.Notify(TutorialEvent::Defend);
 	}
-	lastDodgePhase_ = phase;
+	else if (IsParryTraining())
+	{
+		hud_.ShowMessage(kHintGoldHurt);
+	}
+}
+
+bool TutorialScene::IsParryTraining() const
+{
+	const TutorialStepDef* step = director_.GetCurrent();
+	return step && !director_.IsHolding() && (step->eventKind == TutorialEvent::Parry || step->eventKind == TutorialEvent::Defend);
 }
 
 bool TutorialScene::IsEnemyThreatNear() const
@@ -928,6 +1140,18 @@ bool TutorialScene::IsEnemyThreatNear() const
 	{
 		const NoiseSoldier& soldier = soldiers_.GetSoldier(i);
 		if (soldier.IsAttacking() && DistanceXZ(p, soldier.GetPosition()) <= kDodgeThreatRange)
+		{
+			return true;
+		}
+	}
+	// 突進は遠くから届くので、距離は見ない
+	float timeToActive = 0.0f;
+	Vector3 a;
+	Vector3 b;
+	float radius = 0.0f;
+	for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
+	{
+		if (rushers_.GetRusher(i).GetThreat(rushers_.GetTuning(), timeToActive, a, b, radius))
 		{
 			return true;
 		}
@@ -970,6 +1194,24 @@ void TutorialScene::ProcessJustDodge()
 		success = true;
 	}
 
+	const RushEnemyTuning& rushTuning = rushers_.GetTuning();
+	for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
+	{
+		RushEnemy& rusher = rushers_.GetRusher(i);
+		float timeToActive = 0.0f;
+		Vector3 a;
+		Vector3 b;
+		float radius = 0.0f;
+		if (!rusher.GetThreat(rushTuning, timeToActive, a, b, radius)
+			|| timeToActive > dodgeTuning_.justBeforeSec || timeToActive < -dodgeTuning_.justAfterSec
+			|| DistanceToSegmentXZ(p, a, b) > radius + margin)
+		{
+			continue;
+		}
+		rusher.NegateCurrentAttack();
+		success = true;
+	}
+
 	if (success)
 	{
 		TriggerJustDodge();
@@ -979,7 +1221,12 @@ void TutorialScene::ProcessJustDodge()
 void TutorialScene::TriggerJustDodge()
 {
 	justDodge_.Trigger();
-	hud_.ShowCallout("JUST DODGE");
+	// 金の練習中に避けたときは、褒めずに「金の光はパリィ」だけを出す
+	if (dodgeThreatRed_ || !IsParryTraining())
+	{
+		hud_.ShowCallout("JUST DODGE");
+		calledOut_ = true;
+	}
 
 	// 画面: FOV を一瞬寄せる（戻りは Camera 側）
 	if (camera_ && dodgeTuning_.zoomFovDegrees != 0.0f && dodgeTuning_.zoomDurationSec > 0.0f)
@@ -998,8 +1245,7 @@ void TutorialScene::TriggerJustDodge()
 	director_.Notify(TutorialEvent::JustDodge);
 	if (dodgeThreat_)
 	{
-		director_.Notify(TutorialEvent::Dodge);
-		dodgeThreat_ = false;
+		NotifyDodged();
 	}
 }
 
@@ -1036,6 +1282,7 @@ void TutorialScene::UpdatePlayerParry(float dt)
 	{
 		combat_.Reset();
 		parry_.Start();
+		sinceParryInput_ = 0.0f;
 		if (player_)
 		{
 			const float yaw = player_->GetRotation().y;
@@ -1091,6 +1338,7 @@ void TutorialScene::TriggerParrySuccess(KCE::GameObject* enemy, const Vector3& d
 	// 構えを後隙へ。反撃の窓が開く
 	parry_.OnSuccess();
 	hud_.ShowCallout("PARRY");
+	calledOut_ = true;
 
 	// 強いヒットストップ・白いフラッシュ・シェイク・振動
 	HitContext context;
@@ -1101,6 +1349,7 @@ void TutorialScene::TriggerParrySuccess(KCE::GameObject* enemy, const Vector3& d
 	hitPlayer_.Play(parryProfile_, context);
 
 	director_.Notify(TutorialEvent::Parry);
+	director_.Notify(TutorialEvent::Defend);
 }
 
 // ------------------------------------------------------------
@@ -1108,7 +1357,8 @@ void TutorialScene::TriggerParrySuccess(KCE::GameObject* enemy, const Vector3& d
 // ------------------------------------------------------------
 void TutorialScene::UpdateStageEvents()
 {
-	if (!player_)
+	// 吸い込みが始まったら、もう調べない
+	if (!player_ || IsSucked())
 	{
 		return;
 	}
@@ -1127,11 +1377,82 @@ void TutorialScene::UpdateStageEvents()
 	}
 	else if (step->eventKind == TutorialEvent::ExitEnter)
 	{
-		// 開いた扉の中（壁の近く）に入ったら
-		if (p.z >= tuning_.roomHalfSize - tuning_.exitDepth && std::fabs(p.x) <= tuning_.exitHalfWidth)
+		if (!rift_.IsVisible())
+		{
+			OpenRift();
+		}
+		else if (DistanceXZ(p, rift_.GetCenter()) <= tuning_.riftEnterRadius)
 		{
 			director_.Notify(TutorialEvent::ExitEnter);
+			suctionAge_ = 0.0f;
+			suctionFrom_ = p;
+			suctionCameraFrom_ = camera_ ? camera_->GetTranslate() : p;
+			dodge_.Reset();
+			parry_.Reset();
+			combat_.Reset();
+			physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+			SoundBoard::GetInstance().Play(SoundNames::kDodge);
 		}
+	}
+}
+
+void TutorialScene::OpenRift()
+{
+	// いま見ている方向に開く。床からはみ出すなら、左右へ少しずつずらして入る所を探す
+	const Vector3 p = player_->GetPosition();
+	const float view = cameraController_.GetYawRadians(cameraTuning_);
+	const float limit = tuning_.roomHalfSize - kRiftWallMargin;
+	Vector3 ground = { 0.0f, 0.0f, 0.0f };
+	for (int i = 0; i <= kRiftSearchCount * 2; ++i)
+	{
+		const float side = i % 2 == 0 ? 1.0f : -1.0f;
+		const float yaw = view + side * kRiftSearchStep * static_cast<float>((i + 1) / 2);
+		ground = { p.x + std::sin(yaw) * tuning_.riftDistance, 0.0f, p.z + std::cos(yaw) * tuning_.riftDistance };
+		if (std::fabs(ground.x) <= limit && std::fabs(ground.z) <= limit)
+		{
+			break;
+		}
+	}
+	ground.x = std::clamp(ground.x, -limit, limit);
+	ground.z = std::clamp(ground.z, -limit, limit);
+	rift_.Open(ground, std::atan2(p.x - ground.x, p.z - ground.z), true);
+	SoundBoard::GetInstance().Play(SoundNames::kCompanionAssist);
+}
+
+void TutorialScene::UpdateSuction(float realDt)
+{
+	if (!IsSucked())
+	{
+		return;
+	}
+	suctionAge_ += realDt;
+	const Vector3 center = rift_.GetCenter();
+	const Vector3 front = rift_.GetFront();
+
+	// 自機。だんだん速く、浮きながら縮んで、裂け目の裏へ消える
+	const float body = std::clamp(suctionAge_ / kSuctionBodySec, 0.0f, 1.0f);
+	const float pulled = body * body;
+	const Vector3 bodyGoal = { center.x - front.x * kSuctionBehind, center.y - kPlayerScale.y * 0.5f, center.z - front.z * kSuctionBehind };
+	player_->SetPosition(suctionFrom_ + (bodyGoal - suctionFrom_) * pulled);
+	playerYaw_ = std::atan2(-front.x, -front.z);
+	player_->SetRotation({ 0.0f, playerYaw_, 0.0f });
+	playerModel_.GetTuning().modelScale = 1.0f + (kSuctionBodyScale - 1.0f) * pulled;
+	rift_.SetPull(1.0f + (kSuctionPull - 1.0f) * Smooth(suctionAge_ / kSuctionSec));
+
+	// カメラ。少し遅れて、裂け目の正面へ回り込みながら飛び込む
+	if (camera_)
+	{
+		const float t = std::clamp((suctionAge_ - kSuctionCameraDelay) / (kSuctionSec - kSuctionCameraDelay), 0.0f, 1.0f);
+		const float move = t * t;
+		const Vector3 goal = center + front * kSuctionCameraFront;
+		const Vector3 position = suctionCameraFrom_ + (goal - suctionCameraFrom_) * move;
+		const Vector3 lookFrom = { suctionFrom_.x, cameraTuning_.lookAtHeight, suctionFrom_.z };
+		const Vector3 lookGoal = center - front;
+		const Vector3 direction = lookFrom + (lookGoal - lookFrom) * Smooth(t * 2.0f) - position;
+		const float flat = std::sqrt(direction.x * direction.x + direction.z * direction.z);
+		camera_->SetTranslate(position);
+		camera_->SetRotate({ std::atan2(-direction.y, flat), std::atan2(direction.x, direction.z), 0.0f });
+		camera_->SetFovY(cameraTuning_.fovDegrees * kDegToRad + kSuctionFovAdd * move);
 	}
 }
 
@@ -1151,7 +1472,6 @@ void TutorialScene::UpdateProgress(float realDt)
 
 	// 演出の時間を進める
 	successTextAge_ += realDt;
-	doorFlashAge_ += realDt;
 	goalFlashAge_ += realDt;
 	for (Burst& burst : bursts_)
 	{
@@ -1165,8 +1485,8 @@ void TutorialScene::UpdateProgress(float realDt)
 		}
 	}
 
-	// 全部終わったら出口の先へ（遷移は1回だけ）
-	if (director_.IsFinished() && !leaving_)
+	// 吸い込まれきったら本編へ（遷移は1回だけ）
+	if (suctionAge_ >= kSuctionSec && !leaving_)
 	{
 		leaving_ = true;
 		// チュートリアルから来たら、必ず本編
@@ -1181,7 +1501,7 @@ bool TutorialScene::UpdateMenu()
 	KCE::TimeManager& time = KCE::TimeManager::GetInstance();
 	if (!menu_.IsOpen())
 	{
-		if (leaving_ || !input->IsTriggered(KCE::GameAction::Pause))
+		if (leaving_ || IsSucked() || !input->IsTriggered(KCE::GameAction::Pause))
 		{
 			return false;
 		}
@@ -1236,10 +1556,9 @@ void TutorialScene::PlaySuccessEffect(const TutorialStepDef& step)
 		addBurst({ step.x, 0.0f, step.z }, kBurstBigRadius, color);
 		goalFlashAge_ = 0.0f;
 	}
-	else if (step.effect == "door_glow")
+	else if (step.effect == "rift_glow")
 	{
-		addBurst({ 0.0f, 0.0f, tuning_.roomHalfSize }, kBurstBigRadius, color);
-		doorFlashAge_ = 0.0f;
+		addBurst({ rift_.GetCenter().x, 0.0f, rift_.GetCenter().z }, kRiftGlowRadius, color);
 	}
 	else
 	{
@@ -1249,7 +1568,10 @@ void TutorialScene::PlaySuccessEffect(const TutorialStepDef& step)
 	// 成功の文字
 	strcpy_s(successText_.data(), successText_.size(), step.successText.c_str());
 	successTextAge_ = 0.0f;
-	hud_.ShowMessage(successText_.data());
+	if (!calledOut_ && !step.successText.empty())
+	{
+		hud_.ShowMessage(successText_.data());
+	}
 }
 
 void TutorialScene::UpdateInputDevice()
@@ -1264,51 +1586,26 @@ void TutorialScene::DrawTransparent(KCE::CameraManager* camera)
 {
 	// 床の範囲と合図の光。半透明の設定が済んでいる最初に描く
 	attackCue_.DrawSurfaces();
+	rift_.DrawSurfaces();
 	BaseScene::DrawTransparent(camera);
 }
 
 void TutorialScene::Draw3D()
 {
-	DrawRoomLines();
+	room_.DrawLines();
+	rift_.DrawLines();
 	DrawGoalLines();
 	DrawCombatLines();
 	// 合図は、パリィとジャスト回避の窓の始まり（大きいほう）に出す。窓は練習用の値に差し替わっている
 	attackCue_.SetLeadSec((std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec));
 	attackCue_.BeginDraw();
 	soldiers_.DrawCue(attackCue_);
+	rushers_.DrawCue(attackCue_);
 	DrawJustDodgeLines();
 	DrawParryLines();
 	playerModel_.DrawSlashTrail();
 	hitPlayer_.Draw3D();
 	DrawBurstLines();
-}
-
-void TutorialScene::DrawRoomLines() const
-{
-	const float half = tuning_.roomHalfSize;
-	KCE::LineManager* lines = KCE::LineManager::GetInstance();
-	// グリッド（XZ 平面）。中心から外へ並べる
-	const int count = static_cast<int>(std::floor(half / kGridSpacing));
-	for (int i = -count; i <= count; ++i)
-	{
-		const float v = static_cast<float>(i) * kGridSpacing;
-		lines->DrawLine({ -half, kGridLift, v }, { half, kGridLift, v }, kGridColor);
-		lines->DrawLine({ v, kGridLift, -half }, { v, kGridLift, half }, kGridColor);
-	}
-	// 外周を下と上の2周で囲う
-	const Vector3 corners[4] = {
-		{ -half, 0.0f, -half }, { half, 0.0f, -half }, { half, 0.0f, half }, { -half, 0.0f, half },
-	};
-	for (int i = 0; i < 4; ++i)
-	{
-		Vector3 a = corners[i];
-		Vector3 b = corners[(i + 1) % 4];
-		a.y = b.y = kGridLift;
-		lines->DrawLine(a, b, kBorderColor);
-		a.y = b.y = kBorderTopHeight;
-		lines->DrawLine(a, b, kBorderColor);
-		lines->DrawLine({ a.x, kGridLift, a.z }, { a.x, kBorderTopHeight, a.z }, kBorderColor);
-	}
 }
 
 void TutorialScene::DrawGoalLines() const
@@ -1337,31 +1634,25 @@ void TutorialScene::DrawGoalLines() const
 		DrawCircleXZ({ step->x, kRingHeight, step->z }, tuning_.moveGoalRadius, Scaled(kGoalColor, fade));
 	}
 
-	// 出口の扉。閉じている間は暗い赤、開いたら脈打つ光る枠
-	const bool open = director_.IsExitStep() || director_.IsFinished();
-	const float half = tuning_.roomHalfSize;
-	const float w = tuning_.exitHalfWidth;
-	float k = 1.0f;
-	Vector4 color = kDoorClosedColor;
-	if (open)
+	// 空間のゆがみへの道しるべ。足元から裂け目へ、矢印が流れていく
+	if (player_ && rift_.IsVisible() && !IsSucked())
 	{
-		const float flash = doorFlashAge_ < kDoorFlashSec ? 1.0f + (1.0f - doorFlashAge_ / kDoorFlashSec) * kDoorFlashBoost : 1.0f;
-		k = pulse * flash;
-		color = kDoorOpenColor;
-	}
-	const Vector4 frame = Scaled(color, k);
-	lines->DrawLine({ -w, kGridLift, half }, { -w, kDoorHeight, half }, frame);
-	lines->DrawLine({ w, kGridLift, half }, { w, kDoorHeight, half }, frame);
-	lines->DrawLine({ -w, kDoorHeight, half }, { w, kDoorHeight, half }, frame);
-	if (open)
-	{
-		// 扉の中に光の縞を入れて、「入れる場所」だと分かるようにする。足元の入口の線も光る
-		for (float x = -w + kDoorStripeSpacing; x < w; x += kDoorStripeSpacing)
+		const Vector3 from = { player_->GetPosition().x, kRingHeight, player_->GetPosition().z };
+		const Vector3 to = { rift_.GetCenter().x, kRingHeight, rift_.GetCenter().z };
+		const float length = DistanceXZ(from, to);
+		if (length <= kGuideMargin)
 		{
-			lines->DrawLine({ x, kGridLift, half }, { x, kDoorHeight, half }, Scaled(color, kDoorStripeBrightness * k));
+			return;
 		}
-		const float depthZ = half - tuning_.exitDepth;
-		lines->DrawLine({ -w, kRingHeight, depthZ }, { w, kRingHeight, depthZ }, Scaled(color, kDoorSillBrightness * k));
+		const Vector3 forward = (to - from) * (1.0f / length);
+		const Vector3 side = { forward.z, 0.0f, -forward.x };
+		for (float d = kGuideMargin + std::fmod(sceneTime_ * kGuideSpeed, kGuideSpacing); d < length; d += kGuideSpacing)
+		{
+			const Vector3 tip = from + forward * d;
+			const Vector4 color = Scaled(kGuideColor, std::sin(d / length * std::numbers::pi_v<float>));
+			lines->DrawLine(tip, tip - forward * kGuideSize + side * kGuideSize, color);
+			lines->DrawLine(tip, tip - forward * kGuideSize - side * kGuideSize, color);
+		}
 	}
 }
 
@@ -1382,22 +1673,31 @@ void TutorialScene::DrawCombatLines() const
 
 	// 頭上の HP バー
 	KCE::LineManager* lines = KCE::LineManager::GetInstance();
-	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	const auto drawBar = [lines](const Vector3& position, int hp, int maxHp)
 	{
-		const NoiseSoldier& s = soldiers_.GetSoldier(i);
-		if (!s.IsAlive())
-		{
-			continue;
-		}
-		const Vector3 position = s.GetPosition();
-		const int maxHp = soldiers_.GetTuning().maxHp;
-		const float ratio = maxHp > 0 ? std::clamp(static_cast<float>(s.GetHp()) / static_cast<float>(maxHp), 0.0f, 1.0f) : 0.0f;
+		const float ratio = maxHp > 0 ? std::clamp(static_cast<float>(hp) / static_cast<float>(maxHp), 0.0f, 1.0f) : 0.0f;
 		const float left = position.x - kHpBarWidth * 0.5f;
 		const Vector3 a = { left, kHpBarHeight, position.z };
 		lines->DrawLine(a, { left + kHpBarWidth, kHpBarHeight, position.z }, kHpBarBackColor);
 		if (ratio > 0.0f)
 		{
 			lines->DrawLine(a, { left + kHpBarWidth * ratio, kHpBarHeight, position.z }, kEnemyHpColor);
+		}
+	};
+	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	{
+		const NoiseSoldier& s = soldiers_.GetSoldier(i);
+		if (s.IsAlive())
+		{
+			drawBar(s.GetPosition(), s.GetHp(), soldiers_.GetTuning().maxHp);
+		}
+	}
+	for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
+	{
+		const RushEnemy& r = rushers_.GetRusher(i);
+		if (r.IsAlive())
+		{
+			drawBar(r.GetPosition(), r.GetHp(), rushers_.GetTuning().maxHp);
 		}
 	}
 }
@@ -1471,6 +1771,14 @@ void TutorialScene::Draw2D()
 	if (menu_.IsOpen())
 	{
 		menu_.Draw();
+		return;
+	}
+	if (IsSucked())
+	{
+		const float dark = (suctionAge_ - (kSuctionSec - kSuctionFadeSec)) / kSuctionFadeSec;
+		curtain_.Begin();
+		curtain_.Cover(kCurtainColor, std::clamp(dark, 0.0f, 1.0f));
+		curtain_.Draw();
 		return;
 	}
 	hud_.Draw();
@@ -1668,8 +1976,8 @@ void TutorialScene::DrawDebugImGui()
 		}
 		ImGui::SameLine();
 		ImGui::TextDisabled("%s", kStepsPath);
-		ImGui::TextDisabled("event: move / attack / dodge / just_dodge / counter / parry / exit");
-		ImGui::TextDisabled("enemy: none / dummy / soldier   action: move / attack / dodge / parry");
+		ImGui::TextDisabled("event: move / attack / dodge / just_dodge / counter / parry / defend / exit");
+		ImGui::TextDisabled("enemy: none / dummy / soldier / rusher / mixed   action: move / attack / dodge / parry / defend");
 
 		// 文字列の項目は一時バッファで編集する（ImGui の画面だけ。ゲーム中の確保ではない）
 		const auto editString = [](const char* label, std::string& value)
@@ -1759,18 +2067,28 @@ void TutorialScene::UpdateHud()
 		t.showSkipHint = !director_.IsExitStep();
 		t.usingGamepad = usingGamepad_;
 	}
-	// 攻撃が来ていたら「今！」を出す（敵は遅くしない。練習の予兆はもともと長い）。指示は今の手順に合わせる
-	const TutorialStepDef* current = director_.GetCurrent();
-	const DefendCue cue = current && current->action == "parry" ? DefendCue::Parry : DefendCue::Dodge;
-	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	// 攻撃が来ていたら「今！」を出す（敵は遅くしない。練習の予兆はもともと長い）。指示は敵の光の色に合わせる
+	const bool canAct = !dodge_.IsBusy() && !parry_.IsBusy();
+	const auto isNow = [this](float timeToActive)
 	{
-		float timeToActive = 0.0f;
-		Vector3 center;
-		float radius = 0.0f;
-		if (!dodge_.IsBusy() && !parry_.IsBusy() && soldiers_.GetSoldier(i).GetThreat(soldiers_.GetTuning(), timeToActive, center, radius)
-			&& timeToActive > 0.0f && timeToActive <= parryTuning_.windowBeforeSec)
+		return timeToActive > 0.0f && timeToActive <= parryTuning_.windowBeforeSec;
+	};
+	float timeToActive = 0.0f;
+	Vector3 a;
+	Vector3 b;
+	float radius = 0.0f;
+	for (size_t i = 0; canAct && i < soldiers_.GetSoldierCount(); ++i)
+	{
+		if (soldiers_.GetSoldier(i).GetThreat(soldiers_.GetTuning(), timeToActive, a, radius) && isNow(timeToActive))
 		{
-			frame.defendCue = cue;
+			frame.defendCue = DefendCue::Parry;
+		}
+	}
+	for (size_t i = 0; canAct && i < rushers_.GetRusherCount(); ++i)
+	{
+		if (rushers_.GetRusher(i).GetThreat(rushers_.GetTuning(), timeToActive, a, b, radius) && isNow(timeToActive))
+		{
+			frame.defendCue = DefendCue::Dodge;
 		}
 	}
 	frame.counter = { IsCounterActive(), GetCounterMultiplier(), GetCounterRemainingSec() };

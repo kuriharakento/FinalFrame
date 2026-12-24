@@ -82,6 +82,7 @@ ArenaFlowEvent ArenaFlow::Update(float dt, size_t aliveEnemies, bool playerDown,
 			if (nextWave_ < ArenaFlowTuning::kWaveCount)
 			{
 				event.type = ArenaFlowEvent::Type::WaveCleared;
+				event.number = static_cast<int>(nextWave_);
 			}
 		}
 		break;

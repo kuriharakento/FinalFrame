@@ -60,6 +60,9 @@ public:
 	 */
 	void SetUserVolume(float bgm, float se);
 
+	/** @brief BGM を一時的に下げる。見せ場の静けさに使う。1 で元どおり */
+	void SetBgmDuck(float scale);
+
 private:
 	static constexpr size_t kGroupCount = 4;
 
@@ -112,7 +115,7 @@ private:
 	void StopLoop(Sound& sound);
 	float GetGroupVolume(KCE::SoundGroup group) const
 	{
-		return groupVolumes_[static_cast<size_t>(group)] * (group == KCE::SoundGroup::BGM ? userBgmVolume_ : userSeVolume_);
+		return groupVolumes_[static_cast<size_t>(group)] * (group == KCE::SoundGroup::BGM ? userBgmVolume_ * bgmDuck_ : userSeVolume_);
 	}
 	/** @brief 鳴っているループの音量を入れ直す */
 	void ApplyLoopVolumes() const;
@@ -133,6 +136,7 @@ private:
 	// 設定画面の音量。sounds.json には保存しない
 	float userBgmVolume_ = 1.0f;
 	float userSeVolume_ = 1.0f;
+	float bgmDuck_ = 1.0f;
 	bool mute_ = false;
 	std::array<float, kGroupCount> groupVolumes_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 	// BGM・環境音の入れ替わりにかける秒

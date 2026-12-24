@@ -5,6 +5,7 @@
 
 #include "math/Vector3.h"
 #include "math/Vector4.h"
+#include "EnemyMotion.h"
 #include "scene/play/arena/ArenaTuning.h"
 
 namespace KCE
@@ -63,6 +64,8 @@ public:
 	float deathDelaySec = 0.2f;
 	// 体の当たり判定の半径（m）。プレイヤーの攻撃の球と重なるかを見る
 	float bodyRadius = 0.8f;
+	// 斬られたときの、のけぞり（見た目だけ）
+	EnemyMotion::RecoilTuning recoil;
 };
 
 /**
@@ -103,6 +106,13 @@ public:
 
 	/** @brief 出す。HP・色・大きさを初期化する */
 	void Spawn(const RushEnemyTuning& tuning, const KCE::Vector3& position);
+
+	/**
+	 * @brief 斬られた向きへ、のけぞらせる（見た目だけ。状態は変えない）。
+	 * @param direction 傾く向き（ワールド）
+	 * @param strength 強さの倍率
+	 */
+	void StartRecoil(const KCE::Vector3& direction, float strength) { recoil_.Start(direction, strength); }
 
 	/** @brief 隠して枠を空ける。フラッシュ中なら先に止める */
 	void Despawn(HitFeedbackPlayer& feedback);
@@ -154,6 +164,8 @@ public:
 	bool IsActive() const { return state_ != State::Inactive; }
 	/** @brief 隙の最中か（反撃のチャンス） */
 	bool IsRecovering() const { return state_ == State::Recover; }
+	/** @brief 今の隙が、パリィで崩されたものか */
+	bool IsParryBroken() const { return parryRecoverSec_ > 0.0f; }
 	KCE::GameObject* GetGameObject() const { return object_; }
 	KCE::Vector3 GetPosition() const;
 	int GetHp() const;
@@ -177,6 +189,8 @@ private:
 	void ApplyMotion(const RushEnemyTuning& tuning);
 	// 体の動きに使う通算秒
 	float motionClock_ = 0.0f;
+	// 斬られたときの傾き
+	EnemyMotion::Recoil recoil_;
 	void FaceToward(const KCE::Vector3& direction);
 
 	// 本体。所有は GameObjectManager。シーンの間は生きている（枠を使い回すので Destroy しない）

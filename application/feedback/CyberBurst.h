@@ -10,7 +10,7 @@ class Camera;
 } // namespace KCE
 
 /**
- * @brief 当たった瞬間の、サイバーな線の演出（閃光の筋・グリッチの帯）。
+ * @brief 当たった瞬間の、サイバーな線の演出（閃光の筋・グリッチの帯・斬った向きの太い線）。
  *
  * - 色は 1 を大きく超える HDR にして、ブルームでにじませる
  * - 形はすべて乱数の種から毎フレーム作り直すので、持つのは発生位置と経過だけ。毎フレームの確保はしない
@@ -36,6 +36,15 @@ public:
 	 */
 	void Emit(const KCE::Vector3& position, const KCE::Vector3& direction, float size, Tone tone);
 
+	/**
+	 * @brief 斬った向きの太い光の線を1本残す。空きが無ければ、いちばん古いものを使い回す。
+	 * @param position 線の中心（ワールド）
+	 * @param direction 刃が通った向き。ほぼゼロなら出さない
+	 * @param length 線の長さ（m）。0 なら出さない
+	 * @param sec 消えるまでの秒。0 なら出さない
+	 */
+	void EmitSlash(const KCE::Vector3& position, const KCE::Vector3& direction, float length, float sec);
+
 	/** @brief 経過を進める。毎フレーム1回 */
 	void Update(float realDt);
 
@@ -46,7 +55,7 @@ public:
 	void Draw(const KCE::Camera* camera) const;
 
 	/** @brief 全部消す */
-	void Clear() { bursts_ = {}; }
+	void Clear() { bursts_ = {}; slashes_ = {}; }
 
 private:
 	struct Burst
@@ -59,6 +68,22 @@ private:
 		int seed = 0;
 		Tone tone = Tone::Hit;
 	};
+
+	/** @brief 斬った向きの線1本 */
+	struct Slash
+	{
+		KCE::Vector3 position{};
+		KCE::Vector3 direction{};
+		float length = 0.0f;
+		float age = 0.0f;
+		float duration = 0.0f;
+	};
+
+	/** @brief 斬った向きの線を積む */
+	void DrawSlashes(const KCE::Vector3& cameraPosition) const;
+
+	static constexpr size_t kMaxSlashes = 8;
+	std::array<Slash, kMaxSlashes> slashes_{};
 
 	static constexpr size_t kMaxBursts = 16;
 	std::array<Burst, kMaxBursts> bursts_{};

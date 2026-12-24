@@ -41,20 +41,25 @@ constexpr Vector4 kPhase1Color = { 0.55f, 0.1f, 0.9f, 1.0f };
 constexpr Vector4 kPhase2Color = { 0.95f, 0.08f, 0.3f, 1.0f };
 // 体に掛ける色。モデルが自分の色を持つので薄く染めるだけ。残りは HDR で光らせる
 constexpr Vector4 kPhase1Tint = { 1.0f, 0.95f, 1.1f, 1.0f };
-constexpr Vector4 kPhase2Tint = { 3.0f, 0.55f, 0.35f, 1.0f };
+// 素材が紫で照明も紫に寄るので、青はほぼ残さない（赤紫に見える）。緑を上げると角が金色になり、パリィの合図と紛れる
+constexpr Vector4 kPhase2Tint = { 3.4f, 0.45f, 0.06f, 1.0f };
+// 被弾の光の色味。素材の紫が勝って色が飛ばないように、今の色へ寄せる
+constexpr Vector3 kFlashTintPhase2 = { 2.0f, 1.3f, 0.25f };
+constexpr Vector3 kFlashTintDown = { 0.5f, 2.0f, 1.0f };
 // 口の奥と目の光。隙とダウンの間は消えかけて、叩けることを見せる
 constexpr Vector4 kMawPhase1Color = { 3.6f, 0.1f, 1.9f, 1.0f };
 constexpr Vector4 kMawPhase2Color = { 5.0f, 0.9f, 0.08f, 1.0f };
 constexpr float kMawWeakRatio = 0.12f;
-constexpr Vector4 kAttackColor = { 4.0f, 3.5f, 2.0f, 1.0f };
-// 隙は「叩ける」合図に冷たい青。パリィで崩されたときはさらに白い
-constexpr Vector4 kRecoverColor = { 0.3f, 1.0f, 2.5f, 1.0f };
-constexpr Vector4 kBrokenColor = { 1.2f, 2.2f, 3.0f, 1.0f };
-// ダウン中の色（冷たい白の2色を点滅）と、復帰の予兆の色（暖色）
-constexpr Vector4 kDownColorA = { 1.2f, 2.4f, 3.2f, 1.0f };
-constexpr Vector4 kDownColorB = { 0.5f, 1.0f, 2.0f, 1.0f };
-constexpr Vector4 kRiseColor = { 4.0f, 1.6f, 0.4f, 1.0f };
-constexpr Vector4 kShiftFlashColor = { 6.0f, 1.2f, 0.7f, 1.0f };
+// 体の色はフェーズとダウンだけで決める（通常は紫、第2形態は赤、ダウンは青）。
+// 攻撃と隙とちらつきは、色味を変えずに明るさだけで見せる
+constexpr float kAttackBrighten = 1.8f;
+constexpr float kRecoverDim = 0.7f;
+constexpr float kFlickerBrighten = 1.35f;
+// ダウン中の青（明暗の2色を点滅）と、復帰の予兆で混ぜる明るい青
+constexpr Vector4 kDownColorA = { 0.12f, 2.6f, 2.6f, 1.0f };
+constexpr Vector4 kDownColorB = { 0.08f, 1.5f, 1.6f, 1.0f };
+constexpr Vector4 kRiseColor = { 0.4f, 5.0f, 4.6f, 1.0f };
+constexpr Vector4 kShiftFlashColor = { 6.0f, 0.9f, 0.1f, 1.0f };
 constexpr Vector4 kDefeatedColor = { 4.0f, 4.0f, 4.5f, 1.0f };
 // ノックバックの減り方（1フレームあたりの残り率）。重いボスなので強めに止める
 constexpr float kAirResistance = 0.85f;
@@ -112,9 +117,6 @@ constexpr float kPartVanishChance = 0.08f;
 constexpr float kFlickerChancePhase1 = 0.10f;
 constexpr float kFlickerChancePhase2 = 0.20f;
 constexpr float kGlitchIntensityPhase2 = 1.8f;
-// ちらつき時に足す色（シアン寄り）
-constexpr Vector3 kFlickerAdd = { 0.0f, 1.0f, 1.2f };
-constexpr float kFlickerBodyRed = 0.4f;
 constexpr float kFlickerBodyWiden = 0.06f;
 // 背中で回るコマの輪（親の単位。前が +Z）。体の後ろに置いて、自機と予兆を隠さない
 constexpr Vector3 kRingCenter = { 0.0f, 0.22f, -0.75f };
@@ -124,15 +126,15 @@ constexpr Vector3 kFrameScale = { 0.31f, 0.24f, 0.31f };
 // 輪の回る速さ（ラジアン毎秒）。フェーズ2は巻きが速い
 constexpr float kRingSpeedPhase1 = 0.35f;
 constexpr float kRingSpeedPhase2 = 1.1f;
-constexpr Vector4 kPartColorA = { 0.5f, 1.5f, 1.9f, 1.0f };
-constexpr Vector4 kPartColorB = { 1.7f, 0.5f, 1.6f, 1.0f };
+constexpr Vector4 kPartColorA = { 0.9f, 0.4f, 2.2f, 1.0f };
+constexpr Vector4 kPartColorB = { 1.4f, 0.6f, 2.0f, 1.0f };
+constexpr Vector4 kPartColorDown = { 0.3f, 1.3f, 2.6f, 1.0f };
 constexpr Vector4 kPartColorPhase2 = { 2.6f, 0.6f, 0.35f, 1.0f };
 
 // 波（地面を走る板）
 constexpr float kWaveHeight = 0.45f;
 constexpr float kWaveHalfHeight = 0.35f;
 constexpr float kWaveHalfLength = 0.7f;
-constexpr float kWaveBrighten = 1.2f;
 constexpr Vector3 kHiddenPosition = { 0.0f, -100.0f, 0.0f };
 
 constexpr int kCircleSegments = 40;
@@ -182,11 +184,6 @@ Vector4 Lerp(const Vector4& a, const Vector4& b, float t)
 Vector4 Scale(const Vector4& c, float k)
 {
 	return { c.x * k, c.y * k, c.z * k, c.w };
-}
-
-Vector4 ToColor(const std::array<float, 4>& c)
-{
-	return { c[0], c[1], c[2], 1.0f };
 }
 
 // 整数から 0〜1 を作るハッシュ（ずれ・ちらつきを毎回同じ並びで再現するため）
@@ -327,6 +324,7 @@ void Boss::Spawn(const Vector3& position)
 	pendingPhaseShift_ = false;
 	pendingDown_ = false;
 	glitchClock_ = 0.0f;
+	recoil_.Reset();
 	for (Part& p : parts_)
 	{
 		if (p.object)
@@ -929,8 +927,7 @@ void Boss::LaunchWaves(const BossAttackDef& def)
 			w.object->SetPosition(w.position);
 			w.object->SetRotation({ 0.0f, std::atan2(dir.x, dir.z), 0.0f });
 			w.object->SetScale({ def.width, kWaveHalfHeight, kWaveHalfLength });
-			w.object->SetColor(Scale(ToColor(def.telegraphColor), kWaveBrighten));
-			w.object->SetVisible(true);
+			// 見た目は EnemyAttackFx が描く。この箱は位置だけ持つ
 			break;
 		}
 	}
@@ -964,6 +961,23 @@ void Boss::UpdateWaves(float rawDt)
 			DeactivateWave(w);
 		}
 	}
+}
+
+size_t Boss::GetPassedStrikeCount() const
+{
+	return static_cast<size_t>(std::count(strikePassed_.begin(), strikePassed_.end(), true));
+}
+
+bool Boss::GetWave(size_t index, Vector3& outPosition, Vector3& outDirection, float& outWidth) const
+{
+	if (index >= waves_.size() || !waves_[index].active)
+	{
+		return false;
+	}
+	outPosition = waves_[index].position;
+	outDirection = waves_[index].direction;
+	outWidth = waves_[index].width;
+	return true;
 }
 
 // ------------------------------------------------------------
@@ -1262,26 +1276,26 @@ void Boss::ApplyVisual()
 		{
 		case BossAttackType::Rush:
 			scale = { scale.x * kRushScaleRatio.x, scale.y * kRushScaleRatio.y, scale.z * kRushScaleRatio.z };
-			color = kAttackColor;
+			color = Scale(color, kAttackBrighten);
 			break;
 		case BossAttackType::Slam:
 			scale = { scale.x * kSlamScaleRatio.x, scale.y * kSlamScaleRatio.y, scale.z * kSlamScaleRatio.z };
-			color = kAttackColor;
+			color = Scale(color, kAttackBrighten);
 			break;
 		case BossAttackType::Combo:
 			// 打撃のたびに前へ伸びて、すぐ戻る
 			scale.z *= 1.0f + kStrikePulseStretch * pulse;
-			color = Lerp(color, kAttackColor, pulse);
+			color = Lerp(color, Scale(color, kAttackBrighten), pulse);
 			break;
 		case BossAttackType::Wave:
 			scale = { scale.x * 0.9f, scale.y, scale.z * (1.0f + kStrikePulseStretch * pulse) };
-			color = kAttackColor;
+			color = Scale(color, kAttackBrighten);
 			break;
 		}
 		break;
 	}
 	case State::Recover:
-		color = parryBroken_ ? kBrokenColor : kRecoverColor;
+		color = Scale(color, kRecoverDim);
 		scale.y *= 0.92f;
 		break;
 	case State::Down:
@@ -1291,7 +1305,7 @@ void Boss::ApplyVisual()
 		color = blink ? kDownColorA : kDownColorB;
 		if (IsRiseWarning())
 		{
-			// 復帰の予兆: 暖色へ変わって、だんだん速く点滅して震える
+			// 復帰の予兆: 青いまま明るく、だんだん速く点滅して震える（暖色は足元の輪が受け持つ）
 			const float span = (std::max)(tuning_->riseWarnSec, kMinDuration);
 			const float t = std::clamp((timer_ - (tuning_->downSec - span)) / span, 0.0f, 1.0f);
 			const bool fast = std::sin(glitchClock_ * kRiseBlinkHz * kTwoPi * (0.5f + t)) > 0.0f;
@@ -1321,10 +1335,10 @@ void Boss::ApplyVisual()
 		return;
 	}
 
-	// バグっぽさ: ときどき色がシアン寄りにちらつき、体が横へずれて太る
+	// バグっぽさ: ときどき明るくちらつき、体が横へずれて太る
 	if (allowFlicker && Hash01(step * 13u + 5u) < (phase2_ ? kFlickerChancePhase2 : kFlickerChancePhase1))
 	{
-		color = { color.x * kFlickerBodyRed + kFlickerAdd.x, color.y + kFlickerAdd.y, color.z + kFlickerAdd.z, color.w };
+		color = Scale(color, kFlickerBrighten);
 		scale.x *= 1.0f + kFlickerBodyWiden;
 	}
 
@@ -1346,10 +1360,17 @@ void Boss::ApplyVisual()
 	{
 		lean = kBossDownLean;
 	}
-	object_->SetRotation({ lean, object_->GetRotation().y, 0.0f });
+	// のけぞりが Y 回転も書き換えるので、向きは facing_ から作り直す
+	object_->SetRotation({ lean, std::atan2(facing_.x, facing_.z), 0.0f });
 	object_->SetScale(scale);
 	object_->SetPosition({ pos.x, scale.y + lift, pos.z });
 	object_->SetColor(color);
+	// 移行と撃破は専用の動きがあるので重ねない
+	if (state_ == State::PhaseShift || state_ == State::Defeated)
+	{
+		recoil_.Reset();
+	}
+	recoil_.Apply(*object_, tuning_->recoil, state_ == State::Telegraph || state_ == State::Attack);
 
 	UpdatePose();
 	UpdateMawColor();
@@ -1399,7 +1420,7 @@ void Boss::UpdateMawColor()
 	switch (state_)
 	{
 	case State::Attack:
-		color = kAttackColor;
+		color = Scale(color, kAttackBrighten);
 		break;
 	case State::Recover:
 	case State::Down:
@@ -1428,7 +1449,11 @@ void Boss::UpdatePartVisual(Part& part, size_t index, unsigned int step, float i
 	part.object->SetRotation({ 0.0f, 0.0f, -angle });
 	const bool visible = state_ != State::Inactive && Hash01(key + 5u) > kPartVanishChance * intensity;
 	part.object->SetVisible(visible);
-	if (phase2_ || state_ == State::PhaseShift)
+	if (state_ == State::Down)
+	{
+		part.object->SetColor(kPartColorDown);
+	}
+	else if (phase2_ || state_ == State::PhaseShift)
 	{
 		part.object->SetColor(kPartColorPhase2);
 	}
@@ -1436,6 +1461,16 @@ void Boss::UpdatePartVisual(Part& part, size_t index, unsigned int step, float i
 	{
 		part.object->SetColor((index % 2 == 0) ? kPartColorA : kPartColorB);
 	}
+}
+
+Vector3 Boss::GetFlashTint() const
+{
+	if (state_ == State::Down)
+	{
+		return kFlashTintDown;
+	}
+	// 移行の演出中も、体はもう赤い
+	return phase2_ || state_ == State::PhaseShift ? kFlashTintPhase2 : Vector3{ 1.0f, 1.0f, 1.0f };
 }
 
 const char* Boss::GetStateName() const

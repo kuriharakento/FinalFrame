@@ -13,6 +13,7 @@
 #include "feedback/GameClockNames.h"
 #include "gameobject/base/GameObject.h"
 #include "gameobject/manager/GameObjectManager.h"
+#include "manager/graphics/LineManager.h"
 #include "time/TimeManager.h"
 
 #ifdef USE_IMGUI
@@ -87,6 +88,25 @@ constexpr float kDebrisShrinkRatio = 0.4f;
 constexpr float kDebrisBrighten = 1.8f;
 // 破片の半分は、バグっぽいシアンにする
 constexpr Vector4 kDebrisAltColor = { 0.3f, 2.6f, 3.2f, 1.0f };
+// 宙で止める破片。飛び散ってから止まり始めるまでの秒（敵の時計）と、止まる強さ
+constexpr float kHoldStartSec = 0.18f;
+constexpr float kHoldSharpness = 7.0f;
+// 並べ直すときの範囲。カメラの向きを中心にした左右の角度（ラジアン）、半径と高さ（m）
+constexpr float kArrangeHalfAngle = 2.0f;
+constexpr float kArrangeRadiusMin = 1.5f;
+constexpr float kArrangeRadiusMax = 5.0f;
+constexpr float kArrangeHeightMin = 0.4f;
+constexpr float kArrangeHeightMax = 3.6f;
+constexpr float kArrangeSizeScale = 0.75f;
+// 1つが吸い込まれる長さ（全体に対する割合）と、渦を巻く角度（ラジアン）、尾の長さ（割合）
+constexpr float kAbsorbSpan = 0.45f;
+constexpr float kAbsorbSwirl = 2.6f;
+constexpr float kAbsorbTail = 0.16f;
+// 尾を太く見せるために重ねる線のずれ（m）
+constexpr float kAbsorbTailOffsets[] = { -0.015f, 0.0f, 0.015f };
+// 着くころの大きさの割合と、光に変わった色
+constexpr float kAbsorbEndSize = 0.25f;
+constexpr Vector4 kAbsorbColor = { 4.0f, 2.5f, 0.6f, 1.0f };
 
 // HUD。画面に対する割合とピクセル
 constexpr float kHudBarWidthRatio = 0.5f;
@@ -233,6 +253,8 @@ void BossEncounter::Despawn()
 		}
 		d.active = false;
 	}
+	debrisArranged_ = false;
+	absorb_ = 0.0f;
 	if (feedback_ && boss_.IsActive())
 	{
 		boss_.Despawn(*feedback_);
@@ -421,6 +443,7 @@ void BossEncounter::ApplyPlayerHit(int damage, float counterMultiplier, bool cou
 		return;
 	}
 	context.target = boss_.GetGameObject();
+	context.flashTint = boss_.GetFlashTint();
 	const Boss::HitResult result = boss_.TakeHit(damage, counterMultiplier);
 	if (result == Boss::HitResult::Ignored)
 	{
@@ -444,6 +467,7 @@ void BossEncounter::ApplyOtherHit(int damage, HitContext context, const HitFeedb
 		return;
 	}
 	context.target = boss_.GetGameObject();
+	context.flashTint = boss_.GetFlashTint();
 	const Boss::HitResult result = boss_.TakeHit(damage);
 	if (result == Boss::HitResult::Ignored)
 	{
@@ -608,8 +632,74 @@ void BossEncounter::SpawnDebris(const Vector3& position)
 	}
 }
 
+void BossEncounter::ArrangeDebris(const Vector3& center, float viewYaw)
+{
+	debrisArranged_ = true;
+	absorb_ = 0.0f;
+	for (Debris& d : debris_)
+	{
+		if (!d.active || !d.object)
+		{
+			continue;
+		}
+		const float angle = viewYaw + RandRange(-kArrangeHalfAngle, kArrangeHalfAngle);
+		const float radius = RandRange(kArrangeRadiusMin, kArrangeRadiusMax);
+		d.start = { center.x + std::sin(angle) * radius, RandRange(kArrangeHeightMin, kArrangeHeightMax), center.z + std::cos(angle) * radius };
+		d.tail = d.start;
+		d.startColor = d.object->GetColor();
+		d.size *= kArrangeSizeScale;
+		d.object->SetPosition(d.start);
+		d.object->SetScale({ d.size, d.size, d.size });
+	}
+}
+
+void BossEncounter::AbsorbDebris(const Vector3& target, float progress)
+{
+	absorb_ = std::clamp(progress, 0.0f, 1.0f);
+	// 始まりから u だけ進んだ位置。渦を巻きながら、だんだん速く寄る
+	const auto pointAt = [&target](const Vector3& start, float u)
+	{
+		const float t = std::clamp(u, 0.0f, 1.0f);
+		const float pull = t * t;
+		const Vector3 offset = start - target;
+		const float c = std::cos(kAbsorbSwirl * pull);
+		const float s = std::sin(kAbsorbSwirl * pull);
+		return target + Vector3{ offset.x * c - offset.z * s, offset.y, offset.x * s + offset.z * c } * (1.0f - pull);
+	};
+	for (size_t i = 0; i < debris_.size(); ++i)
+	{
+		Debris& d = debris_[i];
+		if (!d.active || !d.object)
+		{
+			continue;
+		}
+		const float order = static_cast<float>(i) / static_cast<float>(debris_.size());
+		const float u = (absorb_ - order * (1.0f - kAbsorbSpan)) / kAbsorbSpan;
+		if (u >= 1.0f || absorb_ >= 1.0f)
+		{
+			d.active = false;
+			d.object->SetVisible(false);
+			d.object->SetPosition(kDebrisHiddenPosition);
+			continue;
+		}
+		const float t = (std::max)(u, 0.0f);
+		// 先に光へ変わってから、飛んでいく
+		const float glow = std::sqrt(t);
+		d.object->SetPosition(pointAt(d.start, u));
+		d.tail = pointAt(d.start, u - kAbsorbTail);
+		const float size = d.size * Lerp(1.0f, kAbsorbEndSize, glow);
+		d.object->SetScale({ size, size, size });
+		d.object->SetColor({ Lerp(d.startColor.x, kAbsorbColor.x, glow), Lerp(d.startColor.y, kAbsorbColor.y, glow), Lerp(d.startColor.z, kAbsorbColor.z, glow), 1.0f });
+	}
+}
+
 void BossEncounter::UpdateDebris()
 {
+	// 並べ直した後は AbsorbDebris が動かす
+	if (debrisArranged_)
+	{
+		return;
+	}
 	for (Debris& d : debris_)
 	{
 		if (!d.active || !d.object)
@@ -618,6 +708,15 @@ void BossEncounter::UpdateDebris()
 		}
 		const float dt = d.object->GetDeltaTime();
 		d.life += dt;
+		if (holdDebris_ && d.life >= kHoldStartSec)
+		{
+			// 時間が止まったように、その場で固まる
+			d.life = kHoldStartSec;
+			const float keep = std::exp(-kHoldSharpness * dt);
+			d.velocity = d.velocity * keep;
+			d.spin = d.spin * keep;
+			d.velocity.y += d.gravity * dt;
+		}
 		if (d.life >= d.lifeMax)
 		{
 			d.active = false;
@@ -655,6 +754,20 @@ void BossEncounter::DrawLines(bool showHitbox) const
 {
 	boss_.DrawLines(showHitbox);
 	showcase_.DrawLines();
+	// 吸い込まれる破片の、光の尾
+	if (debrisArranged_ && absorb_ > 0.0f)
+	{
+		for (const Debris& d : debris_)
+		{
+			if (d.active && d.object)
+			{
+				for (const float offset : kAbsorbTailOffsets)
+				{
+					KCE::LineManager::GetInstance()->DrawLine(d.tail, d.object->GetPosition() + Vector3{ 0.0f, offset, 0.0f }, kAbsorbColor);
+				}
+			}
+		}
+	}
 }
 
 void BossEncounter::DrawCue(const AttackCue& cue) const

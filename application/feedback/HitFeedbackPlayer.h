@@ -34,6 +34,18 @@ struct HitContext
 	// （false なら 被弾側 → 攻撃側 の位置の順に探す。どちらも無ければパーティクルは出ない）
 	KCE::Vector3 position = { 0.0f, 0.0f, 0.0f };
 	bool hasPosition = false;
+	// 攻撃側と被弾側が止まる秒数。0 以上なら、プロファイルの秒と強さは使わずこの長さで止める
+	float hitStopSec = -1.0f;
+	// 火花とシェイクの大きさに掛ける倍率
+	float impactScale = 1.0f;
+	// false ならカメラを揺らさない（1振りで何体も当てたときの、2体目から）
+	bool shakesCamera = true;
+	// 刃が通った向き（ワールド）。当たった所に光の線を残す。長さ（m）か秒が 0 なら出さない
+	KCE::Vector3 slashDirection = { 0.0f, 0.0f, 0.0f };
+	float slashLength = 0.0f;
+	float slashSec = 0.0f;
+	// 被弾の光に掛ける色。素材の色が濃い相手を、白っぽく光らせたいときに使う
+	KCE::Vector3 flashTint = { 1.0f, 1.0f, 1.0f };
 };
 
 /**
@@ -105,7 +117,7 @@ public:
 
 	/** @brief ヒットの線の演出を積む。シーンの Draw3D で呼ぶ */
 	/** @brief 線の筋とグリッチを、その場に1回出す（敵の消滅など） */
-	void Burst(const KCE::Vector3& position, float size) { burst_.Emit(position, { 0.0f, 0.0f, 0.0f }, size, CyberBurst::Tone::Break); }
+	void Burst(const KCE::Vector3& position, float size, CyberBurst::Tone tone = CyberBurst::Tone::Break) { burst_.Emit(position, { 0.0f, 0.0f, 0.0f }, size, tone); }
 
 	void Draw3D() const { burst_.Draw(camera_); }
 
@@ -134,6 +146,8 @@ private:
 		float remaining = 0.0f;
 		HitFlashFade fade = HitFlashFade::Smooth;
 		bool useRealClock = false;
+		// 最後にこちらで塗った色。違う色になっていたら、光っている間に持ち主が塗り替えている
+		KCE::Vector4 applied = { 1.0f, 1.0f, 1.0f, 1.0f };
 	};
 
 	void PlayHitStop(const HitFeedbackProfile& profile, const HitContext& context, float scale) const;
@@ -148,7 +162,9 @@ private:
 	void PlayChroma(const HitFeedbackProfile& profile, float scale);
 
 	/** @brief 今の残りに合わせて対象の色を決める */
-	void ApplyFlash(const FlashSlot& slot) const;
+	void ApplyFlash(FlashSlot& slot) const;
+	/** @brief 光っている間に持ち主が色を変えていたら、戻す色をそれに合わせる */
+	void FollowBaseColor(FlashSlot& slot) const;
 	/** @brief 対象の見た目を光る前に戻す */
 	void RestoreFlash(FlashSlot& slot) const;
 

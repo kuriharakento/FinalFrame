@@ -60,6 +60,7 @@ struct ArenaFlowEvent
 	};
 	Type type = Type::None;
 	ArenaWave wave{};
+	// WaveCleared では、いま倒しきったのが何ウェーブ目か
 	int number = 0;
 };
 
