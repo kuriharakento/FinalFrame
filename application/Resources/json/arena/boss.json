@@ -1,5 +1,5 @@
 {
-  "maxHp": 600,
+  "maxHp": 3700,
   "bodyRadius": 1.7,
   "moveSpeed": 2.8,
   "preferredDistance": 6.0,
@@ -14,7 +14,7 @@
   "staggerDecayPerSec": 6.0,
   "downSec": 5.0,
   "riseWarnSec": 1.2,
-  "downDamageMultiplier": 2.5,
+  "downDamageMultiplier": 1.5,
   "phase2HpRatio": 0.5,
   "phase2SpeedScale": 1.3,
   "phaseShiftSec": 1.4,

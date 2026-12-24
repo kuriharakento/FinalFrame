@@ -5,7 +5,7 @@
     { "id": "dodge", "text": "「今！」で回避", "successText": "DODGE!", "action": "dodge", "event": "dodge", "count": 2, "effect": "afterimage", "enemy": "soldier", "x": 0.0, "z": 0.0 },
     { "id": "just_dodge", "text": "ぎりぎりで回避", "successText": "JUST!", "action": "dodge", "event": "just_dodge", "count": 1, "effect": "slow", "enemy": "soldier", "x": 0.0, "z": 0.0 },
     { "id": "counter", "text": "回避して、すぐ斬り返す", "successText": "COUNTER!", "action": "attack", "event": "counter", "count": 1, "effect": "shatter", "enemy": "soldier", "x": 0.0, "z": 0.0 },
-    { "id": "parry", "text": "青い攻撃は「今！」でパリィ", "successText": "PARRY!", "action": "parry", "event": "parry", "count": 2, "effect": "sparks", "enemy": "soldier", "x": 0.0, "z": 0.0 },
+    { "id": "parry", "text": "金の光が出たらパリィ", "successText": "PARRY!", "action": "parry", "event": "parry", "count": 2, "effect": "sparks", "enemy": "soldier", "x": 0.0, "z": 0.0 },
     { "id": "exit", "text": "扉の先へ", "successText": "GO!", "action": "move", "event": "exit", "count": 1, "effect": "door_glow", "enemy": "none", "x": 0.0, "z": 0.0 }
   ]
 }

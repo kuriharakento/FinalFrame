@@ -13,6 +13,7 @@
 #include "camera/FollowCameraController.h"
 #include "cinematic/CinematicDirector.h"
 #include "combat/PlayerSkills.h"
+#include "combat/BodySeparation.h"
 #include "combat/BossEncounter.h"
 #include "combat/ComboTuning.h"
 #include "combat/Companion.h"
@@ -65,6 +66,7 @@ public:
 	void Initialize() override;
 	void CommonUpdate() override;
 	void Draw3D() override;
+	void DrawTransparent(KCE::CameraManager* camera) override;
 	void Draw2D() override;
 
 protected:
@@ -289,6 +291,8 @@ private:
 	ShooterEnemyField shooters_;
 	// ボス（バグの親玉）。1体だけ。本体・演出・HUD・ImGui は BossEncounter が持つ（G でスポーン）
 	BossEncounter boss_;
+	// 敵とプレイヤーの体の重なりを離す
+	BodySeparation separation_;
 
 	// 回避とジャスト回避。調整値は JSON（dodge.json）、状態機械は PlayerDodge / JustDodgeEffect
 	DodgeTuning dodgeTuning_;

@@ -33,6 +33,46 @@
 
 namespace KCE
 {
+namespace
+{
+// この環境変数があると、確認用の起動とみなす。普段の起動では付けない
+constexpr const wchar_t* kBackgroundLaunchVariable = L"FF_BACKGROUND";
+
+/** @brief メインではないモニターを1つ見つけたら、作業領域（タスクバーを除いた範囲）を渡して探すのをやめる */
+BOOL CALLBACK FindSubMonitor(HMONITOR monitor, HDC, LPRECT, LPARAM result)
+{
+	MONITORINFO info{};
+	info.cbSize = sizeof(info);
+	if (!GetMonitorInfo(monitor, &info) || (info.dwFlags & MONITORINFOF_PRIMARY) != 0)
+	{
+		return TRUE;
+	}
+	*reinterpret_cast<RECT*>(result) = info.rcWork;
+	return FALSE;
+}
+
+/** @brief ウィンドウを作る瞬間に割り込んで、置き場所をサブモニターに変え、前面に出るのを止める */
+LRESULT CALLBACK BackgroundLaunchHook(int code, WPARAM wparam, LPARAM lparam)
+{
+	if (code == HCBT_ACTIVATE)
+	{
+		return 1;
+	}
+	if (code == HCBT_CREATEWND)
+	{
+		CREATESTRUCT* create = reinterpret_cast<CBT_CREATEWND*>(lparam)->lpcs;
+		RECT work{};
+		EnumDisplayMonitors(nullptr, nullptr, FindSubMonitor, reinterpret_cast<LPARAM>(&work));
+		if (!create->hwndParent && !IsRectEmpty(&work))
+		{
+			create->x = work.left;
+			create->y = work.top;
+		}
+	}
+	return CallNextHookEx(nullptr, code, wparam, lparam);
+}
+} // namespace
+
 ///=============================================================================
 ///						初期化・終了処理
 ///=============================================================================
@@ -42,8 +82,18 @@ void MyGame::Initialize()
 	// アプリケーションリソースルートの設定
 	PathManager::SetApplicationResourceRoot("application/Resources");
 
+	// 確認用の起動は、作業中の画面と入力を奪わないようサブモニターに出す
+	const bool isBackgroundLaunch = GetEnvironmentVariableW(kBackgroundLaunchVariable, nullptr, 0) > 0;
+	const HHOOK launchHook = isBackgroundLaunch ? SetWindowsHookEx(WH_CBT, BackgroundLaunchHook, nullptr, GetCurrentThreadId()) : nullptr;
+
 	// フレームワークの初期化
 	Framework::Initialize();
+
+	// 起動が済んだら外す。あとからクリックすれば普通に操作できる
+	if (launchHook)
+	{
+		UnhookWindowsHookEx(launchHook);
+	}
 
 	// ゲーム固有の時計。攻撃側と被弾側を別々にヒットストップするため、起動時に作っておく（どのシーンからも名前で使える）
 	TimeManager::GetInstance().CreateClock(std::string(GameClockNames::kPlayer));

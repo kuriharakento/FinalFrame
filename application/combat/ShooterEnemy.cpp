@@ -27,9 +27,8 @@ constexpr char kTuningPath[] = "json/arena/shooter_enemy.json";
 // scale は半分の大きさ。脚がないので、床から少し浮かせる
 constexpr Vector3 kShooterScale = { 0.65f, 0.85f, 0.65f };
 constexpr float kShooterHeight = 1.15f;
-// 紫のノイズ兵・赤い突進型と見分けやすい緑。予兆は弾と同じ青へ寄せる
+// 紫のノイズ兵・赤い突進型と見分けやすい緑。弾はパリィできるので金
 constexpr Vector4 kBaseColor = { 0.35f, 1.0f, 0.2f, 1.0f };
-constexpr Vector4 kTelegraphColor = { 0.4f, 1.6f, 4.0f, 1.0f };
 constexpr Vector4 kStunColor = { 0.35f, 0.4f, 0.45f, 1.0f };
 // 消滅の線の大きさ
 constexpr float kDeathBurstSize = 1.5f;
@@ -52,11 +51,11 @@ constexpr float kShotStaggerSec = 1.1f;
 
 // 弾の大きさ（半分の長さ。判定の半径に掛ける）
 constexpr Vector3 kBoltScaleRatio = { 0.9f, 0.9f, 1.8f };
-constexpr Vector4 kBoltColor = { 0.5f, 1.8f, 5.0f, 1.0f };
+constexpr Vector4 kBoltColor = { 5.0f, 2.4f, 0.4f, 1.0f };
 // 撃ち返した弾は、プレイヤーの斬撃に寄せた白い水色
 constexpr Vector4 kReflectColor = { 4.0f, 5.5f, 6.0f, 1.0f };
 // 避けられた弾は暗くする
-constexpr Vector4 kNegatedColor = { 0.1f, 0.25f, 0.6f, 1.0f };
+constexpr Vector4 kNegatedColor = { 0.5f, 0.3f, 0.12f, 1.0f };
 // 弾の尾。束ねる本数、長さ（m）、広がり（弾の半径に掛ける）
 constexpr int kTailLines = 8;
 constexpr float kTailLength = 1.6f;
@@ -64,10 +63,6 @@ constexpr float kTailSpread = 0.55f;
 constexpr float kTwoPi = 6.2831853f;
 constexpr Vector4 kBoltHitboxColor = { 0.4f, 1.8f, 2.0f, 1.0f };
 
-Vector4 Lerp(const Vector4& a, const Vector4& b, float t)
-{
-	return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t };
-}
 } // namespace
 
 // ------------------------------------------------------------
@@ -487,7 +482,6 @@ void ShooterEnemy::UpdateState(const ShooterEnemyTuning& tuning, const Vector3& 
 			FaceToward(direction);
 		}
 		const float t = GetTelegraphProgress(tuning);
-		object_->SetColor(Lerp(kBaseColor, kTelegraphColor, t));
 		if (t >= 1.0f)
 		{
 			Fire();
@@ -665,28 +659,6 @@ void ShooterEnemyField::Update(const Vector3& playerPosition)
 			feedback_->Burst(s.GetPosition(), kDeathBurstSize);
 			s.Despawn(*feedback_);
 		}
-	}
-}
-
-void ShooterEnemyField::ApplyCueGlow(const AttackCue& cue)
-{
-	for (ShooterEnemy& s : shooters_)
-	{
-		// 弾の色は撃った時にしか決めないので、光が終わったら戻す
-		const bool flying = s.GetBoltState() == ShooterEnemy::BoltState::Incoming;
-		float timeToHit = 0.0f;
-		Vector3 a;
-		Vector3 b;
-		float radius = 0.0f;
-		if (!s.GetThreat(tuning_, timeToHit, a, b, radius))
-		{
-			continue;
-		}
-		if (flying)
-		{
-			s.GetBoltObject()->SetColor(kBoltColor);
-		}
-		cue.ApplyBodyGlow(flying ? s.GetBoltObject() : s.GetGameObject(), timeToHit, tuning_.parryable);
 	}
 }
 

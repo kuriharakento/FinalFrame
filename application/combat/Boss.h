@@ -33,6 +33,9 @@ class AttackCue;
 class Boss
 {
 public:
+	// 体が大きいので、アリーナの端からこれだけ内側までしか行かない（m）
+	static constexpr float kEdgeMargin = 1.0f;
+
 	enum class State
 	{
 		Inactive,
@@ -98,9 +101,10 @@ public:
 
 	/**
 	 * @brief ダメージを与える。ダウン中は倍率が掛かる。体力が半分まで減ったら必ずそこで止まり、すぐフェーズ移行へ入る（ダウン中でも）。
-	 * @param damage 素のダメージ
+	 * @param damage 素のダメージ（倍率を掛ける前）
+	 * @param attackMultiplier 反撃の窓などの倍率。ダウンの倍率とは掛け合わせず、大きいほうだけ使う
 	 */
-	HitResult TakeHit(int damage);
+	HitResult TakeHit(int damage, float attackMultiplier = 1.0f);
 
 	/** @brief 崩しゲージを足す。ダウン・移行・撃破の最中は無視。満タンになったらダウンへ入る */
 	void AddStagger(float amount);
@@ -191,9 +195,6 @@ public:
 	 */
 	void DrawCue(const AttackCue& cue) const;
 
-	/** @brief 予兆中の攻撃のとき、体を窓の始まりに一瞬光らせる（Update のあとに呼ぶ）。cue は所有しない */
-	void ApplyCueGlow(const AttackCue& cue);
-
 private:
 	/** @brief 飛んでいる波1本。GameObject は使い回す */
 	struct Wave
@@ -236,6 +237,10 @@ private:
 	void UpdateAttack(const BossAttackDef& def, float distance, const KCE::Vector3& direction, KCE::Vector3& outMove);
 	void ApplyVisual();
 	void UpdateMawColor();
+	/** @brief 技ごとの構えと打ち終わりのモデルに差し替える */
+	void UpdatePose();
+	/** @brief 構えの形への入り具合（0〜1）。予兆の前半で決まる */
+	float GetWindupAmount() const;
 	float TelegraphProgress() const;
 	float Rand01();
 

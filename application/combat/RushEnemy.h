@@ -240,17 +240,11 @@ public:
 	RushEnemyTuning& GetTuning() { return tuning_; }
 	const RushEnemyTuning& GetTuning() const { return tuning_; }
 
-	/**
-	 * @brief 突進の予兆の線（地面）を描く。ゲームの見た目なので常に描く。
-	 * @param showHitbox true なら、突進中の判定の球も描く（デバッグ）
-	 */
-	void DrawTelegraph(bool showHitbox) const;
+	/** @brief 突進中の判定の球を描く（デバッグ） */
+	void DrawHitboxes() const;
 
 	/** @brief 予兆中の突進の「今だ」の合図・縮む輪・足元の範囲を描く。cue は所有しない */
 	void DrawCue(const AttackCue& cue) const;
-
-	/** @brief 予兆中の攻撃のとき、体を窓の始まりに一瞬光らせる（Update のあとに呼ぶ）。cue は所有しない */
-	void ApplyCueGlow(const AttackCue& cue);
 
 private:
 	RushEnemyTuning tuning_;

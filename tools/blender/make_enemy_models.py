@@ -190,8 +190,36 @@ def noise_bolt():
     return p, (1.0, 1.0, 1.0)
 
 
-def boss():
+# 技ごとの構え。腕の前後の振り（正で後ろ）、腕の外への開き、上あごの開き、下あごの開き
+BOSS_POSES = {
+    None: (0, 0, 0, 0),
+    # 突進: 腕を後ろへ引いて、角を前へ出す
+    "rush": (82, 14, 0, 0),
+    # 叩きつけ: 両腕を真上へ振り上げる
+    "slam": (-172, 10, 0, 0),
+    # 連撃: 両腕を横へ大きく広げて、爪を見せる
+    "combo": (-12, 104, 0, 0),
+    # 波: 口を大きく開けて、腕は後ろで踏ん張る
+    "wave": (48, 34, 34, 40),
+    # 打ち終わり: 両腕を前へ叩きつける
+    "strike": (-66, -12, 0, 0),
+}
+# 腕の付け根と、あごの支点
+SHOULDER = (1.06, 0.10, 0.58)
+UPPER_JAW = (0, 0.30, 0.95)
+LOWER_JAW = (0, 0.30, -0.50)
+
+
+def pose_arm(parts, start, side, swing, spread):
+    """片腕を肩から振る。"""
+    pivot = (side * SHOULDER[0], SHOULDER[1], SHOULDER[2])
+    bend(parts, start, pivot, swing)
+    bend(parts, start, pivot, -side * spread, axis="Y")
+
+
+def boss(pose=None):
     """コマ喰い。胴が丸ごと口になっている、角と大きな腕の獣。口の中は boss_maw が光る。"""
+    swing, spread, upper, lower = BOSS_POSES[pose]
     p = []
     # 浮いた下半身。背骨の節と、食べ残したコマの帯が垂れる
     spike(p, (0, 0.10, -0.55), (0, 0.20, -1.76), 0.40, DARK, sides=6)
@@ -210,17 +238,21 @@ def boss():
             box(p, (side * width * 0.52, 0.56, z), (width, 0.10, 0.24), ARMOR, rotate=(0, side * 16, side * 10), taper=0.8)
         spike(p, (0, 0.52, z + 0.04), (0, 0.98 - i * 0.06, z + 0.30), 0.12, PALE)
     # 上あご。前へ張り出したひさし
+    start = len(p)
     box(p, (0, -0.16, 0.84), (1.34, 0.90, 0.30), ARMOR, rotate=(14, 0, 0), taper=0.78)
     box(p, (0, -0.50, 0.80), (0.86, 0.30, 0.12), PALE, rotate=(14, 0, 0), taper=0.8)
-    # 下あご
-    box(p, (0, -0.24, -0.42), (1.02, 0.80, 0.24), ARMOR, rotate=(-16, 0, 0), taper=1.18)
-    # 牙。上下で噛み合わない並びにする
     for i in range(6):
         x = (i - 2.5) * 0.19
         spike(p, (x, -0.54, 0.68), (x * 0.94, -0.60, 0.26 - 0.10 * (i in (0, 5))), 0.085, PALE)
+    bend(p, start, UPPER_JAW, -upper)
+    # 下あご
+    start = len(p)
+    box(p, (0, -0.24, -0.42), (1.02, 0.80, 0.24), ARMOR, rotate=(-16, 0, 0), taper=1.18)
+    # 牙。上下で噛み合わない並びにする
     for i in range(5):
         x = (i - 2.0) * 0.20
         spike(p, (x, -0.52, -0.24), (x * 0.96, -0.62, 0.14 + 0.08 * (i in (0, 4))), 0.080, PALE)
+    bend(p, start, LOWER_JAW, lower)
     # 頭の代わりの角。大きく外へ開いてから上を向く
     for side in (-1, 1):
         spike(p, (side * 0.30, 0.02, 0.92), (side * 0.92, 0.06, 1.34), 0.24, ARMOR, sides=5)
@@ -229,15 +261,18 @@ def boss():
         # 肩と腕。手は地面近くまで下ろす
         box(p, (side * 1.02, 0.10, 0.62), (0.54, 0.62, 0.40), ARMOR, rotate=(0, side * 26, 0), taper=0.7)
         spike(p, (side * 1.10, 0.18, 0.74), (side * 1.34, 0.34, 1.22), 0.15, DARK)
+        start = len(p)
         box(p, (side * 1.08, 0.02, 0.12), (0.25, 0.30, 0.62), DARK, taper=1.2)
         box(p, (side * 1.12, -0.12, -0.50), (0.42, 0.48, 0.60), ARMOR, rotate=(-10, 0, 0), taper=0.72)
         for k in (-1, 0, 1):
             spike(p, (side * 1.12 + k * 0.14, -0.22, -0.74), (side * 1.10 + k * 0.17, -0.60, -1.24), 0.085, PALE)
+        pose_arm(p, start, side, swing, spread)
     return p, (1.4, 1.8, 1.4)
 
 
-def boss_maw():
+def boss_maw(pose=None):
     """コマ喰いの光る部分。口の奥・6つの目・腕と背骨の継ぎ目。"""
+    swing, spread, upper, _ = BOSS_POSES[pose]
     p = []
     box(p, (0, 0.05, 0.20), (0.96, 0.06, 0.86), EMBER, taper=1.12)
     # のどの奥の核。喰ったコマの形
@@ -245,10 +280,16 @@ def boss_maw():
     box(p, (0, 0.0, 0.20), (0.14, 0.05, 0.14), GLOW, rotate=(0, 45, 0))
     for i in range(4):
         box(p, (0, 0.60, 0.58 - i * 0.31), (0.36 - i * 0.05, 0.05, 0.05), GLOW)
+    # 目は上あごに付いていく
+    start = len(p)
     for side in (-1, 1):
         for i, (x, z, w) in enumerate(((0.16, 0.90, 0.15), (0.37, 0.95, 0.12), (0.54, 1.00, 0.08))):
             box(p, (side * x, -0.585 + i * 0.03, z), (w, 0.05, 0.055), GLOW, rotate=(14, -side * 14, 0))
+    bend(p, start, UPPER_JAW, -upper)
+    for side in (-1, 1):
+        start = len(p)
         box(p, (side * 1.10, -0.18, -0.14), (0.27, 0.22, 0.05), GLOW)
+        pose_arm(p, start, side, swing, spread)
         box(p, (side * 1.02, -0.225, 0.60), (0.34, 0.04, 0.06), GLOW, rotate=(0, side * 26, 0))
     return p, (1.4, 1.8, 1.4)
 
@@ -308,6 +349,9 @@ for name, build in (("noise_soldier", noise_soldier), ("rush_enemy", rush_enemy)
     write(name, *build())
 for name, build in (("boss", boss), ("boss_maw", boss_maw), ("boss_frame", boss_frame)):
     write(name, *build(), BOSS_PALETTE, "../boss/palette.png")
+for name, build in (("boss", boss), ("boss_maw", boss_maw)):
+    for pose in ("rush", "slam", "combo", "wave", "strike"):
+        write(name + "_" + pose, *build(pose), BOSS_PALETTE, "../boss/palette.png")
 save_palette(os.path.join(OUT, "boss", "palette.png"), BOSS_PALETTE)
 # ポーズ違い。ゲーム側が状態で差し替える（EnemyModel.h）
 for name, build in (("noise_soldier", noise_soldier), ("rush_enemy", rush_enemy), ("noise_shooter", noise_shooter)):

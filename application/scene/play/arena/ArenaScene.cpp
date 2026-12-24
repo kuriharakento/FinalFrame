@@ -84,6 +84,8 @@ constexpr int kDefendCueLearnedCount = 5;
 constexpr int kDefendCueHelpHits = 3;
 // 構えの盾を出す、主人公からの距離（m）
 constexpr float kGuardShieldDistance = 0.9f;
+// 盾の中心を体の中心から上げる高さ（m）。下の端が床に沈まない
+constexpr float kGuardShieldLift = 0.7f;
 
 // 速度がほぼ 0 とみなす値（m/s）。この下では向きを変えない
 constexpr float kStopSpeedEpsilon = 0.05f;
@@ -211,6 +213,8 @@ constexpr char kPlayerModelPath[] = "json/arena/player_model.json";
 constexpr char kParryHitPath[] = "json/arena/hit/parry.json";
 // 敵の攻撃の合図の調整値
 constexpr char kAttackCuePath[] = "json/arena/attack_cue.json";
+// 戦闘中の床の線の明るさ。攻撃の範囲と混ざらないように下げる
+constexpr float kFightLineBrightness = 0.3f;
 // ステージ1のフィールドの調整値（ステージ2、3は JSON を差し替える）
 // 構え（受け止める姿勢）。低く横に広がる。HDR の白青で光る
 constexpr Vector4 kPlayerParryColor = { 2.2f, 2.6f, 3.2f, 1.0f };
@@ -447,6 +451,7 @@ void ArenaScene::Initialize()
 	menuKind_ = MenuKind::None;
 	rushers_.Initialize(manager, &hitPlayer_, kArenaHalfSize - kPlayerRadius);
 	shooters_.Initialize(manager, &hitPlayer_, kArenaHalfSize - kPlayerRadius);
+	separation_.Initialize();
 
 	// 回避とジャスト回避。調整値と演出のプロファイルを読む（無ければ既定値のまま）
 	dodgeTuning_.Load(kDodgePath);
@@ -503,6 +508,7 @@ void ArenaScene::Initialize()
 	camera_ = sceneManager_->GetCameraManager()->GetPrimaryCamera();
 	hitPlayer_.SetCamera(camera_);
 	attackCue_.GetTuning().Load(kAttackCuePath);
+	attackCue_.Initialize(player_->GetObject3dCommon());
 	attackCue_.SetCamera(camera_);
 	hitPlayer_.SetPostProcess(sceneManager_->GetPostProcessManager());
 	boss_.Initialize(manager, &hitPlayer_, camera_, player_, kArenaHalfSize - kPlayerRadius);
@@ -609,12 +615,13 @@ void ArenaScene::CommonUpdate()
 	rushers_.Update(player_->GetPosition());
 	shooters_.Update(player_->GetPosition());
 	boss_.Update(player_->GetPosition());
-	// 体の発光は、敵が色を決めたあとに上書きする
-	attackCue_.SetLeadSec((std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec));
-	soldiers_.ApplyCueGlow(attackCue_);
-	rushers_.ApplyCueGlow(attackCue_);
-	shooters_.ApplyCueGlow(attackCue_);
-	boss_.ApplyCueGlow(attackCue_);
+	// 当たりは各敵の更新で見終わっているので、そのあとで体を離す
+	separation_.Begin();
+	separation_.Add(soldiers_);
+	separation_.Add(rushers_);
+	separation_.Add(shooters_);
+	separation_.Add(boss_);
+	separation_.Solve(player_, dodge_.IsBusy() || skills_.IsBusy(), kArenaHalfSize - kPlayerRadius, dt);
 	// 敵の攻撃が当たる前に、ジャスト回避を判定する（成立したら、その攻撃は無かったことになる）
 	ProcessParry();
 	ProcessJustDodge();
@@ -661,6 +668,8 @@ void ArenaScene::UpdateBossIntro()
 	}
 	UpdateFollowCamera(0.0f);
 	ApplyBossMood();
+	const bool fighting = soldiers_.GetAliveCount() + rushers_.GetAliveCount() + shooters_.GetAliveCount() > 0 || boss_.GetBoss().IsAlive();
+	stageField_.SetLineBrightness(fighting ? kFightLineBrightness : 1.0f);
 	stageField_.Update(player_->GetPosition(), KCE::RealClock().GetDeltaTime());
 	// 時計は止まっているので、向きと見た目だけが整う
 	boss_.Update(player_->GetPosition());
@@ -1279,7 +1288,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 		context.attacker = player_;
 		context.direction = combat_.GetDirection();
 		context.intensity = intensity;
-		boss_.ApplyPlayerHit(damage, IsCounterActive(), context, hitProfiles_[ResolveHitProfile(step.hitProfile)]);
+		boss_.ApplyPlayerHit(step.damage, GetCounterMultiplier(), IsCounterActive(), context, hitProfiles_[ResolveHitProfile(step.hitProfile)]);
 		hud_.NotifyPlayerHit();
 		skills_.AddGauge(skillTuning_.gainHit);
 	}
@@ -1654,7 +1663,7 @@ void ArenaScene::UpdatePlayerParry(float dt)
 		if (player_)
 		{
 			const float yaw = player_->GetRotation().y;
-			PlayEffect("guard_shield", player_->GetPosition() + Vector3{ std::sin(yaw), 0.0f, std::cos(yaw) } * kGuardShieldDistance);
+			PlayEffect("guard_shield", player_->GetPosition() + Vector3{ std::sin(yaw) * kGuardShieldDistance, kGuardShieldLift, std::cos(yaw) * kGuardShieldDistance });
 		}
 	}
 
@@ -1917,14 +1926,14 @@ void ArenaScene::UpdateDefendAssist()
 	const float margin = kPlayerRadius + parryTuning_.rangeMarginMeters;
 	// 敵の光と同じ時刻に出す。「ふつう」のパリィの窓だけだと、見てからでは間に合わない
 	const float leadSec = (std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec);
-	// 赤（回避だけ）と青が重なったら、赤の指示を優先する
-	bool blue = false;
+	// 赤（回避だけ）と金が重なったら、赤の指示を優先する
+	bool gold = false;
 	bool red = false;
 	const auto consider = [&](bool parryable, float timeToActive, const Vector3& a, const Vector3& b, float radius)
 	{
 		if (timeToActive <= leadSec && timeToActive > 0.0f && DistanceToSegmentXZ(p, a, b) <= radius + margin)
 		{
-			(parryable ? blue : red) = true;
+			(parryable ? gold : red) = true;
 		}
 	};
 	float timeToActive = 0.0f;
@@ -1958,7 +1967,7 @@ void ArenaScene::UpdateDefendAssist()
 		consider(def && def->parryable, timeToActive, a, b, radius);
 	}
 	const bool canAct = !dodge_.IsBusy() && !parry_.IsBusy() && !skills_.IsBusy();
-	defendCue_ = !canAct ? DefendCue::None : red ? DefendCue::Dodge : blue ? DefendCue::Parry : DefendCue::None;
+	defendCue_ = !canAct ? DefendCue::None : red ? DefendCue::Dodge : gold ? DefendCue::Parry : DefendCue::None;
 	// 初めて赤が来たときに、意味を一度だけ教える
 	if (red && !taughtRed_)
 	{
@@ -2163,6 +2172,8 @@ void ArenaScene::UpdateCompanion(float dt)
 	context.playerYaw = playerYaw_;
 	context.guarding = parry_.IsStance();
 	context.hasEnemy = FindNearestEnemy(context.enemyPosition);
+	context.hasView = true;
+	context.viewYaw = cameraController_.GetYawRadians(cameraTuning_);
 	companion_.Update(dt, context);
 
 	// 攻撃の知らせがあれば、範囲内の敵に当てる
@@ -2381,7 +2392,10 @@ void ArenaScene::DrawCombatLines() const
 		soldiers_.DrawDebug();
 	}
 	// 突進の予兆の線はゲームの見た目なので常に描く
-	rushers_.DrawTelegraph(showHitbox);
+	if (showHitbox)
+	{
+		rushers_.DrawHitboxes();
+	}
 	shooters_.DrawBolts(showHitbox);
 	boss_.DrawLines(showHitbox);
 	if (player_ && target_)
@@ -2502,6 +2516,11 @@ void ArenaScene::DrawComboBranchLines() const
 
 void ArenaScene::DrawAttackCues()
 {
+	// 必殺の時間停止では合図も止まったまま残るので、見せ場の間は出さない
+	if (skills_.GetPhase() == PlayerSkills::Phase::Final)
+	{
+		return;
+	}
 	// 合図は、パリィとジャスト回避の窓の始まり（大きいほう）に出す
 	attackCue_.SetLeadSec((std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec));
 	soldiers_.DrawCue(attackCue_);
@@ -2513,8 +2532,17 @@ void ArenaScene::DrawAttackCues()
 	boss_.DrawCue(attackCue_);
 }
 
+void ArenaScene::DrawTransparent(KCE::CameraManager* camera)
+{
+	// 床の範囲と合図の光。半透明の設定が済んでいる最初に描く
+	attackCue_.DrawSurfaces();
+	BaseScene::DrawTransparent(camera);
+}
+
 void ArenaScene::Draw3D()
 {
+	// 攻撃エディタのプレビューも面を並べるので、いちばん先に空にする
+	attackCue_.BeginDraw();
 	DrawArenaLines();
 	DrawCombatLines();
 	DrawAttackCues();
@@ -2754,6 +2782,13 @@ void ArenaScene::DrawDebugImGui()
 		{
 			ImGui::PushID("soldier");
 			soldiers_.GetTuning().DrawTuningImGui();
+			ImGui::PopID();
+			ImGui::TreePop();
+		}
+		if (ImGui::TreeNode("体の押し離しの調整値"))
+		{
+			ImGui::PushID("separation");
+			separation_.GetTuning().DrawTuningImGui();
 			ImGui::PopID();
 			ImGui::TreePop();
 		}

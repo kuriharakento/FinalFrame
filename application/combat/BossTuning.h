@@ -13,7 +13,7 @@ public:
 
 	// --- 体 ---
 	// 最大 HP
-	int maxHp = 600;
+	int maxHp = 3700;
 	// 体の当たり判定の半径（m）。プレイヤーの攻撃の球と重なるかを見る
 	float bodyRadius = 1.7f;
 
@@ -47,8 +47,8 @@ public:
 	float downSec = 5.0f;
 	// ダウンが明ける前、この秒数の間は復帰の予兆（色が暖色に変わって点滅する）
 	float riseWarnSec = 1.2f;
-	// ダウン中に受けるダメージの倍率
-	float downDamageMultiplier = 2.5f;
+	// ダウン中に受けるダメージの倍率。反撃の倍率とは掛け合わせず、大きいほうを使う
+	float downDamageMultiplier = 1.5f;
 
 	// --- フェーズ ---
 	// 体力がこの割合以下になったら、フェーズ2へ入る

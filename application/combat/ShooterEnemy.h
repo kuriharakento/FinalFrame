@@ -52,7 +52,7 @@ public:
 	float boltRadius = 0.35f;
 	// プレイヤーへのダメージ
 	int damage = 8;
-	// パリィで撃ち返せるか（青い合図）
+	// パリィで撃ち返せるか（金の合図）
 	bool parryable = true;
 	// プレイヤーに当てたときのヒット演出（プロファイル名と強さ）
 	std::string hitProfile = "weak";
@@ -282,9 +282,6 @@ public:
 	 * @param playerPosition プレイヤーの位置。輪はここへ縮む
 	 */
 	void DrawCue(const AttackCue& cue, const KCE::Vector3& playerPosition) const;
-
-	/** @brief 窓の始まりに、弾（撃つ前なら体）を一瞬光らせる（Update のあとに呼ぶ）。cue は所有しない */
-	void ApplyCueGlow(const AttackCue& cue);
 
 private:
 	ShooterEnemyTuning tuning_;

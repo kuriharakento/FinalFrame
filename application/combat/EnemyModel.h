@@ -32,6 +32,9 @@ inline constexpr EnemyPoses kNoiseSoldierPoses = { "enemy/noise_soldier", "enemy
 inline constexpr EnemyPoses kRushEnemyPoses = { "enemy/rush_enemy", "enemy/rush_enemy_windup", "enemy/rush_enemy_strike", "enemy/rush_enemy_recover" };
 inline constexpr EnemyPoses kShooterEnemyPoses = { "enemy/noise_shooter", "enemy/noise_shooter_windup", "enemy/noise_shooter_strike", "enemy/noise_shooter_recover" };
 
+/** @brief ボスの技ごとのポーズ。体は enemy/boss_<名前>、口は enemy/boss_maw_<名前> */
+inline constexpr const char* kBossPoseNames[] = { "rush", "slam", "combo", "wave", "strike" };
+
 /**
  * @brief 違うモデルのときだけ差し替える。色はモデル側が持つので引き継ぐ。
  * @param object 差し替える相手
@@ -67,6 +70,13 @@ inline void ApplyEnemyModel(KCE::GameObject& object, const std::string& name)
 {
 	ApplyModel(object, "enemy/" + name);
 	// 戦闘中に読み込みが走らないよう、ポーズも先に読んでおく
+	if (name == "boss" || name == "boss_maw")
+	{
+		for (const char* pose : kBossPoseNames)
+		{
+			KCE::ModelManager::GetInstance()->LoadModel("enemy/" + name + "_" + pose, ".obj");
+		}
+	}
 	for (const EnemyPoses& poses : { kNoiseSoldierPoses, kRushEnemyPoses, kShooterEnemyPoses })
 	{
 		if (poses.base == "enemy/" + name)

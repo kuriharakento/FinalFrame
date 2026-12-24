@@ -97,6 +97,9 @@
     <ClCompile Include="combat\BossShowcase.cpp">
       <Filter>combat</Filter>
     </ClCompile>
+    <ClCompile Include="combat\BodySeparation.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
     <ClCompile Include="combat\BossTuning.cpp">
       <Filter>combat</Filter>
     </ClCompile>
@@ -264,6 +267,9 @@
       <Filter>combat</Filter>
     </ClInclude>
     <ClInclude Include="combat\BossShowcase.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\BodySeparation.h">
       <Filter>combat</Filter>
     </ClInclude>
     <ClInclude Include="combat\BossTuning.h">

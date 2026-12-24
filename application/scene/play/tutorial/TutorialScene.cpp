@@ -94,6 +94,8 @@ constexpr Vector4 kNoseColor = { 1.0f, 0.4f, 0.2f, 1.0f };
 constexpr float kPlayerRadius = 0.5f;
 // 構えの盾を出す、主人公からの距離（m）
 constexpr float kGuardShieldDistance = 0.9f;
+// 盾の中心を体の中心から上げる高さ（m）。下の端が床に沈まない
+constexpr float kGuardShieldLift = 0.7f;
 constexpr float kPlayerAirResistance = 0.92f;
 constexpr Vector3 kAnticipationScaleDelta = { 0.12f, -0.18f, -0.12f };
 constexpr Vector3 kActiveScaleRatio = { 0.8f, 0.85f, 1.7f };
@@ -346,12 +348,14 @@ void TutorialScene::Initialize()
 
 	// 敵。枠は先に作って使い回す。元の値は、的にして戻すときのために覚える
 	soldiers_.Initialize(manager, &hitPlayer_, half - kPlayerRadius);
+	separation_.Initialize();
 	baseDetectRange_ = soldiers_.GetTuning().detectRange;
 	baseAttackRange_ = soldiers_.GetTuning().attackRange;
 
 	// カメラを最初から追従位置に置く（初回に遠くから飛んでこないように）
 	camera_ = sceneManager_->GetCameraManager()->GetPrimaryCamera();
 	attackCue_.GetTuning().Load(kAttackCuePath);
+	attackCue_.Initialize(player_->GetObject3dCommon());
 	attackCue_.SetCamera(camera_);
 	hitPlayer_.SetCamera(camera_);
 	hitPlayer_.SetPostProcess(sceneManager_->GetPostProcessManager());
@@ -424,9 +428,9 @@ void TutorialScene::CommonUpdate()
 	UpdatePlayerMove(dt);
 	UpdateFollowCamera(dt);
 	soldiers_.Update(player_->GetPosition());
-	// 体の発光は、敵が色を決めたあとに上書きする
-	attackCue_.SetLeadSec((std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec));
-	soldiers_.ApplyCueGlow(attackCue_);
+	separation_.Begin();
+	separation_.Add(soldiers_);
+	separation_.Solve(player_, dodge_.IsBusy(), tuning_.roomHalfSize - kPlayerRadius, dt);
 
 	// 敵の攻撃が当たる前に、パリィとジャスト回避を判定する（成立したら、その攻撃は無かったことになる）
 	ProcessParry();
@@ -1035,7 +1039,7 @@ void TutorialScene::UpdatePlayerParry(float dt)
 		if (player_)
 		{
 			const float yaw = player_->GetRotation().y;
-			PlayEffect("guard_shield", player_->GetPosition() + Vector3{ std::sin(yaw), 0.0f, std::cos(yaw) } * kGuardShieldDistance);
+			PlayEffect("guard_shield", player_->GetPosition() + Vector3{ std::sin(yaw) * kGuardShieldDistance, kGuardShieldLift, std::cos(yaw) * kGuardShieldDistance });
 		}
 	}
 
@@ -1256,6 +1260,13 @@ void TutorialScene::UpdateInputDevice()
 // ------------------------------------------------------------
 // 描画
 // ------------------------------------------------------------
+void TutorialScene::DrawTransparent(KCE::CameraManager* camera)
+{
+	// 床の範囲と合図の光。半透明の設定が済んでいる最初に描く
+	attackCue_.DrawSurfaces();
+	BaseScene::DrawTransparent(camera);
+}
+
 void TutorialScene::Draw3D()
 {
 	DrawRoomLines();
@@ -1263,6 +1274,7 @@ void TutorialScene::Draw3D()
 	DrawCombatLines();
 	// 合図は、パリィとジャスト回避の窓の始まり（大きいほう）に出す。窓は練習用の値に差し替わっている
 	attackCue_.SetLeadSec((std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec));
+	attackCue_.BeginDraw();
 	soldiers_.DrawCue(attackCue_);
 	DrawJustDodgeLines();
 	DrawParryLines();

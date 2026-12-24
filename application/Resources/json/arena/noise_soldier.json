@@ -10,6 +10,7 @@
   "attackReach": 1.2,
   "attackRadius": 1.0,
   "lungeDistance": 0.8,
+  "standDistance": 1.8,
   "damage": 10,
   "hitProfile": "weak",
   "hitIntensity": 0.5,

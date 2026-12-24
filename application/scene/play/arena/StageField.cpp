@@ -33,7 +33,9 @@ constexpr float kTwoPi = kPi * 2.0f;
 // 正方形の外接円にするための係数（√2）と、縁の余白（m）
 constexpr float kSqrt2 = 1.41421356f;
 constexpr float kPlazaMargin = 0.5f;
-// 床の高さ。石畳の上面 < 魔法陣の線 < 攻撃範囲の赤い塗り（AttackCue の 0.03）の順に重ねる。
+// 床の線の明るさが、目標へ寄る速さ（毎秒）
+constexpr float kLineBrightnessRate = 3.0f;
+// 床の高さ。石畳の上面 < 魔法陣の線 < 攻撃範囲の塗り（AttackCue の 0.03）の順に重ねる。
 // 石畳を赤い塗りより上げると、攻撃の範囲が床に埋まって見えなくなる
 constexpr float kTileTop = 0.008f;
 constexpr float kLineHeight = 0.02f;
@@ -1072,6 +1074,7 @@ void StageField::Update(const Vector3& playerPosition, float dt)
 		return;
 	}
 	time_ += dt;
+	lineBrightness_ += (lineBrightnessTarget_ - lineBrightness_) * std::clamp(dt * kLineBrightnessRate, 0.0f, 1.0f);
 
 	// 遠景。プレイヤーの XZ に付いてくる（空のように動かない）。星は瞬く
 	const float twinkleBase = 1.0f - kTwinkleDepth;
@@ -1222,7 +1225,7 @@ void StageField::DrawLines() const
 	const float y = kLineHeight;
 
 	// 割れ目
-	const Vector4 crack = ToColor(tuning_.crackColor);
+	const Vector4 crack = ToColor(tuning_.crackColor * lineBrightness_);
 	for (const Crack& c : cracks_)
 	{
 		lines->DrawLine(c.a, c.b, crack);
@@ -1230,7 +1233,7 @@ void StageField::DrawLines() const
 
 	// 魔法陣。ゆっくり脈打つ
 	const float pulse = 1.0f + tuning_.runePulseAmount * std::sin(time_ * tuning_.runePulseSpeed * kTwoPi);
-	const float k = tuning_.runeIntensity * pulse;
+	const float k = tuning_.runeIntensity * pulse * lineBrightness_;
 	const Vector3 rune = { tuning_.runeColor.x * k, tuning_.runeColor.y * k, tuning_.runeColor.z * k };
 	const float rInner = arenaHalf_ * kRuneInnerRatio;
 	const float rMid = arenaHalf_ * kRuneMidRatio;
@@ -1256,7 +1259,7 @@ void StageField::DrawLines() const
 	}
 
 	// 戦える範囲の縁（見えない壁の位置が分かるように、細い線を 2 本）
-	const Vector4 edge = ToColor(tuning_.edgeColor);
+	const Vector4 edge = ToColor(tuning_.edgeColor * lineBrightness_);
 	const float h = arenaHalf_;
 	const Vector3 corners[4] = { { -h, y, -h }, { h, y, -h }, { h, y, h }, { -h, y, h } };
 	for (int i = 0; i < 4; ++i)

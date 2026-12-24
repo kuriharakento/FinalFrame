@@ -9,7 +9,16 @@ CompanionTuning::CompanionTuning()
 	Register("bobAmplitude", &bobAmplitude);
 	Register("bobSpeed", &bobSpeed);
 
+	Register("combatSideMeters", &combatSideMeters);
+	Register("combatBackMeters", &combatBackMeters);
+	Register("combatHeight", &combatHeight);
+	Register("combatSideSwitchMeters", &combatSideSwitchMeters);
+	Register("combatSideSharpness", &combatSideSharpness);
+	Register("combatLightScale", &combatLightScale);
+	Register("combatBodyScale", &combatBodyScale);
+
 	Register("guardDistance", &guardDistance);
+	Register("guardSideMeters", &guardSideMeters);
 	Register("guardHeight", &guardHeight);
 	Register("guardSharpness", &guardSharpness);
 	Register("counterDelaySec", &counterDelaySec);

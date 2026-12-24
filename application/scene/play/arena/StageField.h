@@ -201,6 +201,9 @@ public:
 		moodWeight_ = weight;
 	}
 
+	/** @brief 床の線（魔法陣・割れ目・縁）の明るさ。戦闘中は下げて、攻撃の範囲を見やすくする。なめらかに変わる */
+	void SetLineBrightness(float brightness) { lineBrightnessTarget_ = brightness; }
+
 	/**
 	 * @brief カメラの位置を渡す。目の前を通る光の粒は、画面を塞ぐので消す。次の Update から効く。
 	 */
@@ -304,6 +307,9 @@ private:
 	StageFieldTuning tuning_;
 	// 実際に効いているか（tuning_.enabled を ApplyVisibility で反映した結果）
 	bool active_ = false;
+	// 床の線の明るさと、その目標
+	float lineBrightness_ = 1.0f;
+	float lineBrightnessTarget_ = 1.0f;
 	KCE::GameObjectManager* manager_ = nullptr;
 	KCE::LightManager* lightManager_ = nullptr;
 	KCE::GameObject* baseFloor_ = nullptr;

@@ -414,14 +414,14 @@ bool BossEncounter::OverlapsSphere(const Vector3& center, float radius) const
 	return dx * dx + dz * dz <= reach * reach;
 }
 
-void BossEncounter::ApplyPlayerHit(int damage, bool counterActive, HitContext context, const HitFeedbackProfile& profile)
+void BossEncounter::ApplyPlayerHit(int damage, float counterMultiplier, bool counterActive, HitContext context, const HitFeedbackProfile& profile)
 {
 	if (!feedback_ || !boss_.IsAlive())
 	{
 		return;
 	}
 	context.target = boss_.GetGameObject();
-	const Boss::HitResult result = boss_.TakeHit(damage);
+	const Boss::HitResult result = boss_.TakeHit(damage, counterMultiplier);
 	if (result == Boss::HitResult::Ignored)
 	{
 		return;
@@ -655,11 +655,6 @@ void BossEncounter::DrawLines(bool showHitbox) const
 {
 	boss_.DrawLines(showHitbox);
 	showcase_.DrawLines();
-}
-
-void BossEncounter::ApplyCueGlow(const AttackCue& cue)
-{
-	boss_.ApplyCueGlow(cue);
 }
 
 void BossEncounter::DrawCue(const AttackCue& cue) const

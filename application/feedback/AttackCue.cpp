@@ -1,62 +1,47 @@
 #include "AttackCue.h"
 
 #include <algorithm>
-#include <cmath>
 #include <filesystem>
-#include <numbers>
 
 #include "base/Camera.h"
 #include "effects/particle/ParticleManager.h"
-#include "gameobject/base/GameObject.h"
 #include "engine/base/PathManager.h"
-#include "manager/graphics/LineManager.h"
-#include "math/Vector4.h"
+#include "graphics/3d/Object3d.h"
+#include "manager/graphics/ModelManager.h"
 
 namespace
 {
+using KCE::Matrix4x4;
 using KCE::Vector3;
 using KCE::Vector4;
 
-constexpr float kTwoPi = std::numbers::pi_v<float> * 2.0f;
-// 床の線を浮かせる高さ（m）。床と重なってちらつくのを防ぐ
-constexpr float kFillLift = 0.03f;
+// 床から浮かせる高さ（m）。床や、下地・塗り・縁どうしが重なってちらつくのを防ぐ
+constexpr float kBaseLift = 0.03f;
+constexpr float kFillLift = 0.036f;
 constexpr float kOutlineLift = 0.05f;
-// 円を折れ線にする分割数
-constexpr int kCircleSegments = 32;
-// 輪の同心円の数（太さはこれを並べて出す）
-constexpr int kRingLayers = 3;
+// 形ごとのモデルと、枠の数（同時に出る最大の目安。波は帯3本で18枚使う）
+constexpr const char* kShapeModels[] = { "cue/cue_disc", "cue/cue_ring", "cue/cue_lane", "cue/cue_star" };
+constexpr size_t kShapeCapacity[] = { 24, 24, 64, 24 };
 // パーティクル定義の置き場（application/Resources からの相対）と拡張子
 constexpr char kParticleDirectory[] = "json/arena/effects/";
 constexpr char kParticleExtension[] = ".json";
 // 初めて使うときに先に作っておくエフェクトの数
 constexpr size_t kParticleWarmupCount = 4;
-// 合図の終わりの透明度（始めは 1）
-constexpr float kSignalEndAlpha = 0.25f;
-// 体の発光に、攻撃の種類の色をどれだけ混ぜるか
-constexpr float kBodyGlowKindMix = 0.75f;
-// 三角の枠（頂点が上）。markSize に対する割合で、中心が 0。底辺の半分の幅、頂点と底辺の高さ
-constexpr float kTriHalfWidth = 0.85f;
-constexpr float kTriTop = 0.8f;
-constexpr float kTriBottom = -0.62f;
-// 枠を太く見せる重ね枚数と、その縮み幅。内側のシアンの縁の大きさ
-constexpr int kFrameLayers = 3;
-constexpr float kFrameLayerStep = 0.04f;
-constexpr float kTriRimScale = 0.82f;
-// 「！」の棒の下端と上端、点の位置。markSize に対する割合（中心が 0）
-constexpr float kBarBottomRatio = -0.18f;
-constexpr float kBarTopRatio = 0.42f;
-constexpr float kDotRatio = -0.4f;
-constexpr float kDotHalfRatio = 0.06f;
-// 棒の線を並べる本数
-constexpr int kBarLines = 3;
+// 光が開き切るまでの割合（signalSec に対して）と、出始めの大きさ
+constexpr float kFlashOpenRatio = 0.18f;
+constexpr float kFlashStartScale = 0.35f;
+// 光が消えるときに、縦と横が細る割合
+constexpr float kFlashShrink = 0.55f;
+// 金の「＋」は縦を短くして、横に走る光にする
+constexpr float kPlusVertical = 0.62f;
+// 白い芯の大きさ
+constexpr float kFlashCoreScale = 0.5f;
+// 「×」の傾き（45度の cos と sin）
+constexpr float kDiagonal = 0.70710678f;
 // 輪が縮み切る手前から、色が白に寄る
 constexpr float kRingWhiteStart = 0.5f;
 // 輪の透明度の下限（遠いとき）
 constexpr float kRingMinAlpha = 0.35f;
-// 塗りの透明度の、予兆の始めの割合
-constexpr float kFillStartRatio = 0.5f;
-// 塗りの線の間隔の下限（m）。線が増えすぎないように
-constexpr float kMinHatchSpacing = 0.05f;
 // 数値がほぼ 0 とみなす値
 constexpr float kEpsilon = 1e-4f;
 
@@ -70,22 +55,19 @@ Vector3 Lerp3(const Vector3& a, const Vector3& b, float t)
 	return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t };
 }
 
-// 床の水平な円
-void DrawFloorCircle(const Vector3& center, float radius, float lift, const Vector4& color)
+/** @brief 3つの軸と位置から、ワールド行列（行ベクトル）を組む */
+Matrix4x4 MakeWorld(const Vector3& x, const Vector3& y, const Vector3& z, const Vector3& position)
 {
-	if (radius <= kEpsilon)
+	Matrix4x4 m{};
+	const Vector3 rows[] = { x, y, z, position };
+	for (int i = 0; i < 4; ++i)
 	{
-		return;
+		m.m[i][0] = rows[i].x;
+		m.m[i][1] = rows[i].y;
+		m.m[i][2] = rows[i].z;
 	}
-	KCE::LineManager* lines = KCE::LineManager::GetInstance();
-	const float step = kTwoPi / static_cast<float>(kCircleSegments);
-	for (int i = 0; i < kCircleSegments; ++i)
-	{
-		const float a0 = step * static_cast<float>(i);
-		const float a1 = step * static_cast<float>(i + 1);
-		lines->DrawLine({ center.x + std::cos(a0) * radius, lift, center.z + std::sin(a0) * radius },
-			{ center.x + std::cos(a1) * radius, lift, center.z + std::sin(a1) * radius }, color);
-	}
+	m.m[3][3] = 1.0f;
+	return m;
 }
 } // namespace
 
@@ -96,56 +78,104 @@ AttackCueTuning::AttackCueTuning()
 	Register("ringEnabled", &ringEnabled);
 	Register("areaEnabled", &areaEnabled);
 	Register("signalSec", &signalSec);
-	Register("markHeight", &markHeight);
-	Register("markSize", &markSize);
-	Register("markThickness", &markThickness);
-	Register("bodyGlowEnabled", &bodyGlowEnabled);
-	Register("bodyGlowSec", &bodyGlowSec);
-	Register("bodyGlowStrength", &bodyGlowStrength);
-	Register("bodyGlowColor", &bodyGlowColor);
+	Register("flashSize", &flashSize);
+	Register("flashPull", &flashPull);
 	Register("glowEnabled", &glowEnabled);
 	Register("glowParticle", &glowParticle);
 	Register("glowHeight", &glowHeight);
-	Register("frameColor", &frameColor);
 	Register("markColor", &markColor);
-	Register("accentColor", &accentColor);
 	Register("dangerColor", &dangerColor);
 	Register("parryColor", &parryColor);
 	Register("glowParticleParry", &glowParticleParry);
 	Register("ringSec", &ringSec);
 	Register("ringStartExtra", &ringStartExtra);
-	Register("ringThickness", &ringThickness);
-	Register("areaHatchSpacing", &areaHatchSpacing);
+	Register("areaBrightness", &areaBrightness);
+	Register("areaBaseAlpha", &areaBaseAlpha);
+	Register("areaEdgeWidth", &areaEdgeWidth);
 	Register("areaFillAlpha", &areaFillAlpha);
+	Register("areaOutlineBrightness", &areaOutlineBrightness);
 	Register("areaOutlineAlpha", &areaOutlineAlpha);
 }
 
-void AttackCue::ApplyBodyGlow(KCE::GameObject* object, float timeToHit, bool parryable) const
+AttackCue::AttackCue() = default;
+AttackCue::~AttackCue() = default;
+
+void AttackCue::Initialize(KCE::Object3dCommon* common)
 {
-	if (!object || !tuning_.enabled || !tuning_.bodyGlowEnabled || timeToHit <= 0.0f || timeToHit > leadSec_)
+	KCE::ModelManager* models = KCE::ModelManager::GetInstance();
+	for (size_t i = 0; i < kShapeCount; ++i)
 	{
-		return;
+		Pool& pool = pools_[i];
+		pool.objects.clear();
+		pool.used = 0;
+		models->LoadModel(kShapeModels[i], ".obj");
+		if (!common || !models->FindModel(kShapeModels[i]))
+		{
+			continue;
+		}
+		pool.objects.reserve(kShapeCapacity[i]);
+		for (size_t k = 0; k < kShapeCapacity[i]; ++k)
+		{
+			auto object = std::make_unique<KCE::Object3d>();
+			object->Initialize(common);
+			object->SetModel(std::string(kShapeModels[i]));
+			object->SetEnableLighting(false);
+			object->SetRenderQueue(KCE::RenderQueue::Transparent);
+			pool.objects.push_back(std::move(object));
+		}
 	}
-	// 窓の始まりで最大、bodyGlowSec かけて戻る
-	const float u = std::clamp((leadSec_ - timeToHit) / (std::max)(tuning_.bodyGlowSec, kEpsilon), 0.0f, 1.0f);
-	const float mix = tuning_.bodyGlowStrength * (1.0f - u);
-	if (mix <= 0.0f)
-	{
-		return;
-	}
-	const Vector4 base = object->GetColor();
-	// 白へ寄せつつ、種類の色を残す
-	const Vector3 glow = Lerp3(tuning_.bodyGlowColor, KindColor(parryable), kBodyGlowKindMix);
-	object->SetColor({ base.x + (glow.x - base.x) * mix, base.y + (glow.y - base.y) * mix, base.z + (glow.z - base.z) * mix, base.w });
 }
 
-void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vector3& ringCenter, float ringEndRadius, float timeToHit, bool parryable) const
+void AttackCue::BeginDraw()
+{
+	for (Pool& pool : pools_)
+	{
+		pool.used = 0;
+	}
+}
+
+void AttackCue::DrawSurfaces() const
+{
+	for (const Pool& pool : pools_)
+	{
+		for (size_t i = 0; i < pool.used; ++i)
+		{
+			pool.objects[i]->Draw();
+		}
+	}
+}
+
+void AttackCue::Push(Shape shape, const Matrix4x4& world, const Vector4& color) const
+{
+	Pool& pool = pools_[static_cast<size_t>(shape)];
+	if (pool.used >= pool.objects.size())
+	{
+		return;
+	}
+	KCE::Object3d& object = *pool.objects[pool.used++];
+	object.UpdateMatrixWithWorld(world);
+	object.SetColor(color);
+}
+
+void AttackCue::PushFloor(Shape shape, const Vector3& center, float radius, float lift, const Vector4& color) const
+{
+	if (radius > kEpsilon)
+	{
+		Push(shape, MakeWorld({ radius, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, radius }, { center.x, lift, center.z }), color);
+	}
+}
+
+Vector4 AttackCue::AreaColor(bool parryable, float alpha) const
+{
+	return Color(KindColor(parryable) * tuning_.areaBrightness, alpha);
+}
+
+void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vector3& ringCenter, float ringEndRadius, float timeToHit, bool parryable, float bodyScale) const
 {
 	if (!tuning_.enabled || timeToHit <= 0.0f)
 	{
 		return;
 	}
-	KCE::LineManager* lines = KCE::LineManager::GetInstance();
 
 	// 縮む輪。当たる瞬間に、打撃の位置（ringEndRadius）へ縮み切る
 	if (tuning_.ringEnabled && timeToHit <= tuning_.ringSec)
@@ -156,11 +186,7 @@ void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vec
 		const float alpha = 1.0f - (1.0f - kRingMinAlpha) * k;
 		const float white = std::clamp((kRingWhiteStart - k) / kRingWhiteStart, 0.0f, 1.0f);
 		const Vector3 rgb = Lerp3(KindColor(parryable), tuning_.markColor, white);
-		for (int i = 0; i < kRingLayers; ++i)
-		{
-			const float offset = (static_cast<float>(i) - static_cast<float>(kRingLayers - 1) * 0.5f) * tuning_.ringThickness / static_cast<float>(kRingLayers - 1);
-			DrawFloorCircle(ringCenter, radius + offset, kOutlineLift, Color(rgb, alpha));
-		}
+		PushFloor(Shape::Ring, ringCenter, radius, kOutlineLift, Color(rgb, alpha));
 	}
 
 	// 窓の前に戻ったら、光を出し済みの目印を外す（次の窓でまた出すため）
@@ -176,7 +202,27 @@ void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vec
 		return;
 	}
 
-	// 光（パーティクル）。窓の始まりに、敵ごとに1回だけ
+	// 画面に向いた右・上・前。カメラが無ければワールドの軸
+	Vector3 right = { 1.0f, 0.0f, 0.0f };
+	Vector3 up = { 0.0f, 1.0f, 0.0f };
+	Vector3 front = { 0.0f, 0.0f, 1.0f };
+	Vector3 center = { markBase.x, markBase.y + tuning_.glowHeight, markBase.z };
+	if (camera_)
+	{
+		const auto& world = camera_->GetWorldMatrix();
+		right = { world.m[0][0], world.m[0][1], world.m[0][2] };
+		up = { world.m[1][0], world.m[1][1], world.m[1][2] };
+		front = { world.m[2][0], world.m[2][1], world.m[2][2] };
+		// カメラのほうへ出して、敵の体の手前で光らせる
+		const Vector3 toCamera = Vector3{ world.m[3][0], world.m[3][1], world.m[3][2] } - center;
+		const float distance = toCamera.Length();
+		if (distance > kEpsilon)
+		{
+			center = center + toCamera * ((std::min)(tuning_.flashPull * bodyScale, distance * 0.5f) / distance);
+		}
+	}
+
+	// 火花（パーティクル）。窓の始まりに、敵ごとに1回だけ
 	const std::string& particle = parryable ? tuning_.glowParticleParry : tuning_.glowParticle;
 	if (tuning_.glowEnabled && !particle.empty() && owner)
 	{
@@ -210,81 +256,31 @@ void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vec
 			}
 			if (particles.HasEffectDefinition(particle))
 			{
-				particles.Play(particle, { markBase.x, markBase.y + tuning_.glowHeight, markBase.z });
+				particles.Play(particle, center);
 			}
 		}
 	}
 
-	// 「！」は、窓の始まり（leadSec_）から signalSec のあいだだけ
-	if (!tuning_.signalEnabled || timeToHit < leadSec_ - tuning_.signalSec)
+	// 十字の光は、窓の始まり（leadSec_）から signalSec のあいだだけ。一気に開いて、細りながら消える
+	const float u = (leadSec_ - timeToHit) / (std::max)(tuning_.signalSec, kEpsilon);
+	if (!tuning_.signalEnabled || u >= 1.0f)
 	{
 		return;
 	}
-	const float u = std::clamp((leadSec_ - timeToHit) / (std::max)(tuning_.signalSec, kEpsilon), 0.0f, 1.0f);
-	const float alpha = 1.0f - (1.0f - kSignalEndAlpha) * u;
-
-	// 画面に向いた右と上。カメラが無ければワールドの X と Y
-	Vector3 right = { 1.0f, 0.0f, 0.0f };
-	Vector3 up = { 0.0f, 1.0f, 0.0f };
-	if (camera_)
+	const float open = (std::min)(u / kFlashOpenRatio, 1.0f);
+	const float fade = std::clamp((u - kFlashOpenRatio) / (1.0f - kFlashOpenRatio), 0.0f, 1.0f);
+	const float size = tuning_.flashSize * bodyScale * (kFlashStartScale + (1.0f - kFlashStartScale) * open);
+	const float thin = 1.0f - kFlashShrink * fade;
+	const float alpha = 1.0f - fade * fade;
+	// 色が見分けにくくても分かるように、金は「＋」、赤は「×」
+	const Vector3 axisX = parryable ? right : (right + up) * kDiagonal;
+	const Vector3 axisY = parryable ? up * kPlusVertical : (up - right) * kDiagonal;
+	const auto star = [&](float scale, const Vector3& rgb)
 	{
-		const auto& world = camera_->GetWorldMatrix();
-		right = { world.m[0][0], world.m[0][1], world.m[0][2] };
-		up = { world.m[1][0], world.m[1][1], world.m[1][2] };
-	}
-	const Vector3 center = { markBase.x, markBase.y + tuning_.markHeight, markBase.z };
-	const auto at = [&](float x, float y)
-	{
-		return Vector3{ center.x + right.x * x + up.x * y, center.y + right.y * x + up.y * y, center.z + right.z * x + up.z * y };
+		Push(Shape::Star, MakeWorld(axisX * (size * scale), axisY * (size * scale * thin), front, center), Color(rgb, alpha));
 	};
-
-	// 三角の枠（濃紺）。外側を太く、内側にシアンの細い縁。頂点が上
-	const float size = tuning_.markSize;
-	const float halfW = size * kTriHalfWidth;
-	const float topY = size * kTriTop;
-	const float botY = size * kTriBottom;
-	// 色が見分けにくくても分かるように、青はひし形、赤は三角
-	const auto triangle = [&](float scale, const Vector4& color)
-	{
-		const Vector3 p0 = at(0.0f, topY * scale);
-		if (parryable)
-		{
-			const Vector3 right1 = at(halfW * scale, 0.0f);
-			const Vector3 bottom1 = at(0.0f, -topY * scale);
-			const Vector3 left1 = at(-halfW * scale, 0.0f);
-			lines->DrawLine(p0, right1, color);
-			lines->DrawLine(right1, bottom1, color);
-			lines->DrawLine(bottom1, left1, color);
-			lines->DrawLine(left1, p0, color);
-			return;
-		}
-		const Vector3 p1 = at(halfW * scale, botY * scale);
-		const Vector3 p2 = at(-halfW * scale, botY * scale);
-		lines->DrawLine(p0, p1, color);
-		lines->DrawLine(p1, p2, color);
-		lines->DrawLine(p2, p0, color);
-	};
-	for (int i = 0; i < kFrameLayers; ++i)
-	{
-		triangle(1.0f - kFrameLayerStep * static_cast<float>(i), Color(tuning_.frameColor, alpha));
-	}
-	triangle(kTriRimScale, Color(KindColor(parryable), alpha));
-
-	// 三角の中の「！」。棒は線を並べて太くする
-	const float bottom = size * kBarBottomRatio;
-	const float top = size * kBarTopRatio;
-	const Vector4 mark = Color(tuning_.markColor, alpha);
-	for (int i = 0; i < kBarLines; ++i)
-	{
-		const float x = (static_cast<float>(i) - static_cast<float>(kBarLines - 1) * 0.5f) * tuning_.markThickness / static_cast<float>(kBarLines - 1);
-		lines->DrawLine(at(x, bottom), at(x, top), mark);
-	}
-	const float dotY = size * kDotRatio;
-	const float dotHalf = size * kDotHalfRatio;
-	lines->DrawLine(at(-dotHalf, dotY), at(dotHalf, dotY), mark);
-	lines->DrawLine(at(0.0f, dotY - dotHalf), at(0.0f, dotY + dotHalf), mark);
-	lines->DrawLine(at(-dotHalf, dotY - dotHalf), at(dotHalf, dotY + dotHalf), mark);
-	lines->DrawLine(at(-dotHalf, dotY + dotHalf), at(dotHalf, dotY - dotHalf), mark);
+	star(1.0f, KindColor(parryable));
+	star(kFlashCoreScale, tuning_.markColor);
 }
 
 void AttackCue::DrawCircleArea(const Vector3& center, float radius, float progress, bool parryable) const
@@ -293,19 +289,11 @@ void AttackCue::DrawCircleArea(const Vector3& center, float radius, float progre
 	{
 		return;
 	}
+	// 下地で範囲の全体を見せて、中心からの塗りが縁に届いたら当たる
 	const float t = std::clamp(progress, 0.0f, 1.0f);
-	KCE::LineManager* lines = KCE::LineManager::GetInstance();
-	DrawFloorCircle(center, radius, kOutlineLift, Color(KindColor(parryable), tuning_.areaOutlineAlpha));
-
-	// 中心から外へ、弦（横線）を並べて塗る
-	const float fillRadius = radius * t;
-	const float spacing = (std::max)(tuning_.areaHatchSpacing, kMinHatchSpacing);
-	const Vector4 fill = Color(KindColor(parryable), tuning_.areaFillAlpha * (kFillStartRatio + (1.0f - kFillStartRatio) * t));
-	for (float z = -fillRadius; z <= fillRadius; z += spacing)
-	{
-		const float halfX = std::sqrt((std::max)(fillRadius * fillRadius - z * z, 0.0f));
-		lines->DrawLine({ center.x - halfX, kFillLift, center.z + z }, { center.x + halfX, kFillLift, center.z + z }, fill);
-	}
+	PushFloor(Shape::Disc, center, radius, kBaseLift, AreaColor(parryable, tuning_.areaBaseAlpha));
+	PushFloor(Shape::Disc, center, radius * t, kFillLift, AreaColor(parryable, tuning_.areaFillAlpha));
+	PushFloor(Shape::Ring, center, radius, kOutlineLift, Color(KindColor(parryable) * tuning_.areaOutlineBrightness, tuning_.areaOutlineAlpha));
 }
 
 void AttackCue::DrawLaneArea(const Vector3& start, const Vector3& direction, float length, float halfWidth, float progress, bool parryable) const
@@ -315,26 +303,24 @@ void AttackCue::DrawLaneArea(const Vector3& start, const Vector3& direction, flo
 		return;
 	}
 	const float t = std::clamp(progress, 0.0f, 1.0f);
-	KCE::LineManager* lines = KCE::LineManager::GetInstance();
-	const Vector3 side = { direction.z * halfWidth, 0.0f, -direction.x * halfWidth };
-	const auto at = [&](float along, float sideSign, float lift)
+	const Vector3 side = { direction.z, 0.0f, -direction.x };
+	// along は始点からの距離、offset は横へのずれ。どちらも四角の中心
+	const auto lane = [&](float along, float offset, float halfLength, float half, float lift, const Vector4& color)
 	{
-		return Vector3{ start.x + direction.x * along + side.x * sideSign, lift, start.z + direction.z * along + side.z * sideSign };
+		if (halfLength > kEpsilon)
+		{
+			const Vector3 center = { start.x + direction.x * along + side.x * offset, lift, start.z + direction.z * along + side.z * offset };
+			Push(Shape::Lane, MakeWorld(side * half, { 0.0f, 1.0f, 0.0f }, direction * halfLength, center), color);
+		}
 	};
-
-	// 外周
-	const Vector4 outline = Color(KindColor(parryable), tuning_.areaOutlineAlpha);
-	lines->DrawLine(at(0.0f, -1.0f, kOutlineLift), at(length, -1.0f, kOutlineLift), outline);
-	lines->DrawLine(at(0.0f, 1.0f, kOutlineLift), at(length, 1.0f, kOutlineLift), outline);
-	lines->DrawLine(at(length, -1.0f, kOutlineLift), at(length, 1.0f, kOutlineLift), outline);
-	lines->DrawLine(at(0.0f, -1.0f, kOutlineLift), at(0.0f, 1.0f, kOutlineLift), outline);
-
-	// 始点から、横線を並べて塗る
-	const float spacing = (std::max)(tuning_.areaHatchSpacing, kMinHatchSpacing);
-	const Vector4 fill = Color(KindColor(parryable), tuning_.areaFillAlpha * (kFillStartRatio + (1.0f - kFillStartRatio) * t));
-	const float fillLength = length * t;
-	for (float along = 0.0f; along <= fillLength; along += spacing)
-	{
-		lines->DrawLine(at(along, -1.0f, kFillLift), at(along, 1.0f, kFillLift), fill);
-	}
+	const float half = length * 0.5f;
+	const float edge = tuning_.areaEdgeWidth * 0.5f;
+	const Vector4 outline = Color(KindColor(parryable) * tuning_.areaOutlineBrightness, tuning_.areaOutlineAlpha);
+	// 下地で範囲の全体を見せて、始点からの塗りが端に届いたら当たる
+	lane(half, 0.0f, half, halfWidth, kBaseLift, AreaColor(parryable, tuning_.areaBaseAlpha));
+	lane(half * t, 0.0f, half * t, halfWidth, kFillLift, AreaColor(parryable, tuning_.areaFillAlpha));
+	lane(length * t, 0.0f, edge, halfWidth, kOutlineLift, outline);
+	lane(half, halfWidth, half, edge, kOutlineLift, outline);
+	lane(half, -halfWidth, half, edge, kOutlineLift, outline);
+	lane(length, 0.0f, edge, halfWidth, kOutlineLift, outline);
 }

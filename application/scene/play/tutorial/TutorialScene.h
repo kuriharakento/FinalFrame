@@ -10,6 +10,7 @@
 #include "TutorialDirector.h"
 #include "TutorialTuning.h"
 #include "audio/CombatAudio.h"
+#include "combat/BodySeparation.h"
 #include "combat/ComboTuning.h"
 #include "combat/DodgeTuning.h"
 #include "combat/JustDodgeEffect.h"
@@ -52,6 +53,7 @@ public:
 	void Initialize() override;
 	void CommonUpdate() override;
 	void Draw3D() override;
+	void DrawTransparent(KCE::CameraManager* camera) override;
 	void Draw2D() override;
 
 protected:
@@ -168,6 +170,8 @@ private:
 	PlayerParry parry_;
 	// 敵（的を含む）の置き場
 	NoiseSoldierField soldiers_;
+	// 敵とプレイヤーの体の重なりを離す
+	BodySeparation separation_;
 	// ヒット演出の実行側と、弱・中・強のプロファイル
 	HitFeedbackPlayer hitPlayer_;
 	static constexpr size_t kHitProfileCount = 3;

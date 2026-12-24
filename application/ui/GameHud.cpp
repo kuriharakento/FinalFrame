@@ -627,8 +627,8 @@ void GameHud::SubmitDefendPrompt(const HudFrame& frame)
 	const float pulse = 0.5f + 0.5f * std::sin(time_ * kPulseHz * kTwoPi);
 	const float x = HudCanvas::kScreenWidth * kHalf;
 	const float grow = 8.0f * pulse;
-	// 予兆と同じ色。青はパリィ、赤は回避
-	const Vector4 kParryColor = { 0.35f, 0.75f, 1.0f, 1.0f };
+	// 予兆と同じ色。金はパリィ、赤は回避
+	const Vector4 kParryColor = { 1.0f, 0.74f, 0.2f, 1.0f };
 	const Vector4 kDodgeColor = { 1.0f, 0.32f, 0.26f, 1.0f };
 	const bool parry = frame.defendCue == DefendCue::Parry;
 	// 何度も成功したら、絵だけにして敵を見てもらう

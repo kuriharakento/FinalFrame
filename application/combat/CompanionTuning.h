@@ -37,9 +37,26 @@ public:
 	// 揺れの速さ（ラジアン/秒）
 	float bobSpeed = 3.0f;
 
+	// --- 戦闘中の追従（敵がいて、カメラの向きが分かるとき。カメラから見た左右と手前で決める） ---
+	// 主人公から画面の外側へ離れる距離（m）。狙っている敵の反対側に出る
+	float combatSideMeters = 2.2f;
+	// 主人公からカメラ側へ下がる距離（m）
+	float combatBackMeters = 0.4f;
+	// 主人公の足元からの高さ（m）
+	float combatHeight = 1.35f;
+	// 敵が左右にこれだけずれたら、反対側へ移る（m）
+	float combatSideSwitchMeters = 1.0f;
+	// 左右に移る速さ。大きいほど早い（指数で近づける）
+	float combatSideSharpness = 5.0f;
+	// 戦闘中の光の粒の強さと、体の明るさ（ふだんを 1 とした割合）。体は暗くしすぎると床の色に紛れる
+	float combatLightScale = 0.5f;
+	float combatBodyScale = 0.72f;
+
 	// --- パリィと一緒にガード ---
 	// 構えている間、主人公の前へ出る距離（m）
 	float guardDistance = 1.0f;
+	// 戦闘中に構えている間、体が主人公の脇へ離れる距離（m）。敵の攻撃を隠さない
+	float guardSideMeters = 1.6f;
 	// 構えている間の高さ（m）
 	float guardHeight = 1.1f;
 	// 前へ出る速さ。追従より大きくして、構えに間に合わせる
@@ -77,9 +94,9 @@ public:
 	float assistBossStagger = 30.0f;
 	// 敵がいないとき、主人公の前方へ飛ぶ距離（m）
 	float assistFallbackDistance = 5.0f;
-	// 攻撃したあと、その場で光って止まる時間（秒）
+	// 攻撃したあと、その場で光って止まる時間（秒。実時間）
 	float strikeHoldSec = 0.25f;
-	// 攻撃のあと、主人公のそばへ戻る速さ（m/s）
+	// 攻撃のあと、主人公のそばへ戻る速さ（m/s。実時間）
 	float returnSpeed = 14.0f;
 
 	// --- デバッグ ---

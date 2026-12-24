@@ -96,7 +96,7 @@ struct HudTutorialState
 	bool usingGamepad = false;
 };
 
-/** @brief 「今！」で何をさせるか。青い攻撃はパリィ、赤い攻撃は回避 */
+/** @brief 「今！」で何をさせるか。金の攻撃はパリィ、赤い攻撃は回避 */
 enum class DefendCue
 {
 	None,

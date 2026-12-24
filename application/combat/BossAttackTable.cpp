@@ -36,7 +36,7 @@ BossAttackDef MakeRush()
 	d.weight = 3.0f;
 	d.weightPhase2 = 3.0f;
 	d.minDistance = 6.0f;
-	d.telegraphColor = { 0.3f, 1.4f, 4.0f, 1.0f };
+	d.telegraphColor = { 4.0f, 2.0f, 0.3f, 1.0f };
 	return d;
 }
 
@@ -77,7 +77,7 @@ BossAttackDef MakeCombo()
 	d.weight = 3.0f;
 	d.weightPhase2 = 2.0f;
 	d.maxDistance = 7.0f;
-	d.telegraphColor = { 0.3f, 1.4f, 4.0f, 1.0f };
+	d.telegraphColor = { 4.0f, 2.0f, 0.3f, 1.0f };
 	return d;
 }
 

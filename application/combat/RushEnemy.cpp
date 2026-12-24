@@ -30,7 +30,6 @@ constexpr Vector3 kRusherScale = { 0.7f, 0.8f, 0.7f };
 constexpr float kRusherHeight = kRusherScale.y;
 // 基本色（ノイズ兵の紫と区別できる深い赤）、予兆の色、突進中の色、隙の色。HDR で光らせる
 constexpr Vector4 kBaseColor = { 0.8f, 0.1f, 0.15f, 1.0f };
-constexpr Vector4 kTelegraphColor = { 4.0f, 0.4f, 0.2f, 1.0f };
 constexpr Vector4 kRushColor = { 4.0f, 3.5f, 2.0f, 1.0f };
 // 隙は「叩ける」合図に、冷たい青に光らせる
 constexpr Vector4 kRecoverColor = { 0.3f, 1.0f, 2.5f, 1.0f };
@@ -48,22 +47,9 @@ constexpr float kDirectionEpsilon = 0.001f;
 constexpr float kMinDuration = 1e-4f;
 // 出したばかりの位置の余白（アリーナの端から。m）
 constexpr float kSpawnMargin = 1.0f;
-// 突進の線を地面から少し浮かせる（Z ファイト防止）
-constexpr float kLineLift = 0.03f;
-// 予兆の線の色。進むほど明るくなる。幅は線を2本並べて表す
-constexpr Vector4 kLineColorStart = { 1.0f, 0.15f, 0.1f, 1.0f };
-constexpr Vector4 kLineColorEnd = { 4.0f, 0.5f, 0.3f, 1.0f };
-// 線を何本の横ずらしで描くか（真ん中＋左右。判定の幅を見せる）
-constexpr int kLineOffsetCount = 3;
-// 先端に出す「×」の大きさ（m）
-constexpr float kLineEndMarkSize = 0.6f;
 // 突進の判定の線の色
 constexpr Vector4 kRushHitboxColor = { 2.0f, 1.8f, 0.4f, 1.0f };
 
-Vector4 Lerp(const Vector4& a, const Vector4& b, float t)
-{
-	return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t };
-}
 } // namespace
 
 // ------------------------------------------------------------
@@ -411,9 +397,8 @@ void RushEnemy::UpdateState(const RushEnemyTuning& tuning, const Vector3& player
 		{
 			FaceToward(direction);
 		}
-		// 体が縮んで（高さ）横に広がり、色が赤く光る
+		// 体が縮んで（高さ）横に広がる
 		const float t = GetTelegraphProgress(tuning);
-		object_->SetColor(Lerp(kBaseColor, kTelegraphColor, t));
 		object_->SetScale({ kRusherScale.x * (1.0f + kTelegraphWiden * t), kRusherScale.y * (1.0f - tuning.telegraphShrink * t), kRusherScale.z * (1.0f + kTelegraphWiden * t) });
 		// 縮んだぶん、足元が浮かないように高さを合わせる
 		object_->SetPosition({ pos.x, kRusherHeight * (1.0f - tuning.telegraphShrink * t), pos.z });
@@ -597,21 +582,6 @@ void RushEnemyField::Update(const Vector3& playerPosition)
 	}
 }
 
-void RushEnemyField::ApplyCueGlow(const AttackCue& cue)
-{
-	for (RushEnemy& r : rushers_)
-	{
-		float timeToHit = 0.0f;
-		Vector3 a;
-		Vector3 b;
-		float radius = 0.0f;
-		if (r.IsTelegraphing() && r.GetThreat(tuning_, timeToHit, a, b, radius))
-		{
-			cue.ApplyBodyGlow(r.GetGameObject(), timeToHit, tuning_.parryable);
-		}
-	}
-}
-
 void RushEnemyField::DrawCue(const AttackCue& cue) const
 {
 	if (!cue.GetTuning().enabled)
@@ -635,32 +605,11 @@ void RushEnemyField::DrawCue(const AttackCue& cue) const
 	}
 }
 
-void RushEnemyField::DrawTelegraph(bool showHitbox) const
+void RushEnemyField::DrawHitboxes() const
 {
-	KCE::LineManager* lines = KCE::LineManager::GetInstance();
 	for (const RushEnemy& r : rushers_)
 	{
-		if (r.IsTelegraphing())
-		{
-			// 突進の通り道。判定の幅の両端と真ん中に、床の線を引く。進むほど明るくなる
-			const float t = r.GetTelegraphProgress(tuning_);
-			const Vector4 color = Lerp(kLineColorStart, kLineColorEnd, t);
-			const Vector3 pos = r.GetPosition();
-			const Vector3 f = r.GetFacing();
-			const Vector3 side = { f.z, 0.0f, -f.x };
-			for (int k = 0; k < kLineOffsetCount; ++k)
-			{
-				const float offset = (static_cast<float>(k) - 1.0f) * tuning_.rushHitRadius;
-				const Vector3 a = { pos.x + side.x * offset, kLineLift, pos.z + side.z * offset };
-				const Vector3 b = { a.x + f.x * tuning_.rushDistance, kLineLift, a.z + f.z * tuning_.rushDistance };
-				lines->DrawLine(a, b, color);
-			}
-			// 終点に ×
-			const Vector3 end = { pos.x + f.x * tuning_.rushDistance, kLineLift, pos.z + f.z * tuning_.rushDistance };
-			lines->DrawLine({ end.x - kLineEndMarkSize, kLineLift, end.z - kLineEndMarkSize }, { end.x + kLineEndMarkSize, kLineLift, end.z + kLineEndMarkSize }, color);
-			lines->DrawLine({ end.x - kLineEndMarkSize, kLineLift, end.z + kLineEndMarkSize }, { end.x + kLineEndMarkSize, kLineLift, end.z - kLineEndMarkSize }, color);
-		}
-		else if (showHitbox && r.GetState() == RushEnemy::State::Rush)
+		if (r.GetState() == RushEnemy::State::Rush)
 		{
 			CombatDebug::DrawWireSphere(r.GetPosition(), tuning_.rushHitRadius, kRushHitboxColor);
 		}

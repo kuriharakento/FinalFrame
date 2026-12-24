@@ -41,8 +41,6 @@ constexpr Vector3 kSoldierScale = { 0.6f, 0.9f, 0.6f };
 constexpr float kSoldierHeight = kSoldierScale.y;
 // 基本色（バグった魔物っぽい紫）、予兆の色、殴りの瞬間の色。後ろ2つは HDR で光らせる
 constexpr Vector4 kBaseColor = { 0.7f, 0.15f, 0.85f, 1.0f };
-// 雑魚の攻撃はパリィできるので青
-constexpr Vector4 kTelegraphColor = { 0.3f, 1.3f, 3.5f, 1.0f };
 constexpr Vector4 kStrikeColor = { 3.0f, 2.5f, 1.0f, 1.0f };
 // パリィで崩れている間の色（HDR の冷たい白）。叩きどきが分かるようにする
 constexpr Vector4 kParryBreakColor = { 1.2f, 2.2f, 3.0f, 1.0f };
@@ -100,9 +98,6 @@ constexpr float kDebrisShrinkRatio = 0.4f;
 // 破片の色。本体の色を少し明るくして、はじけた感じを出す
 constexpr float kDebrisBrighten = 1.6f;
 
-// 敵同士の押し離し。体の半径の合計より近いと、重なりの半分ずつ離す
-constexpr float kSeparationStrength = 1.0f;
-
 // 擬似乱数（0〜1）。毎回同じ並びで再現しやすいように LCG にする
 constexpr unsigned int kLcgMul = 1664525u;
 constexpr unsigned int kLcgAdd = 1013904223u;
@@ -139,6 +134,7 @@ NoiseSoldierTuning::NoiseSoldierTuning()
 	Register("attackReach", &attackReach);
 	Register("attackRadius", &attackRadius);
 	Register("lungeDistance", &lungeDistance);
+	Register("standDistance", &standDistance);
 	Register("damage", &damage);
 	Register("hitProfile", &hitProfile);
 	Register("hitIntensity", &hitIntensity);
@@ -430,6 +426,24 @@ NoiseSoldier::State NoiseSoldier::GetGraphState() const
 	return state_;
 }
 
+float NoiseSoldier::GetLungeSpeed(const NoiseSoldierTuning& tuning, float distance, const Vector3& direction, float dt) const
+{
+	const float speed = tuning.lungeDistance / (std::max)(tuning.attackActiveSec, kMinDuration);
+	// 横や後ろへ抜けられていたら、ぶつからないのでそのまま踏み込む
+	if (facing_.x * direction.x + facing_.z * direction.z <= 0.0f)
+	{
+		return speed;
+	}
+	const float room = (std::max)(distance - tuning.standDistance, 0.0f);
+	return (std::min)(speed, room / (std::max)(dt, kMinDuration));
+}
+
+Vector3 NoiseSoldier::GetStepBackVelocity(const NoiseSoldierTuning& tuning, float distance, const Vector3& direction, float dt) const
+{
+	const float lack = (std::max)(tuning.standDistance - distance, 0.0f);
+	return direction * -(std::min)(tuning.moveSpeed, lack / (std::max)(dt, kMinDuration));
+}
+
 // 見た目と判定は、下の旧実装（Update の switch）と同じ式。旧実装を消すまでは、片方を直したらもう片方も直す
 Vector3 NoiseSoldier::UpdateByGraph(const NoiseSoldierTuning& tuning, const Vector3& playerPosition, float dt, float distance, const Vector3& direction)
 {
@@ -455,13 +469,12 @@ Vector3 NoiseSoldier::UpdateByGraph(const NoiseSoldierTuning& tuning, const Vect
 		if (step.phase == BehaviorAttackPhase::Telegraph)
 		{
 			const float t = std::clamp(timer_ / (std::max)(tuning.telegraphSec, kMinDuration), 0.0f, 1.0f);
-			object_->SetColor(Lerp(kBaseColor, kTelegraphColor, t));
 			const float scale = 1.0f + tuning.telegraphScaleUp * t;
 			object_->SetScale({ kSoldierScale.x * scale, kSoldierScale.y * scale, kSoldierScale.z * scale });
 		}
 		else if (step.phase == BehaviorAttackPhase::Strike)
 		{
-			move = facing_ * (tuning.lungeDistance / (std::max)(tuning.attackActiveSec, kMinDuration));
+			move = facing_ * GetLungeSpeed(tuning, distance, direction, dt);
 			Vector3 center;
 			float radius = 0.0f;
 			if (!attackHitChecked_ && GetAttackSphere(tuning, center, radius))
@@ -476,6 +489,10 @@ Vector3 NoiseSoldier::UpdateByGraph(const NoiseSoldierTuning& tuning, const Vect
 					pendingHitDirection_ = direction;
 				}
 			}
+		}
+		else if (step.phase == BehaviorAttackPhase::Recovery)
+		{
+			move = GetStepBackVelocity(tuning, distance, direction, dt);
 		}
 		break;
 
@@ -628,7 +645,6 @@ void NoiseSoldier::UpdateState(const NoiseSoldierTuning& tuning, const Vector3& 
 	{
 		// 色は基本→予兆色へ、大きさは膨らむ。t=1 で殴りへ
 		const float t = std::clamp(timer_ / (std::max)(tuning.telegraphSec, kMinDuration), 0.0f, 1.0f);
-		object_->SetColor(Lerp(kBaseColor, kTelegraphColor, t));
 		const float scale = 1.0f + tuning.telegraphScaleUp * t;
 		object_->SetScale({ kSoldierScale.x * scale, kSoldierScale.y * scale, kSoldierScale.z * scale });
 		if (t >= 1.0f)
@@ -644,7 +660,7 @@ void NoiseSoldier::UpdateState(const NoiseSoldierTuning& tuning, const Vector3& 
 		if (timer_ < tuning.attackActiveSec)
 		{
 			// 判定が出ている間だけ前へ出る。判定は1回だけ調べる（多段ヒットしない）
-			move = facing_ * (tuning.lungeDistance / (std::max)(tuning.attackActiveSec, kMinDuration));
+			move = facing_ * GetLungeSpeed(tuning, distance, direction, dt);
 			Vector3 center;
 			float radius = 0.0f;
 			if (!attackHitChecked_ && GetAttackSphere(tuning, center, radius))
@@ -663,6 +679,10 @@ void NoiseSoldier::UpdateState(const NoiseSoldierTuning& tuning, const Vector3& 
 		else if (timer_ >= tuning.attackActiveSec + tuning.attackRecoverySec)
 		{
 			EnterState(State::Chase);
+		}
+		else
+		{
+			move = GetStepBackVelocity(tuning, distance, direction, dt);
 		}
 		break;
 	}
@@ -902,48 +922,7 @@ void NoiseSoldierField::Update(const Vector3& playerPosition)
 			}
 		}
 	}
-	SeparateSoldiers();
 	UpdateDebris();
-}
-
-void NoiseSoldierField::SeparateSoldiers()
-{
-	const float minDistance = tuning_.bodyRadius * 2.0f;
-	for (size_t i = 0; i < soldiers_.size(); ++i)
-	{
-		if (!soldiers_[i].IsAlive())
-		{
-			continue;
-		}
-		for (size_t j = i + 1; j < soldiers_.size(); ++j)
-		{
-			if (!soldiers_[j].IsAlive())
-			{
-				continue;
-			}
-			Vector3 a = soldiers_[i].GetPosition();
-			Vector3 b = soldiers_[j].GetPosition();
-			float dx = b.x - a.x;
-			float dz = b.z - a.z;
-			float dist = std::sqrt(dx * dx + dz * dz);
-			if (dist >= minDistance)
-			{
-				continue;
-			}
-			if (dist < kDirectionEpsilon)
-			{
-				// ぴったり重なったら、番号で決まる向きへ逃がす
-				dx = 1.0f;
-				dz = 0.0f;
-				dist = 1.0f;
-			}
-			const float push = (minDistance - dist) * 0.5f * kSeparationStrength;
-			const float nx = dx / dist;
-			const float nz = dz / dist;
-			soldiers_[i].GetGameObject()->SetPosition({ a.x - nx * push, a.y, a.z - nz * push });
-			soldiers_[j].GetGameObject()->SetPosition({ b.x + nx * push, b.y, b.z + nz * push });
-		}
-	}
 }
 
 void NoiseSoldierField::SpawnDebris(const Vector3& position, int count, float spreadY)
@@ -1055,20 +1034,6 @@ void NoiseSoldierField::DrawBehaviorImGui()
 		}
 	}
 #endif
-}
-
-void NoiseSoldierField::ApplyCueGlow(const AttackCue& cue)
-{
-	for (NoiseSoldier& s : soldiers_)
-	{
-		float timeToHit = 0.0f;
-		Vector3 center;
-		float radius = 0.0f;
-		if (s.IsAttacking() && s.GetThreat(tuning_, timeToHit, center, radius))
-		{
-			cue.ApplyBodyGlow(s.GetGameObject(), timeToHit, true);
-		}
-	}
 }
 
 void NoiseSoldierField::DrawCue(const AttackCue& cue) const

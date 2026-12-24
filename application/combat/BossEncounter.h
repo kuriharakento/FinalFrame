@@ -87,12 +87,13 @@ public:
 
 	/**
 	 * @brief プレイヤーの攻撃が当たった。ダメージ・崩しゲージ・ヒット演出・撃破の開始まで面倒を見る。
-	 * @param damage 素のダメージ（反撃の窓の倍率は掛け済み。ダウンの倍率はここで掛ける）
+	 * @param damage 素のダメージ（倍率を掛ける前）
+	 * @param counterMultiplier 反撃の窓の倍率。ダウン中はダウンの倍率と比べて大きいほうだけ使う
 	 * @param counterActive ジャスト回避かパリィの反撃の窓の最中か（崩しゲージが多く溜まる）
 	 * @param context 誰が誰に当てたか（target はこちらで差し替える）
 	 * @param profile 通常のヒット演出
 	 */
-	void ApplyPlayerHit(int damage, bool counterActive, HitContext context, const HitFeedbackProfile& profile);
+	void ApplyPlayerHit(int damage, float counterMultiplier, bool counterActive, HitContext context, const HitFeedbackProfile& profile);
 
 	/**
 	 * @brief お供の攻撃など、攻撃側が決まっていない当たり。
@@ -136,9 +137,6 @@ public:
 
 	/** @brief 攻撃の合図・縮む輪・足元の範囲を描く（AttackCue 経由） */
 	void DrawCue(const AttackCue& cue) const;
-
-	/** @brief ボスの体を窓の始まりに一瞬光らせる（Update のあとに呼ぶ） */
-	void ApplyCueGlow(const AttackCue& cue);
 
 	/** @brief 画面上部の体力バーと崩しゲージ（ImGui の前景描画）。ボスが出ていないときは何も出さない */
 	void DrawHud() const;

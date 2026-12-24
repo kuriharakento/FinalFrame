@@ -51,6 +51,9 @@ public:
 	float attackRadius = 1.0f;
 	// 殴りのあいだに前へ出る距離（m）
 	float lungeDistance = 0.8f;
+	// プレイヤーとの間合い（中心の距離。m）。踏み込みはここで止まり、近すぎたら殴ったあとの隙で下がる。
+	// attackReach + attackRadius より短くしておく（長いと殴りが届かない）
+	float standDistance = 1.8f;
 	// プレイヤーへのダメージ
 	int damage = 10;
 	// プレイヤーに当てたときのヒット演出（プロファイル名と強さ）
@@ -197,6 +200,10 @@ private:
 	float motionClock_ = 0.0f;
 	bool shielded_ = false;
 	void FaceToward(const KCE::Vector3& direction);
+	/** @brief 踏み込みの速さ（m/s）。プレイヤーの手前で止まる速さまでに抑える */
+	float GetLungeSpeed(const NoiseSoldierTuning& tuning, float distance, const KCE::Vector3& direction, float dt) const;
+	/** @brief 近すぎるときに、間合いまで下がる速度（m/s） */
+	KCE::Vector3 GetStepBackVelocity(const NoiseSoldierTuning& tuning, float distance, const KCE::Vector3& direction, float dt) const;
 	/** @brief グラフの今のノードを、周り（GetThreat・AttackCue など）が見る State に直す */
 	State GetGraphState() const;
 	/** @brief グラフで1フレーム動かす。返り値は移動の速度（m/s） */
@@ -233,7 +240,7 @@ private:
  * @brief ノイズ兵の置き場。固定数の枠と、砕けたときの破片の枠を持つ。
  *
  * - 毎フレームの確保はしない。足りなければスポーンを断る
- * - 敵同士が重ならないように、軽く押し離す
+ * - 体の重なりは BodySeparation がシーン側でまとめて離す
  * - 時計は敵の Enemy を使う。破片も同じ
  */
 class NoiseSoldierField
@@ -286,9 +293,6 @@ public:
 	/** @brief 予兆中の殴りの「今だ」の合図・縮む輪・足元の範囲を描く。cue は所有しない */
 	void DrawCue(const AttackCue& cue) const;
 
-	/** @brief 予兆中の攻撃のとき、体を窓の始まりに一瞬光らせる（Update のあとに呼ぶ）。cue は所有しない */
-	void ApplyCueGlow(const AttackCue& cue);
-
 private:
 	/** @brief 破片1つ。GameObject は使い回す */
 	struct Debris
@@ -315,7 +319,6 @@ private:
 	 */
 	void SpawnDebris(const KCE::Vector3& position, int count, float spreadY);
 	void UpdateDebris();
-	void SeparateSoldiers();
 	/** @brief グラフを読み直す。中身が差し替わるので、グラフで動いている敵は先に消す */
 	void ReloadBehaviorGraph();
 

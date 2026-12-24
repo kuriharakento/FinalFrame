@@ -14,7 +14,7 @@ class ParticleEffect;
  */
 enum class CompanionState
 {
-	Follow, // 主人公の斜め後ろに浮いて付いてくる
+	Follow, // 主人公のそばに浮いて付いてくる。戦闘中は画面の外側にいる
 	Guard,  // 主人公の前に出て、一緒に構える
 	Brace,  // パリィ成立の直後。受け止めて溜める（このあと反撃へ飛ぶ）
 	Dash,   // 敵（または前方）へ飛んでいる
@@ -60,6 +60,9 @@ struct CompanionContext
 	// 最寄りの敵がいるか。いるなら enemyPosition がその位置
 	bool hasEnemy = false;
 	KCE::Vector3 enemyPosition = { 0.0f, 0.0f, 0.0f };
+	// カメラの向き（Y 回転、ラジアン）。hasView が false なら戦闘用の位置は使わない
+	bool hasView = false;
+	float viewYaw = 0.0f;
 };
 
 /**
@@ -68,7 +71,7 @@ struct CompanionContext
  * - 敵には狙われない・当たり判定を持たない。アリーナの外には出ない
  * - 呼び出しのきっかけは3つ: 構え（Guard）、パリィ成立（OnParrySuccess）、支援の入力（RequestAssist）
  * - ダメージは自分では当てない。攻撃の瞬間に CompanionStrike を出すので、シーンが ConsumeStrike で受けて当てる
- * - 動きは Update(dt)（プレイヤーの時計）、クールダウンと見た目の経過は UpdateRealTime（実時間）で進める
+ * - 動きは Update(dt)（プレイヤーの時計）、クールダウン・見た目の経過・攻撃の後の引き上げは UpdateRealTime（実時間）で進める
  * - 毎フレームの確保なし
  */
 class Companion
@@ -99,7 +102,7 @@ public:
 	void Update(float dt, const CompanionContext& context);
 
 	/**
-	 * @brief クールダウンと見た目の経過を進める。
+	 * @brief クールダウンと見た目の経過、攻撃の後の引き上げを進める。
 	 * @param realDt 実時間の経過秒
 	 */
 	void UpdateRealTime(float realDt);
@@ -151,6 +154,12 @@ private:
 	/** @brief 攻撃の知らせを出して、Strike に入る */
 	void EmitStrike(const CompanionContext& context);
 
+	/**
+	 * @brief 攻撃の後の光（Strike）と戻り（Return）を進める。
+	 * @details 実時間で進める。ボスの見せ場のスローに入っても、顔の前に残らない
+	 */
+	void UpdateRetreat(float realDt);
+
 	/** @brief 位置を目標へ、指数でなめらかに近づける */
 	void SmoothTo(const KCE::Vector3& target, float sharpness, float dt);
 	/** @brief 位置を目標へ、一定の速さで近づける。着いたら true */
@@ -158,13 +167,25 @@ private:
 	/** @brief アリーナの外に出ないように位置を収める */
 	void ClampToArena();
 
-	/** @brief 主人公の斜め後ろの、浮いている位置（揺れを含む） */
+	/** @brief 戦闘中か（敵がいて、カメラの向きが分かる） */
+	static bool IsCombat(const CompanionContext& context) { return context.hasEnemy && context.hasView; }
+	/** @brief 戦闘中に左右どちらへ出るかを決めて、なめらかに寄せる */
+	void UpdateCombatSide(float dt, const CompanionContext& context);
+	/** @brief 戦闘中の待機位置。カメラから見て、狙っている敵の反対側 */
+	KCE::Vector3 ComputeCombatTarget(const CompanionContext& context) const;
+
+	/** @brief 主人公の斜め後ろの、浮いている位置（揺れを含む）。戦闘中は ComputeCombatTarget */
 	KCE::Vector3 ComputeFollowTarget(const CompanionContext& context) const;
-	/** @brief 構え中の、主人公の前の位置 */
+	/** @brief 魔法陣の中心。主人公の前で、床に沈まない高さ */
+	KCE::Vector3 ComputeGuardCenter(const CompanionContext& context) const;
+	/** @brief 構え中の体の位置。戦闘中は、カメラから見て自機の脇 */
 	KCE::Vector3 ComputeGuardTarget(const CompanionContext& context) const;
 
 	/** @brief 光の弾を撃つ・飛ばす・当てる */
 	void UpdateBolt(float dt, const CompanionContext& context);
+
+	/** @brief まとう光を付いてこさせる。戦闘に入ったら弱いほうに替える */
+	void UpdateAura();
 
 	/** @brief 見た目（位置・色・大きさ）をオブジェクトに反映する */
 	void ApplyVisual();
@@ -191,6 +212,13 @@ private:
 	// 直近の follow / 構えの目標位置（デバッグ表示用）
 	KCE::Vector3 lastFollowTarget_ = { 0.0f, 0.0f, 0.0f };
 
+	// 戦闘中に出る側（1 で画面の右、-1 で左）と、そこへなめらかに寄せた値
+	float combatSide_ = 1.0f;
+	float combatSideBlend_ = 1.0f;
+	// 光の粒の強さと体の明るさ（1 でふだんどおり。戦闘中は combatLightScale / combatBodyScale へ寄る）
+	float lightScale_ = 1.0f;
+	float bodyScale_ = 1.0f;
+
 	// 構えが終わったあと、前に残る残り秒（プレイヤーの時計）
 	float guardHoldRemaining_ = 0.0f;
 	// Brace の残り秒（プレイヤーの時計）と、反撃の種類・ダメージ
@@ -204,7 +232,7 @@ private:
 	int dashDamage_ = 0;
 	// 飛び出した向き（水平の単位ベクトル）
 	KCE::Vector3 dashDirection_ = { 0.0f, 0.0f, 1.0f };
-	// Strike で止まっている残り秒（プレイヤーの時計）
+	// Strike で止まっている残り秒（実時間）
 	float strikeRemaining_ = 0.0f;
 
 	// 光の弾。撃つまでの残り秒、飛んでいるか、位置
@@ -214,6 +242,8 @@ private:
 	// まとう光と、光の弾。所有は ParticleManager。Finalize で手放すまで生きている
 	KCE::ParticleEffect* aura_ = nullptr;
 	KCE::ParticleEffect* bolt_ = nullptr;
+	// aura_ が戦闘用の弱い光か
+	bool auraCombat_ = false;
 
 	// 攻撃の知らせ（1フレームに1つ）
 	bool hasStrike_ = false;
@@ -223,6 +253,10 @@ private:
 	float cooldownRemaining_ = 0.0f;
 	// 受け止めの光・輪の経過（大きいと終わり）
 	float sinceReact_ = 1000.0f;
+	// 受け止めの輪の中心
+	KCE::Vector3 reactCenter_ = { 0.0f, 0.0f, 0.0f };
+	// 支援がまた使えるようになった合図の光の経過
+	float sinceReady_ = 1000.0f;
 	// 衝撃波の輪の経過と中心・半径
 	float sinceShock_ = 1000.0f;
 	KCE::Vector3 shockCenter_ = { 0.0f, 0.0f, 0.0f };
