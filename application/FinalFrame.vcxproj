@@ -169,6 +169,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="scene\play\arena\ArenaFlow.cpp" />
     <ClCompile Include="ui\MenuOverlay.cpp" />
     <ClCompile Include="ui\ResultScreen.cpp" />
+    <ClCompile Include="cinematic\CinematicDirector.cpp" />
     <ClCompile Include="scene\play\arena\StageField.cpp" />
     <ClCompile Include="scene\play\title\TitleScene.cpp" />
     <ClCompile Include="ui\GameHud.cpp" />
@@ -229,6 +230,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="scene\play\PlaySettings.h" />
     <ClInclude Include="ui\MenuOverlay.h" />
     <ClInclude Include="ui\ResultScreen.h" />
+    <ClInclude Include="cinematic\CinematicDirector.h" />
     <ClInclude Include="ui\UiTheme.h" />
     <ClInclude Include="ui\InputIcons.h" />
     <ClInclude Include="ui\InputDevice.h" />

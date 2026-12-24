@@ -378,6 +378,12 @@ void ArenaScene::Initialize()
 	}
 	flowTuning_.Load(kWavesPath);
 	flow_.Start(&flowTuning_);
+	cinematics_.Initialize(sceneManager_);
+	clearResultPending_ = false;
+	if (!sandbox_)
+	{
+		cinematics_.Request({ "arena_intro.json" });
+	}
 	resultScreen_.Initialize(sceneManager_);
 	parryCount_ = 0;
 	justDodgeCount_ = 0;
@@ -467,6 +473,7 @@ void ArenaScene::OnFinalize()
 	// ImGui の登録は BaseScene のデストラクタが外す。ゲームオブジェクトは SceneManager が片付ける
 	// 振動・スローを止める（フラッシュ対象はもう無いかもしれないので触らない）
 	stageField_.Finalize();
+	cinematics_.Stop();
 	// 必殺の途中で抜けても、敵の時計が止まったままにならないように
 	KCE::TimeManager::GetInstance().SetTimeScale(GameClockNames::kEnemy, 1.0f);
 	skills_.Reset();
@@ -509,6 +516,7 @@ void ArenaScene::CommonUpdate()
 		return;
 	}
 	const float dt = player_->GetDeltaTime();
+	cinematics_.Update();
 	if (!sandbox_)
 	{
 		UpdateFlow(dt);
@@ -632,6 +640,17 @@ void ArenaScene::OpenResult(bool cleared)
 
 void ArenaScene::UpdateFlow(float dt)
 {
+	// 演出の間は、進行も経過時間も止める
+	if (cinematics_.IsBusy())
+	{
+		return;
+	}
+	if (clearResultPending_)
+	{
+		clearResultPending_ = false;
+		OpenResult(true);
+		return;
+	}
 	// ヒットストップやスローの影響を受けない時間で測る
 	playSec_ += KCE::RealClock().GetDeltaTime();
 	const bool down = playerStatus_ && playerStatus_->GetHp() <= 0;
@@ -656,8 +675,12 @@ void ArenaScene::UpdateFlow(float dt)
 		reachedLabel_ = "ボス";
 		boss_.Spawn(player_->GetPosition());
 		break;
+	case ArenaFlowEvent::Type::WaveCleared:
+		cinematics_.Request({ "arena_wave.json", true, { player_->GetPosition().x, 0.0f, player_->GetPosition().z }, cameraController_.GetYawRadians(cameraTuning_) });
+		break;
 	case ArenaFlowEvent::Type::Cleared:
-		OpenResult(true);
+		cinematics_.Request({ "arena_clear.json", true, { player_->GetPosition().x, 0.0f, player_->GetPosition().z }, cameraController_.GetYawRadians(cameraTuning_) });
+		clearResultPending_ = true;
 		break;
 	case ArenaFlowEvent::Type::Defeated:
 		OpenResult(false);
@@ -2013,7 +2036,10 @@ void ArenaScene::Draw3D()
 void ArenaScene::Draw2D()
 {
 	// 体力・ボス・支援・コンボの HUD（旧 ImGui のボス表示は BossEncounter::DrawHud。呼ばなくなった）
-	hud_.Draw();
+	if (!cinematics_.Draw())
+	{
+		hud_.Draw();
+	}
 	menu_.Draw();
 	resultScreen_.Draw();
 

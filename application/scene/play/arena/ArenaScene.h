@@ -11,6 +11,7 @@
 #include "StageField.h"
 #include "audio/CombatAudio.h"
 #include "camera/FollowCameraController.h"
+#include "cinematic/CinematicDirector.h"
 #include "combat/PlayerSkills.h"
 #include "combat/BossEncounter.h"
 #include "combat/ComboTuning.h"
@@ -341,6 +342,10 @@ private:
 	ArenaFlowTuning flowTuning_;
 	ArenaFlow flow_;
 	bool sandbox_ = false;
+	// 導入・ウェーブの合間・クリアの演出
+	CinematicDirector cinematics_;
+	// クリアの演出が終わったら結果を出す
+	bool clearResultPending_ = false;
 	// 本編の経過秒と、結果画面に出す文字
 	float playSec_ = 0.0f;
 	std::array<char, 64> clearTimeText_{};
