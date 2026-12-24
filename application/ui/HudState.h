@@ -96,6 +96,20 @@ struct HudTutorialState
 	bool usingGamepad = false;
 };
 
+/** @brief ボスの見せ場の飾り（上下の帯・見出し・閃光） */
+struct HudCinematicState
+{
+	// 帯の出具合（0〜1）。0 より大きい間は、普段の HUD を隠す
+	float letterbox01 = 0.0f;
+	// 見出し。文字列リテラルを指す
+	const char* title = "";
+	const char* subTitle = "";
+	float titleAlpha = 0.0f;
+	// 画面全体の白い閃光の濃さ（0〜1）
+	float flash01 = 0.0f;
+	bool showSkipHint = false;
+};
+
 /** @brief 1フレーム分の HUD の入力 */
 struct HudFrame
 {
@@ -107,4 +121,5 @@ struct HudFrame
 	bool defendNow = false;
 	HudCounterState counter;
 	HudTutorialState tutorial;
+	HudCinematicState cinematic;
 };

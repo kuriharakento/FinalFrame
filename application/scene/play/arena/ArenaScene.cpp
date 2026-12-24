@@ -508,6 +508,12 @@ void ArenaScene::CommonUpdate()
 	{
 		return;
 	}
+	// ボスの登場の間は、戦闘と操作を止める
+	if (boss_.IsIntroPlaying())
+	{
+		UpdateBossIntro();
+		return;
+	}
 	const float dt = player_->GetDeltaTime();
 	if (!sandbox_)
 	{
@@ -547,7 +553,7 @@ void ArenaScene::CommonUpdate()
 	ProcessEnemyAttackHits();
 	UpdateCompanion(dt);
 	// ボスの撃破が始まったら、ジャスト回避のスローは止める（撃破演出が時計の倍率を持つ）
-	if (boss_.ConsumeDefeatStart())
+	if (boss_.ConsumeCinematicStart())
 	{
 		justDodge_.Reset();
 	}
@@ -564,6 +570,9 @@ void ArenaScene::CommonUpdate()
 	{
 		KCE::TimeManager::GetInstance().SetTimeScale(GameClockNames::kEnemy, 0.0f);
 	}
+	// ボスの見せ場のスローは、いちばん後で上書きする
+	boss_.ApplyCinematic();
+	ApplyBossMood();
 	// フラッシュの戻りは、色を決める処理（ApplyPlayerPose と敵の更新）より後ろで進める
 	hitPlayer_.Update();
 	// 人型はプレイヤーの大きさと色を写すので、どちらも決まった後に回す
@@ -571,6 +580,30 @@ void ArenaScene::CommonUpdate()
 	playerModel_.Update(dt, combat_, dodge_, parry_, std::sqrt(moveVelocity.x * moveVelocity.x + moveVelocity.z * moveVelocity.z));
 	combatAudio_.Update((std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec));
 	UpdateHud();
+}
+
+void ArenaScene::UpdateBossIntro()
+{
+	KCE::GameInput* input = KCE::GameInput::GetInstance();
+	if (input->IsTriggered(KCE::GameAction::Primary) || input->IsTriggered(KCE::GameAction::Attack) || input->IsTriggered(KCE::GameAction::Dodge))
+	{
+		boss_.SkipIntro();
+	}
+	UpdateFollowCamera(0.0f);
+	ApplyBossMood();
+	stageField_.Update(player_->GetPosition(), KCE::RealClock().GetDeltaTime());
+	// 時計は止まっているので、向きと見た目だけが整う
+	boss_.Update(player_->GetPosition());
+	boss_.UpdateRealTime();
+	boss_.ApplyCinematic();
+	hitPlayer_.Update();
+	UpdateHud();
+}
+
+void ArenaScene::ApplyBossMood()
+{
+	const BossShowcase& showcase = boss_.GetShowcase();
+	stageField_.SetMood(showcase.GetTuning().moodLightTint, showcase.GetTuning().moodFogColor, showcase.GetMoodWeight());
 }
 
 bool ArenaScene::UpdateMenu()
@@ -2462,6 +2495,7 @@ void ArenaScene::UpdateHud()
 		frame.player.maxHp = (std::max)(playerStatus_->GetMaxHp(), 1);
 	}
 	boss_.FillHudState(frame.boss);
+	frame.cinematic = boss_.GetCinematicOverlay();
 	frame.assist.visible = true;
 	frame.assist.remainingSec = companion_.GetCooldownRemaining();
 	frame.assist.remain01 = companion_.GetCooldownRatio();

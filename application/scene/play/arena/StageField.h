@@ -181,6 +181,19 @@ public:
 	 */
 	void Update(const KCE::Vector3& playerPosition, float dt);
 
+	/**
+	 * @brief 光と霧の色を一時的に寄せる（ボスのフェーズ2）。次の Update から効く。
+	 * @param lightTint 太陽光と環境光に掛ける色
+	 * @param fogColor 寄せる先の霧の色
+	 * @param weight 0 で通常、1 で寄せきる
+	 */
+	void SetMood(const KCE::Vector3& lightTint, const KCE::Vector3& fogColor, float weight)
+	{
+		moodLightTint_ = lightTint;
+		moodFogColor_ = fogColor;
+		moodWeight_ = weight;
+	}
+
 	/** @brief 魔法陣・割れ目・縁の線を描く。無効のときは何もしない。 */
 	void DrawLines() const;
 
@@ -341,4 +354,9 @@ private:
 	KCE::Vector4 prevFloorColor_ = { 0.0f, 0.0f, 0.0f, 1.0f };
 	KCE::Vector3 prevFloorPosition_ = { 0.0f, 0.0f, 0.0f };
 	bool lightsApplied_ = false;
+
+	// ボスのフェーズ2の色味（SetMood）
+	KCE::Vector3 moodLightTint_ = { 1.0f, 1.0f, 1.0f };
+	KCE::Vector3 moodFogColor_ = { 0.0f, 0.0f, 0.0f };
+	float moodWeight_ = 0.0f;
 };

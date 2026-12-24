@@ -72,13 +72,14 @@ constexpr float kShakeHz = 28.0f;
 constexpr float kEdgeWidth = 36.0f;
 constexpr float kEdgeAlpha = 0.45f;
 constexpr int kEdgeSteps = 4;
-// ボス登場の帯
-constexpr float kBannerSec = 2.0f;
-constexpr float kBannerInSec = 0.3f;
-constexpr float kBannerHeight = 120.0f;
-constexpr float kBannerY = 330.0f;
-constexpr float kBannerFontSize = 64.0f;
-constexpr float kBannerSubFontSize = 24.0f;
+// ボスの見せ場: 上下の帯の高さ、見出しの帯の位置と大きさ
+constexpr float kLetterboxHeight = 120.0f;
+constexpr float kTitleBandY = 700.0f;
+constexpr float kTitleBandHeight = 170.0f;
+constexpr float kTitleFontSize = 88.0f;
+constexpr float kTitleSubFontSize = 28.0f;
+constexpr float kSkipHintInset = 56.0f;
+constexpr const char* kIntroSkipText = "攻撃 / 回避でスキップ";
 // 中央の大きな文字
 constexpr float kCalloutSec = 0.7f;
 // 中央下の短い文と、反撃の窓の表示
@@ -259,6 +260,12 @@ void GameHud::Update(const HudFrame& frame)
 	usingGamepad_ = UpdateUsingGamepad(usingGamepad_);
 
 	canvas_.Begin();
+	// 見せ場の間は、普段の HUD を出さない（文字は帯より手前に出てしまう）
+	if (frame.cinematic.letterbox01 > 0.0f)
+	{
+		SubmitCinematic(frame.cinematic);
+		return;
+	}
 	SubmitDamageEdge();
 	// 開始直後は、体力まわりを左から滑り込ませる。被弾したら揺らす
 	const float enter = EaseOut((time_ - kWipeSec * kHalf) / kSlideInSec);
@@ -279,11 +286,11 @@ void GameHud::Update(const HudFrame& frame)
 	{
 		SubmitTutorial(frame.tutorial, dt);
 	}
-	SubmitBossBanner(dt);
 	SubmitCallout(dt);
 	SubmitMessage(dt);
 	SubmitCounter(frame.counter);
 	SubmitWipe();
+	SubmitCinematic(frame.cinematic);
 }
 
 void GameHud::ShowCallout(const char* text)
@@ -320,24 +327,37 @@ void GameHud::SubmitDamageEdge()
 	}
 }
 
-void GameHud::SubmitBossBanner(float dt)
+void GameHud::SubmitCinematic(const HudCinematicState& cinematic)
 {
-	if (bossBanner_ >= kBannerSec)
+	canvas_.SetOffset(0.0f, 0.0f);
+	canvas_.SetAlpha(1.0f);
+	if (cinematic.flash01 > 0.0f)
+	{
+		canvas_.Rect(0.0f, 0.0f, HudCanvas::kScreenWidth, HudCanvas::kScreenHeight, ColorOf(tuning_.bone, cinematic.flash01));
+	}
+	if (cinematic.letterbox01 <= 0.0f)
 	{
 		return;
 	}
-	bossBanner_ += dt;
-	// 右から入って、左へ抜ける
-	const float in = EaseOut(bossBanner_ / kBannerInSec);
-	const float out = EaseOut((bossBanner_ - (kBannerSec - kBannerInSec)) / kBannerInSec);
-	const float x = (1.0f - in - out) * HudCanvas::kScreenWidth;
-	canvas_.SetOffset(x, 0.0f);
-	canvas_.Rect(0.0f, kBannerY, HudCanvas::kScreenWidth, kBannerHeight, ColorOf(tuning_.ink, 0.92f));
-	canvas_.Rect(0.0f, kBannerY, HudCanvas::kScreenWidth, kHairline, ColorOf(tuning_.danger));
-	canvas_.Rect(0.0f, kBannerY + kBannerHeight - kHairline, HudCanvas::kScreenWidth, kHairline, ColorOf(tuning_.danger));
-	canvas_.Text("WARNING", HudCanvas::kScreenWidth * kHalf, kBannerY + kPlayerRowGap, kBannerSubFontSize, ColorOf(tuning_.danger), TextAlign::Center, false);
-	canvas_.Text(kBossName, HudCanvas::kScreenWidth * kHalf, kBannerY + (kBannerHeight - kBannerFontSize) * kHalf + kPlayerRowGap, kBannerFontSize, ColorOf(tuning_.bone), TextAlign::Center, false, 0.0f, true);
-	canvas_.SetOffset(0.0f, 0.0f);
+	const float bar = kLetterboxHeight * cinematic.letterbox01;
+	canvas_.Rect(0.0f, 0.0f, HudCanvas::kScreenWidth, bar, ColorOf(tuning_.ink, 1.0f));
+	canvas_.Rect(0.0f, HudCanvas::kScreenHeight - bar, HudCanvas::kScreenWidth, bar, ColorOf(tuning_.ink, 1.0f));
+	if (cinematic.titleAlpha > 0.0f)
+	{
+		canvas_.SetAlpha(cinematic.titleAlpha);
+		canvas_.Rect(0.0f, kTitleBandY, HudCanvas::kScreenWidth, kTitleBandHeight, ColorOf(tuning_.ink, 0.7f));
+		canvas_.Rect(0.0f, kTitleBandY, HudCanvas::kScreenWidth, kHairline, ColorOf(tuning_.danger));
+		canvas_.Rect(0.0f, kTitleBandY + kTitleBandHeight - kHairline, HudCanvas::kScreenWidth, kHairline, ColorOf(tuning_.danger));
+		canvas_.Text(cinematic.subTitle, HudCanvas::kScreenWidth * kHalf, kTitleBandY + kPlayerRowGap, kTitleSubFontSize, ColorOf(tuning_.danger), TextAlign::Center, false);
+		canvas_.Text(cinematic.title, HudCanvas::kScreenWidth * kHalf, kTitleBandY + kTitleSubFontSize + kPlayerRowGap * 2.0f, kTitleFontSize,
+			ColorOf(tuning_.bone), TextAlign::Center, false, 0.0f, true);
+		canvas_.SetAlpha(1.0f);
+	}
+	if (cinematic.showSkipHint)
+	{
+		canvas_.Text(kIntroSkipText, HudCanvas::kScreenWidth - kSkipHintInset, HudCanvas::kScreenHeight - kSkipHintInset, kTitleSubFontSize,
+			ColorOf(tuning_.bone), TextAlign::Right, false);
+	}
 }
 
 void GameHud::SubmitCallout(float dt)
@@ -592,7 +612,6 @@ void GameHud::SubmitBoss(const HudBossState& boss, float dt)
 	{
 		bossWasActive_ = true;
 		bossAppear_ = 0.0f;
-		bossBanner_ = 0.0f;
 	}
 	bossAppear_ = (std::min)(bossAppear_ + dt, kBossAppearSec);
 	canvas_.SetAlpha(bossAppear_ / kBossAppearSec);
