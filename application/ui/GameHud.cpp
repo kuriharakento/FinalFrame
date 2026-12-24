@@ -47,16 +47,34 @@ constexpr float kBackPlatePad = 16.0f;
 constexpr float kBackPlateAlpha = 0.68f;
 
 // ---- ボス ----
-constexpr const char* kBossName = "バグの親玉";
+constexpr const char* kBossName = "コマ喰い";
 constexpr const char* kBossPhase2Label = "PHASE 2";
 constexpr float kBossAppearSec = 0.35f;
 constexpr float kBossGap = 10.0f;
 constexpr float kBossMarkerWidth = 3.0f;
 constexpr float kBossNameGap = 10.0f;
-constexpr float kBossDownFontSize = 34.0f;
+// 名札。名前と体力バーを調整値より大きくして、左に赤い「BOSS」の札を付ける
+constexpr const char* kBossTag = "BOSS";
+constexpr float kBossNameScale = 1.5f;
+constexpr float kBossBarScale = 1.45f;
+constexpr float kBossTopShift = 26.0f;
+constexpr float kBossTagWidth = 104.0f;
+constexpr float kBossTagFontSize = 28.0f;
+constexpr float kBossTagGap = 18.0f;
+constexpr float kBossPlateAlpha = 0.85f;
+constexpr float kBossPlateLine = 4.0f;
+constexpr float kBossPhasePlateWidth = 136.0f;
+constexpr float kBossPhasePlateHeight = 34.0f;
+// ダウンの札。地を塗りつぶして、明るい背景でも読めるようにする
+constexpr float kBossDownFontSize = 46.0f;
+constexpr float kBossDownPlateWidth = 300.0f;
+constexpr float kBossRisePlateWidth = 440.0f;
+constexpr float kBossDownPlateHeight = 64.0f;
+// 文字の行の高さは、大きさのおよそこの倍。札の真ん中に置くために使う
+constexpr float kTextLineRatio = 1.2f;
 constexpr float kBossDownBlinkHz = 3.0f;
-constexpr float kBossDownBlinkBase = 0.6f;
-constexpr float kBossDownBlinkAmp = 0.4f;
+constexpr float kBossDownBlinkBase = 0.88f;
+constexpr float kBossDownBlinkAmp = 0.12f;
 constexpr float kBossPhaseLabelFontSize = 22.0f;
 constexpr float kStaggerNearBlinkHz = 4.0f;
 // 崩しゲージの幅（体力バーに対する割合）
@@ -88,8 +106,20 @@ constexpr float kCalloutSec = 0.7f;
 constexpr float kMessageSec = 1.4f;
 constexpr float kMessageY = 500.0f;
 constexpr float kMessageFontSize = 46.0f;
-constexpr float kCounterY = 390.0f;
-constexpr float kCounterFontSize = 30.0f;
+// 反撃の札。敵と光が集まる中央を避けて、コンボの反対側（右）に出す
+constexpr float kCounterRight = 90.0f;
+constexpr float kCounterY = 432.0f;
+constexpr float kCounterWidth = 330.0f;
+constexpr float kCounterHeadHeight = 52.0f;
+constexpr float kCounterBodyHeight = 84.0f;
+constexpr float kCounterInset = 18.0f;
+constexpr float kCounterFontSize = 36.0f;
+constexpr float kCounterValueFontSize = 54.0f;
+constexpr float kCounterTimeFontSize = 32.0f;
+constexpr float kCounterBarHeight = 8.0f;
+constexpr float kCounterPlateAlpha = 0.9f;
+// 残り時間の線が、いっぱいになる秒
+constexpr float kCounterBarFullSec = 3.0f;
 constexpr float kCalloutInSec = 0.12f;
 constexpr float kCalloutFontSize = 72.0f;
 constexpr float kCalloutPopScale = 0.6f;
@@ -101,6 +131,12 @@ float EaseOut(float t)
 {
 	const float rest = 1.0f - std::clamp(t, 0.0f, 1.0f);
 	return 1.0f - rest * rest * rest;
+}
+
+/** @brief 札の中で、文字を縦の真ん中に置く Y */
+float CenterTextY(float y, float height, float fontSize)
+{
+	return y + (height - fontSize * kTextLineRatio) * kHalf;
 }
 
 // ---- コンボ ----
@@ -420,9 +456,20 @@ void GameHud::SubmitCounter(const HudCounterState& counter)
 	{
 		return;
 	}
-	char text[48];
-	snprintf(text, sizeof(text), "COUNTER x%.1f  %.1fs", counter.multiplier, counter.remainingSec);
-	canvas_.Text(text, HudCanvas::kScreenWidth * kHalf, kCounterY, kCounterFontSize, UiTheme::kGold, TextAlign::Center);
+	const float x = HudCanvas::kScreenWidth - kCounterRight - kCounterWidth;
+	const float bodyY = kCounterY + kCounterHeadHeight;
+	// 金の見出しに墨の文字。下の墨の面に、倍率と残り時間
+	canvas_.Rect(x, kCounterY, kCounterWidth, kCounterHeadHeight, UiTheme::kGold);
+	canvas_.Rect(x, bodyY, kCounterWidth, kCounterBodyHeight, ColorOf(tuning_.ink, kCounterPlateAlpha));
+	canvas_.Rect(x, bodyY + kCounterBodyHeight - kCounterBarHeight, kCounterWidth * std::clamp(counter.remainingSec / kCounterBarFullSec, 0.0f, 1.0f),
+		kCounterBarHeight, UiTheme::kGold);
+	canvas_.Text("COUNTER", x + kCounterInset, CenterTextY(kCounterY, kCounterHeadHeight, kCounterFontSize), kCounterFontSize, UiTheme::kInk, TextAlign::Left, false, 0.0f, true);
+	char text[16];
+	std::snprintf(text, sizeof(text), "x%.1f", counter.multiplier);
+	const float valueHeight = kCounterBodyHeight - kCounterBarHeight;
+	canvas_.Text(text, x + kCounterInset, CenterTextY(bodyY, valueHeight, kCounterValueFontSize), kCounterValueFontSize, UiTheme::kGold, TextAlign::Left, false, 0.0f, true);
+	std::snprintf(text, sizeof(text), "%.1fs", counter.remainingSec);
+	canvas_.Text(text, x + kCounterWidth - kCounterInset, CenterTextY(bodyY, valueHeight, kCounterTimeFontSize), kCounterTimeFontSize, UiTheme::kBone, TextAlign::Right, false, 0.0f, true);
 }
 
 void GameHud::Draw()
@@ -652,20 +699,29 @@ void GameHud::SubmitBoss(const HudBossState& boss, float dt)
 	const float border = boss.phase2 ? tuning_.bossBorderPhase2 : tuning_.bossBorder;
 	const float width = tuning_.bossBarWidth;
 	const float x0 = (HudCanvas::kScreenWidth - width - tuning_.bossBarSlant) * kHalf;
-	const float y0 = tuning_.bossBarTop;
+	const float y0 = tuning_.bossBarTop + kBossTopShift;
+	const float barHeight = tuning_.bossBarHeight * kBossBarScale;
+	const float nameSize = tuning_.bossNameFontSize * kBossNameScale;
+	const float nameTop = y0 - nameSize - kBossNameGap;
 
-	const float plateTop = y0 - tuning_.bossNameFontSize - kBossNameGap - kBackPlatePad;
+	const float plateTop = nameTop - kBackPlatePad;
 	canvas_.Rect(x0 - kBackPlatePad, plateTop, width + kBackPlatePad * 2.0f,
-		y0 + tuning_.bossBarHeight + kBossGap + tuning_.bossGaugeHeight + kBackPlatePad - plateTop, ColorOf(tuning_.ink, kBackPlateAlpha));
-	// 名前（白）とフェーズ
-	canvas_.Text(kBossName, x0 + tuning_.bossBarSlant, y0 - tuning_.bossNameFontSize - kBossNameGap, tuning_.bossNameFontSize, bone, TextAlign::Left, true, 0.0f, true);
+		y0 + barHeight + kBossGap + tuning_.bossGaugeHeight + kBackPlatePad - plateTop, ColorOf(tuning_.ink, kBossPlateAlpha));
+	// 上の赤い線と赤い札で、雑魚の表示と見分ける
+	canvas_.Rect(x0 - kBackPlatePad, plateTop, width + kBackPlatePad * 2.0f, kBossPlateLine, ColorOf(tuning_.danger));
+	canvas_.Rect(x0, nameTop, kBossTagWidth, nameSize, ColorOf(tuning_.danger));
+	canvas_.Text(kBossTag, x0 + kBossTagWidth * kHalf, CenterTextY(nameTop, nameSize, kBossTagFontSize), kBossTagFontSize, UiTheme::kInk, TextAlign::Center, false, 0.0f, true);
+	canvas_.Text(kBossName, x0 + kBossTagWidth + kBossTagGap, CenterTextY(nameTop, nameSize, nameSize), nameSize, bone, TextAlign::Left, true, 0.0f, true);
 	if (boss.phase2)
 	{
-		canvas_.Text(kBossPhase2Label, x0 + width + tuning_.bossBarSlant, y0 - kBossPhaseLabelFontSize - kBossNameGap, kBossPhaseLabelFontSize, ColorOf(tuning_.danger), TextAlign::Right, true, 0.0f, true);
+		const float phaseX = x0 + width - kBossPhasePlateWidth;
+		const float phaseY = nameTop + (nameSize - kBossPhasePlateHeight) * kHalf;
+		canvas_.Rect(phaseX, phaseY, kBossPhasePlateWidth, kBossPhasePlateHeight, bone);
+		canvas_.Text(kBossPhase2Label, phaseX + kBossPhasePlateWidth * kHalf, CenterTextY(phaseY, kBossPhasePlateHeight, kBossPhaseLabelFontSize), kBossPhaseLabelFontSize, UiTheme::kInk, TextAlign::Center, false, 0.0f, true);
 	}
 
 	// 体力バー
-	const Slant inner = DrawSlantBar(canvas_, { x0, y0, width, tuning_.bossBarHeight, tuning_.bossBarSlant }, border, edge, graphite,
+	const Slant inner = DrawSlantBar(canvas_, { x0, y0, width, barHeight, tuning_.bossBarSlant }, border, edge, graphite,
 		bossBar_.fill, bossBar_.trail, ColorOf(tuning_.danger), bone, 0.0f);
 	if (!boss.phase2)
 	{
@@ -674,7 +730,7 @@ void GameHud::SubmitBoss(const HudBossState& boss, float dt)
 	}
 
 	// 崩しゲージ（細い副バー）。ダウン中は残りの時間が減る。満タン近くは白く点滅
-	const float gy = y0 + tuning_.bossBarHeight + kBossGap;
+	const float gy = y0 + barHeight + kBossGap;
 	float gaugeFill = boss.stagger01;
 	Vector4 gaugeColor = ColorOf(tuning_.cyan);
 	if (boss.down)
@@ -694,11 +750,12 @@ void GameHud::SubmitBoss(const HudBossState& boss, float dt)
 
 	if (boss.down)
 	{
-		// DOWN! の点滅。復帰の予兆の間は赤
+		// DOWN! の札。地の色だけ軽く点滅させて、文字は常に読めるようにする。復帰の予兆の間は赤
 		const float blink = kBossDownBlinkBase + kBossDownBlinkAmp * std::sin(boss.downElapsed * kBossDownBlinkHz * kTwoPi);
-		Vector4 textColor = boss.riseWarning ? ColorOf(tuning_.danger) : ColorOf(tuning_.cyan);
-		textColor.w = blink;
-		canvas_.Text(boss.riseWarning ? "RECOVERING..." : "DOWN!", HudCanvas::kScreenWidth * kHalf, gy + tuning_.bossGaugeHeight + kBackPlatePad + kBossGap, kBossDownFontSize, textColor, TextAlign::Center, true, 0.0f, true);
+		const float plateWidth = boss.riseWarning ? kBossRisePlateWidth : kBossDownPlateWidth;
+		const float downY = gy + tuning_.bossGaugeHeight + kBackPlatePad + kBossGap;
+		canvas_.Rect((HudCanvas::kScreenWidth - plateWidth) * kHalf, downY, plateWidth, kBossDownPlateHeight, ColorOf(boss.riseWarning ? tuning_.danger : tuning_.cyan, blink));
+		canvas_.Text(boss.riseWarning ? "RECOVERING..." : "DOWN!", HudCanvas::kScreenWidth * kHalf, CenterTextY(downY, kBossDownPlateHeight, kBossDownFontSize), kBossDownFontSize, UiTheme::kInk, TextAlign::Center, false, 0.0f, true);
 	}
 	canvas_.SetAlpha(1.0f);
 }

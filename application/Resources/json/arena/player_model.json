@@ -16,5 +16,9 @@
   "dodgeMoveEnd": 0.7,
   "dodgeClipEnd": 1.0,
   "parryStanceEnd": 0.5,
-  "parryClipEnd": 1.0
+  "parryClipEnd": 1.0,
+  "scarfGravity": 7.0,
+  "scarfBackPush": 3.2,
+  "scarfDrag": 3.0,
+  "scarfSway": 1.6
 }

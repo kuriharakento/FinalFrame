@@ -57,29 +57,43 @@
           "type": "InitialScale",
           "version": 1,
           "min": {
-            "x": 0.3,
-            "y": 0.3,
-            "z": 0.3
+            "x": 0.4,
+            "y": 0.4,
+            "z": 0.4
           },
           "max": {
-            "x": 0.3,
-            "y": 0.3,
-            "z": 0.3
+            "x": 0.4,
+            "y": 0.4,
+            "z": 0.4
+          }
+        },
+        {
+          "type": "InitialRotation",
+          "version": 1,
+          "minAngle_v3": {
+            "x": 90,
+            "y": 0,
+            "z": 0
+          },
+          "maxAngle_v3": {
+            "x": 90,
+            "y": 0,
+            "z": 0
           }
         },
         {
           "type": "InitialColor",
           "version": 1,
           "min": {
-            "r": 0.3,
-            "g": 3.0,
-            "b": 5.0,
+            "r": 0.21,
+            "g": 2.1,
+            "b": 3.5,
             "a": 1.0
           },
           "max": {
-            "r": 2.0,
-            "g": 5.0,
-            "b": 6.0,
+            "r": 1.4,
+            "g": 3.5,
+            "b": 4.2,
             "a": 1.0
           }
         },
@@ -87,14 +101,14 @@
           "type": "ScaleOverLifetime",
           "version": 1,
           "start": {
-            "x": 0.3,
-            "y": 0.3,
-            "z": 0.3
+            "x": 0.4,
+            "y": 0.4,
+            "z": 0.4
           },
           "end": {
-            "x": 3.0,
-            "y": 3.0,
-            "z": 3.0
+            "x": 2.0,
+            "y": 2.0,
+            "z": 2.0
           },
           "easingType": 5
         },
@@ -111,14 +125,13 @@
         "type": "Mesh",
         "primitiveType": 1,
         "primitiveOptions": {
-          "segments": 6,
-          "innerRadius": 0.88,
-          "outerRadius": 1.0,
-          "doubleSided": true
+          "segments": 64,
+          "innerRadius": 0.93,
+          "outerRadius": 1.0
         },
         "texture": "./Resources/textures/white1x1.png",
         "blendMode": 1,
-        "billboard": true,
+        "billboard": false,
         "use2DAlignment": false
       }
     },
@@ -170,29 +183,43 @@
           "type": "InitialScale",
           "version": 1,
           "min": {
-            "x": 0.3,
-            "y": 0.3,
-            "z": 0.3
+            "x": 0.4,
+            "y": 0.4,
+            "z": 0.4
           },
           "max": {
-            "x": 0.3,
-            "y": 0.3,
-            "z": 0.3
+            "x": 0.4,
+            "y": 0.4,
+            "z": 0.4
+          }
+        },
+        {
+          "type": "InitialRotation",
+          "version": 1,
+          "minAngle_v3": {
+            "x": 90,
+            "y": 0,
+            "z": 0
+          },
+          "maxAngle_v3": {
+            "x": 90,
+            "y": 0,
+            "z": 0
           }
         },
         {
           "type": "InitialColor",
           "version": 1,
           "min": {
-            "r": 3.5,
-            "g": 0.2,
-            "b": 2.4,
+            "r": 2.45,
+            "g": 0.14,
+            "b": 1.68,
             "a": 1.0
           },
           "max": {
-            "r": 3.5,
-            "g": 0.2,
-            "b": 2.4,
+            "r": 2.45,
+            "g": 0.14,
+            "b": 1.68,
             "a": 1.0
           }
         },
@@ -200,14 +227,14 @@
           "type": "ScaleOverLifetime",
           "version": 1,
           "start": {
-            "x": 0.3,
-            "y": 0.3,
-            "z": 0.3
+            "x": 0.4,
+            "y": 0.4,
+            "z": 0.4
           },
           "end": {
-            "x": 4.8,
-            "y": 4.8,
-            "z": 4.8
+            "x": 2.8,
+            "y": 2.8,
+            "z": 2.8
           },
           "easingType": 5
         },
@@ -224,14 +251,13 @@
         "type": "Mesh",
         "primitiveType": 1,
         "primitiveOptions": {
-          "segments": 6,
-          "innerRadius": 0.95,
-          "outerRadius": 1.0,
-          "doubleSided": true
+          "segments": 64,
+          "innerRadius": 0.97,
+          "outerRadius": 1.0
         },
         "texture": "./Resources/textures/white1x1.png",
         "blendMode": 1,
-        "billboard": true,
+        "billboard": false,
         "use2DAlignment": false
       }
     }

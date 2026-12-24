@@ -1,4 +1,5 @@
 #include "BossEncounter.h"
+#include "EnemyModel.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -63,8 +64,24 @@ constexpr float kDebrisOutSpeedMax = 9.0f;
 constexpr float kDebrisUpSpeedMin = 4.0f;
 constexpr float kDebrisUpSpeedMax = 11.0f;
 constexpr float kDebrisSpinMax = 12.0f;
-constexpr float kDebrisGravity = 16.0f;
-constexpr float kDebrisBounce = 0.35f;
+/** @brief 破片の種類。形と動きの組。枠の番号で順に割り当てる */
+struct DebrisKind
+{
+	const char* model;
+	float size;    // 大きさの倍率
+	float speed;   // 飛び出す速さの倍率
+	float spin;    // 回る速さの倍率
+	float gravity; // 落ちる加速（m/s^2）
+	float bounce;  // 床で跳ねる強さ
+};
+constexpr DebrisKind kDebrisKinds[] = {
+	{ "debris/shard", 1.3f, 1.3f, 1.4f, 18.0f, 0.2f },  // 尖った欠片。速く飛んで刺さるように止まる
+	{ "debris/plate", 1.0f, 0.7f, 0.6f, 7.0f, 0.05f },  // 割れた装甲。ひらひら落ちる
+	{ "debris/chunk", 0.6f, 0.9f, 0.8f, 20.0f, 0.45f }, // 塊。重く落ちて跳ねる
+};
+// 砕ける前の体の範囲（中心から。m）。1点から湧いて見えないように散らす
+constexpr float kDebrisSpreadXZ = 0.9f;
+constexpr float kDebrisSpreadY = 1.2f;
 constexpr float kDebrisGroundFriction = 0.7f;
 constexpr float kDebrisShrinkRatio = 0.4f;
 constexpr float kDebrisBrighten = 1.8f;
@@ -136,6 +153,7 @@ void BossEncounter::Initialize(KCE::GameObjectManager* manager, HitFeedbackPlaye
 		if (d.object)
 		{
 			d.object->SetClock(GameClockNames::kEnemy);
+			ApplyModel(*d.object, kDebrisKinds[i % std::size(kDebrisKinds)].model);
 			d.object->SetPosition(kDebrisHiddenPosition);
 			d.object->SetVisible(false);
 		}
@@ -556,8 +574,10 @@ void BossEncounter::SpawnDebris(const Vector3& position)
 	const float power = (std::max)(tuning_.defeatDebrisPower, 0.1f);
 	int remaining = (std::min)(tuning_.defeatDebrisCount, static_cast<int>(kMaxDebris));
 	int index = 0;
-	for (Debris& d : debris_)
+	for (size_t i = 0; i < debris_.size(); ++i)
 	{
+		Debris& d = debris_[i];
+		const DebrisKind& kind = kDebrisKinds[i % std::size(kDebrisKinds)];
 		if (remaining <= 0)
 		{
 			break;
@@ -567,15 +587,18 @@ void BossEncounter::SpawnDebris(const Vector3& position)
 			continue;
 		}
 		const float angle = RandRange(0.0f, kTwoPi);
-		const float outSpeed = RandRange(kDebrisOutSpeedMin, kDebrisOutSpeedMax) * power;
-		d.velocity = { std::cos(angle) * outSpeed, RandRange(kDebrisUpSpeedMin, kDebrisUpSpeedMax) * power, std::sin(angle) * outSpeed };
+		const float outSpeed = RandRange(kDebrisOutSpeedMin, kDebrisOutSpeedMax) * power * kind.speed;
+		d.velocity = { std::cos(angle) * outSpeed, RandRange(kDebrisUpSpeedMin, kDebrisUpSpeedMax) * power * kind.speed, std::sin(angle) * outSpeed };
 		d.spin = { RandRange(-kDebrisSpinMax, kDebrisSpinMax), RandRange(-kDebrisSpinMax, kDebrisSpinMax), RandRange(-kDebrisSpinMax, kDebrisSpinMax) };
-		d.rotation = { 0.0f, 0.0f, 0.0f };
-		d.size = RandRange(kDebrisMinSize, kDebrisMaxSize);
+		d.spin = d.spin * kind.spin;
+		d.rotation = d.spin;
+		d.size = RandRange(kDebrisMinSize, kDebrisMaxSize) * kind.size;
+		d.gravity = kind.gravity;
+		d.bounce = kind.bounce;
 		d.lifeMax = RandRange(kDebrisMinLife, kDebrisMaxLife);
 		d.life = 0.0f;
 		d.active = true;
-		d.object->SetPosition(position);
+		d.object->SetPosition(position + Vector3{ RandRange(-kDebrisSpreadXZ, kDebrisSpreadXZ), RandRange(-kDebrisSpreadY, kDebrisSpreadY), RandRange(-kDebrisSpreadXZ, kDebrisSpreadXZ) });
 		d.object->SetRotation(d.rotation);
 		d.object->SetScale({ d.size, d.size, d.size });
 		d.object->SetColor((index % 2 == 0) ? color : kDebrisAltColor);
@@ -602,15 +625,16 @@ void BossEncounter::UpdateDebris()
 			d.object->SetPosition(kDebrisHiddenPosition);
 			continue;
 		}
-		d.velocity.y -= kDebrisGravity * dt;
+		d.velocity.y -= d.gravity * dt;
 		Vector3 pos = d.object->GetPosition() + d.velocity * dt;
 		if (pos.y < d.size)
 		{
 			// 床で跳ねる
 			pos.y = d.size;
-			d.velocity.y = -d.velocity.y * kDebrisBounce;
+			d.velocity.y = -d.velocity.y * d.bounce;
 			d.velocity.x *= kDebrisGroundFriction;
 			d.velocity.z *= kDebrisGroundFriction;
+			d.spin = d.spin * kDebrisGroundFriction;
 		}
 		d.object->SetPosition(pos);
 		d.rotation += d.spin * dt;

@@ -102,6 +102,9 @@ constexpr float kOrbitDistance = 5.2f;
 constexpr float kOrbitHeight = 1.7f;
 constexpr float kOrbitLookHeight = 1.2f;
 constexpr float kOrbitShift = 1.7f;
+// お供はロゴの下、メニューと主人公の間に浮かせる（ロゴと重ねない）。主人公からの横の距離と高さ
+constexpr float kTitleCompanionSide = 1.05f;
+constexpr float kTitleCompanionHeight = 0.78f;
 // 主人公はカメラから少し斜めを向く
 constexpr float kHeroYawOffset = 0.45f;
 constexpr float kHeroHalfHeight = 0.9f;
@@ -168,6 +171,8 @@ void TitleScene::BuildBackdrop()
 		playerModel_.Initialize(manager, hero_, nullptr, kHeroHalfHeight, kPlayerModelPath);
 	}
 	companionTuning_.Load(kCompanionPath);
+	companionTuning_.followSideMeters = kTitleCompanionSide;
+	companionTuning_.followHeight = kTitleCompanionHeight;
 	companion_.Initialize(manager, &companionTuning_, kBackdropHalfSize);
 	companion_.Reset({ 0.0f, kHeroHalfHeight, 0.0f });
 	camera_ = sceneManager_->GetCameraManager()->GetPrimaryCamera();

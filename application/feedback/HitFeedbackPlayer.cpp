@@ -37,6 +37,8 @@ constexpr char kParticleDirectory[] = "json/arena/effects/";
 constexpr char kParticleExtension[] = ".json";
 // 初めて使うときに先に作っておくエフェクトの数（再生のたびにファイルを読まないため）
 constexpr size_t kParticleWarmupCount = 2;
+// 衝撃波の輪を寝かせる高さ（m）。石畳に埋まらないよう少し浮かせる
+constexpr float kRingFloorHeight = 0.06f;
 
 /** @brief パーティクルの定義を ParticleManager に登録する（登録済みなら何もしない）。使えるなら true */
 bool EnsureParticleDefinition(KCE::ParticleManager& particles, const std::string& name)
@@ -140,7 +142,7 @@ void BurstStyle(const std::string& name, float& size, CyberBurst::Tone& tone)
 {
 	const auto has = [&name](const char* key) { return name.find(key) != std::string::npos; };
 	tone = has("parry") ? CyberBurst::Tone::Guard : (has("boss") ? CyberBurst::Tone::Break : CyberBurst::Tone::Hit);
-	size = has("boss") ? 2.6f : has("parry") ? 1.7f : has("strong") ? 1.4f : has("just") ? 1.2f : has("weak") ? 0.65f : 1.0f;
+	size = has("boss") ? 2.2f : has("parry") ? 1.1f : has("strong") ? 1.0f : has("just") ? 0.9f : has("weak") ? 0.5f : 0.7f;
 }
 } // namespace
 
@@ -178,13 +180,14 @@ void HitFeedbackPlayer::PlayParticles(const HitFeedbackProfile& profile, const H
 	}
 
 	KCE::ParticleManager& particles = *KCE::ParticleManager::GetInstance();
-	const std::string* names[] = { &profile.particleName, &profile.ringParticleName };
-	for (const std::string* name : names)
+	if (!profile.particleName.empty() && EnsureParticleDefinition(particles, profile.particleName))
 	{
-		if (!name->empty() && EnsureParticleDefinition(particles, *name))
-		{
-			particles.Play(*name, position);
-		}
+		particles.Play(profile.particleName, position);
+	}
+	if (!profile.ringParticleName.empty() && EnsureParticleDefinition(particles, profile.ringParticleName))
+	{
+		// 輪は当たった高さではなく、足元に出す
+		particles.Play(profile.ringParticleName, { position.x, kRingFloorHeight, position.z });
 	}
 }
 

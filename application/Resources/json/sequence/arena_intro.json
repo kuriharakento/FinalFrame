@@ -2,7 +2,7 @@
     "version": 1,
     "meta": {
         "name": "Arena Intro",
-        "duration": 6.0,
+        "duration": 7.2,
         "bpm": 0.0,
         "offset": 0.0,
         "audioClip": ""
@@ -37,7 +37,7 @@
                     ]
                 },
                 {
-                    "time": 2.2,
+                    "time": 2.64,
                     "value": [
                         -16.0,
                         9.0,
@@ -52,7 +52,7 @@
                     ]
                 },
                 {
-                    "time": 4.2,
+                    "time": 5.04,
                     "value": [
                         11.0,
                         4.5,
@@ -67,7 +67,7 @@
                     ]
                 },
                 {
-                    "time": 6.0,
+                    "time": 7.2,
                     "value": [
                         0.0,
                         6.0,
@@ -99,7 +99,7 @@
                     ]
                 },
                 {
-                    "time": 2.2,
+                    "time": 2.64,
                     "value": [
                         12.0,
                         5.0,
@@ -114,7 +114,7 @@
                     ]
                 },
                 {
-                    "time": 4.2,
+                    "time": 5.04,
                     "value": [
                         -4.0,
                         1.0,
@@ -129,7 +129,7 @@
                     ]
                 },
                 {
-                    "time": 6.0,
+                    "time": 7.2,
                     "value": [
                         0.0,
                         1.0,
@@ -157,7 +157,7 @@
                     ]
                 },
                 {
-                    "time": 2.2,
+                    "time": 2.64,
                     "value": 0.95,
                     "interp": "bezier",
                     "bezier": [
@@ -168,7 +168,7 @@
                     ]
                 },
                 {
-                    "time": 4.2,
+                    "time": 5.04,
                     "value": 0.9,
                     "interp": "bezier",
                     "bezier": [
@@ -179,7 +179,7 @@
                     ]
                 },
                 {
-                    "time": 6.0,
+                    "time": 7.2,
                     "value": 0.873,
                     "interp": "bezier",
                     "bezier": [
@@ -201,15 +201,21 @@
             "entries": [
                 {
                     "start": 0.4,
-                    "duration": 2.4,
+                    "duration": 2.0,
                     "speaker": "",
-                    "text": "電脳に封じられた、魔法の世界"
+                    "text": "魔法の世界が、バグで止まった。"
                 },
                 {
-                    "start": 3.2,
-                    "duration": 2.4,
+                    "start": 2.6,
+                    "duration": 2.1,
                     "speaker": "",
-                    "text": "ノイズを祓え"
+                    "text": "直しに来たデバッガーは、君ひとり。"
+                },
+                {
+                    "start": 4.9,
+                    "duration": 2.1,
+                    "speaker": "",
+                    "text": "バグを消せば、また動きだす。"
                 }
             ]
         }

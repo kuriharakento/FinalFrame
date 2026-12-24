@@ -30,6 +30,7 @@ struct EnemyPoses
 
 inline constexpr EnemyPoses kNoiseSoldierPoses = { "enemy/noise_soldier", "enemy/noise_soldier_windup", "enemy/noise_soldier_strike", "enemy/noise_soldier_recover" };
 inline constexpr EnemyPoses kRushEnemyPoses = { "enemy/rush_enemy", "enemy/rush_enemy_windup", "enemy/rush_enemy_strike", "enemy/rush_enemy_recover" };
+inline constexpr EnemyPoses kShooterEnemyPoses = { "enemy/noise_shooter", "enemy/noise_shooter_windup", "enemy/noise_shooter_strike", "enemy/noise_shooter_recover" };
 
 /**
  * @brief 違うモデルのときだけ差し替える。色はモデル側が持つので引き継ぐ。
@@ -60,13 +61,13 @@ inline void SwapEnemyPose(KCE::GameObject& object, const char* path)
  * - モデルは立方体と同じ ±1 の枠で作ってあるので、大きさや色の演出はそのまま効く
  * - 読めなければ立方体のまま動く
  * @param object 差し替える相手
- * @param name モデル名（noise_soldier / rush_enemy / boss）
+ * @param name モデル名（noise_soldier / rush_enemy / noise_shooter / noise_bolt / boss）
  */
 inline void ApplyEnemyModel(KCE::GameObject& object, const std::string& name)
 {
 	ApplyModel(object, "enemy/" + name);
 	// 戦闘中に読み込みが走らないよう、ポーズも先に読んでおく
-	for (const EnemyPoses& poses : { kNoiseSoldierPoses, kRushEnemyPoses })
+	for (const EnemyPoses& poses : { kNoiseSoldierPoses, kRushEnemyPoses, kShooterEnemyPoses })
 	{
 		if (poses.base == "enemy/" + name)
 		{

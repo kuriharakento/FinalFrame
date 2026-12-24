@@ -31,22 +31,39 @@ struct ComboStepTuning
 	float intensity = 0.4f;
 	// ヒット演出のプロファイル名（weak / medium / strong）
 	std::string hitProfile = "weak";
+	// 体の動きに使うコンボの段（1〜3）。分岐だけ JSON に出す
+	int motionStep = 1;
 };
 
 /**
  * @brief 近接コンボの調整値。JSON は Resources/json/arena/combo.json。
  *
- * - JSON の項目名は step1_anticipationSec のように、段の番号を頭に付ける
+ * - JSON の項目名は step1_anticipationSec のように、段の番号（分岐は sweep / thrust）を頭に付ける
  */
 class ComboTuning : public ArenaTuningBase
 {
 public:
 	// コンボの段数
 	static constexpr size_t kStepCount = 3;
+	// 分岐。段のうしろに並べる
+	static constexpr size_t kSweep = kStepCount;      // 2段目のあと、間を空けて押す。囲まれたときの締め
+	static constexpr size_t kThrust = kStepCount + 1; // 回避直後に押す。離れた相手に詰める入り。2段目につながる
+	static constexpr size_t kMoveCount = kStepCount + 2;
 
 	ComboTuning();
 
-	std::array<ComboStepTuning, kStepCount> steps;
+	// 段と分岐
+	std::array<ComboStepTuning, kMoveCount> steps;
+	// 2段目の判定が消えてから、薙ぎ払いを受け付ける時間の始まりと終わり（秒）。始まりは2段目の後隙に合わせる
+	float sweepStartSec = 0.24f;
+	float sweepEndSec = 0.85f;
+	// 回避が終わってから、突きを受け付ける時間（秒）
+	float thrustWindowSec = 0.25f;
+	// 突きが相手へ向く距離（m）と、入力の向きから探す角度（片側。度）
+	float thrustAimRange = 7.5f;
+	float thrustAimDegrees = 50.0f;
+	// 突きが相手の手前で止まる距離（m）
+	float thrustStopDistance = 1.2f;
 	// 入力バッファ。攻撃ボタンを、動けるようになる少し前に押しても、この時間は覚えておく（秒）
 	float inputBufferSec = 0.25f;
 	// プレイヤーの最大 HP

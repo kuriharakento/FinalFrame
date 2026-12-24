@@ -5,6 +5,7 @@
 
 #include "PlayerCombat.h"
 #include "PlayerDodge.h"
+#include "PlayerGear.h"
 #include "PlayerParry.h"
 #include "scene/play/arena/ArenaTuning.h"
 
@@ -59,6 +60,9 @@ public:
 	// パリィのクリップで、構えが終わる秒・全体の長さ
 	float parryStanceEnd = 0.5f;
 	float parryClipEnd = 1.0f;
+
+	// 首のマフラーの揺れ方
+	PlayerScarfTuning scarf;
 };
 
 /**
@@ -147,6 +151,8 @@ private:
 	KCE::GameObject* model_ = nullptr;
 	// model_ が所有するコンポーネント。モデルを読めなかったら nullptr
 	KCE::GameObjectComponent::SkinnedModelRendererComponent* renderer_ = nullptr;
+	// バイザーやマフラー。model_ が所有する。付ける骨が無いモデルなら nullptr
+	PlayerGear* gear_ = nullptr;
 
 	float feetOffset_ = 0.0f;
 	float hitRemaining_ = 0.0f;

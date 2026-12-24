@@ -68,18 +68,32 @@
           }
         },
         {
+          "type": "InitialRotation",
+          "version": 1,
+          "minAngle_v3": {
+            "x": 90,
+            "y": 0,
+            "z": 0
+          },
+          "maxAngle_v3": {
+            "x": 90,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
           "type": "InitialColor",
           "version": 1,
           "min": {
-            "r": 4.5,
-            "g": 0.3,
-            "b": 0.5,
+            "r": 3.15,
+            "g": 0.21,
+            "b": 0.35,
             "a": 1.0
           },
           "max": {
-            "r": 6.0,
-            "g": 2.0,
-            "b": 2.0,
+            "r": 4.2,
+            "g": 1.4,
+            "b": 1.4,
             "a": 1.0
           }
         },
@@ -92,9 +106,9 @@
             "z": 0.4
           },
           "end": {
-            "x": 5.0,
-            "y": 5.0,
-            "z": 5.0
+            "x": 3.6,
+            "y": 3.6,
+            "z": 3.6
           },
           "easingType": 5
         },
@@ -111,14 +125,13 @@
         "type": "Mesh",
         "primitiveType": 1,
         "primitiveOptions": {
-          "segments": 6,
-          "innerRadius": 0.88,
-          "outerRadius": 1.0,
-          "doubleSided": true
+          "segments": 64,
+          "innerRadius": 0.93,
+          "outerRadius": 1.0
         },
         "texture": "./Resources/textures/white1x1.png",
         "blendMode": 1,
-        "billboard": true,
+        "billboard": false,
         "use2DAlignment": false
       }
     },
@@ -181,18 +194,32 @@
           }
         },
         {
+          "type": "InitialRotation",
+          "version": 1,
+          "minAngle_v3": {
+            "x": 90,
+            "y": 0,
+            "z": 0
+          },
+          "maxAngle_v3": {
+            "x": 90,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
           "type": "InitialColor",
           "version": 1,
           "min": {
-            "r": 3.0,
-            "g": 0.2,
-            "b": 2.6,
+            "r": 2.1,
+            "g": 0.14,
+            "b": 1.82,
             "a": 1.0
           },
           "max": {
-            "r": 3.0,
-            "g": 0.2,
-            "b": 2.6,
+            "r": 2.1,
+            "g": 0.14,
+            "b": 1.82,
             "a": 1.0
           }
         },
@@ -205,9 +232,9 @@
             "z": 0.4
           },
           "end": {
-            "x": 8.0,
-            "y": 8.0,
-            "z": 8.0
+            "x": 5.2,
+            "y": 5.2,
+            "z": 5.2
           },
           "easingType": 5
         },
@@ -224,14 +251,13 @@
         "type": "Mesh",
         "primitiveType": 1,
         "primitiveOptions": {
-          "segments": 6,
-          "innerRadius": 0.95,
-          "outerRadius": 1.0,
-          "doubleSided": true
+          "segments": 64,
+          "innerRadius": 0.97,
+          "outerRadius": 1.0
         },
         "texture": "./Resources/textures/white1x1.png",
         "blendMode": 1,
-        "billboard": true,
+        "billboard": false,
         "use2DAlignment": false
       }
     }

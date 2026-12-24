@@ -307,7 +307,7 @@ HudCinematicState BossShowcase::GetOverlay() const
 	switch (shot_)
 	{
 	case Shot::Intro:
-		state.title = "バグの親玉";
+		state.title = "コマ喰い";
 		state.subTitle = "WARNING";
 		state.showSkipHint = IsIntroPlaying();
 		break;

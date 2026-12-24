@@ -52,8 +52,9 @@ void CombatAudio::UpdatePlayer()
 		const AttackPhase phase = sources_.combat->GetPhase();
 		if (phase == AttackPhase::Active && lastAttackPhase_ != AttackPhase::Active)
 		{
-			const bool lastStep = sources_.combat->GetStepIndex() + 1 >= ComboTuning::kStepCount;
-			board.Play(lastStep ? SoundNames::kSwingHeavy : SoundNames::kSwingLight);
+			const size_t move = sources_.combat->GetMoveIndex();
+			const bool heavy = move + 1 == ComboTuning::kStepCount || move == ComboTuning::kSweep;
+			board.Play(heavy ? SoundNames::kSwingHeavy : SoundNames::kSwingLight);
 		}
 		lastAttackPhase_ = phase;
 	}
@@ -95,6 +96,20 @@ void CombatAudio::UpdateEnemies(float cueLeadSec)
 			const bool threat = rusher.GetThreat(sources_.rushers->GetTuning(), timeToHit, start, end, radius);
 			UpdateCue(rusherWatches_[i], threat && IsInCueWindow(timeToHit, cueLeadSec));
 			UpdateDeath(rusherWatches_[i], rusher.GetState() == RushEnemy::State::Dead);
+		}
+	}
+	if (sources_.shooters)
+	{
+		for (size_t i = 0; i < sources_.shooters->GetShooterCount(); ++i)
+		{
+			const ShooterEnemy& shooter = sources_.shooters->GetShooter(i);
+			float timeToHit = 0.0f;
+			KCE::Vector3 start;
+			KCE::Vector3 end;
+			float radius = 0.0f;
+			const bool threat = shooter.GetThreat(sources_.shooters->GetTuning(), timeToHit, start, end, radius);
+			UpdateCue(shooterWatches_[i], threat && IsInCueWindow(timeToHit, cueLeadSec));
+			UpdateDeath(shooterWatches_[i], shooter.GetState() == ShooterEnemy::State::Dead);
 		}
 	}
 }

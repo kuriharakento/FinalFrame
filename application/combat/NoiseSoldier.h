@@ -138,6 +138,12 @@ public:
 	 */
 	bool ConsumeShatter(KCE::Vector3& outPosition);
 
+	/**
+	 * @brief 崩れている間、体が一段欠ける合図。1回読んだら消える。
+	 * @param outPosition 欠けた所（今の体の上端）
+	 */
+	bool ConsumeCrumble(KCE::Vector3& outPosition);
+
 	State GetState() const { return state_; }
 	bool IsAlive() const { return state_ != State::Inactive && state_ != State::Dead; }
 	bool IsActive() const { return state_ != State::Inactive; }
@@ -185,6 +191,8 @@ private:
 	void UpdateState(const NoiseSoldierTuning& tuning, const KCE::Vector3& playerPosition, float arenaLimit);
 	/** @brief 状態に合わせて体を動かす */
 	void ApplyMotion(const NoiseSoldierTuning& tuning);
+	/** @brief 倒れた体を、上から欠けて沈む形にする。progress は 0〜1 */
+	void ApplyCrumble(float progress);
 	// 体の動きに使う通算秒
 	float motionClock_ = 0.0f;
 	bool shielded_ = false;
@@ -212,6 +220,9 @@ private:
 	bool pendingPlayerHit_ = false;
 	KCE::Vector3 pendingHitDirection_ = { 0.0f, 0.0f, 1.0f };
 	bool pendingShatter_ = false;
+	// 崩れの、今の段と、欠けた合図
+	int crumbleStep_ = 0;
+	bool pendingCrumble_ = false;
 	// パリィで崩れているときののけぞりの長さ（秒）。0 なら通常の hitStunSec
 	float parryStunSec_ = 0.0f;
 	// 行動グラフの実行側。動いている間は、state_ をこちらに合わせる
@@ -290,10 +301,19 @@ private:
 		KCE::Vector3 spin = { 0.0f, 0.0f, 0.0f };
 		float life = 0.0f;
 		float lifeMax = 1.0f;
-		float size = 0.2f;
+		// 縮む前の大きさ
+		KCE::Vector3 scale = { 0.2f, 0.2f, 0.2f };
+		// 横に流れる帯か。違えば、落ちて跳ねる欠片
+		bool strip = false;
 	};
 
-	void SpawnDebris(const KCE::Vector3& position);
+	/**
+	 * @brief 破片を散らす。
+	 * @param position 中心
+	 * @param count 数
+	 * @param spreadY 上下に散らす幅（m。中心から）
+	 */
+	void SpawnDebris(const KCE::Vector3& position, int count, float spreadY);
 	void UpdateDebris();
 	void SeparateSoldiers();
 	/** @brief グラフを読み直す。中身が差し替わるので、グラフで動いている敵は先に消す */

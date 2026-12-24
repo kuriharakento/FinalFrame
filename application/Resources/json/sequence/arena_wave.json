@@ -2,7 +2,7 @@
     "version": 1,
     "meta": {
         "name": "Arena Wave",
-        "duration": 1.8,
+        "duration": 2.2,
         "bpm": 0.0,
         "offset": 0.0,
         "audioClip": ""
@@ -37,7 +37,7 @@
                     ]
                 },
                 {
-                    "time": 0.9,
+                    "time": 1.1,
                     "value": [
                         3.5,
                         9.0,
@@ -52,7 +52,7 @@
                     ]
                 },
                 {
-                    "time": 1.8,
+                    "time": 2.2,
                     "value": [
                         0.0,
                         6.0,
@@ -84,7 +84,7 @@
                     ]
                 },
                 {
-                    "time": 0.9,
+                    "time": 1.1,
                     "value": [
                         0.0,
                         1.0,
@@ -99,7 +99,7 @@
                     ]
                 },
                 {
-                    "time": 1.8,
+                    "time": 2.2,
                     "value": [
                         0.0,
                         1.0,
@@ -127,7 +127,7 @@
                     ]
                 },
                 {
-                    "time": 0.9,
+                    "time": 1.1,
                     "value": 0.96,
                     "interp": "bezier",
                     "bezier": [
@@ -138,7 +138,7 @@
                     ]
                 },
                 {
-                    "time": 1.8,
+                    "time": 2.2,
                     "value": 0.873,
                     "interp": "bezier",
                     "bezier": [
@@ -159,10 +159,10 @@
             "charsPerSecond": 20.0,
             "entries": [
                 {
-                    "start": 0.2,
-                    "duration": 1.4,
+                    "start": 0.15,
+                    "duration": 1.95,
                     "speaker": "",
-                    "text": "次のノイズが来る"
+                    "text": "まだいる。元のバグは、この奥だ。"
                 }
             ]
         }

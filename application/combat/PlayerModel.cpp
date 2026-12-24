@@ -96,6 +96,11 @@ PlayerModelTuning::PlayerModelTuning()
 	Register("dodgeClipEnd", &dodgeClipEnd);
 	Register("parryStanceEnd", &parryStanceEnd);
 	Register("parryClipEnd", &parryClipEnd);
+
+	Register("scarfGravity", &scarf.gravity);
+	Register("scarfBackPush", &scarf.backPush);
+	Register("scarfDrag", &scarf.drag);
+	Register("scarfSway", &scarf.sway);
 }
 
 void PlayerModel::Initialize(KCE::GameObjectManager* manager, KCE::GameObject* player, KCE::GameObject* nose, float feetOffset, const std::string& tuningPath)
@@ -134,6 +139,9 @@ void PlayerModel::Initialize(KCE::GameObjectManager* manager, KCE::GameObject* p
 			// 1体しかいないので共有の得が無い。時刻が30fpsに丸められて、動きが粗くなるのも避ける
 			skinned->GetAnimator()->SetPoseSharingEnabled(false);
 			LoadTrail(candidate);
+			// 骨の行列が決まった後に動かすので、人型より後に足す
+			auto* gear = model_->AddComponent<PlayerGear>();
+			gear_ = gear->Build(renderer_) ? gear : nullptr;
 			break;
 		}
 	}
@@ -289,6 +297,7 @@ void PlayerModel::Finalize()
 	nose_ = nullptr;
 	model_ = nullptr;
 	renderer_ = nullptr;
+	gear_ = nullptr;
 	hitRemaining_ = 0.0f;
 	motion_ = Motion::None;
 	variant_ = 0;
@@ -390,6 +399,11 @@ void PlayerModel::ApplyTransform()
 	model_->SetScale({ tuning_.modelScale * inverseX, tuning_.modelScale * inverseY, tuning_.modelScale * inverseZ });
 	// 被弾の光や、回避中の色も、プレイヤーに付いたものをそのまま映す
 	renderer_->SetColor(player_->GetColor());
+	if (gear_)
+	{
+		gear_->SetColor(player_->GetColor());
+		gear_->SetScarfTuning(tuning_.scarf);
+	}
 }
 
 void PlayerModel::UpdateLocomotion(float moveSpeed)

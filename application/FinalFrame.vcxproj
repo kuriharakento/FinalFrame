@@ -152,10 +152,12 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="combat\ParryTuning.cpp" />
     <ClCompile Include="combat\PlayerCombat.cpp" />
     <ClCompile Include="combat\PlayerDodge.cpp" />
+    <ClCompile Include="combat\PlayerGear.cpp" />
     <ClCompile Include="combat\PlayerModel.cpp" />
     <ClCompile Include="combat\PlayerParry.cpp" />
     <ClCompile Include="combat\PlayerSkills.cpp" />
     <ClCompile Include="combat\RushEnemy.cpp" />
+    <ClCompile Include="combat\ShooterEnemy.cpp" />
     <ClCompile Include="audio\CombatAudio.cpp" />
     <ClCompile Include="audio\SoundBoard.cpp" />
     <ClCompile Include="feedback\AttackCue.cpp" />
@@ -213,10 +215,12 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="combat\PlayerDodge.h" />
     <ClInclude Include="combat\EnemyModel.h" />
     <ClInclude Include="combat\EnemyMotion.h" />
+    <ClInclude Include="combat\PlayerGear.h" />
     <ClInclude Include="combat\PlayerModel.h" />
     <ClInclude Include="combat\PlayerParry.h" />
     <ClInclude Include="combat\PlayerSkills.h" />
     <ClInclude Include="combat\RushEnemy.h" />
+    <ClInclude Include="combat\ShooterEnemy.h" />
     <ClInclude Include="feedback\GameClockNames.h" />
     <ClInclude Include="audio\CombatAudio.h" />
     <ClInclude Include="audio\SoundBoard.h" />

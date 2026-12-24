@@ -121,6 +121,9 @@
     <ClCompile Include="combat\PlayerDodge.cpp">
       <Filter>combat</Filter>
     </ClCompile>
+    <ClCompile Include="combat\PlayerGear.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
     <ClCompile Include="combat\PlayerModel.cpp">
       <Filter>combat</Filter>
     </ClCompile>
@@ -131,6 +134,9 @@
       <Filter>combat</Filter>
     </ClCompile>
     <ClCompile Include="combat\RushEnemy.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
+    <ClCompile Include="combat\ShooterEnemy.cpp">
       <Filter>combat</Filter>
     </ClCompile>
     <ClCompile Include="audio\CombatAudio.cpp">
@@ -290,6 +296,9 @@
     <ClInclude Include="combat\EnemyMotion.h">
       <Filter>combat</Filter>
     </ClInclude>
+    <ClInclude Include="combat\PlayerGear.h">
+      <Filter>combat</Filter>
+    </ClInclude>
     <ClInclude Include="combat\PlayerModel.h">
       <Filter>combat</Filter>
     </ClInclude>
@@ -300,6 +309,9 @@
       <Filter>combat</Filter>
     </ClInclude>
     <ClInclude Include="combat\RushEnemy.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\ShooterEnemy.h">
       <Filter>combat</Filter>
     </ClInclude>
     <ClInclude Include="event\Event.h">

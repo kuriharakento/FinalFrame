@@ -19,6 +19,7 @@ enum class AttackPhase
  * - 見た目や GameObject には触らない。シーンが状態を読んで、動かす・描く・当たりを調べる
  * - 時間は呼び出し側が渡す dt（プレイヤーの時計）で進む。ヒットストップ中は dt=0 で止まる
  * - 攻撃ボタンは入力バッファに覚えておき、つなげられる時にまとめて消費する
+ * - 分岐は2つ。2段目のあと間を空けて押すと薙ぎ払い、回避直後に押すと突き
  * - 毎フレームの確保なし
  */
 class PlayerCombat
@@ -48,9 +49,24 @@ public:
 	 */
 	void SetStartBlocked(bool blocked) { startBlocked_ = blocked; }
 
+	/** @brief 突きの受付を開く。回避している間、毎フレーム呼ぶ */
+	void OpenThrustWindow();
+	/** @brief 今押したら突きが出るか */
+	bool IsThrustReady() const { return phase_ == AttackPhase::Idle && thrustRemaining_ > 0.0f; }
+	/**
+	 * @brief 次の突きの狙いを決める。IsThrustReady の間、Update の前に呼ぶ。
+	 * @param direction 向き（水平の単位ベクトル）。ゼロなら狙いなし（移動入力か今の向きへ出る）
+	 * @param maxAdvance 前進の上限（m）。相手を通り越さないため
+	 */
+	void SetThrustAim(const KCE::Vector3& direction, float maxAdvance);
+	/** @brief 今押したら薙ぎ払いが出るか（合図の表示用） */
+	bool IsSweepReady() const;
+
 	AttackPhase GetPhase() const { return phase_; }
-	/** @brief 今の段（0 始まり）。Idle のときは次に出す段 */
-	size_t GetStepIndex() const { return stepIndex_; }
+	/** @brief 体の動きに使う段（0〜kStepCount-1）。分岐のときは、借りている段 */
+	size_t GetStepIndex() const;
+	/** @brief 今の技（ComboTuning::steps の番号。分岐も含む）。Idle のときは次に出す段 */
+	size_t GetMoveIndex() const { return stepIndex_; }
 	/** @brief 攻撃中か（動けない・向きを変えられない） */
 	bool IsBusy() const { return phase_ != AttackPhase::Idle; }
 	/** @brief 判定が出ているか */
@@ -86,7 +102,7 @@ public:
 	void MarkHit(size_t enemyIndex) { hitMask_ |= (1u << enemyIndex); }
 
 private:
-	/** @brief 指定の段を始める。向きはここで決める */
+	/** @brief 指定の技を始める。向きはここで決める */
 	void StartStep(size_t step, const KCE::Vector3& moveDirection, float currentYaw);
 
 	// 調整値。所有しない（ArenaScene のメンバ）
@@ -102,6 +118,15 @@ private:
 	float yaw_ = 0.0f;
 	// true の間は Idle から攻撃を始めない（回避中）
 	bool startBlocked_ = false;
+	// 2段目の判定が消えてからの秒。負なら薙ぎ払いの受付なし
+	float sinceSecondStep_ = -1.0f;
+	// 突きの受付の残り秒
+	float thrustRemaining_ = 0.0f;
+	// 突きの狙い。ゼロなら狙いなし
+	KCE::Vector3 thrustAim_ = { 0.0f, 0.0f, 0.0f };
+	float thrustMaxAdvance_ = 0.0f;
+	// 今の技で前進する距離（m）
+	float advanceDistance_ = 0.0f;
 	// 今の振りで当てた敵（ビット）。敵の上限は 32 以下にする
 	unsigned int hitMask_ = 0;
 };

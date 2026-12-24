@@ -20,7 +20,7 @@ class HitFeedbackPlayer;
 class AttackCue;
 
 /**
- * @brief ボス（バグの親玉）1体。状態機械と攻撃の実行だけを持つ。演出・HUD・ダメージの受け渡しは BossEncounter。
+ * @brief ボス「コマ喰い」1体。状態機械と攻撃の実行だけを持つ。演出・HUD・ダメージの受け渡しは BossEncounter。
  *
  * 状態: Idle → Telegraph（予兆）→ Attack（判定）→ Recover（隙）→ Idle …
  *       崩しゲージが満タンで Down（長い隙＋大ダメージ）→ Idle。体力が半分以下で PhaseShift → フェーズ2。HP 0 で Defeated。
@@ -69,8 +69,8 @@ public:
 	static constexpr size_t kMaxStrikes = 8;
 	// 1フレームに溜められるプレイヤーへの当たりの数
 	static constexpr size_t kMaxPendingHits = 8;
-	// 飾りのパーツ（バグっぽいずれ）の数
-	static constexpr size_t kPartCount = 3;
+	// 背中で回るフィルムのコマの数
+	static constexpr size_t kPartCount = 8;
 
 	/**
 	 * @brief GameObject と部品を作る（シーンの初期化で1回）。
@@ -210,7 +210,7 @@ private:
 		size_t attackIndex = 0;
 	};
 
-	/** @brief 飾りのパーツ。本体の子。バグっぽく位置がずれる */
+	/** @brief 背中で回るコマ。本体の子。バグっぽく位置がずれる */
 	struct Part
 	{
 		KCE::GameObject* object = nullptr;
@@ -235,6 +235,7 @@ private:
 	void PushHit(const KCE::Vector3& direction, size_t attackIndex, size_t strikeIndex);
 	void UpdateAttack(const BossAttackDef& def, float distance, const KCE::Vector3& direction, KCE::Vector3& outMove);
 	void ApplyVisual();
+	void UpdateMawColor();
 	float TelegraphProgress() const;
 	float Rand01();
 
@@ -246,6 +247,8 @@ private:
 	// 物理。所有は object_
 	KCE::GameObjectComponent::PhysicsComponent* physics_ = nullptr;
 	std::array<Part, kPartCount> parts_{};
+	// 口の奥と目の光。所有は GameObjectManager（本体の子。寿命は本体と同じ）
+	KCE::GameObject* maw_ = nullptr;
 	std::array<Wave, kMaxWaves> waves_{};
 
 	State state_ = State::Inactive;

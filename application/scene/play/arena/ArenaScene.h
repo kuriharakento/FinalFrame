@@ -25,6 +25,7 @@
 #include "combat/PlayerModel.h"
 #include "combat/PlayerParry.h"
 #include "combat/RushEnemy.h"
+#include "combat/ShooterEnemy.h"
 #include "editor/AttackEditor.h"
 #include "feedback/AttackCue.h"
 #include "feedback/HitFeedbackPlayer.h"
@@ -53,7 +54,7 @@ class StatusComponent;
  * - J / マウス左 / パッド X で近接コンボ（3段）。当たり判定は自前の球の重なりで、当たったら HitFeedbackPlayer を呼ぶ
  * - ノイズ兵（敵）が追ってきて殴る。B / N でスポーン、K で全消し、H でプレイヤー全回復
  * - スペース / 左シフト / パッド A で回避（無敵つき）。敵の攻撃が当たる直前に無敵が重なるとジャスト回避（敵だけスロー＋反撃の窓）
- * - V で突進型の敵をスポーン
+ * - V で突進型の敵、M で射撃型の敵をスポーン
  * - K / マウス右 / パッド B・LB でパリィ。敵の攻撃の窓に構えが重なると成立（敵が崩れて、反撃の窓が開く）
  * - G でボス（バグの親玉）をスポーン。攻撃の表は JSON、崩しゲージでダウン、体力半分でフェーズ2、撃破で砕ける演出
  * - お供（光の精霊）。構えると一緒にガードし、パリィ成立で連携の反撃を入れる。Q / パッド Y で支援スキル
@@ -181,8 +182,18 @@ private:
 	 * @param enemy 受け止めた敵。所有しない。nullptr なら敵への演出（フラッシュ・ヒットストップ・ノックバック）なし
 	 * @param direction プレイヤーから敵への向き（水平）。ゼロなら向きなし
 	 * @param perfect ぎりぎりで受けたか。早めの構えなら false で、報酬も演出も小さい
+	 * @param contactPosition 受け止めた場所。弾のように、敵の体から離れた所で受けたときに渡す（enemy は nullptr にする）
 	 */
-	void TriggerParrySuccess(KCE::GameObject* enemy, const KCE::Vector3& direction, bool perfect);
+	void TriggerParrySuccess(KCE::GameObject* enemy, const KCE::Vector3& direction, bool perfect, const KCE::Vector3* contactPosition = nullptr);
+
+	/** @brief 撃ち返した弾が射撃型に当たっていたら、ダメージとヒット演出を出す */
+	void ProcessReflectedBolts();
+
+	/** @brief 回避直後の突きを、入力の向きに近い敵へ向ける */
+	void AimThrust(const KCE::Vector3& wish);
+
+	/** @brief 薙ぎ払いを出せる合図と、薙ぎ払い・突きの斬り跡を線で描く */
+	void DrawComboBranchLines() const;
 
 	/** @brief パリィの窓の可視化と、構え・成立の演出（輪）を線で描く */
 	void DrawParryLines() const;
@@ -208,20 +219,25 @@ private:
 	/**
 	 * @brief プレイヤーに最も近い、生きている敵を探す。
 	 * @param outPosition 見つかった敵の位置
+	 * @param facing 探す向き（水平の単位ベクトル）。minDot と一緒に使う
+	 * @param minDot facing との角度の余弦がこれ以上の敵だけを探す。-1 なら全方向
 	 * @return 見つかれば true
 	 */
-	bool FindNearestEnemy(KCE::Vector3& outPosition) const;
+	bool FindNearestEnemy(KCE::Vector3& outPosition, const KCE::Vector3& facing = { 0.0f, 0.0f, 0.0f }, float minDot = -1.0f) const;
 	/** @brief カメラに収める相手を選ぶ。ボスが最優先。雑魚は、少し近いだけでは乗り換えない */
 	void UpdateCameraFocus();
 
 	/** @brief 移動入力をカメラ基準のワールド方向にする（長さは入力の大きさ） */
 	KCE::Vector3 ComputeMoveWish() const;
 
-	/** @brief B / N / K / H / V のデバッグ操作 */
+	/** @brief B / N / C / H / V / M のデバッグ操作 */
 	void UpdateEnemyDebug();
 
 	/** @brief プレイヤーを中心にした遠めの輪の上へ、突進型を1体出す */
 	void SpawnRusher();
+
+	/** @brief プレイヤーを中心にした遠めの輪の上へ、射撃型を1体出す */
+	void SpawnShooter();
 
 	/** @brief プレイヤーを中心にした輪の上へ、ノイズ兵を count 体出す */
 	void SpawnSoldiers(int count);
@@ -269,6 +285,8 @@ private:
 	NoiseSoldierField soldiers_;
 	// 突進型の置き場
 	RushEnemyField rushers_;
+	// 射撃型とその弾の置き場
+	ShooterEnemyField shooters_;
 	// ボス（バグの親玉）。1体だけ。本体・演出・HUD・ImGui は BossEncounter が持つ（G でスポーン）
 	BossEncounter boss_;
 
@@ -306,7 +324,7 @@ private:
 	std::array<char, kCompanionPathLength> companionPath_{};
 
 	// 残像。固定数を使い回す（毎フレームの確保をしない）
-	static constexpr size_t kGhostCount = 10;
+	static constexpr size_t kGhostCount = 50;
 	struct Ghost
 	{
 		bool active = false;
@@ -318,8 +336,11 @@ private:
 	std::array<Ghost, kGhostCount> ghosts_{};
 	// 次に使う残像の枠（輪になって上書きする）
 	size_t nextGhost_ = 0;
-	// 残像を足す間隔のタイマー（プレイヤーの時計）
+	// 次の残像を出せるまでの残り秒（プレイヤーの時計）
 	float ghostTimer_ = 0.0f;
+	// 前に残像を置いた位置と、そこからの経過秒。筋をつなぐのに使う
+	KCE::Vector3 ghostFrom_ = { 0.0f, 0.0f, 0.0f };
+	float ghostGapSec_ = 0.0f;
 	// スポーン位置を散らすための連番
 	int spawnCounter_ = 0;
 

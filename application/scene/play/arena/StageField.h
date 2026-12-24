@@ -72,6 +72,11 @@ public:
 	int archCount = 2;
 	// 枯れ木の数（岩と同じ範囲に置く）
 	int treeCount = 8;
+	// 奥の門の向こうに立てる大樹の倍率（柱のモデルを使う。0 で置かない）と、広場の縁からの距離（m）
+	float landmarkScale = 0.0f;
+	float landmarkDistance = 24.0f;
+	// 柱と木を、奥へ行くほど foliageColor に寄せる強さ（0 で寄せない）
+	float foliageBlend = 0.0f;
 	// 燭台の数（戦える範囲のすぐ外。最大 8）と、水晶の数（広場の縁。最大 6）。1 つに点光源が 1 つ付く
 	int torchCount = 8;
 	int crystalCount = 5;
@@ -93,6 +98,8 @@ public:
 	KCE::Vector3 mossColor = { 0.16f, 0.24f, 0.12f };
 	KCE::Vector3 rockColor = { 0.3f, 0.3f, 0.32f };
 	KCE::Vector3 woodColor = { 0.3f, 0.26f, 0.24f };
+	KCE::Vector3 landmarkColor = { 1.0f, 1.0f, 1.0f };
+	KCE::Vector3 foliageColor = { 0.3f, 0.26f, 0.24f };
 	KCE::Vector3 islandColor = { 0.2f, 0.22f, 0.27f };
 	// 魔法陣の線（HDR。足元の攻撃範囲の赤と離れた青緑）
 	KCE::Vector3 runeColor = { 0.15f, 0.9f, 1.0f };
@@ -223,7 +230,7 @@ private:
 	/** @brief 色の塗り直し用の分類。 */
 	enum class Paint
 	{
-		Tile, Pillar, Moss, Rock, Island, Star, Firefly, Riser, Rune, Ground, Wood, Flame, Crystal
+		Tile, Pillar, Moss, Rock, Island, Star, Firefly, Riser, Rune, Ground, Wood, Flame, Crystal, Landmark
 	};
 
 	/** @brief 点光源の種類。 */
@@ -254,7 +261,7 @@ private:
 	/** @brief 立方体を 1 つ置く。 */
 	KCE::GameObject* MakeBox(const std::string& name, const KCE::Vector3& position, const KCE::Vector3& halfScale, float yaw, Paint paint, bool emissive, float shade = 0.0f);
 	/** @brief モデルを 1 つ置く。原点は足元。モデルが使えるか（HasModel）は先に見ておく。 */
-	KCE::GameObject* MakeModel(ModelKind kind, const std::string& name, const KCE::Vector3& position, const KCE::Vector3& scale, float yaw, Paint paint, bool emissive);
+	KCE::GameObject* MakeModel(ModelKind kind, const std::string& name, const KCE::Vector3& position, const KCE::Vector3& scale, float yaw, Paint paint, bool emissive, float shade = 0.0f);
 	/** @brief 立方体とモデルの共通部分。modelName が空なら立方体のまま。 */
 	KCE::GameObject* MakePiece(const std::string& name, const std::string& modelName, const KCE::Vector3& position, const KCE::Vector3& scale, float yaw, Paint paint, bool emissive, float shade);
 	/** @brief モデルを先に読んで、使えるかを覚える。 */
@@ -269,6 +276,10 @@ private:
 	void BuildRocks();
 	void BuildArch();
 	void BuildTrees();
+	/** @brief 奥の門の向こうに、目印の大樹を 1 本立てる */
+	void BuildLandmark();
+	/** @brief その場所の木を、どれだけ foliageColor に寄せるか（0〜1） */
+	float FoliageShade(float x, float z, int index) const;
 	void BuildTorches();
 	void BuildCrystals();
 	void BuildSky();

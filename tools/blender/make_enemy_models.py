@@ -1,4 +1,4 @@
-"""サイバー側の敵モデル（雑魚・突進型・ボス）を作る。
+"""サイバー側の敵モデル（雑魚・突進型・射撃型・ボス）を作る。
 
 使い方（リポジトリ直下で）:
   blender --background --factory-startup --python tools/blender/make_enemy_models.py -- [確認画像のフォルダ]
@@ -23,6 +23,9 @@ PREVIEW = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else None
 # 暗い装甲・中間の装甲・光る部分
 PALETTE = [(0.16, 0.16, 0.20), (0.45, 0.45, 0.52), (1.0, 1.0, 1.0)]
 DARK, ARMOR, GLOW = range(3)
+# ボスだけは色も持つ。暗い紫・紫の装甲・光・牙と角の白・口の奥の鈍い光。ゲーム側の色は薄く掛かるだけ
+BOSS_PALETTE = [(0.10, 0.06, 0.17), (0.33, 0.17, 0.52), (1.0, 1.0, 1.0), (0.86, 0.80, 0.92), (0.24, 0.20, 0.26)]
+PALE, EMBER = 3, 4
 CELL = 16
 
 
@@ -136,35 +139,132 @@ def rush_enemy(pose=None):
     return p, (0.7, 0.8, 0.7)
 
 
-def boss():
-    """浮いた下半身と大きな肩、胸の核を持つ番人。"""
-    p = []
-    spike(p, (0, 0, -0.30), (0, 0, -1.70), 0.50, DARK, sides=6)
-    for i, radius in enumerate((0.62, 0.46, 0.30)):
-        z = -0.55 - i * 0.34
-        for k in range(6):
-            a = math.tau * k / 6 + i * 0.5
-            box(p, (math.cos(a) * radius, math.sin(a) * radius, z), (0.16, 0.16, 0.07), GLOW if i == 1 else ARMOR, rotate=(0, 0, math.degrees(a)))
-    box(p, (0, 0, 0.30), (0.80, 0.56, 0.90), DARK, taper=1.45)
-    box(p, (0, -0.34, 0.34), (0.34, 0.14, 0.34), GLOW, rotate=(0, 45, 0))
+def quad_loop(parts, center, half, bar, depth, color):
+    """中が抜けた四角い枠。"""
+    x, y, z = center
     for side in (-1, 1):
-        box(p, (side * 0.42, -0.30, 0.56), (0.42, 0.10, 0.16), ARMOR, rotate=(0, side * 30, 0))
-        box(p, (side * 0.42, -0.30, 0.10), (0.34, 0.08, 0.12), ARMOR, rotate=(0, -side * 30, 0))
-        box(p, (side * 0.98, 0, 0.84), (0.58, 0.62, 0.34), ARMOR, rotate=(0, side * 24, 0), taper=0.7)
-        box(p, (side * 0.98, -0.33, 0.82), (0.40, 0.04, 0.06), GLOW, rotate=(0, side * 24, 0))
-        spike(p, (side * 1.08, 0, 0.94), (side * 1.38, 0.10, 1.72), 0.18, DARK)
-        box(p, (side * 1.04, -0.04, 0.24), (0.26, 0.30, 0.56), DARK, taper=1.2)
-        box(p, (side * 1.10, -0.08, -0.32), (0.40, 0.44, 0.52), ARMOR, taper=0.75)
+        box(parts, (x + side * (half[0] - bar / 2), y, z), (bar, depth, half[1] * 2), color)
+        box(parts, (x, y, z + side * (half[1] - bar / 2)), (half[0] * 2 - bar * 2, depth, bar), color)
+
+
+# 胴の前倒し、胴のずれ、砲身の前後、羽の開き
+SHOOTER_POSES = {
+    None: (0, (0, 0, 0), 0.0, 0),
+    "windup": (-6, (0, 0.10, 0.04), 0.10, 34),
+    "strike": (-16, (0, 0.24, 0.02), 0.26, 52),
+    "recover": (26, (0, -0.04, -0.12), 0.06, -14),
+}
+
+
+def noise_shooter(pose=None):
+    """脚のない浮いた砲台。縦長の胴の真ん中に大きな目と砲身、左右に開く羽。"""
+    lean, shift_body, recoil, spread = SHOOTER_POSES[pose]
+    p = []
+    box(p, (0, 0.04, 0.06), (0.36, 0.40, 0.56), DARK, taper=0.7)
+    box(p, (0, 0.06, 0.40), (0.30, 0.34, 0.10), ARMOR, taper=0.6)
+    spike(p, (0, 0.10, 0.42), (0, 0.26, 0.88), 0.09, ARMOR)
+    # 下は細く尖らせて、浮いているのが分かるようにする
+    spike(p, (0, 0.04, -0.20), (0, 0.04, -0.86), 0.20, ARMOR)
+    box(p, (0, 0.04, -0.24), (0.42, 0.42, 0.05), GLOW)
+    # 目と砲身
+    start = len(p)
+    box(p, (0, -0.24, 0.10), (0.26, 0.16, 0.26), ARMOR, rotate=(0, 45, 0))
+    box(p, (0, -0.42, 0.10), (0.13, 0.34, 0.13), DARK, rotate=(0, 45, 0))
+    box(p, (0, -0.60, 0.10), (0.17, 0.05, 0.17), GLOW, rotate=(0, 45, 0))
+    bend(p, start, offset=(0, recoil, 0))
+    for side in (-1, 1):
+        start = len(p)
+        box(p, (side * 0.34, 0.06, 0.16), (0.08, 0.30, 0.44), ARMOR, rotate=(0, side * 12, 0))
+        box(p, (side * 0.39, 0.06, 0.16), (0.03, 0.20, 0.30), GLOW, rotate=(0, side * 12, 0))
+        spike(p, (side * 0.36, 0.08, 0.36), (side * 0.52, 0.22, 0.74), 0.08, DARK)
+        bend(p, start, (side * 0.24, 0.10, -0.06), side * spread, axis="Y")
+    bend(p, 0, (0, 0.04, -0.20), lean, shift_body)
+    return p, (0.6, 0.8, 0.6)
+
+
+def noise_bolt():
+    """射撃型の弾。前後に尖った結晶。"""
+    p = []
+    spike(p, (0, 0, 0), (0, -1.0, 0), 0.5, GLOW)
+    spike(p, (0, 0, 0), (0, 1.0, 0), 0.5, ARMOR)
+    return p, (1.0, 1.0, 1.0)
+
+
+def boss():
+    """コマ喰い。胴が丸ごと口になっている、角と大きな腕の獣。口の中は boss_maw が光る。"""
+    p = []
+    # 浮いた下半身。背骨の節と、食べ残したコマの帯が垂れる
+    spike(p, (0, 0.10, -0.55), (0, 0.20, -1.76), 0.40, DARK, sides=6)
+    for i, width in enumerate((0.74, 0.54, 0.36)):
+        box(p, (0, 0.12 + i * 0.03, -0.72 - i * 0.30), (width, 0.40 - i * 0.07, 0.13), ARMOR, rotate=(-10, 0, 0), taper=0.8)
+    for side in (-1, 1):
+        for i in range(3):
+            quad_loop(p, (side * (0.50 + i * 0.05), 0.16 + i * 0.05, -0.74 - i * 0.29), (0.13, 0.125), 0.035, 0.03, PALE)
+    # 胴。背中側だけに厚みを置いて、前を口として開ける
+    box(p, (0, 0.30, 0.22), (1.00, 0.46, 1.16), DARK, taper=1.30)
+    for side in (-1, 1):
+        box(p, (side * 0.60, 0.02, 0.18), (0.20, 0.66, 0.92), DARK, rotate=(0, side * 8, 0), taper=1.1)
+    # 背中。とどめの画では後ろを向くこともあるので、背骨の板と棘を並べる
+    for i, (z, width) in enumerate(((0.72, 0.62), (0.40, 0.54), (0.08, 0.46), (-0.22, 0.38))):
+        for side in (-1, 1):
+            box(p, (side * width * 0.52, 0.56, z), (width, 0.10, 0.24), ARMOR, rotate=(0, side * 16, side * 10), taper=0.8)
+        spike(p, (0, 0.52, z + 0.04), (0, 0.98 - i * 0.06, z + 0.30), 0.12, PALE)
+    # 上あご。前へ張り出したひさし
+    box(p, (0, -0.16, 0.84), (1.34, 0.90, 0.30), ARMOR, rotate=(14, 0, 0), taper=0.78)
+    box(p, (0, -0.50, 0.80), (0.86, 0.30, 0.12), PALE, rotate=(14, 0, 0), taper=0.8)
+    # 下あご
+    box(p, (0, -0.24, -0.42), (1.02, 0.80, 0.24), ARMOR, rotate=(-16, 0, 0), taper=1.18)
+    # 牙。上下で噛み合わない並びにする
+    for i in range(6):
+        x = (i - 2.5) * 0.19
+        spike(p, (x, -0.54, 0.68), (x * 0.94, -0.60, 0.26 - 0.10 * (i in (0, 5))), 0.085, PALE)
+    for i in range(5):
+        x = (i - 2.0) * 0.20
+        spike(p, (x, -0.52, -0.24), (x * 0.96, -0.62, 0.14 + 0.08 * (i in (0, 4))), 0.080, PALE)
+    # 頭の代わりの角。大きく外へ開いてから上を向く
+    for side in (-1, 1):
+        spike(p, (side * 0.30, 0.02, 0.92), (side * 0.92, 0.06, 1.34), 0.24, ARMOR, sides=5)
+        spike(p, (side * 0.74, 0.05, 1.18), (side * 1.02, -0.06, 1.80), 0.15, PALE, sides=5)
+        spike(p, (side * 0.16, 0.06, 0.94), (side * 0.26, 0.20, 1.44), 0.12, ARMOR)
+        # 肩と腕。手は地面近くまで下ろす
+        box(p, (side * 1.02, 0.10, 0.62), (0.54, 0.62, 0.40), ARMOR, rotate=(0, side * 26, 0), taper=0.7)
+        spike(p, (side * 1.10, 0.18, 0.74), (side * 1.34, 0.34, 1.22), 0.15, DARK)
+        box(p, (side * 1.08, 0.02, 0.12), (0.25, 0.30, 0.62), DARK, taper=1.2)
+        box(p, (side * 1.12, -0.12, -0.50), (0.42, 0.48, 0.60), ARMOR, rotate=(-10, 0, 0), taper=0.72)
         for k in (-1, 0, 1):
-            spike(p, (side * 1.10 + k * 0.13, -0.16, -0.54), (side * 1.14 + k * 0.17, -0.44, -1.06), 0.08, GLOW)
-        spike(p, (side * 0.16, 0, 1.30), (side * 0.56, 0.06, 1.78), 0.11, ARMOR)
-    box(p, (0, -0.04, 1.08), (0.44, 0.42, 0.40), DARK, taper=0.75)
-    box(p, (0, -0.27, 1.10), (0.36, 0.05, 0.07), GLOW)
-    spike(p, (0, 0, 1.28), (0, -0.04, 1.80), 0.10, GLOW)
+            spike(p, (side * 1.12 + k * 0.14, -0.22, -0.74), (side * 1.10 + k * 0.17, -0.60, -1.24), 0.085, PALE)
     return p, (1.4, 1.8, 1.4)
 
 
-def write(name, parts, half):
+def boss_maw():
+    """コマ喰いの光る部分。口の奥・6つの目・腕と背骨の継ぎ目。"""
+    p = []
+    box(p, (0, 0.05, 0.20), (0.96, 0.06, 0.86), EMBER, taper=1.12)
+    # のどの奥の核。喰ったコマの形
+    quad_loop(p, (0, 0.0, 0.20), (0.34, 0.25), 0.07, 0.05, GLOW)
+    box(p, (0, 0.0, 0.20), (0.14, 0.05, 0.14), GLOW, rotate=(0, 45, 0))
+    for i in range(4):
+        box(p, (0, 0.60, 0.58 - i * 0.31), (0.36 - i * 0.05, 0.05, 0.05), GLOW)
+    for side in (-1, 1):
+        for i, (x, z, w) in enumerate(((0.16, 0.90, 0.15), (0.37, 0.95, 0.12), (0.54, 1.00, 0.08))):
+            box(p, (side * x, -0.585 + i * 0.03, z), (w, 0.05, 0.055), GLOW, rotate=(14, -side * 14, 0))
+        box(p, (side * 1.10, -0.18, -0.14), (0.27, 0.22, 0.05), GLOW)
+        box(p, (side * 1.02, -0.225, 0.60), (0.34, 0.04, 0.06), GLOW, rotate=(0, side * 26, 0))
+    return p, (1.4, 1.8, 1.4)
+
+
+def boss_frame():
+    """背中で回るフィルムのコマ1枚。±1 の枠いっぱいに作る。"""
+    p = []
+    quad_loop(p, (0, 0, 0), (1.0, 0.74), 0.13, 0.10, PALE)
+    # 送り穴のある両端
+    for side in (-1, 1):
+        for i in range(4):
+            box(p, (side * 0.76, 0, -0.45 + i * 0.30), (0.12, 0.10, 0.12), PALE)
+    return p, (1.0, 1.0, 1.0)
+
+
+def write(name, parts, half, colors=PALETTE, palette="../palette.png"):
     folder = os.path.join(OUT, name)
     os.makedirs(folder, exist_ok=True)
     pos, nrm, faces = {}, {}, []
@@ -184,25 +284,33 @@ def write(name, parts, half):
         f.write("# tools/blender/make_enemy_models.py\nmtllib %s.mtl\no %s\n" % (name, name))
         f.writelines("v %s\n" % k for k in pos)
         f.writelines("vn %s\n" % k for k in nrm)
-        f.writelines("vt %.4f 0.5\n" % ((i + 0.5) / len(PALETTE)) for i in range(len(PALETTE)))
+        f.writelines("vt %.4f 0.5\n" % ((i + 0.5) / len(colors)) for i in range(len(colors)))
         f.write("usemtl enemy\n" + "\n".join(faces) + "\n")
     with open(os.path.join(folder, name + ".mtl"), "w", newline="\n") as f:
-        f.write("newmtl enemy\nKd 1.000000 1.000000 1.000000\nd 1.000000\nillum 1\nmap_Kd ../palette.png\n")
+        f.write("newmtl enemy\nKd 1.000000 1.000000 1.000000\nd 1.000000\nillum 1\nmap_Kd %s\n" % palette)
     print("MODEL", name, "faces", len(faces))
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 os.makedirs(OUT, exist_ok=True)
-image = bpy.data.images.new("palette", CELL * len(PALETTE), CELL)
-image.pixels = [v for _ in range(CELL) for color in PALETTE for _ in range(CELL) for v in (*color, 1.0)]
-image.filepath_raw = os.path.join(OUT, "palette.png")
-image.file_format = "PNG"
-image.save()
 
-for name, build in (("noise_soldier", noise_soldier), ("rush_enemy", rush_enemy), ("boss", boss)):
+
+def save_palette(path, colors):
+    image = bpy.data.images.new("palette", CELL * len(colors), CELL)
+    image.pixels = [v for _ in range(CELL) for color in colors for _ in range(CELL) for v in (*color, 1.0)]
+    image.filepath_raw = path
+    image.file_format = "PNG"
+    image.save()
+
+
+save_palette(os.path.join(OUT, "palette.png"), PALETTE)
+for name, build in (("noise_soldier", noise_soldier), ("rush_enemy", rush_enemy), ("noise_shooter", noise_shooter), ("noise_bolt", noise_bolt)):
     write(name, *build())
+for name, build in (("boss", boss), ("boss_maw", boss_maw), ("boss_frame", boss_frame)):
+    write(name, *build(), BOSS_PALETTE, "../boss/palette.png")
+save_palette(os.path.join(OUT, "boss", "palette.png"), BOSS_PALETTE)
 # ポーズ違い。ゲーム側が状態で差し替える（EnemyModel.h）
-for name, build in (("noise_soldier", noise_soldier), ("rush_enemy", rush_enemy)):
+for name, build in (("noise_soldier", noise_soldier), ("rush_enemy", rush_enemy), ("noise_shooter", noise_shooter)):
     for pose in ("windup", "strike", "recover"):
         write(name + "_" + pose, *build(pose))
 
@@ -210,19 +318,19 @@ if PREVIEW:
     # ゲームと同じ大きさと色で並べて描く
     os.makedirs(PREVIEW, exist_ok=True)
     scene = bpy.context.scene
-    for x, (build, color) in zip((-2.6, -0.6, 2.2), ((noise_soldier, (0.7, 0.15, 0.85)), (rush_enemy, (0.8, 0.1, 0.15)), (boss, (0.55, 0.1, 0.9)))):
+    for x, (build, color) in zip((-4.2, -2.4, -0.6, 2.2), ((noise_shooter, (0.35, 0.85, 0.2)), (noise_soldier, (0.7, 0.15, 0.85)), (rush_enemy, (0.8, 0.1, 0.15)), (boss, (0.55, 0.1, 0.9)))):
         parts, half = build()
         for bm, shade in parts:
             bm.transform(Matrix.Translation((x, 0, half[1])))
             mesh = bpy.data.meshes.new("m")
             bm.to_mesh(mesh)
             obj = bpy.data.objects.new("m", mesh)
-            obj.color = (*[c * PALETTE[shade][i] for i, c in enumerate(color)], 1)
+            obj.color = (*(BOSS_PALETTE[shade] if build is boss else [c * PALETTE[shade][i] for i, c in enumerate(color)]), 1)
             scene.collection.objects.link(obj)
     camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
     scene.collection.objects.link(camera)
-    camera.location = (-4.5, -10.0, 4.2)
-    camera.rotation_euler = (Vector((0, 0, 1.5)) - camera.location).to_track_quat("-Z", "Y").to_euler()
+    camera.location = (-5.2, -12.5, 4.6)
+    camera.rotation_euler = (Vector((-0.7, 0, 1.5)) - camera.location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = camera
     scene.render.engine = "BLENDER_WORKBENCH"
     scene.display.shading.color_type = "OBJECT"
@@ -233,7 +341,7 @@ if PREVIEW:
     # ポーズ確認用。横（正面は左）から、素立ち・構え・踏み込み・硬直の順に並べる
     for obj in [o for o in scene.collection.objects if o.type == "MESH"]:
         bpy.data.objects.remove(obj)
-    for row, build in enumerate((noise_soldier, rush_enemy)):
+    for row, build in enumerate((noise_soldier, rush_enemy, noise_shooter)):
         for column, pose in enumerate((None, "windup", "strike", "recover")):
             parts, half = build(pose)
             for bm, shade in parts:
@@ -244,9 +352,9 @@ if PREVIEW:
                 obj.color = (*[0.8 * PALETTE[shade][i] for i in range(3)], 1)
                 scene.collection.objects.link(obj)
     camera.data.type = "ORTHO"
-    camera.data.ortho_scale = 11.5
-    camera.location = (-20.0, 4.2, -0.4)
-    camera.rotation_euler = (Vector((0, 4.2, -0.4)) - camera.location).to_track_quat("-Z", "Y").to_euler()
-    scene.render.resolution_x, scene.render.resolution_y = 1400, 700
+    camera.data.ortho_scale = 14.0
+    camera.location = (-20.0, 4.2, -1.7)
+    camera.rotation_euler = (Vector((0, 4.2, -1.7)) - camera.location).to_track_quat("-Z", "Y").to_euler()
+    scene.render.resolution_x, scene.render.resolution_y = 1400, 860
     scene.render.filepath = os.path.join(PREVIEW, "poses.png")
     bpy.ops.render.render(write_still=True)

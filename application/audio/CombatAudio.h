@@ -5,6 +5,7 @@
 #include "combat/PlayerCombat.h"
 #include "combat/PlayerDodge.h"
 #include "combat/RushEnemy.h"
+#include "combat/ShooterEnemy.h"
 
 class BossEncounter;
 class Companion;
@@ -22,6 +23,7 @@ struct CombatAudioSources
 	const RushEnemyField* rushers = nullptr;
 	const BossEncounter* boss = nullptr;
 	const Companion* companion = nullptr;
+	const ShooterEnemyField* shooters = nullptr;
 };
 
 /**
@@ -77,5 +79,6 @@ private:
 	bool lastBossActive_ = false;
 	std::array<EnemyWatch, NoiseSoldierField::kMaxSoldiers> soldierWatches_{};
 	std::array<EnemyWatch, RushEnemyField::kMaxRushers> rusherWatches_{};
+	std::array<EnemyWatch, ShooterEnemyField::kMaxShooters> shooterWatches_{};
 	EnemyWatch bossWatch_;
 };

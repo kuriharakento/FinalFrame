@@ -12,18 +12,21 @@ ArenaFlowTuning::ArenaFlowTuning()
 	Register("shieldEvery", &shieldEvery);
 	Register("wave1Soldiers", &wave1Soldiers);
 	Register("wave1Rushers", &wave1Rushers);
+	Register("wave1Shooters", &wave1Shooters);
 	Register("wave2Soldiers", &wave2Soldiers);
 	Register("wave2Rushers", &wave2Rushers);
+	Register("wave2Shooters", &wave2Shooters);
 	Register("wave3Soldiers", &wave3Soldiers);
 	Register("wave3Rushers", &wave3Rushers);
+	Register("wave3Shooters", &wave3Shooters);
 }
 
 ArenaWave ArenaFlowTuning::GetWave(size_t index) const
 {
 	const ArenaWave waves[kWaveCount] = {
-		{ wave1Soldiers, wave1Rushers },
-		{ wave2Soldiers, wave2Rushers },
-		{ wave3Soldiers, wave3Rushers },
+		{ wave1Soldiers, wave1Rushers, wave1Shooters },
+		{ wave2Soldiers, wave2Rushers, wave2Shooters },
+		{ wave3Soldiers, wave3Rushers, wave3Shooters },
 	};
 	return waves[(std::min)(index, kWaveCount - 1)];
 }

@@ -9,6 +9,11 @@ namespace
 constexpr float kDirectionEpsilon = 0.01f;
 // 0 割りを避ける秒の下限
 constexpr float kMinDuration = 1e-4f;
+// 薙ぎ払いへ分岐できる段（0 始まりで 2 段目）と、突きからつながる段
+constexpr size_t kSweepFromStep = 1;
+constexpr size_t kStepAfterThrust = 1;
+// 薙ぎ払いの受付が閉じている印
+constexpr float kSweepClosed = -1.0f;
 } // namespace
 
 void PlayerCombat::Reset()
@@ -18,11 +23,39 @@ void PlayerCombat::Reset()
 	timer_ = 0.0f;
 	bufferRemaining_ = 0.0f;
 	hitMask_ = 0;
+	sinceSecondStep_ = kSweepClosed;
+	thrustRemaining_ = 0.0f;
+	thrustAim_ = { 0.0f, 0.0f, 0.0f };
 }
 
 const ComboStepTuning& PlayerCombat::GetStep() const
 {
-	return tuning_->steps[(std::min)(stepIndex_, ComboTuning::kStepCount - 1)];
+	return tuning_->steps[(std::min)(stepIndex_, ComboTuning::kMoveCount - 1)];
+}
+
+size_t PlayerCombat::GetStepIndex() const
+{
+	if (stepIndex_ < ComboTuning::kStepCount || !tuning_)
+	{
+		return stepIndex_;
+	}
+	return static_cast<size_t>(std::clamp(GetStep().motionStep, 1, static_cast<int>(ComboTuning::kStepCount)) - 1);
+}
+
+void PlayerCombat::OpenThrustWindow()
+{
+	thrustRemaining_ = tuning_ ? tuning_->thrustWindowSec : 0.0f;
+}
+
+void PlayerCombat::SetThrustAim(const KCE::Vector3& direction, float maxAdvance)
+{
+	thrustAim_ = direction;
+	thrustMaxAdvance_ = (std::max)(maxAdvance, 0.0f);
+}
+
+bool PlayerCombat::IsSweepReady() const
+{
+	return tuning_ && sinceSecondStep_ >= tuning_->sweepStartSec && sinceSecondStep_ <= tuning_->sweepEndSec;
 }
 
 void PlayerCombat::StartStep(size_t step, const KCE::Vector3& moveDirection, float currentYaw)
@@ -32,6 +65,18 @@ void PlayerCombat::StartStep(size_t step, const KCE::Vector3& moveDirection, flo
 	timer_ = 0.0f;
 	bufferRemaining_ = 0.0f;
 	hitMask_ = 0;
+	sinceSecondStep_ = kSweepClosed;
+	thrustRemaining_ = 0.0f;
+	advanceDistance_ = GetStep().advanceDistance;
+
+	// 突きは狙った相手へ。通り越さないように前進も削る
+	if (step == ComboTuning::kThrust && thrustAim_.LengthSquared() > kDirectionEpsilon)
+	{
+		direction_ = thrustAim_;
+		yaw_ = std::atan2(direction_.x, direction_.z);
+		advanceDistance_ = (std::min)(advanceDistance_, thrustMaxAdvance_);
+		return;
+	}
 
 	// 向き: 移動入力があればその向き、なければ今の向き
 	const float length = std::sqrt(moveDirection.x * moveDirection.x + moveDirection.z * moveDirection.z);
@@ -61,13 +106,19 @@ void PlayerCombat::Update(float dt, bool attackTriggered, const KCE::Vector3& mo
 		bufferRemaining_ = tuning_->inputBufferSec;
 	}
 	const bool buffered = bufferRemaining_ > 0.0f;
+	thrustRemaining_ = (std::max)(0.0f, thrustRemaining_ - dt);
+	if (sinceSecondStep_ >= 0.0f)
+	{
+		sinceSecondStep_ += dt;
+	}
 
 	switch (phase_)
 	{
 	case AttackPhase::Idle:
 		if (buffered && !startBlocked_)
 		{
-			StartStep(0, moveDirection, currentYaw);
+			const size_t first = IsThrustReady() ? ComboTuning::kThrust : IsSweepReady() ? ComboTuning::kSweep : 0;
+			StartStep(first, moveDirection, currentYaw);
 		}
 		break;
 
@@ -87,17 +138,20 @@ void PlayerCombat::Update(float dt, bool attackTriggered, const KCE::Vector3& mo
 		{
 			phase_ = AttackPhase::Recovery;
 			timer_ = 0.0f;
+			// 薙ぎ払いの間はここから数える。後隙が終わって動けるようになっても続く
+			sinceSecondStep_ = stepIndex_ == kSweepFromStep ? 0.0f : kSweepClosed;
 		}
 		break;
 
 	case AttackPhase::Recovery:
 	{
 		timer_ += dt;
-		const bool hasNext = stepIndex_ + 1 < ComboTuning::kStepCount;
+		const bool thrust = stepIndex_ == ComboTuning::kThrust;
+		const bool hasNext = thrust || stepIndex_ + 1 < ComboTuning::kStepCount;
 		if (buffered && hasNext && timer_ >= GetStep().chainStartSec)
 		{
 			// 次の段へ。後隙を途中で打ち切ってつなぐ
-			StartStep(stepIndex_ + 1, moveDirection, currentYaw);
+			StartStep(thrust ? kStepAfterThrust : stepIndex_ + 1, moveDirection, currentYaw);
 		}
 		else if (timer_ >= GetStep().recoverySec)
 		{
@@ -132,7 +186,7 @@ KCE::Vector3 PlayerCombat::GetAdvanceVelocity() const
 		return { 0.0f, 0.0f, 0.0f };
 	}
 	const ComboStepTuning& step = GetStep();
-	const float speed = step.advanceDistance / (std::max)(step.activeSec, kMinDuration);
+	const float speed = advanceDistance_ / (std::max)(step.activeSec, kMinDuration);
 	return direction_ * speed;
 }
 

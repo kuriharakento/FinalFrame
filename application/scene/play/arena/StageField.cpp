@@ -145,6 +145,13 @@ constexpr float kTreeMinScale = 0.9f;
 constexpr float kTreeMaxScale = 1.5f;
 constexpr float kTreeBoxHalfWidth = 0.2f;
 constexpr float kTreeBoxHalfHeight = 2.4f;
+// 木の色づき。色が変わり始める向き（+Z との cos）と、ばらつきの幅・刻み（黄金比）
+constexpr float kFoliageStart = 0.1f;
+constexpr float kFoliageScatter = 0.7f;
+constexpr float kFoliageScatterStep = 0.618034f;
+constexpr float kFoliageMinLength = 0.001f;
+// 大樹の幅（高さに対する割合）。横に張り出した形にする
+constexpr float kLandmarkWidthRatio = 1.9f;
 // 燭台。戦える範囲の縁から外への距離と、辺に沿った位置（半幅に対する割合）
 constexpr float kTorchOutside = 2.0f;
 constexpr float kTorchAlongRatio = 0.5f;
@@ -230,6 +237,9 @@ StageFieldTuning::StageFieldTuning()
 	Register("treeCount", &treeCount);
 	Register("torchCount", &torchCount);
 	Register("crystalCount", &crystalCount);
+	Register("landmarkScale", &landmarkScale);
+	Register("landmarkDistance", &landmarkDistance);
+	Register("foliageBlend", &foliageBlend);
 	Register("islandCount", &islandCount);
 	Register("islandDistance", &islandDistance);
 	Register("starCount", &starCount);
@@ -242,6 +252,8 @@ StageFieldTuning::StageFieldTuning()
 	Register("mossColor", &mossColor);
 	Register("rockColor", &rockColor);
 	Register("woodColor", &woodColor);
+	Register("landmarkColor", &landmarkColor);
+	Register("foliageColor", &foliageColor);
 	Register("islandColor", &islandColor);
 	Register("runeColor", &runeColor);
 	Register("crackColor", &crackColor);
@@ -403,9 +415,9 @@ KCE::GameObject* StageField::MakeBox(const std::string& name, const Vector3& pos
 	return MakePiece(name, {}, position, halfScale, yaw, paint, emissive, shade);
 }
 
-KCE::GameObject* StageField::MakeModel(ModelKind kind, const std::string& name, const Vector3& position, const Vector3& scale, float yaw, Paint paint, bool emissive)
+KCE::GameObject* StageField::MakeModel(ModelKind kind, const std::string& name, const Vector3& position, const Vector3& scale, float yaw, Paint paint, bool emissive, float shade)
 {
-	return MakePiece(name, (tuning_.modelFolder + "/" + kModelNames[static_cast<size_t>(kind)]), position, scale, yaw, paint, emissive, 0.0f);
+	return MakePiece(name, (tuning_.modelFolder + "/" + kModelNames[static_cast<size_t>(kind)]), position, scale, yaw, paint, emissive, shade);
 }
 
 bool StageField::IsInGate(float x, float z) const
@@ -431,7 +443,7 @@ Vector3 StageField::ColorOf(const Piece& piece) const
 	{
 	case Paint::Tile:
 		return { LerpF(t.tileColorA.x, t.tileColorB.x, piece.shade), LerpF(t.tileColorA.y, t.tileColorB.y, piece.shade), LerpF(t.tileColorA.z, t.tileColorB.z, piece.shade) };
-	case Paint::Pillar: return t.pillarColor;
+	case Paint::Pillar: return t.pillarColor + (t.foliageColor - t.pillarColor) * piece.shade;
 	case Paint::Moss: return t.mossColor;
 	case Paint::Rock: return t.rockColor;
 	case Paint::Island: return t.islandColor;
@@ -439,7 +451,8 @@ Vector3 StageField::ColorOf(const Piece& piece) const
 	case Paint::Firefly: return t.fireflyColor;
 	case Paint::Riser: return t.riserColor;
 	case Paint::Ground: return t.groundColor;
-	case Paint::Wood: return t.woodColor;
+	case Paint::Wood: return t.woodColor + (t.foliageColor - t.woodColor) * piece.shade;
+	case Paint::Landmark: return t.landmarkColor;
 	case Paint::Flame: return t.flameColor;
 	case Paint::Crystal: return t.crystalColor;
 	default: return t.runeColor;
@@ -504,6 +517,7 @@ void StageField::Initialize(KCE::GameObjectManager* manager, KCE::LightManager* 
 	BuildRocks();
 	BuildArch();
 	BuildTrees();
+	BuildLandmark();
 	AddLight("Stage_RuneLight", LightKind::Rune, { 0.0f, kRuneLightHeight, 0.0f }, 0.0f);
 	BuildTorches();
 	BuildCrystals();
@@ -606,7 +620,7 @@ void StageField::BuildPillars()
 			// 同じモデルに見えないように、1 本ずつ向きを変える
 			const float widthScale = tuning_.pillarWidth / kModelPillarWidth;
 			const float heightScale = broken ? widthScale * LerpF(kBrokenScaleMin, kBrokenScaleMax, heightRatio) : height / kModelPillarHeight;
-			MakeModel(broken ? ModelKind::PillarBroken : ModelKind::Pillar, "Stage_Pillar", { x, 0.0f, z }, { widthScale, heightScale, widthScale }, Rand01() * kTwoPi, Paint::Pillar, false);
+			MakeModel(broken ? ModelKind::PillarBroken : ModelKind::Pillar, "Stage_Pillar", { x, 0.0f, z }, { widthScale, heightScale, widthScale }, Rand01() * kTwoPi, Paint::Pillar, false, FoliageShade(x, z, i));
 			continue;
 		}
 
@@ -713,13 +727,37 @@ void StageField::BuildTrees()
 		}
 		if (HasModel(ModelKind::Tree))
 		{
-			MakeModel(ModelKind::Tree, "Stage_Tree", { x, -kGroundSink, z }, { scale, scale, scale }, yaw, Paint::Wood, false);
+			MakeModel(ModelKind::Tree, "Stage_Tree", { x, -kGroundSink, z }, { scale, scale, scale }, yaw, Paint::Wood, false, FoliageShade(x, z, i));
 		}
 		else
 		{
 			MakeBox("Stage_Tree", { x, kTreeBoxHalfHeight * scale, z }, { kTreeBoxHalfWidth * scale, kTreeBoxHalfHeight * scale, kTreeBoxHalfWidth * scale }, yaw, Paint::Wood, false);
 		}
 	}
+}
+
+float StageField::FoliageShade(float x, float z, int index) const
+{
+	if (tuning_.foliageBlend <= 0.0f)
+	{
+		return 0.0f;
+	}
+	// 奥（+Z）の大樹に近いほど色づく。並びで少し散らして、境目をぼかす
+	const float length = (std::max)(std::sqrt(x * x + z * z), kFoliageMinLength);
+	const float scatter = std::fmod(static_cast<float>(index) * kFoliageScatterStep, 1.0f) - 0.5f;
+	const float toward = (z / length - kFoliageStart) / (1.0f - kFoliageStart);
+	return std::clamp(toward + scatter * kFoliageScatter, 0.0f, 1.0f) * tuning_.foliageBlend;
+}
+
+void StageField::BuildLandmark()
+{
+	if (tuning_.landmarkScale <= 0.0f || !HasModel(ModelKind::Pillar))
+	{
+		return;
+	}
+	// 奥の門の向こうに立つ大樹。どこにいても方角の目印になる
+	const float scale = tuning_.landmarkScale;
+	MakeModel(ModelKind::Pillar, "Stage_Landmark", { 0.0f, -kGroundSink, plazaRadius_ + tuning_.landmarkDistance }, { scale * kLandmarkWidthRatio, scale, scale * kLandmarkWidthRatio }, 0.0f, Paint::Landmark, false);
 }
 
 void StageField::BuildTorches()

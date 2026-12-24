@@ -25,9 +25,16 @@ constexpr Vector3 kBodyScale = { 1.4f, 1.8f, 1.4f };
 constexpr float kBossWindupLean = 0.3f;
 constexpr float kBossStrikeLean = 0.35f;
 constexpr float kBossDownLean = 0.55f;
-// 色。フェーズ1は紫、フェーズ2は赤み。残りは HDR で光らせる
+// 色。フェーズ1は紫、フェーズ2は赤み。破片など、体の外の演出もこれに合わせる
 constexpr Vector4 kPhase1Color = { 0.55f, 0.1f, 0.9f, 1.0f };
 constexpr Vector4 kPhase2Color = { 0.95f, 0.08f, 0.3f, 1.0f };
+// 体に掛ける色。モデルが自分の色を持つので薄く染めるだけ。残りは HDR で光らせる
+constexpr Vector4 kPhase1Tint = { 1.0f, 0.95f, 1.1f, 1.0f };
+constexpr Vector4 kPhase2Tint = { 3.0f, 0.55f, 0.35f, 1.0f };
+// 口の奥と目の光。隙とダウンの間は消えかけて、叩けることを見せる
+constexpr Vector4 kMawPhase1Color = { 3.6f, 0.1f, 1.9f, 1.0f };
+constexpr Vector4 kMawPhase2Color = { 5.0f, 0.9f, 0.08f, 1.0f };
+constexpr float kMawWeakRatio = 0.12f;
 constexpr Vector4 kAttackColor = { 4.0f, 3.5f, 2.0f, 1.0f };
 // 隙は「叩ける」合図に冷たい青。パリィで崩されたときはさらに白い
 constexpr Vector4 kRecoverColor = { 0.3f, 1.0f, 2.5f, 1.0f };
@@ -36,7 +43,7 @@ constexpr Vector4 kBrokenColor = { 1.2f, 2.2f, 3.0f, 1.0f };
 constexpr Vector4 kDownColorA = { 1.2f, 2.4f, 3.2f, 1.0f };
 constexpr Vector4 kDownColorB = { 0.5f, 1.0f, 2.0f, 1.0f };
 constexpr Vector4 kRiseColor = { 4.0f, 1.6f, 0.4f, 1.0f };
-constexpr Vector4 kShiftFlashColor = { 4.0f, 4.0f, 4.0f, 1.0f };
+constexpr Vector4 kShiftFlashColor = { 6.0f, 1.2f, 0.7f, 1.0f };
 constexpr Vector4 kDefeatedColor = { 4.0f, 4.0f, 4.5f, 1.0f };
 // ノックバックの減り方（1フレームあたりの残り率）。重いボスなので強めに止める
 constexpr float kAirResistance = 0.85f;
@@ -91,7 +98,7 @@ constexpr float kDefeatedShakeHz = 60.0f;
 
 // バグの見た目: ずれ・ちらつきを更新する頻度（回/秒）、パーツのずれの量（親の単位）、ちらつく確率
 constexpr float kGlitchHz = 14.0f;
-constexpr float kPartJitter = 0.25f;
+constexpr float kPartJitter = 0.05f;
 constexpr float kPartVanishChance = 0.08f;
 constexpr float kFlickerChancePhase1 = 0.10f;
 constexpr float kFlickerChancePhase2 = 0.20f;
@@ -100,20 +107,17 @@ constexpr float kGlitchIntensityPhase2 = 1.8f;
 constexpr Vector3 kFlickerAdd = { 0.0f, 1.0f, 1.2f };
 constexpr float kFlickerBodyRed = 0.4f;
 constexpr float kFlickerBodyWiden = 0.06f;
-// パーツ（親の単位で置く）。位置と大きさ。大きいと自機と予兆を隠すので、小さな欠片にする
-struct PartDef
-{
-	Vector3 position;
-	float size;
-};
-constexpr PartDef kPartDefs[Boss::kPartCount] = {
-	{ { -1.3f, 0.4f, 0.2f }, 0.1f },
-	{ { 1.3f, -0.3f, -0.2f }, 0.08f },
-	{ { 0.0f, 1.3f, 0.0f }, 0.12f },
-};
-constexpr Vector4 kPartColorA = { 0.2f, 2.5f, 3.0f, 1.0f };
-constexpr Vector4 kPartColorB = { 3.0f, 0.3f, 2.5f, 1.0f };
-constexpr Vector4 kPartColorPhase2 = { 3.5f, 0.5f, 0.3f, 1.0f };
+// 背中で回るコマの輪（親の単位。前が +Z）。体の後ろに置いて、自機と予兆を隠さない
+constexpr Vector3 kRingCenter = { 0.0f, 0.22f, -0.75f };
+constexpr float kRingRadiusX = 1.28f;
+constexpr float kRingRadiusY = 1.0f;
+constexpr Vector3 kFrameScale = { 0.31f, 0.24f, 0.31f };
+// 輪の回る速さ（ラジアン毎秒）。フェーズ2は巻きが速い
+constexpr float kRingSpeedPhase1 = 0.35f;
+constexpr float kRingSpeedPhase2 = 1.1f;
+constexpr Vector4 kPartColorA = { 0.5f, 1.5f, 1.9f, 1.0f };
+constexpr Vector4 kPartColorB = { 1.7f, 0.5f, 1.6f, 1.0f };
+constexpr Vector4 kPartColorPhase2 = { 2.6f, 0.6f, 0.35f, 1.0f };
 
 // 波（地面を走る板）
 constexpr float kWaveHeight = 0.45f;
@@ -203,7 +207,7 @@ void Boss::Create(KCE::GameObjectManager* manager, const BossTuning* tuning, con
 	object_->SetClock(GameClockNames::kEnemy);
 	ApplyEnemyModel(*object_, "boss");
 	object_->SetScale(kBodyScale);
-	object_->SetColor(kPhase1Color);
+	object_->SetColor(kPhase1Tint);
 	physics_ = object_->AddComponent<KCE::GameObjectComponent::PhysicsComponent>();
 	if (physics_)
 	{
@@ -211,14 +215,25 @@ void Boss::Create(KCE::GameObjectManager* manager, const BossTuning* tuning, con
 		physics_->SetExternalAirResistance(kAirResistance);
 	}
 
-	// 飾りのパーツ。本体の子（時計も本体に従う）
+	// 口の奥と目。体の色の演出に埋もれないように、別に光らせる
+	maw_ = manager->CreateChild(object_, "BossMaw");
+	if (maw_)
+	{
+		ApplyEnemyModel(*maw_, "boss_maw");
+		maw_->GetRenderable3d()->SetEnableLighting(false);
+		maw_->SetColor(kMawPhase1Color);
+		maw_->SetVisible(false);
+	}
+
+	// 背中のコマ。本体の子（時計も本体に従う）
 	for (size_t i = 0; i < parts_.size(); ++i)
 	{
 		parts_[i].object = manager->CreateChild(object_, "BossPart_" + std::to_string(i));
 		if (parts_[i].object)
 		{
-			parts_[i].object->SetPosition(kPartDefs[i].position);
-			parts_[i].object->SetScale({ kPartDefs[i].size, kPartDefs[i].size, kPartDefs[i].size });
+			ApplyEnemyModel(*parts_[i].object, "boss_frame");
+			parts_[i].object->SetPosition(kRingCenter);
+			parts_[i].object->SetScale(kFrameScale);
 			parts_[i].object->SetColor(kPartColorA);
 			parts_[i].object->SetVisible(false);
 		}
@@ -252,7 +267,7 @@ void Boss::Spawn(const Vector3& position)
 	object_->SetPosition({ position.x, kBodyScale.y, position.z });
 	object_->SetRotation({ 0.0f, 0.0f, 0.0f });
 	object_->SetScale(kBodyScale);
-	object_->SetColor(kPhase1Color);
+	object_->SetColor(kPhase1Tint);
 	if (physics_)
 	{
 		physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
@@ -281,6 +296,10 @@ void Boss::Spawn(const Vector3& position)
 			p.object->SetVisible(true);
 		}
 	}
+	if (maw_)
+	{
+		maw_->SetVisible(true);
+	}
 	object_->SetVisible(true);
 	object_->SetUpdateEnabled(true);
 	EnterIdle();
@@ -293,6 +312,10 @@ void Boss::HideBody()
 		return;
 	}
 	object_->SetVisible(false);
+	if (maw_)
+	{
+		maw_->SetVisible(false);
+	}
 	for (Part& p : parts_)
 	{
 		if (p.object)
@@ -1151,7 +1174,7 @@ void Boss::ApplyVisual()
 {
 	Vector3 scale = kBodyScale;
 	float lift = 0.0f;
-	Vector4 color = GetPhaseColor();
+	Vector4 color = phase2_ ? kPhase2Tint : kPhase1Tint;
 	const unsigned int step = static_cast<unsigned int>(glitchClock_ * kGlitchHz);
 	const float intensity = phase2_ ? kGlitchIntensityPhase2 : 1.0f;
 	bool allowFlicker = true;
@@ -1244,10 +1267,10 @@ void Boss::ApplyVisual()
 	case State::PhaseShift:
 	{
 		const float t = std::clamp(timer_ / (std::max)(tuning_->phaseShiftSec, kMinDuration), 0.0f, 1.0f);
-		// 白く光って、フェーズ2の色へ変わっていく。脈動しながら膨らむ
+		// 赤熱して、フェーズ2の色へ落ち着いていく。脈動しながら膨らむ
 		const float pulse = 1.0f + kShiftPulse * std::sin(glitchClock_ * kShiftPulseHz * kTwoPi) * (1.0f - t);
 		scale = { scale.x * pulse, scale.y * pulse, scale.z * pulse };
-		color = Lerp(kShiftFlashColor, kPhase2Color, t);
+		color = Lerp(kShiftFlashColor, kPhase2Tint, t);
 		allowFlicker = false;
 		break;
 	}
@@ -1288,11 +1311,42 @@ void Boss::ApplyVisual()
 	object_->SetPosition({ pos.x, scale.y + lift, pos.z });
 	object_->SetColor(color);
 
-	// パーツ: 本体の周りで位置と大きさがガタつき、ときどき消える
+	UpdateMawColor();
+
+	// コマ: 背中で輪になって回る。位置がガタつき、ときどき消える
 	for (size_t i = 0; i < parts_.size(); ++i)
 	{
 		UpdatePartVisual(parts_[i], i, step, intensity);
 	}
+}
+
+void Boss::UpdateMawColor()
+{
+	if (!maw_)
+	{
+		return;
+	}
+	Vector4 color = phase2_ || state_ == State::PhaseShift ? kMawPhase2Color : kMawPhase1Color;
+	switch (state_)
+	{
+	case State::Telegraph:
+		// 攻撃の色（避ける・弾く）を口でも見せる
+		if (const BossAttackDef* def = GetCurrentAttack())
+		{
+			color = Lerp(color, ToColor(def->telegraphColor), TelegraphProgress());
+		}
+		break;
+	case State::Attack:
+		color = kAttackColor;
+		break;
+	case State::Recover:
+	case State::Down:
+		color = Scale(color, kMawWeakRatio);
+		break;
+	default:
+		break;
+	}
+	maw_->SetColor(color);
 }
 
 void Boss::UpdatePartVisual(Part& part, size_t index, unsigned int step, float intensity)
@@ -1307,13 +1361,12 @@ void Boss::UpdatePartVisual(Part& part, size_t index, unsigned int step, float i
 		(Hash01(key + 2u) - 0.5f) * 2.0f * kPartJitter * intensity,
 		(Hash01(key + 3u) - 0.5f) * 2.0f * kPartJitter * intensity,
 	};
-	const PartDef& def = kPartDefs[index];
-	part.object->SetPosition({ def.position.x + jitter.x, def.position.y + jitter.y, def.position.z + jitter.z });
-	const float size = def.size * (0.8f + 0.4f * Hash01(key + 4u));
-	part.object->SetScale({ size, size, size });
+	const float angle = glitchClock_ * (phase2_ ? kRingSpeedPhase2 : kRingSpeedPhase1) + kTwoPi * static_cast<float>(index) / static_cast<float>(kPartCount);
+	part.object->SetPosition({ kRingCenter.x + std::sin(angle) * kRingRadiusX + jitter.x, kRingCenter.y + std::cos(angle) * kRingRadiusY + jitter.y, kRingCenter.z + jitter.z });
+	part.object->SetRotation({ 0.0f, 0.0f, -angle });
 	const bool visible = state_ != State::Inactive && Hash01(key + 5u) > kPartVanishChance * intensity;
 	part.object->SetVisible(visible);
-	if (phase2_)
+	if (phase2_ || state_ == State::PhaseShift)
 	{
 		part.object->SetColor(kPartColorPhase2);
 	}

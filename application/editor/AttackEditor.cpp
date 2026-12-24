@@ -123,21 +123,25 @@ float BossActiveLength(const BossAttackDef& d)
 } // namespace
 
 // ------------------------------------------------------------
+// コンボの技の名前（ComboTuning::steps と同じ並び）
+constexpr const char* kMoveNames[ComboTuning::kMoveCount] = { "コンボ 1 段目", "コンボ 2 段目", "コンボ 3 段目", "薙ぎ払い", "突き" };
+
+// ------------------------------------------------------------
 // 一覧
 // ------------------------------------------------------------
 size_t AttackEditor::EntryCount() const
 {
-	return ComboTuning::kStepCount + (context_.bossTable ? context_.bossTable->GetCount() : 0) + 2;
+	return ComboTuning::kMoveCount + (context_.bossTable ? context_.bossTable->GetCount() : 0) + 2;
 }
 
 AttackEditor::Selection AttackEditor::GetSelection(size_t entry) const
 {
 	size_t i = entry;
-	if (i < ComboTuning::kStepCount)
+	if (i < ComboTuning::kMoveCount)
 	{
 		return { Kind::ComboStep, i };
 	}
-	i -= ComboTuning::kStepCount;
+	i -= ComboTuning::kMoveCount;
 	const size_t bossCount = context_.bossTable ? context_.bossTable->GetCount() : 0;
 	if (i < bossCount)
 	{
@@ -162,7 +166,7 @@ void AttackEditor::FormatEntryLabel(size_t entry, char* buffer, size_t length) c
 	switch (s.kind)
 	{
 	case Kind::ComboStep:
-		snprintf(buffer, length, "プレイヤー コンボ %d 段目", static_cast<int>(s.index) + 1);
+		snprintf(buffer, length, "プレイヤー %s", kMoveNames[s.index]);
 		break;
 	case Kind::Boss:
 		snprintf(buffer, length, "ボス: %s", context_.bossTable->Get(s.index).name.c_str());
@@ -205,7 +209,11 @@ bool AttackEditor::BuildTimeline(const Selection& selection, Timeline& out) cons
 		}
 		const ComboStepTuning& s = context_.combo->steps[selection.index];
 		out.bands = { Band{ kAnticipation, kTelegraphColor, s.anticipationSec }, Band{ kActive, kActiveColor, s.activeSec }, Band{ kRecover, kRecoveryColor, s.recoverySec } };
-		out.chainTime = s.anticipationSec + s.activeSec + s.chainStartSec;
+		// 締めの技は次へつながらない
+		if (selection.index != ComboTuning::kStepCount - 1 && selection.index != ComboTuning::kSweep)
+		{
+			out.chainTime = s.anticipationSec + s.activeSec + s.chainStartSec;
+		}
 		break;
 	}
 	case Kind::Boss:
@@ -576,7 +584,7 @@ void AttackEditor::DrawList()
 		}
 		if (table.Insert(table.GetCount(), def))
 		{
-			selected_ = ComboTuning::kStepCount + table.GetCount() - 1;
+			selected_ = ComboTuning::kMoveCount + table.GetCount() - 1;
 			edited_ = true;
 		}
 		else
@@ -597,7 +605,7 @@ void AttackEditor::DrawList()
 		}
 		if (table.Insert(sel.index + 1, copy))
 		{
-			selected_ = ComboTuning::kStepCount + sel.index + 1;
+			selected_ = ComboTuning::kMoveCount + sel.index + 1;
 			edited_ = true;
 		}
 	}
@@ -609,7 +617,7 @@ void AttackEditor::DrawList()
 		ClampSelection();
 		edited_ = true;
 	}
-	ImGui::TextUnformatted("新規・複製・削除はボスの表だけ。\nコンボ3段・ノイズ兵・突進型は固定で、編集のみ");
+	ImGui::TextUnformatted("新規・複製・削除はボスの表だけ。\nコンボ・ノイズ兵・突進型は固定で、編集のみ");
 	ImGui::EndGroup();
 #endif
 }
@@ -856,7 +864,7 @@ void AttackEditor::DrawComboProperties(size_t step)
 {
 #ifdef USE_IMGUI
 	ComboStepTuning& s = context_.combo->steps[step];
-	ImGui::Text("プレイヤー コンボ %d 段目（時間はプレイヤーの時計の秒）", static_cast<int>(step) + 1);
+	ImGui::Text("プレイヤー %s（時間はプレイヤーの時計の秒）", kMoveNames[step]);
 	ImGui::DragFloat("構え（秒）", &s.anticipationSec, 0.005f, kMinBandSec, 2.0f, "%.3f");
 	ImGui::DragFloat("判定（秒）", &s.activeSec, 0.005f, kMinBandSec, 2.0f, "%.3f");
 	ImGui::DragFloat("戻り（秒）", &s.recoverySec, 0.005f, kMinBandSec, 3.0f, "%.3f");
@@ -868,8 +876,25 @@ void AttackEditor::DrawComboProperties(size_t step)
 	ImGui::DragInt("ダメージ", &s.damage, 0.2f, 0, 999);
 	ImGui::SliderFloat("ヒット演出の強さ", &s.intensity, 0.0f, 1.0f);
 	DrawProfileCombo("ヒット演出", s.hitProfile);
+	ComboTuning& combo = *context_.combo;
+	if (step >= ComboTuning::kStepCount)
+	{
+		ImGui::SliderInt("体の動き（コンボの何段目を借りるか）", &s.motionStep, 1, static_cast<int>(ComboTuning::kStepCount));
+	}
+	if (step == ComboTuning::kSweep)
+	{
+		ImGui::DragFloat("受付の始まり（2段目の判定のあと。秒）", &combo.sweepStartSec, 0.005f, 0.0f, combo.sweepEndSec, "%.3f");
+		ImGui::DragFloat("受付の終わり（秒）", &combo.sweepEndSec, 0.005f, combo.sweepStartSec, 3.0f, "%.3f");
+	}
+	else if (step == ComboTuning::kThrust)
+	{
+		ImGui::DragFloat("回避のあとの受付（秒）", &combo.thrustWindowSec, 0.005f, 0.0f, 1.0f, "%.3f");
+		ImGui::DragFloat("相手へ向く距離（m）", &combo.thrustAimRange, 0.05f, 0.0f, 20.0f);
+		ImGui::DragFloat("入力の向きから探す角度（片側。度）", &combo.thrustAimDegrees, 0.5f, 0.0f, 180.0f);
+		ImGui::DragFloat("相手の手前で止まる距離（m）", &combo.thrustStopDistance, 0.01f, 0.0f, 5.0f);
+	}
 	ImGui::Separator();
-	ImGui::DragFloat("入力バッファ（秒。全段共通）", &context_.combo->inputBufferSec, 0.005f, 0.0f, 1.0f);
+	ImGui::DragFloat("入力バッファ（秒。全段共通）", &combo.inputBufferSec, 0.005f, 0.0f, 1.0f);
 #else
 	(void)step;
 #endif

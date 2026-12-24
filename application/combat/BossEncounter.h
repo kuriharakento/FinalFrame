@@ -190,6 +190,9 @@ private:
 		float life = 0.0f;
 		float lifeMax = 1.0f;
 		float size = 0.2f;
+		// 種類ごとの落ちる速さと跳ね方
+		float gravity = 0.0f;
+		float bounce = 0.0f;
 	};
 
 	/** @brief ボスのイベント（フェーズ移行・ダウン）の演出を出す */

@@ -36,7 +36,7 @@ constexpr std::array<std::string_view, 1> kBehaviorAttacks = { "punch" };
 
 // ノイズ兵（仮のキューブ）。scale は半分の大きさ。足元が y=0 になるように置く
 // 消滅の線の大きさ
-constexpr float kDeathBurstSize = 1.8f;
+constexpr float kDeathBurstSize = 1.0f;
 constexpr Vector3 kSoldierScale = { 0.6f, 0.9f, 0.6f };
 constexpr float kSoldierHeight = kSoldierScale.y;
 // 基本色（バグった魔物っぽい紫）、予兆の色、殴りの瞬間の色。後ろ2つは HDR で光らせる
@@ -59,8 +59,31 @@ constexpr float kSpawnMargin = 1.0f;
 
 // 破片
 constexpr Vector3 kDebrisHiddenPosition = { 0.0f, -100.0f, 0.0f };
+constexpr char kDebrisShardModel[] = "debris/shard";
+// この数ごとに1つを尖った欠片にして、残りは横長の帯にする
+constexpr size_t kDebrisShardEvery = 3;
 constexpr float kDebrisMinSize = 0.10f;
 constexpr float kDebrisMaxSize = 0.22f;
+// 大きさに掛ける、形ごとの比
+constexpr Vector3 kDebrisStripRatio = { 2.2f, 0.22f, 0.7f };
+constexpr Vector3 kDebrisShardRatio = { 1.0f, 1.2f, 1.0f };
+// 帯は落ちずに、横へ流れながら昇る
+constexpr float kDebrisStripOutScale = 0.3f;
+constexpr float kDebrisStripUpScale = 0.2f;
+constexpr float kDebrisStripLift = 1.5f;
+constexpr float kDebrisSpreadXZ = 0.4f;
+
+// 倒れた体の崩れ方。段ごとに背が縮んで、横にずれる
+constexpr int kCrumbleSteps = 7;
+constexpr float kCrumbleHeightLoss = 0.85f;
+constexpr float kCrumbleWiden = 0.3f;
+constexpr float kCrumbleTwist = 0.22f;
+constexpr float kCrumbleLean = 0.12f;
+// 一段欠けるごとに出す破片の数と、最後に散らす上下の幅（m）
+constexpr int kCrumbleDebrisCount = 2;
+constexpr float kShatterSpreadY = 0.6f;
+// 段ごとのずれ（-1〜1）。横幅・奥行・向きで読む位置をずらして使う
+constexpr float kCrumbleShift[kCrumbleSteps + 1] = { 0.0f, 0.9f, -0.6f, 0.3f, -1.0f, 0.7f, -0.3f, 1.0f };
 constexpr float kDebrisMinLife = 0.6f;
 constexpr float kDebrisMaxLife = 1.0f;
 constexpr float kDebrisOutSpeedMin = 2.0f;
@@ -186,6 +209,8 @@ void NoiseSoldier::Spawn(const NoiseSoldierTuning& tuning, const Vector3& positi
 	shielded_ = false;
 	pendingPlayerHit_ = false;
 	pendingShatter_ = false;
+	crumbleStep_ = 0;
+	pendingCrumble_ = false;
 	parryStunSec_ = 0.0f;
 	object_->SetVisible(true);
 	object_->SetUpdateEnabled(true);
@@ -490,6 +515,11 @@ void NoiseSoldier::ApplyMotion(const NoiseSoldierTuning& tuning)
 		return;
 	}
 	motionClock_ += object_->GetDeltaTime();
+	if (state_ == State::Dead)
+	{
+		ApplyCrumble(std::clamp(timer_ / (std::max)(tuning.deathDelaySec, kMinDuration), 0.0f, 1.0f));
+		return;
+	}
 	EnemyMotion::Kind kind = EnemyMotion::Kind::Idle;
 	float progress = 0.0f;
 	switch (state_)
@@ -512,16 +542,33 @@ void NoiseSoldier::ApplyMotion(const NoiseSoldierTuning& tuning)
 	case State::Hit:
 		kind = EnemyMotion::Kind::Stunned;
 		break;
-	case State::Dead:
-		kind = EnemyMotion::Kind::Death;
-		progress = std::clamp(timer_ / (std::max)(tuning.deathDelaySec, kMinDuration), 0.0f, 1.0f);
-		break;
 	default:
 		break;
 	}
 	// 予兆の縮みで高さを合わせているときは、そのままにする
 	const float height = state_ == State::Telegraph ? object_->GetPosition().y : kSoldierHeight;
 	EnemyMotion::Apply(*object_, kind, motionClock_, timer_, progress, height, kSoldierScale, std::atan2(facing_.x, facing_.z), kNoiseSoldierPoses);
+}
+
+void NoiseSoldier::ApplyCrumble(float progress)
+{
+	// なめらかに縮めず、段で飛ばして映像が壊れたように見せる
+	const int step = static_cast<int>(progress * static_cast<float>(kCrumbleSteps));
+	if (step != crumbleStep_)
+	{
+		crumbleStep_ = step;
+		pendingCrumble_ = true;
+	}
+	const float t = static_cast<float>(step) / static_cast<float>(kCrumbleSteps);
+	const float shift = kCrumbleShift[step];
+	const float shiftBack = kCrumbleShift[kCrumbleSteps - step];
+	const float height = kSoldierScale.y * (1.0f - kCrumbleHeightLoss * t);
+	object_->SetScale({ kSoldierScale.x * (1.0f + kCrumbleWiden * shift), height, kSoldierScale.z * (1.0f + kCrumbleWiden * shiftBack * t) });
+	object_->SetRotation({ 0.0f, std::atan2(facing_.x, facing_.z) + kCrumbleTwist * shift, kCrumbleLean * shiftBack * t });
+	// 足元は床に付けたまま
+	Vector3 position = object_->GetPosition();
+	position.y = height;
+	object_->SetPosition(position);
 }
 
 void NoiseSoldier::UpdateState(const NoiseSoldierTuning& tuning, const Vector3& playerPosition, float arenaLimit)
@@ -667,6 +714,18 @@ bool NoiseSoldier::ConsumeShatter(Vector3& outPosition)
 	return true;
 }
 
+bool NoiseSoldier::ConsumeCrumble(Vector3& outPosition)
+{
+	if (!pendingCrumble_)
+	{
+		return false;
+	}
+	pendingCrumble_ = false;
+	outPosition = GetPosition();
+	outPosition.y *= 2.0f;
+	return true;
+}
+
 const char* NoiseSoldier::GetStateName() const
 {
 	switch (state_)
@@ -703,6 +762,11 @@ void NoiseSoldierField::Initialize(KCE::GameObjectManager* manager, HitFeedbackP
 		if (d.object)
 		{
 			d.object->SetClock(GameClockNames::kEnemy);
+			d.strip = i % kDebrisShardEvery != 0;
+			if (!d.strip)
+			{
+				ApplyModel(*d.object, kDebrisShardModel);
+			}
 			d.object->SetPosition(kDebrisHiddenPosition);
 			d.object->SetVisible(false);
 		}
@@ -819,10 +883,17 @@ void NoiseSoldierField::Update(const Vector3& playerPosition)
 			hitDirection_[playerHitCount_] = direction;
 			++playerHitCount_;
 		}
+		Vector3 crumblePosition;
+		if (s.ConsumeCrumble(crumblePosition))
+		{
+			SpawnDebris(crumblePosition, kCrumbleDebrisCount, 0.0f);
+		}
 		Vector3 shatterPosition;
 		if (s.ConsumeShatter(shatterPosition))
 		{
-			SpawnDebris(shatterPosition);
+			// 体は床まで縮んでいるので、立っていた高さに戻して散らす
+			shatterPosition.y = kSoldierHeight;
+			SpawnDebris(shatterPosition, tuning_.debrisCount, kShatterSpreadY);
 			PlayEffect("enemy_death", shatterPosition);
 			if (feedback_)
 			{
@@ -875,11 +946,11 @@ void NoiseSoldierField::SeparateSoldiers()
 	}
 }
 
-void NoiseSoldierField::SpawnDebris(const Vector3& position)
+void NoiseSoldierField::SpawnDebris(const Vector3& position, int count, float spreadY)
 {
 	const Vector4 base = NoiseSoldier::GetBaseColor();
 	const Vector4 color = { base.x * kDebrisBrighten, base.y * kDebrisBrighten, base.z * kDebrisBrighten, 1.0f };
-	int remaining = tuning_.debrisCount;
+	int remaining = count;
 	for (Debris& d : debris_)
 	{
 		if (remaining <= 0)
@@ -891,17 +962,24 @@ void NoiseSoldierField::SpawnDebris(const Vector3& position)
 			continue;
 		}
 		const float angle = Rand01(debrisSeed_) * 6.2831853f;
-		const float outSpeed = RandRange(debrisSeed_, kDebrisOutSpeedMin, kDebrisOutSpeedMax);
+		const float outSpeed = RandRange(debrisSeed_, kDebrisOutSpeedMin, kDebrisOutSpeedMax) * (d.strip ? kDebrisStripOutScale : 1.0f);
 		d.velocity = { std::cos(angle) * outSpeed, RandRange(debrisSeed_, kDebrisUpSpeedMin, kDebrisUpSpeedMax), std::sin(angle) * outSpeed };
 		d.spin = { RandRange(debrisSeed_, -kDebrisSpinMax, kDebrisSpinMax), RandRange(debrisSeed_, -kDebrisSpinMax, kDebrisSpinMax), RandRange(debrisSeed_, -kDebrisSpinMax, kDebrisSpinMax) };
-		d.rotation = { 0.0f, 0.0f, 0.0f };
-		d.size = RandRange(debrisSeed_, kDebrisMinSize, kDebrisMaxSize);
+		if (d.strip)
+		{
+			// 帯は水平のまま流す
+			d.velocity.y *= kDebrisStripUpScale;
+			d.spin = { 0.0f, 0.0f, 0.0f };
+		}
+		d.rotation = d.spin;
+		const float size = RandRange(debrisSeed_, kDebrisMinSize, kDebrisMaxSize);
+		d.scale = (d.strip ? kDebrisStripRatio : kDebrisShardRatio) * size;
 		d.lifeMax = RandRange(debrisSeed_, kDebrisMinLife, kDebrisMaxLife);
 		d.life = 0.0f;
 		d.active = true;
-		d.object->SetPosition(position);
+		d.object->SetPosition(position + Vector3{ RandRange(debrisSeed_, -kDebrisSpreadXZ, kDebrisSpreadXZ), RandRange(debrisSeed_, -spreadY, spreadY), RandRange(debrisSeed_, -kDebrisSpreadXZ, kDebrisSpreadXZ) });
 		d.object->SetRotation(d.rotation);
-		d.object->SetScale({ d.size, d.size, d.size });
+		d.object->SetScale(d.scale);
 		d.object->SetColor(color);
 		d.object->SetVisible(true);
 		--remaining;
@@ -925,12 +1003,12 @@ void NoiseSoldierField::UpdateDebris()
 			d.object->SetPosition(kDebrisHiddenPosition);
 			continue;
 		}
-		d.velocity.y -= kDebrisGravity * dt;
+		d.velocity.y += (d.strip ? kDebrisStripLift : -kDebrisGravity) * dt;
 		Vector3 pos = d.object->GetPosition() + d.velocity * dt;
-		if (pos.y < d.size)
+		if (pos.y < d.scale.y)
 		{
 			// 床で跳ねる
-			pos.y = d.size;
+			pos.y = d.scale.y;
 			d.velocity.y = -d.velocity.y * kDebrisBounce;
 			d.velocity.x *= kDebrisGroundFriction;
 			d.velocity.z *= kDebrisGroundFriction;
@@ -942,8 +1020,9 @@ void NoiseSoldierField::UpdateDebris()
 		// 寿命の終わり際に縮む
 		const float shrinkStart = d.lifeMax * (1.0f - kDebrisShrinkRatio);
 		const float k = d.life > shrinkStart ? 1.0f - (d.life - shrinkStart) / (d.lifeMax - shrinkStart) : 1.0f;
-		const float s = d.size * (std::max)(k, 0.0f);
-		d.object->SetScale({ s, s, s });
+		const float s = (std::max)(k, 0.0f);
+		// 帯は細さを保って、長さだけ縮める
+		d.object->SetScale({ d.scale.x * s, d.strip ? d.scale.y : d.scale.y * s, d.scale.z * s });
 	}
 }
 

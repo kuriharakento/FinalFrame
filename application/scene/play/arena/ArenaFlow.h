@@ -9,6 +9,7 @@ struct ArenaWave
 {
 	int soldiers = 0;
 	int rushers = 0;
+	int shooters = 0;
 };
 
 /** @brief 本編の進み方の調整値（json/arena/waves.json） */
@@ -33,13 +34,16 @@ public:
 	int healBetweenWaves = 25;
 	// 雑魚の何体に1体が盾を持つか（0 で無し）
 	int shieldEvery = 3;
-	// ウェーブごとの敵の数（雑魚 / 突進型）
+	// ウェーブごとの敵の数（雑魚 / 突進型 / 射撃型）
 	int wave1Soldiers = 3;
 	int wave1Rushers = 0;
-	int wave2Soldiers = 3;
+	int wave1Shooters = 0;
+	int wave2Soldiers = 2;
 	int wave2Rushers = 1;
-	int wave3Soldiers = 4;
-	int wave3Rushers = 2;
+	int wave2Shooters = 1;
+	int wave3Soldiers = 3;
+	int wave3Rushers = 1;
+	int wave3Shooters = 2;
 };
 
 /** @brief このフレームに流れから頼まれたこと */
@@ -74,7 +78,7 @@ public:
 	/**
 	 * @brief 1フレーム進める。
 	 * @param dt 経過秒
-	 * @param aliveEnemies 生きている雑魚と突進型の数
+	 * @param aliveEnemies 生きている雑魚・突進型・射撃型の数
 	 * @param playerDown プレイヤーの体力が尽きているか
 	 * @param bossDefeated ボスを倒したか
 	 */
