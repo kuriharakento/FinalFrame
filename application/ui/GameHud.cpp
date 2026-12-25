@@ -17,6 +17,7 @@
 
 namespace
 {
+using KCE::GlyphRole;
 using KCE::TextAlign;
 using KCE::Vector2;
 using KCE::Vector3;
@@ -161,10 +162,10 @@ float CenterTextY(float y, float height, float fontSize)
 
 // ---- コンボ ----
 constexpr float kComboFadeSec = 0.4f;
-constexpr float kComboLabelRatio = 0.3f;
+constexpr float kComboLabelRatio = 0.4f;
 constexpr const char* kComboLabel = "連撃";
 constexpr float kComboLabelGap = 12.0f;
-constexpr float kComboUnderlineGap = 4.0f;
+constexpr float kComboUnderlineGap = 12.0f;
 
 // ---- チュートリアル ----
 constexpr float kPanelTextInsetX = 40.0f;
@@ -180,10 +181,6 @@ constexpr float kSkipLabelGap = 6.0f;
 constexpr float kSkipLabelFontSize = 22.0f;
 constexpr float kSkipSlant = 8.0f;
 constexpr float kScreenMargin = 40.0f;
-constexpr float kGlyphWidthRatio = 0.68f;
-// UTF-8 の先頭バイトがこれ以上なら全角とみなす。続きのバイトは 0x80〜0xBF
-constexpr unsigned char kUtf8LeadMin = 0xC0;
-constexpr unsigned char kAsciiEnd = 0x80;
 constexpr float kKeyGap = 12.0f;
 
 /** @brief 操作の種類ごとのボタン表示（キーボード / パッド）。余りは Count で埋める */
@@ -244,25 +241,6 @@ Slant DrawSlantFrame(HudCanvas& canvas, const Slant& s, float border, const Vect
 	Fill(canvas, Inset(s, -border), edge);
 	Fill(canvas, s, base);
 	return s;
-}
-
-/** @brief キー名の文字の幅の見積もり（TextSprite から幅は取れないので文字数で出す） */
-float EstimateTextWidth(const char* text, float fontSize)
-{
-	float em = 0.0f;
-	for (const char* c = text; *c != '\0'; ++c)
-	{
-		const unsigned char byte = static_cast<unsigned char>(*c);
-		if (byte < kAsciiEnd)
-		{
-			em += kGlyphWidthRatio;
-		}
-		else if (byte >= kUtf8LeadMin)
-		{
-			em += 1.0f;
-		}
-	}
-	return em * fontSize;
 }
 
 } // namespace
@@ -427,9 +405,9 @@ void GameHud::SubmitCinematic(const HudCinematicState& cinematic)
 		canvas_.Rect(0.0f, kTitleBandY, HudCanvas::kScreenWidth, kTitleBandHeight, ColorOf(tuning_.ink, 0.7f));
 		canvas_.Rect(0.0f, kTitleBandY, HudCanvas::kScreenWidth, kHairline, ColorOf(tuning_.danger));
 		canvas_.Rect(0.0f, kTitleBandY + kTitleBandHeight - kHairline, HudCanvas::kScreenWidth, kHairline, ColorOf(tuning_.danger));
-		canvas_.Text(cinematic.subTitle, HudCanvas::kScreenWidth * kHalf, kTitleBandY + kPlayerRowGap, kTitleSubFontSize, ColorOf(tuning_.danger), TextAlign::Center, false);
+		canvas_.Text(cinematic.subTitle, HudCanvas::kScreenWidth * kHalf, kTitleBandY + kPlayerRowGap, kTitleSubFontSize, ColorOf(tuning_.danger), TextAlign::Center, false, 0.0f, HudCanvas::DisplayRole(cinematic.subTitle));
 		canvas_.Text(cinematic.title, HudCanvas::kScreenWidth * kHalf, kTitleBandY + kTitleSubFontSize + kPlayerRowGap * 2.0f, kTitleFontSize,
-			ColorOf(tuning_.bone), TextAlign::Center, false, 0.0f, true);
+			ColorOf(tuning_.bone), TextAlign::Center, false, 0.0f, HudCanvas::DisplayRole(cinematic.title));
 		canvas_.SetAlpha(1.0f);
 	}
 	if (cinematic.showSkipHint)
@@ -454,8 +432,8 @@ void GameHud::SubmitFinal(const HudFinalState& state)
 	// 自機は左、敵は中央より右に映るので、空いている右下に置く
 	canvas_.SetAlpha(state.titleAlpha);
 	// 自機の色の影をずらして重ねて、信号がぶれたように見せる
-	canvas_.Text("FINAL FRAME", kFinalTitleRight - kFinalGhostShift, kFinalTitleY, kFinalTitleFontSize, kFinalCyan, TextAlign::Right, false, 0.0f, true);
-	canvas_.Text("FINAL FRAME", kFinalTitleRight, kFinalTitleY, kFinalTitleFontSize, ColorOf(tuning_.bone), TextAlign::Right, false, 0.0f, true, tuning_.comboOutline);
+	canvas_.Text("FINAL FRAME", kFinalTitleRight - kFinalGhostShift, kFinalTitleY, kFinalTitleFontSize, kFinalCyan, TextAlign::Right, false, 0.0f, GlyphRole::Number);
+	canvas_.Text("FINAL FRAME", kFinalTitleRight, kFinalTitleY, kFinalTitleFontSize, ColorOf(tuning_.bone), TextAlign::Right, false, 0.0f, GlyphRole::Number, tuning_.comboOutline);
 	// 下線は、右へ行くほど短く途切れるデータの帯
 	float x = kFinalTitleRight - kFinalLineWidth;
 	for (const float width : kFinalLineParts)
@@ -479,7 +457,7 @@ void GameHud::SubmitCallout(float dt)
 	const float in = std::clamp((callout_ - kCalloutRunSec - kCalloutHoldSec) / kCalloutInSec, 0.0f, 1.0f);
 	const float fade = std::clamp((calloutSec_ - callout_) / kCalloutFadeSec, 0.0f, 1.0f);
 	const float lineY = kCalloutY + kCalloutFontSize * kTextLineRatio * kHalf;
-	const float inner = EstimateTextWidth(calloutText_, kCalloutFontSize) * kHalf + kCalloutGap;
+	const float inner = canvas_.MeasureText(calloutText_, kCalloutFontSize, HudCanvas::DisplayRole(calloutText_)) * kHalf + kCalloutGap;
 	canvas_.SetAlpha(fade);
 	for (const float side : { -1.0f, 1.0f })
 	{
@@ -492,7 +470,7 @@ void GameHud::SubmitCallout(float dt)
 	canvas_.SetAlpha(fade * in);
 	const float size = kCalloutFontSize * (1.0f + kCalloutPopScale * (1.0f - in));
 	canvas_.Text(calloutText_, center, CenterTextY(kCalloutY, kCalloutFontSize * kTextLineRatio, size), size,
-		HudParts::kBone, TextAlign::Center, false, 0.0f, true, kCalloutOutline);
+		HudParts::kBone, TextAlign::Center, false, 0.0f, HudCanvas::DisplayRole(calloutText_), kCalloutOutline);
 	canvas_.SetAlpha(1.0f);
 }
 
@@ -513,7 +491,7 @@ void GameHud::SubmitSuccess(float dt)
 	success_ += dt;
 	canvas_.SetAlpha(std::clamp((1.0f - success_ / kSuccessSec) * 2.0f, 0.0f, 1.0f));
 	canvas_.Text(successText_, HudCanvas::kScreenWidth - kCounterRight, kCounterY - kSuccessLift, kSuccessFontSize,
-		ColorOf(tuning_.bone), TextAlign::Right, false, 0.0f, true, tuning_.comboOutline);
+		ColorOf(tuning_.bone), TextAlign::Right, false, 0.0f, HudCanvas::DisplayRole(successText_), tuning_.comboOutline);
 	canvas_.SetAlpha(1.0f);
 }
 
@@ -533,7 +511,7 @@ void GameHud::SubmitMessage(float dt)
 	// 後半で薄くする
 	canvas_.SetAlpha(std::clamp((1.0f - message_ / kMessageSec) * 2.0f, 0.0f, 1.0f));
 	canvas_.Text(messageText_, HudCanvas::kScreenWidth * kHalf, kMessageY, kMessageFontSize,
-		ColorOf(tuning_.bone), TextAlign::Center, true, 0.0f, true, tuning_.comboOutline);
+		ColorOf(tuning_.bone), TextAlign::Center, true, 0.0f, HudCanvas::DisplayRole(messageText_), tuning_.comboOutline);
 	canvas_.SetAlpha(1.0f);
 }
 
@@ -547,10 +525,10 @@ void GameHud::SubmitCounter(const HudCounterState& counter)
 	const float right = HudCanvas::kScreenWidth - kCounterRight;
 	const float left = right - kCounterWidth;
 	const float valueY = kCounterY + (kCounterValueFontSize - kCounterFontSize);
-	canvas_.Text("反撃", left, valueY, kCounterFontSize, HudParts::kBone, TextAlign::Left, false, 0.0f, true, kCounterOutline);
+	canvas_.Text("反撃", left, valueY, kCounterFontSize, HudParts::kBone, TextAlign::Left, false, 0.0f, GlyphRole::Heading, kCounterOutline);
 	char text[16];
 	std::snprintf(text, sizeof(text), "%.1f倍", counter.multiplier);
-	canvas_.Text(text, right, kCounterY, kCounterValueFontSize, HudParts::kBone, TextAlign::Right, false, 0.0f, true, kCounterOutline);
+	canvas_.Text(text, right, kCounterY, kCounterValueFontSize, HudParts::kBone, TextAlign::Right, false, 0.0f, GlyphRole::Number, kCounterOutline);
 	const float lineY = kCounterY + kCounterLineTop;
 	const float remain = std::clamp(counter.remainingSec / kCounterBarFullSec, 0.0f, 1.0f);
 	canvas_.Shapes().DashedLine({ left, lineY }, { right, lineY }, kCounterWireWidth, kCounterDash, kCounterDashGap, HudParts::WithAlpha(HudParts::kCyan, kCounterWireAlpha));
@@ -602,7 +580,7 @@ void GameHud::SubmitPlayer(const HudPlayerState& player, const KCE::Vector2& ori
 
 	char text[16];
 	std::snprintf(text, sizeof(text), "%d", (std::max)(player.hp, 0));
-	canvas_.Text(text, origin.x, origin.y - tuning_.hpTextFontSize * kTextLineRatio - kHpTextGap, tuning_.hpTextFontSize, HudParts::kBone, TextAlign::Left, false, 0.0f, true, kHpOutline);
+	canvas_.Text(text, origin.x, origin.y - tuning_.hpTextFontSize * kTextLineRatio - kHpTextGap, tuning_.hpTextFontSize, HudParts::kBone, TextAlign::Left, false, 0.0f, GlyphRole::Number, kHpOutline);
 }
 
 // ------------------------------------------------------------
@@ -641,19 +619,19 @@ void GameHud::SubmitSkill(const HudSkillState& skill)
 	{
 		HudParts::Button(canvas_.Shapes(), button, radius, buttonColor);
 		const float size = radius * kLetterRatio;
-		canvas_.Text("F", button.x, CenterTextY(button.y - radius, radius * 2.0f, size), size, buttonColor, TextAlign::Center, false, 0.0f, true);
+		canvas_.Text("F", button.x, CenterTextY(button.y - radius, radius * 2.0f, size), size, buttonColor, TextAlign::Center, false, 0.0f, GlyphRole::Number);
 	}
 	const float textY = CenterTextY(button.y - radius, radius * 2.0f, tuning_.skillFontSize);
 	if (skill.finalReady)
 	{
-		canvas_.Text("ファイナルフレーム", button.x - radius, button.y + radius + kFinalLabelTop, tuning_.skillFontSize, HudParts::kCyan, TextAlign::Left, false, 0.0f, true, kLabelOutline);
+		canvas_.Text("ファイナルフレーム", button.x - radius, button.y + radius + kFinalLabelTop, tuning_.skillFontSize, HudParts::kCyan, TextAlign::Left, false, 0.0f, GlyphRole::Body, kLabelOutline);
 	}
 	// 突進は、剣の左に小さく
 	constexpr const char* kDashText = "抜刀突進";
 	const float dashRight = button.x - radius - kLabelGap;
-	const float dashWidth = EstimateTextWidth(kDashText, tuning_.skillFontSize);
+	const float dashWidth = canvas_.MeasureText(kDashText, tuning_.skillFontSize);
 	const InputIcon dashIcon = usingGamepad_ ? InputIcon::PadRB : InputIcon::KeyE;
-	canvas_.Text(kDashText, dashRight, textY, tuning_.skillFontSize, skill.dashReady ? HudParts::kBone : UiTheme::kBoneDim, TextAlign::Right, false, 0.0f, skill.dashReady, kLabelOutline);
+	canvas_.Text(kDashText, dashRight, textY, tuning_.skillFontSize, skill.dashReady ? HudParts::kBone : UiTheme::kBoneDim, TextAlign::Right, false, 0.0f, GlyphRole::Body, kLabelOutline);
 	canvas_.Icon(dashIcon, dashRight - dashWidth - kLabelGap - InputIconWidth(dashIcon, kDashIconHeight), button.y - kDashIconHeight * kHalf, kDashIconHeight, skill.dashReady ? 1.0f : kIconDim);
 }
 
@@ -667,7 +645,8 @@ void GameHud::SubmitDefendPrompt(const HudFrame& frame)
 	constexpr float kIconHeight = 64.0f;
 	constexpr float kSlotWidth = 152.0f;
 	constexpr float kIconGap = 8.0f;
-	constexpr float kNowFontSize = 48.0f;
+	constexpr float kNowFontSize = 60.0f;
+	constexpr float kNowOutline = 4.0f;
 	// 文字の下端と、キーの絵の間
 	constexpr float kNowGap = 36.0f;
 	constexpr float kLabelFontSize = 26.0f;
@@ -684,7 +663,7 @@ void GameHud::SubmitDefendPrompt(const HudFrame& frame)
 	const bool compact = frame.defendCueCompact;
 	if (!compact)
 	{
-		canvas_.Text("今！", x, kCenterY - kNowFontSize - kNowGap, kNowFontSize + grow, parry ? kParryColor : kDodgeColor, TextAlign::Center, false, 0.0f, true, 3.0f);
+		canvas_.Text("今！", x, kCenterY - kNowFontSize - kNowGap, kNowFontSize + grow, parry ? kParryColor : kDodgeColor, TextAlign::Center, false, 0.0f, GlyphRole::Heading, kNowOutline);
 	}
 	// 絵の後ろを脈打たせて、下に何が起きるかを書く
 	const auto key = [&](float center, InputIcon first, InputIcon second, const char* action, const Vector4& color)
@@ -705,7 +684,7 @@ void GameHud::SubmitDefendPrompt(const HudFrame& frame)
 		}
 		if (!compact)
 		{
-			canvas_.Text(action, center, kCenterY + kIconHeight + 14.0f, kLabelFontSize, UiTheme::kBone, TextAlign::Center, true, 0.0f, true);
+			canvas_.Text(action, center, kCenterY + kIconHeight + 14.0f, kLabelFontSize, UiTheme::kBone, TextAlign::Center, true);
 		}
 	};
 	if (parry)
@@ -751,11 +730,12 @@ void GameHud::SubmitBoss(const HudBossState& boss, float dt)
 	const float nameTop = y0 - nameSize - kBossNameGap;
 
 	const float nameX = x0 + tuning_.bossBarSlant;
-	canvas_.Text(kBossName, nameX, CenterTextY(nameTop, nameSize, nameSize), nameSize, HudParts::kBone, TextAlign::Left, false, 0.0f, true, kBossNameOutline);
+	const float nameY = CenterTextY(nameTop, nameSize, nameSize);
+	canvas_.Text(kBossName, nameX, nameY, nameSize, HudParts::kBone, TextAlign::Left, false, 0.0f, GlyphRole::Heading, kBossNameOutline);
 	if (boss.phase2)
 	{
-		const float phaseX = nameX + EstimateTextWidth(kBossName, nameSize) + kBossPhaseGap;
-		canvas_.Text(kBossPhase2Label, phaseX, nameTop + nameSize - kBossPhaseFontSize * kTextLineRatio, kBossPhaseFontSize, HudParts::kRed, TextAlign::Left, false, 0.0f, true, kBossNameOutline);
+		const float phaseX = nameX + canvas_.MeasureText(kBossName, nameSize, GlyphRole::Heading) + kBossPhaseGap;
+		canvas_.Text(kBossPhase2Label, phaseX, nameY + nameSize - kBossPhaseFontSize, kBossPhaseFontSize, HudParts::kRed, TextAlign::Left, false, 0.0f, GlyphRole::Heading, kBossNameOutline);
 	}
 
 	// 体力バー。目印はフェーズ移行の位置
@@ -782,7 +762,7 @@ void GameHud::SubmitBoss(const HudBossState& boss, float dt)
 		shapes.Line({ x0, lineY }, { x0 + (right - x0) * fill, lineY }, tuning_.bossGaugeHeight, color);
 		if (boss.down)
 		{
-			canvas_.Text(boss.riseWarning ? kBossRiseLabel : kBossDownLabel, x0 + width, lineY - kBossStateFontSize * kTextLineRatio * kHalf, kBossStateFontSize, color, TextAlign::Right, false, 0.0f, true, kBossNameOutline);
+			canvas_.Text(boss.riseWarning ? kBossRiseLabel : kBossDownLabel, x0 + width, lineY - kBossStateFontSize * kTextLineRatio * kHalf, kBossStateFontSize, color, TextAlign::Right, false, 0.0f, GlyphRole::Heading, kBossNameOutline);
 		}
 	}
 	canvas_.SetAlpha(1.0f);
@@ -818,11 +798,13 @@ void GameHud::SubmitCombo(float dt)
 	const Vector4 bone = ColorOf(tuning_.bone);
 	char number[16];
 	std::snprintf(number, sizeof(number), "%d", comboCount_);
-	// 大きい数字（生成り）。下に青の細い線、右に小さなラベル
-	canvas_.Text(number, pos.x, pos.y, size, bone, TextAlign::Left, false, 0.0f, true, tuning_.comboOutline);
-	const float numberWidth = EstimateTextWidth(number, size);
-	canvas_.Parallelogram(pos.x, pos.y + size + kComboUnderlineGap, numberWidth, kHairline * 2.0f, 0.0f, ColorOf(tuning_.cyan));
-	canvas_.Text(kComboLabel, pos.x + numberWidth + kComboLabelGap, pos.y + size * kHalf, size * kComboLabelRatio, bone, TextAlign::Left, false, 0.0f, true, tuning_.comboOutline * kHalf);
+	// 大きい数字（生成り）。右に小さなラベル、下に両方を通す青の細い線
+	canvas_.Text(number, pos.x, pos.y, size, bone, TextAlign::Left, false, 0.0f, GlyphRole::Number, tuning_.comboOutline);
+	const float numberWidth = canvas_.MeasureText(number, size, GlyphRole::Number);
+	const float labelSize = size * kComboLabelRatio;
+	const float underlineWidth = numberWidth + kComboLabelGap + canvas_.MeasureText(kComboLabel, labelSize, GlyphRole::Heading);
+	canvas_.Parallelogram(pos.x, pos.y + size + kComboUnderlineGap, underlineWidth, kHairline * 2.0f, 0.0f, ColorOf(tuning_.cyan));
+	canvas_.Text(kComboLabel, pos.x + numberWidth + kComboLabelGap, pos.y + size - labelSize, labelSize, bone, TextAlign::Left, false, 0.0f, GlyphRole::Heading, tuning_.comboOutline * kHalf);
 	canvas_.SetAlpha(1.0f);
 }
 
@@ -878,10 +860,10 @@ void GameHud::SubmitTutorial(const HudTutorialState& tutorial, float dt)
 	// 手順の番号は帯の右上に小さく。指示の文は大きく太く、幅に合わせて折り返す
 	char label[16];
 	std::snprintf(label, sizeof(label), "%d/%d", tutorial.stepIndex + 1, tutorial.stepCount);
-	canvas_.Text(label, px + width + slant - kStepLabelInset, py + kStepLabelTop, tuning_.tutorialStepFontSize, ColorOf(tuning_.edge, kHalf), TextAlign::Right, false);
+	canvas_.Text(label, px + width + slant - kStepLabelInset, py + kStepLabelTop, tuning_.tutorialStepFontSize, ColorOf(tuning_.edge, kHalf), TextAlign::Right, false, 0.0f, GlyphRole::Number);
 	const float tx = px + slant + kPanelTextInsetX;
 	const float textWidth = width - slant - kPanelTextInsetX - kPanelRightMargin;
-	canvas_.Text(tutorial.text, tx, py + kPanelTextTop, tuning_.tutorialTextFontSize, bone, TextAlign::Left, false, textWidth, false);
+	canvas_.Text(tutorial.text, tx, py + kPanelTextTop, tuning_.tutorialTextFontSize, bone, TextAlign::Left, false, textWidth, HudCanvas::DisplayRole(tutorial.text));
 
 	// 下の段: 左にキー（斜めの小さな面）、右に進み具合の斜めの四角
 	const float rowY = py + height - kPanelRowBottom - tuning_.keyHeight;
@@ -928,7 +910,7 @@ void GameHud::SubmitTutorial(const HudTutorialState& tutorial, float dt)
 	{
 		const float bx = (HudCanvas::kScreenWidth - tuning_.skipBarWidth) * kHalf;
 		const float by = HudCanvas::kScreenHeight - tuning_.skipBarBottom;
-		canvas_.Text("スキップ", HudCanvas::kScreenWidth * kHalf, by - kSkipLabelFontSize - kSkipLabelGap, kSkipLabelFontSize, kWhite, TextAlign::Center, true, 0.0f, true);
+		canvas_.Text("スキップ", HudCanvas::kScreenWidth * kHalf, by - kSkipLabelFontSize - kSkipLabelGap, kSkipLabelFontSize, kWhite, TextAlign::Center, true);
 		const Slant bar = { bx, by, tuning_.skipBarWidth, tuning_.skipBarHeight, kSkipSlant };
 		const Slant inner = DrawSlantFrame(canvas_, bar, kHairline, ColorOf(tuning_.edge), graphite);
 		canvas_.Parallelogram(inner.x, inner.y, inner.w * std::clamp(tutorial.skip01, 0.0f, 1.0f), inner.h, inner.slant, bone);
@@ -940,7 +922,7 @@ void GameHud::SubmitTutorial(const HudTutorialState& tutorial, float dt)
 		constexpr float kSkipIconGap = 10.0f;
 		const InputIcon icon = tutorial.usingGamepad ? InputIcon::PadBack : InputIcon::KeyTab;
 		const float iconHeight = tuning_.skipHintFontSize * kSkipIconScale;
-		const float textWidth = EstimateTextWidth(kSkipHintText, tuning_.skipHintFontSize);
+		const float textWidth = canvas_.MeasureText(kSkipHintText, tuning_.skipHintFontSize);
 		canvas_.Text(kSkipHintText, pos.x, pos.y, tuning_.skipHintFontSize, { 1.0f, 1.0f, 1.0f, tuning_.skipHintAlpha }, TextAlign::Right);
 		canvas_.Icon(icon, pos.x - textWidth - kSkipIconGap - InputIconWidth(icon, iconHeight), pos.y + (tuning_.skipHintFontSize - iconHeight) * kHalf, iconHeight, tuning_.skipHintAlpha);
 	}

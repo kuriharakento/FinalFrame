@@ -14,8 +14,11 @@ constexpr const char* kWhiteTexture = "textures/white1x1.png";
 // 文字の影のずれ（px）と濃さ
 constexpr float kShadowOffset = 2.0f;
 constexpr float kShadowAlpha = 0.75f;
-// 太く見せるための重ねのずれ（px）
-constexpr float kBoldOffset = 1.0f;
+// 縁取りを重ねる向き。8方向
+constexpr float kDiagonal = 0.7071f;
+constexpr KCE::Vector2 kOutlineDirections[] = { { 1.0f, 0.0f }, { kDiagonal, kDiagonal }, { 0.0f, 1.0f }, { -kDiagonal, kDiagonal }, { -1.0f, 0.0f }, { -kDiagonal, -kDiagonal }, { 0.0f, -1.0f }, { kDiagonal, -kDiagonal } };
+// これより太い縁取りは、内側にもう1周重ねる。明朝の細い横線との間に隙間ができるのを防ぐ
+constexpr float kOutlineRingStep = 3.0f;
 constexpr float kHalf = 0.5f;
 // 斜めの面は、これだけずれるごとに横帯を1段に分ける（px）
 constexpr float kSlantStep = 2.0f;
@@ -60,6 +63,7 @@ bool HudCanvas::Initialize(KCE::SceneManager* sceneManager)
 		slot.sprite->SetAnchorPoint({ 0.0f, 0.0f });
 		slot.icon = InputIcon::Count;
 	}
+	glyphAtlas_ = sceneManager->GetGlyphAtlas();
 	// 文字は、アトラスとパイプラインがあるときだけ。無ければ矩形だけ出す
 	if (sceneManager->GetGlyphAtlas() && sceneManager->GetTextSpritePipeline())
 	{
@@ -119,7 +123,7 @@ float HudCanvas::Icon(InputIcon icon, float x, float y, float height, float alph
 	return width;
 }
 
-bool HudCanvas::PutText(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align, float maxWidth)
+bool HudCanvas::PutText(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align, float maxWidth, KCE::GlyphRole role)
 {
 	if (textCount_ >= kMaxTexts || !texts_[textCount_])
 	{
@@ -133,13 +137,14 @@ bool HudCanvas::PutText(const char* utf8, float x, float y, float fontSize, cons
 	}
 	slot.sprite.SetFontSize(fontSize);
 	slot.sprite.SetAlign(align);
+	slot.sprite.SetRole(role);
 	slot.sprite.SetMaxWidth(maxWidth);
 	slot.sprite.SetPosition({ x + offsetX_, y + offsetY_ });
 	slot.sprite.SetColor({ color.x, color.y, color.z, color.w * alpha_ });
 	return true;
 }
 
-void HudCanvas::Text(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align, bool shadow, float maxWidth, bool bold, float outline)
+void HudCanvas::Text(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align, bool shadow, float maxWidth, KCE::GlyphRole role, float outline)
 {
 	if (!ready_ || !utf8 || utf8[0] == '\0' || alpha_ <= 0.0f)
 	{
@@ -148,20 +153,39 @@ void HudCanvas::Text(const char* utf8, float x, float y, float fontSize, const K
 	if (outline > 0.0f)
 	{
 		const KCE::Vector4 ink = { 0.0f, 0.0f, 0.0f, color.w };
-		PutText(utf8, x - outline, y - outline, fontSize, ink, align, maxWidth);
-		PutText(utf8, x + outline, y - outline, fontSize, ink, align, maxWidth);
-		PutText(utf8, x - outline, y + outline, fontSize, ink, align, maxWidth);
-		PutText(utf8, x + outline, y + outline, fontSize, ink, align, maxWidth);
+		const int rings = static_cast<int>(std::ceil(outline / kOutlineRingStep));
+		for (int ring = 1; ring <= rings; ++ring)
+		{
+			const float reach = outline * static_cast<float>(ring) / static_cast<float>(rings);
+			for (const KCE::Vector2& direction : kOutlineDirections)
+			{
+				PutText(utf8, x + direction.x * reach, y + direction.y * reach, fontSize, ink, align, maxWidth, role);
+			}
+		}
 	}
 	else if (shadow)
 	{
-		PutText(utf8, x + kShadowOffset, y + kShadowOffset, fontSize, { 0.0f, 0.0f, 0.0f, kShadowAlpha * color.w }, align, maxWidth);
+		PutText(utf8, x + kShadowOffset, y + kShadowOffset, fontSize, { 0.0f, 0.0f, 0.0f, kShadowAlpha * color.w }, align, maxWidth, role);
 	}
-	PutText(utf8, x, y, fontSize, color, align, maxWidth);
-	if (bold)
+	PutText(utf8, x, y, fontSize, color, align, maxWidth, role);
+}
+
+float HudCanvas::MeasureText(const char* utf8, float fontSize, KCE::GlyphRole role) const
+{
+	return glyphAtlas_ && utf8 ? glyphAtlas_->MeasureWidth(utf8, fontSize, role) : 0.0f;
+}
+
+KCE::GlyphRole HudCanvas::DisplayRole(const char* utf8)
+{
+	constexpr unsigned char kAsciiEnd = 0x80;
+	for (const char* c = utf8; *c != '\0'; ++c)
 	{
-		PutText(utf8, x + kBoldOffset, y, fontSize, color, align, maxWidth);
+		if (static_cast<unsigned char>(*c) >= kAsciiEnd)
+		{
+			return KCE::GlyphRole::Heading;
+		}
 	}
+	return KCE::GlyphRole::Number;
 }
 
 void HudCanvas::Draw()

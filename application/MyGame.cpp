@@ -19,6 +19,7 @@
 #include "audio/Audio.h"
 #include "audio/SoundBoard.h"
 #include "settings/GameSettings.h"
+#include "ui/GameFonts.h"
 
 #include "base/PathManager.h"
 #include "editor/EditorContext.h"
@@ -198,6 +199,7 @@ GameConfig MyGame::CreateGameConfig() const
 	GameConfig config;
 	config.windowTitle = L"電脳蝕界";
 	config.startSceneName = "TitleScene";
+	config.glyphFonts = GameFonts::Create();
 	return config;
 }
 

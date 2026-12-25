@@ -74,7 +74,6 @@ void DrawMenuFlash(HudCanvas& canvas, float x, float y, float width, float heigh
 
 /**
  * @brief 行の文字と罫線を置く。帯が重なるほど右へ寄り、文字が墨色になる。
- * @param selected 選んでいる行か（太字にする）
  * @param weight 帯の重なり（MenuMotion::GetWeight）
  */
-void DrawMenuRow(HudCanvas& canvas, const char* label, float x, float y, float width, bool selected, float weight);
+void DrawMenuRow(HudCanvas& canvas, const char* label, float x, float y, float width, float weight);

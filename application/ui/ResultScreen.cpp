@@ -16,6 +16,7 @@
 namespace
 {
 using namespace HudParts;
+using KCE::GlyphRole;
 using KCE::TextAlign;
 using KCE::Vector2;
 using KCE::Vector4;
@@ -135,9 +136,9 @@ constexpr float kDeadAlpha = 0.45f;
 constexpr float kChoiceY = 902.0f;
 constexpr float kChoiceHeight = 64.0f;
 constexpr float kChoiceSlant = 10.0f;
-constexpr float kChoiceX[] = { 122.0f, 384.0f };
+constexpr float kChoiceX[] = { 122.0f, 372.0f };
 constexpr float kChoiceWidth[] = { 240.0f, 206.0f };
-constexpr float kChoiceSize = 32.0f;
+constexpr float kChoiceSize = 30.0f;
 constexpr float kHintY = 1030.0f;
 constexpr float kHintSize = 22.0f;
 constexpr float kHintIconHeight = 36.0f;
@@ -348,7 +349,7 @@ void ResultScreen::SubmitRank()
 	canvas_.SetAlpha(next);
 	if (rank == kRanks[0].rank)
 	{
-		canvas_.Text("これより上は無い", kNextX, kTopRankY, kSmallSize, kLabel, TextAlign::Left, false, 0.0f, true);
+		canvas_.Text("これより上は無い", kRightX, kTopRankY, kSmallSize, kLabel, TextAlign::Right, false);
 	}
 	else
 	{
@@ -360,7 +361,7 @@ void ResultScreen::SubmitRank()
 		}
 		char text[24];
 		std::snprintf(text, sizeof(text), "%cまで あと", above->rank);
-		canvas_.Text(text, kNextX, kNextY, kNextSize, kLabel, TextAlign::Left, false, 0.0f, true);
+		canvas_.Text(text, kNextX, kNextY, kNextSize, kLabel, TextAlign::Left, false);
 		const int left = (std::max)(static_cast<int>(std::ceil(above->score - score)), 1);
 		float x = kNextX;
 		constexpr int kTen = 10;
@@ -386,7 +387,7 @@ void ResultScreen::SubmitRank()
 				worst = i;
 			}
 		}
-		canvas_.Text(kGoals[worst], kNextX, kNextNoteY, kSmallSize, kLabel, TextAlign::Left, false, 0.0f, true);
+		canvas_.Text(kGoals[worst], kNextX, kNextNoteY, kSmallSize, kLabel, TextAlign::Left, false);
 	}
 	canvas_.SetAlpha(1.0f);
 }
@@ -397,7 +398,7 @@ void ResultScreen::SubmitClear()
 	SubmitBoard(Progress(age_, kRankDelay, kRankDelay + kBurstSec), false);
 
 	canvas_.SetAlpha(Progress(age_, kHeadlineDelay, kHeadlineDelay + kRowInSec));
-	canvas_.Text("世界の続きを、取り戻した。", kLeftX, kHeadlineY, kHeadlineSize, kBone, TextAlign::Left, false, 0.0f, true);
+	canvas_.Text("世界の続きを、取り戻した。", kLeftX, kHeadlineY, kHeadlineSize, kBone, TextAlign::Left, false, 0.0f, GlyphRole::Heading);
 	canvas_.Text(stats_.easyMode ? "難しさ：やさしい" : "難しさ：ふつう", kLeftX, kDifficultyY, kSmallSize, kLabel, TextAlign::Left, false);
 	canvas_.SetAlpha(1.0f);
 	SubmitRank();
@@ -429,8 +430,8 @@ void ResultScreen::SubmitClear()
 		const float x = kLeftX - (1.0f - appear) * kRowSlide;
 		const float y = kRowsY + kRowPitch * static_cast<float>(i);
 		canvas_.SetAlpha(appear);
-		canvas_.Text(labels[i], x, y + (kRowValueSize - kRowLabelSize) * kTextLineRatio * kHalf, kRowLabelSize, kLabel, TextAlign::Left, false, 0.0f, true);
-		canvas_.Text(value, kRightX, y, kRowValueSize, kBone, TextAlign::Right, false, 0.0f, true);
+		canvas_.Text(labels[i], x, y + (kRowValueSize - kRowLabelSize) * kTextLineRatio * kHalf, kRowLabelSize, kLabel, TextAlign::Left, false);
+		canvas_.Text(value, kRightX, y, kRowValueSize, kBone, TextAlign::Right, false, 0.0f, GlyphRole::Number);
 	}
 	canvas_.SetAlpha(1.0f);
 
@@ -472,15 +473,15 @@ void ResultScreen::SubmitDefeat()
 	Terminal(shapes, kVineLeft[0], kTerminalSize, dead);
 
 	canvas_.SetAlpha(Progress(age_, kHeadlineDelay, kHeadlineDelay + kRowInSec));
-	canvas_.Text("接続が途切れた", kLeftX, kDefeatHeadlineY, kDefeatHeadlineSize, kBone, TextAlign::Left, false, 0.0f, true);
+	canvas_.Text("接続が途切れた", kLeftX, kDefeatHeadlineY, kDefeatHeadlineSize, kBone, TextAlign::Left, false, 0.0f, GlyphRole::Heading);
 	canvas_.SetAlpha(Progress(age_, kDefeatRowsDelay, kDefeatRowsDelay + kRowInSec));
-	canvas_.Text("たどり着いた所", kLeftX, kReachedLabelY, kNextSize, kLabel, TextAlign::Left, false, 0.0f, true);
-	canvas_.Text(stats_.reached, kLeftX, kReachedY, kReachedSize, kBone, TextAlign::Left, false, 0.0f, true);
+	canvas_.Text("たどり着いた所", kLeftX, kReachedLabelY, kNextSize, kLabel, TextAlign::Left, false);
+	canvas_.Text(stats_.reached, kLeftX, kReachedY, kReachedSize, kBone, TextAlign::Left, false, 0.0f, GlyphRole::Heading);
 	char text[16];
 	const int sec = static_cast<int>(stats_.playSec);
 	std::snprintf(text, sizeof(text), "%d:%02d", sec / kSecPerMinute, sec % kSecPerMinute);
-	canvas_.Text("戦った時間", kLeftX, kSurvivedY + (kRowValueSize - kRowLabelSize) * kTextLineRatio * kHalf, kRowLabelSize, kLabel, TextAlign::Left, false, 0.0f, true);
-	canvas_.Text(text, kRightX, kSurvivedY, kRowValueSize, kBone, TextAlign::Right, false, 0.0f, true);
+	canvas_.Text("戦った時間", kLeftX, kSurvivedY + (kRowValueSize - kRowLabelSize) * kTextLineRatio * kHalf, kRowLabelSize, kLabel, TextAlign::Left, false);
+	canvas_.Text(text, kRightX, kSurvivedY, kRowValueSize, kBone, TextAlign::Right, false, 0.0f, GlyphRole::Number);
 	shapes.Line({ kLeftX, kRuleY }, { kRightX, kRuleY }, kWireWidth, WithAlpha(kCyan, kHalf * kHalf));
 
 	// 次に試すこと。色は、戦いの合図と同じ
@@ -488,7 +489,7 @@ void ResultScreen::SubmitDefeat()
 	{
 		const float y = kTipY + kTipPitch * static_cast<float>(row);
 		canvas_.Icon(icon, kLeftX, y, kTipIconHeight);
-		canvas_.Text(label, kTipTextX, y + (kTipIconHeight - kRowLabelSize * kTextLineRatio) * kHalf, kRowLabelSize, color, TextAlign::Left, false, 0.0f, true);
+		canvas_.Text(label, kTipTextX, y + (kTipIconHeight - kRowLabelSize * kTextLineRatio) * kHalf, kRowLabelSize, color, TextAlign::Left, false);
 	};
 	tip(0, usingGamepad_ ? InputIcon::PadB : InputIcon::KeyK, "金の光はパリィ", kPollenDark);
 	tip(1, usingGamepad_ ? InputIcon::PadA : InputIcon::KeySpace, "赤の光は回避", kRed);
@@ -514,7 +515,7 @@ void ResultScreen::SubmitChoices(float appear)
 	for (int i = 0; i < static_cast<int>(std::size(labels)); ++i)
 	{
 		canvas_.Text(labels[i], kChoiceX[i] + kChoiceWidth[i] * kHalf, kChoiceY + (kChoiceHeight - kChoiceSize * kTextLineRatio) * kHalf, kChoiceSize,
-			Mix(kLabel, kInk, motion_.GetWeight(i)), TextAlign::Center, false, 0.0f, true);
+			Mix(kLabel, kInk, motion_.GetWeight(i)), TextAlign::Center, false, 0.0f, GlyphRole::Heading);
 	}
 	float hintX = kLeftX;
 	const float iconY = kHintY - (kHintIconHeight - kHintSize * kTextLineRatio) * kHalf;

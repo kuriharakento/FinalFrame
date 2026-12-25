@@ -37,7 +37,7 @@ inline void MenuRow(HudCanvas& canvas, const char* label, float x, float y, floa
 	{
 		canvas.Rect(x, y + kRowHeight, width, 1.0f, { kBone.x, kBone.y, kBone.z, 0.14f });
 	}
-	canvas.Text(label, x + kRowTextInsetX, y + kRowTextInsetY, kRowFontSize, selected ? kInk : kBone, KCE::TextAlign::Left, false, 0.0f, selected);
+	canvas.Text(label, x + kRowTextInsetX, y + kRowTextInsetY, kRowFontSize, selected ? kInk : kBone, KCE::TextAlign::Left, false, 0.0f, KCE::GlyphRole::Heading);
 }
 
 /** @brief 四隅のかぎ括弧（ファインダーの枠） */

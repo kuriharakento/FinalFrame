@@ -12,6 +12,7 @@
 
 namespace
 {
+using KCE::GlyphRole;
 using KCE::TextAlign;
 using KCE::Vector4;
 
@@ -154,12 +155,12 @@ void DrawMenuBand(HudCanvas& canvas, float x, float y, float pitch, float width,
 		UiTheme::kRowMarkSize, UiTheme::kRowMarkSize, UiTheme::kGold);
 }
 
-void DrawMenuRow(HudCanvas& canvas, const char* label, float x, float y, float width, bool selected, float weight)
+void DrawMenuRow(HudCanvas& canvas, const char* label, float x, float y, float width, float weight)
 {
 	const Vector4 bone = UiTheme::kBone;
 	canvas.Rect(x, y + UiTheme::kRowHeight, width, 1.0f, { bone.x, bone.y, bone.z, kRuleAlpha * (1.0f - weight) });
 	canvas.Text(label, x + UiTheme::kRowTextInsetX + kSelectedShiftX * weight, y + UiTheme::kRowTextInsetY, UiTheme::kRowFontSize,
-		Mix(bone, UiTheme::kInk, weight), TextAlign::Left, false, 0.0f, selected);
+		Mix(bone, UiTheme::kInk, weight), TextAlign::Left, false, 0.0f, GlyphRole::Heading);
 }
 
 bool MenuOverlay::Initialize(KCE::SceneManager* sceneManager)
@@ -298,12 +299,12 @@ void MenuOverlay::Submit(float visible)
 	canvas_.SetOffset((ease - 1.0f) * kSlideDistance, 0.0f);
 	canvas_.Rect(0.0f, 0.0f, kPanelWidth, HudCanvas::kScreenHeight, { ink.x, ink.y, ink.z, kPanelAlpha });
 	canvas_.Rect(kPanelWidth, 0.0f, 1.0f, HudCanvas::kScreenHeight, UiTheme::kBoneDim);
-	canvas_.Text(title_, kLeftX, kTitleY, kTitleFontSize, UiTheme::kBone, TextAlign::Left, false, 0.0f, true);
+	canvas_.Text(title_, kLeftX, kTitleY, kTitleFontSize, UiTheme::kBone, TextAlign::Left, false, 0.0f, HudCanvas::DisplayRole(title_));
 	canvas_.Rect(kLeftX, kRuleY, kRuleWidth * ease, kRuleHeight, accent_);
 	DrawMenuBand(canvas_, kLeftX, kItemTopY, kItemHeight, kItemWidth, motion_);
 	for (int i = 0; i < itemCount_; ++i)
 	{
-		DrawMenuRow(canvas_, items_[i], kLeftX, kItemTopY + kItemHeight * static_cast<float>(i), kItemWidth, i == cursor_, motion_.GetWeight(i));
+		DrawMenuRow(canvas_, items_[i], kLeftX, kItemTopY + kItemHeight * static_cast<float>(i), kItemWidth, motion_.GetWeight(i));
 	}
 	if (showControls_)
 	{
