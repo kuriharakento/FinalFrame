@@ -12,8 +12,7 @@
 #include "combat/RushEnemy.h"
 #include "combat/ShooterEnemy.h"
 #include "feedback/GameClockNames.h"
-#include "feedback/ParryLookTrial.h"
-#include "feedback/ParrySlabs.h"
+#include "feedback/ParryCrystals.h"
 #include "gameobject/base/GameObject.h"
 #include "gameobject/manager/GameObjectManager.h"
 #include "graphics/3d/IRenderable3d.h"
@@ -35,7 +34,7 @@ constexpr float kContactDepth = 0.8f;
 constexpr float kMinContactHeight = 0.9f;
 constexpr float kMaxContactHeight = 1.7f;
 constexpr int kMaxStreakLevel = 2;
-// 亀裂と斬りの長さは、体の半径がこの大きさ（ボス）のときの値。雑魚には縮めて出す（m と下限の割合）
+// 斬りの長さは、体の半径がこの大きさ（ボス）のときの値。雑魚には縮めて出す（m と下限の割合）
 constexpr float kFullSizeRadius = 1.7f;
 constexpr float kMinSizeRatio = 0.55f;
 // カメラが寄りきるまで（秒）と、床にめり込まない高さ（m）
@@ -43,18 +42,15 @@ constexpr float kCameraInSec = 0.07f;
 constexpr float kMinCameraHeight = 0.5f;
 // ジャスト回避で見る高さ（足元から。m）
 constexpr float kJustLookHeight = 1.3f;
-// 早めの火花の亀裂の本数
-constexpr float kEarlySparkCount = 7.0f;
-// 床の絵を石板に貼るときに避ける、自機の半径（m）
-constexpr float kPlayerHideRadius = 0.7f;
+// パリィごとに種をずらす量。大きくしすぎるとシェーダーの乱数が荒れるので、回して使う
+constexpr float kSeedStep = 1.37f;
+constexpr float kSeedWrap = 61.0f;
+// 小さいパリィでも残す、魔法陣の秒の割合
+constexpr float kSmallCircleSec = 0.4f;
 // 斬りが端まで走る割合
 constexpr float kSlashGrowRatio = 0.22f;
-// 爆発が膨らむ秒、全体を包む光が引く秒、稲妻が伸びる秒
-constexpr float kBlastGrowSec = 0.035f;
-constexpr float kBlastFlashOutSec = 0.07f;
-constexpr float kBoltGrowSec = 0.08f;
-// 影絵の寄りが、爆発に押されて戻る秒
-constexpr float kInkZoomOutSec = 0.12f;
+// 暗転の寄りが、はじけた勢いで戻る秒
+constexpr float kNightZoomOutSec = 0.12f;
 // ゲートの最初の半径（m）。ここから倍々に広げると、近くも遠くも同じ勢いに見える
 constexpr float kGateStartRadius = 0.4f;
 // 輪が消え始める割合
@@ -69,7 +65,7 @@ constexpr float kCompanionRadius = 1.0f;
 // 斬った瞬間の寄りが戻る速さ（1秒あたり）
 constexpr float kCutZoomDecay = 9.0f;
 
-// 残像の色と、砕けた破片。敵の破片は紫に、亀裂の金を混ぜる
+// 残像の色と、砕けた破片。敵の破片は紫に、パリィの金を混ぜる
 constexpr Vector4 kAfterimageColor = { 0.12f, 1.1f, 3.6f, 1.0f };
 constexpr Vector4 kAfterimageAccent = { 1.2f, 3.6f, 5.0f, 1.0f };
 constexpr Vector4 kEnemyShardColor = { 0.7f, 0.12f, 1.3f, 1.0f };
@@ -143,28 +139,19 @@ SuccessFeedbackTuning::SuccessFeedbackTuning()
 	Register("duckSec", &duckSec);
 	Register("streakSec", &streakSec);
 	Register("streakSemitones", &streakSemitones);
-	Register("streakCracks", &streakCracks);
 	Register("perfectDark", &perfectDark);
 	Register("perfectDarkHoldSec", &perfectDarkHoldSec);
 	Register("perfectDarkOutSec", &perfectDarkOutSec);
 	Register("popSec", &popSec);
-	Register("inkSec", &inkSec);
-	Register("inkGoldSec", &inkGoldSec);
-	Register("inkZoom", &inkZoom);
-	Register("blastSize", &blastSize);
-	Register("blastSec", &blastSec);
-	Register("blastFlash", &blastFlash);
-	Register("raySec", &raySec);
-	Register("boltReach", &boltReach);
-	Register("boltSec", &boltSec);
-	Register("boltStepSec", &boltStepSec);
-	Register("slabLift", &slabLift);
-	Register("slabRadius", &slabRadius);
-	Register("slabHoldSec", &slabHoldSec);
-	Register("slabFallSec", &slabFallSec);
-	Register("slabGlow", &slabGlow);
-	Register("slabChunks", &slabChunks);
-	Register("chainBlastScale", &chainBlastScale);
+	Register("nightSec", &nightSec);
+	Register("nightZoom", &nightZoom);
+	Register("chainSize", &chainSize);
+	Register("earlySize", &earlySize);
+	Register("circleRadius", &circleRadius);
+	Register("circleSec", &circleSec);
+	Register("crystals", &crystals);
+	Register("outlineSec", &outlineSec);
+	Register("bodyMark", &bodyMark);
 	Register("edgeChroma", &edgeChroma);
 	Register("edgeChromaSec", &edgeChromaSec);
 	Register("chainWorldScale", &chainWorldScale);
@@ -199,13 +186,6 @@ SuccessFeedbackTuning::SuccessFeedbackTuning()
 	Register("bindCutScale", &bindCutScale);
 	Register("bindCutStopSec", &bindCutStopSec);
 	Register("bindCutShards", &bindCutShards);
-	Register("crackLength", &crackLength);
-	Register("crackGrowSec", &crackGrowSec);
-	Register("crackFadeSec", &crackFadeSec);
-	Register("crackCount", &crackCount);
-	Register("crackBody", &crackBody);
-	Register("earlySparkLength", &earlySparkLength);
-	Register("earlySparkSec", &earlySparkSec);
 	Register("slashLength", &slashLength);
 	Register("slashWidth", &slashWidth);
 	Register("slashSec", &slashSec);
@@ -295,8 +275,8 @@ void SuccessFeedback::Finalize()
 void SuccessFeedback::Reset()
 {
 	SuccessLook::GetInstance().Stop();
-	ParrySlabs::GetInstance().Stop();
-	slabsPending_ = false;
+	ParryCrystals::GetInstance().Stop();
+	crystalsPending_ = false;
 	SetDuck(false);
 	if (model_)
 	{
@@ -315,7 +295,7 @@ void SuccessFeedback::Reset()
 	counterReady_ = false;
 	parryAge_ = kFinished;
 	slashAge_ = kFinished;
-	cracked_ = false;
+	marked_ = false;
 	cyberActive_ = false;
 	quit_ = false;
 	cutHit_ = false;
@@ -433,15 +413,14 @@ float SuccessFeedback::PlayParry(const Target& target, const Vector3& contact, c
 	parryFinale_ = finale;
 	burst_ = contact;
 	parryFeet_ = playerFeet;
-	parryDirection_ = direction;
-	slabsPending_ = perfect && finale;
-	ParryLookTrial::GetInstance().Start(perfect, finale, contact, direction, playerFeet); // PARRY_LOOK_TRIAL
+	parrySeed_ = std::fmod(parrySeed_ + kSeedStep, kSeedWrap);
+	crystalsPending_ = true;
 	target_ = target;
 	contact_ = contact;
 	contactOffset_ = target.object ? contact - target.object->GetPosition() : Vector3{};
 	parryAge_ = 0.0f;
 	parryPerfect_ = perfect;
-	cracked_ = perfect;
+	marked_ = perfect;
 	// サイバー空間が残っていたら、金と混ざらないように引く
 	cyberActive_ = false;
 	slashAge_ = kFinished;
@@ -462,7 +441,7 @@ void SuccessFeedback::PlayJustDodge(const Target& target, const Vector3& from, f
 	contact_ = target.position;
 	contactOffset_ = {};
 	parryAge_ = kFinished;
-	cracked_ = false;
+	marked_ = false;
 	cyberActive_ = true;
 	quit_ = false;
 	cyberBefore_ = cutAge_ < 0.0f ? cyber_ : 0.0f;
@@ -489,7 +468,7 @@ float SuccessFeedback::PlayCounter(const Target& target, const Vector3& contact,
 	contactOffset_ = target.object ? contact - target.object->GetPosition() : Vector3{};
 	slashAge_ = 0.0f;
 	slashDirection_ = slashDirection;
-	cracked_ = false;
+	marked_ = false;
 	parryAge_ = kFinished;
 	// サイバー空間にいるときだけ、世界ごと斬る
 	const bool cutsWorld = cyberActive_ && cyber_ > 0.0f;
@@ -534,7 +513,6 @@ void SuccessFeedback::PlayBindCut(const Vector3& core, const Vector3& axis)
 // ------------------------------------------------------------
 void SuccessFeedback::Update(float realDt, const Vector3& playerFeet, float slow01, bool counterActive)
 {
-	ParryLookTrial::GetInstance().Update(); // PARRY_LOOK_TRIAL
 	sinceSuccess_ = (std::min)(sinceSuccess_ + realDt, kFinished);
 	if (sinceSuccess_ >= tuning_.duckSec)
 	{
@@ -700,42 +678,45 @@ void SuccessFeedback::UpdateWorld(float realDt, float slow01, SuccessLook::Look&
 	}
 }
 
-void SuccessFeedback::UpdateParryBurst(SuccessLook::Look& look)
+void SuccessFeedback::UpdateParry(bool counterActive, SuccessLook::Look& look)
 {
-	const float inkEnd = parryFinale_ ? tuning_.inkSec + tuning_.inkGoldSec : 0.0f;
-	if (parryAge_ < inkEnd)
+	const bool full = parryPerfect_ && parryFinale_;
+	const float night = full ? tuning_.nightSec : 0.0f;
+	const float size = full ? 1.0f : parryPerfect_ ? tuning_.chainSize : tuning_.earlySize;
+	marked_ = marked_ && counterActive;
+	if (full)
 	{
-		look.ink = 1.0f;
-		look.inkGold = parryAge_ < tuning_.inkSec ? 0.0f : 1.0f;
-		look.burst = burst_;
-		look.inkZoom = tuning_.inkZoom * (0.8f + 0.2f * parryAge_ / (std::max)(inkEnd, kMinDuration));
+		look.dark = tuning_.perfectDark * Envelope(parryAge_, 0.02f, tuning_.perfectDarkHoldSec, tuning_.perfectDarkOutSec);
+	}
+	const float age = parryAge_ - night;
+	if (!marked_ && age >= (std::max)(tuning_.circleSec, tuning_.outlineSec))
+	{
 		return;
 	}
-	const float age = parryAge_ - inkEnd;
-	look.inkZoom = parryFinale_ ? tuning_.inkZoom * (1.0f - Smooth(age / kInkZoomOutSec)) : 0.0f;
-	if (slabsPending_)
+	if (crystalsPending_ && age >= 0.0f)
 	{
-		slabsPending_ = false;
-		ParrySlabs::Shape shape;
-		shape.lift = tuning_.slabLift;
-		shape.radius = tuning_.slabRadius;
-		shape.holdSec = tuning_.slabHoldSec;
-		shape.fallSec = tuning_.slabFallSec;
-		shape.glow = tuning_.slabGlow;
-		shape.chunks = tuning_.slabChunks;
-		ParryLookTrial::GetInstance().ApplyShape(shape); // PARRY_LOOK_TRIAL
-		ParrySlabs::GetInstance().Play(parryFeet_, parryDirection_, shape);
+		crystalsPending_ = false;
+		// 小さいパリィは、数も減らす
+		ParryCrystals::GetInstance().Play(burst_, size, static_cast<int>(static_cast<float>(tuning_.crystals) * size));
 	}
-	// 一瞬で膨らんで、ゆっくりしぼむ
-	const float size = parryFinale_ ? 1.0f : tuning_.chainBlastScale;
-	const float left = 1.0f - std::clamp(age / (std::max)(tuning_.blastSec * size, kMinDuration), 0.0f, 1.0f);
-	look.burst = burst_;
-	look.blast = tuning_.blastSize * size * left * left * (0.45f + 0.55f * Smooth(age / kBlastGrowSec));
-	look.burstFlash = parryFinale_ ? tuning_.blastFlash * Envelope(age, kBlastGrowSec, 0.0f, kBlastFlashOutSec) : 0.0f;
-	look.rays = size * (1.0f - Smooth(age / (std::max)(tuning_.raySec * size, kMinDuration)));
-	look.boltReach = tuning_.boltReach * size * std::sqrt(std::clamp(age / kBoltGrowSec, 0.0f, 1.0f));
-	look.burstSeed = std::floor(age / (std::max)(tuning_.boltStepSec, kMinDuration)) + static_cast<float>(streak_);
-	look.bolt = 1.0f - Smooth(age / (std::max)(tuning_.boltSec * size, kMinDuration));
+	SuccessLook::Parry& parry = look.parry;
+	parry.active = true;
+	parry.early = !parryPerfect_;
+	parry.age = age;
+	parry.lead = night;
+	parry.size = size;
+	parry.reach = tuning_.circleRadius * size;
+	parry.sec = tuning_.circleSec * (kSmallCircleSec + (1.0f - kSmallCircleSec) * size);
+	parry.seed = parrySeed_;
+	parry.outline = parryPerfect_ ? 1.0f - Smooth(age / (std::max)(tuning_.outlineSec * size, kMinDuration)) : 0.0f;
+	parry.body = marked_ ? tuning_.bodyMark : 0.0f;
+	parry.burst = burst_;
+	parry.feet = parryFeet_;
+	if (full)
+	{
+		// 暗転の間に寄っていき、はじけた勢いで戻る
+		parry.zoom = tuning_.nightZoom * (age < 0.0f ? 0.8f + 0.2f * parryAge_ / (std::max)(night, kMinDuration) : 1.0f - Smooth(age / kNightZoomOutSec));
+	}
 }
 
 void SuccessFeedback::UpdateLook(float realDt, const Vector3& playerFeet, float slow01, bool counterActive)
@@ -747,9 +728,9 @@ void SuccessFeedback::UpdateLook(float realDt, const Vector3& playerFeet, float 
 	look.player = playerFeet;
 	if (target_.object && !target_.object->IsVisible())
 	{
-		// 倒れて枠へ戻った。亀裂だけその場に残さない
+		// 倒れて枠へ戻った。跡だけその場に残さない
 		target_.object = nullptr;
-		cracked_ = false;
+		marked_ = false;
 	}
 	if (target_.object)
 	{
@@ -759,32 +740,12 @@ void SuccessFeedback::UpdateLook(float realDt, const Vector3& playerFeet, float 
 	look.contact = contact_;
 	look.enemy = target_.position;
 	look.enemyRadius = target_.radius;
-	look.crackSeed = static_cast<float>(streak_);
 
 	const float size = std::clamp(target_.radius / kFullSizeRadius, kMinSizeRatio, 1.0f);
 
 	UpdateWorld(realDt, slow01, look);
 
-	// 金: 一瞬暗くして、亀裂が1点から走る。敵の体には反撃まで残す
-	if (parryPerfect_)
-	{
-		UpdateParryBurst(look);
-		look.dark = (parryFinale_ ? 1.0f : 0.0f) * tuning_.perfectDark * Envelope(parryAge_, 0.02f, tuning_.perfectDarkHoldSec, tuning_.perfectDarkOutSec);
-		look.crackLength = tuning_.crackLength * size * (0.25f + 0.75f * std::sqrt(std::clamp(parryAge_ / (std::max)(tuning_.crackGrowSec, kMinDuration), 0.0f, 1.0f)));
-		look.crackFree = 1.0f - Smooth((parryAge_ - tuning_.perfectDarkHoldSec) / (std::max)(tuning_.crackFadeSec, kMinDuration));
-		look.crackCount = tuning_.crackCount + tuning_.streakCracks * static_cast<float>(std::clamp(streak_ - 1, 0, kMaxStreakLevel));
-		cracked_ = cracked_ && counterActive;
-		look.crackBody = cracked_ ? tuning_.crackBody : 0.0f;
-	}
-	else
-	{
-		look.silver = true;
-		look.crackLength = tuning_.earlySparkLength;
-		look.crackFree = 1.0f - Smooth(parryAge_ / (std::max)(tuning_.earlySparkSec, kMinDuration));
-		look.crackCount = kEarlySparkCount;
-	}
-
-	ParryLookTrial::GetInstance().Apply(parryAge_, cracked_, tuning_, look); // PARRY_LOOK_TRIAL
+	UpdateParry(counterActive, look);
 
 	// 反撃の斬り。走りきってから細くなる
 	const float slash = slashAge_ / (std::max)(tuning_.slashSec, kMinDuration);
@@ -799,16 +760,7 @@ void SuccessFeedback::UpdateLook(float realDt, const Vector3& playerFeet, float 
 	{
 		look.edgeChroma = tuning_.edgeChroma * (1.0f - Smooth(sinceSuccess_ / (std::max)(tuning_.edgeChromaSec, kMinDuration)));
 	}
-	// 石板に貼る床の絵に、体が写り込まないように場所を渡す
-	std::array<Vector4, ParrySlabs::kMaxBodies> hiding{};
-	size_t hidingCount = 0;
-	hiding[hidingCount++] = { playerFeet.x, playerFeet.y + kJustLookHeight * 0.5f, playerFeet.z, kPlayerHideRadius };
-	for (size_t i = 0; i < bodyCount_ && hidingCount < hiding.size(); ++i)
-	{
-		hiding[hidingCount++] = bodies_[i];
-	}
-	ParrySlabs::GetInstance().Update(realDt, hiding.data(), hidingCount);
-	look.slabRadius = ParrySlabs::GetInstance().GetRadius();
+	ParryCrystals::GetInstance().Update(realDt, playerFeet, target_.position, target_.object ? target_.radius : 0.0f);
 	SuccessLook::GetInstance().SetLook(look);
 }
 

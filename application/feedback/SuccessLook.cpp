@@ -49,18 +49,12 @@ struct LookConstants
 	Vector2 contact;
 	float contactScale;
 	float dark;
-	float crackLength;
-	float crackFree;
-	float crackBody;
-	float crackCount;
 	Vector2 slashDirection;
 	float slashLength;
 	float slashWidth;
 	float pop;
 	float edgeChroma;
-	float seed;
 	float aspect;
-	float silver;
 	float cyberOutside;
 	float gateRadius;
 	float ringHeight;
@@ -84,32 +78,23 @@ struct LookConstants
 	float cutLife;
 	Vector2 burst;
 	float burstScale;
-	float burstSeed;
-	float ink;
-	float inkGold;
-	float blast;
-	float rays;
-	float burstFlash;
-	float bolt;
-	float boltReach;
-	float slabRadius;
+	float parryZoom;
 	Vector2 cutOrigin;
-	float inkZoom;
-	// PARRY_LOOK_TRIAL ここから 9 個。消すときは padding を戻して、kConstantCount を 88 にする
-	float trial;
-	float trialAge;
-	float trialLead;
-	float trialSize;
-	float trialReach;
-	float trialSec;
-	float trialSeed;
-	float trialOutline;
-	float trialBody;
-	float trialEarly;
-	float trialPadding[3];
+	float parry;
+	float parryAge;
+	float parryLead;
+	float parrySize;
+	float parryReach;
+	float parrySec;
+	float parrySeed;
+	float parryOutline;
+	Vector3 parryFeet;
+	float parryBody;
+	float parryEarly;
+	float padding[3];
 	KCE::Vector4 bodies[SuccessLook::kMaxBodies];
 };
-constexpr size_t kConstantCount = 100 + 4 * SuccessLook::kMaxBodies;
+constexpr size_t kConstantCount = 88 + 4 * SuccessLook::kMaxBodies;
 static_assert(sizeof(LookConstants) == sizeof(float) * kConstantCount);
 // 定数バッファの大きさは 256 の倍数と決まっている
 constexpr size_t kConstantAlign = 256;
@@ -138,8 +123,7 @@ SuccessLook& SuccessLook::GetInstance()
 void SuccessLook::SetLook(const Look& look)
 {
 	look_ = look;
-	active_ = look.cyber > 0.0f || look.cutSweep >= 0.0f || look.ringGlow > 0.0f || look.dark > 0.0f || look.crackFree > 0.0f || look.crackBody > 0.0f || look.slashWidth > 0.0f || look.pop > 0.0f || look.edgeChroma > 0.0f || look.ink > 0.0f || look.blast > 0.0f || look.rays > 0.0f || look.bolt > 0.0f
-		|| look.trial.look != 0; // PARRY_LOOK_TRIAL
+	active_ = look.cyber > 0.0f || look.cutSweep >= 0.0f || look.ringGlow > 0.0f || look.dark > 0.0f || look.slashWidth > 0.0f || look.pop > 0.0f || look.edgeChroma > 0.0f || look.parry.active;
 }
 
 void SuccessLook::Stop()
@@ -259,10 +243,6 @@ void SuccessLookPass::Execute(const KCE::RenderPassContext& ctx)
 	constants.contact = Project(viewProjection, look.contact, aspect, depth);
 	constants.contactScale = 0.5f / (std::tan(camera->GetFovY() * 0.5f) * (std::max)(depth, kMinDepth));
 	constants.dark = look.dark;
-	constants.crackLength = look.crackLength;
-	constants.crackFree = look.crackFree;
-	constants.crackBody = look.crackBody;
-	constants.crackCount = look.crackCount;
 	float ignored = 0.0f;
 	const Vector2 tip = Project(viewProjection, look.contact + look.slashDirection, aspect, ignored) - constants.contact;
 	const float length = std::sqrt(tip.x * tip.x + tip.y * tip.y);
@@ -271,9 +251,7 @@ void SuccessLookPass::Execute(const KCE::RenderPassContext& ctx)
 	constants.slashWidth = look.slashWidth;
 	constants.pop = look.pop;
 	constants.edgeChroma = look.edgeChroma;
-	constants.seed = look.crackSeed;
 	constants.aspect = aspect;
-	constants.silver = look.silver ? 1.0f : 0.0f;
 	constants.cyberOutside = look.cyberOutside;
 	constants.gateRadius = look.gateRadius;
 	constants.ringHeight = look.ringHeight;
@@ -292,29 +270,21 @@ void SuccessLookPass::Execute(const KCE::RenderPassContext& ctx)
 	constants.zoom = look.zoom;
 	constants.cutFlash = look.cutFlash;
 	constants.cutReveal = look.cutReveal;
-	constants.ink = look.ink;
-	constants.inkZoom = look.inkZoom;
-	constants.inkGold = look.inkGold;
-	constants.blast = look.blast;
-	constants.rays = look.rays;
-	constants.burstFlash = look.burstFlash;
-	constants.bolt = look.bolt;
-	constants.boltReach = look.boltReach;
-	constants.burstSeed = look.burstSeed;
-	constants.slabRadius = look.slabRadius;
-	constants.burst = Project(viewProjection, look.burst, aspect, depth);
+	const SuccessLook::Parry& parry = look.parry;
+	constants.burst = Project(viewProjection, parry.burst, aspect, depth);
 	constants.burstScale = 0.5f / (std::tan(camera->GetFovY() * 0.5f) * (std::max)(depth, kMinDepth));
-	// PARRY_LOOK_TRIAL
-	constants.trial = static_cast<float>(look.trial.look);
-	constants.trialAge = look.trial.age;
-	constants.trialLead = look.trial.lead;
-	constants.trialSize = look.trial.size;
-	constants.trialReach = look.trial.reach;
-	constants.trialSec = look.trial.sec;
-	constants.trialSeed = look.trial.seed;
-	constants.trialOutline = look.trial.outline;
-	constants.trialBody = look.trial.body;
-	constants.trialEarly = look.trial.early ? 1.0f : 0.0f;
+	constants.parryZoom = parry.zoom;
+	constants.parry = parry.active ? 1.0f : 0.0f;
+	constants.parryAge = parry.age;
+	constants.parryLead = parry.lead;
+	constants.parrySize = parry.size;
+	constants.parryReach = parry.reach;
+	constants.parrySec = parry.sec;
+	constants.parryFeet = parry.feet;
+	constants.parryOutline = parry.outline;
+	constants.parryBody = parry.body;
+	constants.parrySeed = parry.seed;
+	constants.parryEarly = parry.early ? 1.0f : 0.0f;
 	constants.cutOrigin = { aspect * 0.5f, 0.5f };
 	if (look.cutLife)
 	{

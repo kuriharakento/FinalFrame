@@ -19,7 +19,6 @@
 #include "input/GameInput.h"
 #include "input/Input.h"
 #include "feedback/GameClockNames.h"
-#include "feedback/ParryLookTrial.h" // PARRY_LOOK_TRIAL
 #include "graphics/3d/IRenderable3d.h"
 #include <cfloat>
 #include <cstdio>
@@ -526,7 +525,6 @@ void ArenaScene::Initialize()
 	PreloadHitEffects(parryProfile_);
 	PreloadHitEffects(parryEarlyProfile_);
 	success_.Initialize(manager, &playerModel_);
-	ParryLookTrial::GetInstance().SetPracticing(sandbox_); // PARRY_LOOK_TRIAL
 
 	// スキル
 	skillTuning_.Load("json/arena/skills.json");
@@ -681,7 +679,6 @@ void ArenaScene::CommonUpdate()
 		UpdateShakeDebug();
 		UpdateHitDebug();
 		UpdateEnemyDebug();
-		UpdateParryPractice(); // PARRY_LOOK_TRIAL
 	}
 	UpdateGhosts(dt);
 	soldiers_.Update(player_->GetPosition());
@@ -2214,61 +2211,6 @@ bool ArenaScene::HasFollowingParry() const
 	return attack && attack->parryable && boss.GetThreat(timeToActive, a, b, radius) && soon(boss.GetTimeToPlayer(timeToActive)) && boss.IsThreatInReach(p, margin);
 }
 
-// PARRY_LOOK_TRIAL ここから
-void ArenaScene::UpdateParryPractice()
-{
-	// 体力が減りきる前に戻すので、負けも撃破も第2形態も来ない
-	constexpr int kRefillRatio = 2;
-	constexpr float kKeepBossRatio = 0.75f;
-	constexpr Vector3 kPracticeTargetPosition = { 20.0f, 1.0f, -20.0f };
-	ParryLookTrial& trial = ParryLookTrial::GetInstance();
-	if (trial.UpdatePractice())
-	{
-		soldiers_.ClearAll();
-		rushers_.ClearAll();
-		shooters_.ClearAll();
-		boss_.Despawn();
-	}
-	if (playerStatus_ && playerStatus_->GetHp() * kRefillRatio < playerStatus_->GetMaxHp())
-	{
-		playerStatus_->SetHp(playerStatus_->GetMaxHp());
-	}
-	// 的は真ん中にあって演出を隠すので、練習の間は端へどける
-	if (target_)
-	{
-		target_->SetPosition(kPracticeTargetPosition);
-	}
-	const ParryLookTrial::Practice kind = trial.GetPractice();
-	Boss& boss = boss_.GetBoss();
-	if (boss.IsAlive() && static_cast<float>(boss.GetHp()) < static_cast<float>(boss_.GetTuning().maxHp) * kKeepBossRatio)
-	{
-		boss.SetHp(boss_.GetTuning().maxHp);
-	}
-	switch (kind)
-	{
-	case ParryLookTrial::Practice::Soldier:
-		if (soldiers_.GetAliveCount() == 0)
-		{
-			SpawnSoldiers(1);
-		}
-		break;
-	case ParryLookTrial::Practice::Rusher:
-		if (rushers_.GetAliveCount() == 0)
-		{
-			SpawnRusher();
-		}
-		break;
-	default:
-		if (!boss.IsAlive() && !boss_.IsCinematicPlaying())
-		{
-			boss_.Spawn(player_->GetPosition());
-		}
-		boss.SetForcedAttack(boss_.GetAttackTable().FindIndex(kind == ParryLookTrial::Practice::BossRush ? "rush" : "combo"));
-		break;
-	}
-}
-// PARRY_LOOK_TRIAL ここまで
-
 void ArenaScene::TriggerParrySuccess(const SuccessFeedback::Target& target, const Vector3& direction, bool perfect, const Vector3* contactPosition)
 {
 	// 構えを後隙へ。反撃の窓が開く（重なったら始め直し）
@@ -3449,12 +3391,6 @@ void ArenaScene::DrawDebugImGui()
 			ImGui::PushID("parry");
 			parryTuning_.DrawTuningImGui();
 			ImGui::PopID();
-			// PARRY_LOOK_TRIAL
-			if (ImGui::TreeNode("パリィの見た目の試作（案A・案B）"))
-			{
-				ParryLookTrial::GetInstance().GetTuning().DrawTuningImGui();
-				ImGui::TreePop();
-			}
 			if (ImGui::TreeNode("パリィの演出（ヒットストップ・フラッシュ・シェイク・振動。JSON: hit/parry.json）"))
 			{
 				if (ImGui::Button("Save"))

@@ -51,9 +51,8 @@ public:
 	// ---- 連続成功 ----
 	// この秒の間に次を成功させれば、連続として数える
 	float streakSec = 8.0f;
-	// 1回ごとに上がる音の高さ（半音）と亀裂の本数。上がるのは3回目まで
+	// 1回ごとに上がる音の高さ（半音）。上がるのは3回目まで
 	float streakSemitones = 2.0f;
-	float streakCracks = 2.0f;
 
 	// ---- 世界の色 ----
 	float perfectDark = 0.9f;
@@ -61,30 +60,22 @@ public:
 	float perfectDarkOutSec = 0.35f;
 	float popSec = 0.28f;
 
-	// ---- 完璧なパリィ。影絵 → 金の爆発と稲妻 → 床の石板 ----
-	// 白黒の影絵の秒と、そのあと金と黒に裏返る秒
-	float inkSec = 0.05f;
-	float inkGoldSec = 0.045f;
-	// 影絵の間、当たった点へ寄る割合
-	float inkZoom = 1.0f;
-	// 爆発の大きさと消えるまでの秒、全体を包む光の濃さ、筋の秒
-	float blastSize = 1.0f;
-	float blastSec = 0.32f;
-	float blastFlash = 0.35f;
-	float raySec = 0.5f;
-	// 稲妻の長さ（m）と消えるまでの秒、形が変わる間隔
-	float boltReach = 6.5f;
-	float boltSec = 0.45f;
-	float boltStepSec = 0.05f;
-	// 石板。高さと範囲（m）、止まる秒、落ちる秒、金の光の強さ、かけらの数
-	float slabLift = 1.9f;
-	float slabRadius = 8.6f;
-	float slabHoldSec = 0.34f;
-	float slabFallSec = 0.32f;
-	float slabGlow = 1.0f;
-	int slabChunks = 60;
-	// 連続の途中で出す、小さい爆発の大きさの割合
-	float chainBlastScale = 0.4f;
+	// ---- パリィ。暗転 → 魔法陣と光の輪と結晶 ----
+	// 完璧なパリィで、世界が落ちて輪郭だけが光る秒と、その間に当たった点へ寄る割合
+	float nightSec = 0.095f;
+	float nightZoom = 1.0f;
+	// 完璧を 1 とした大きさ。連続の途中と、早め
+	float chainSize = 0.42f;
+	float earlySize = 0.2f;
+	// 足元の魔法陣の半径（m）と、消えるまでの秒
+	float circleRadius = 10.5f;
+	float circleSec = 0.95f;
+	// 飛び散る結晶の数
+	int crystals = 120;
+	// 体の輪郭が、はじけた後に残る秒
+	float outlineSec = 0.42f;
+	// 反撃まで敵の体に残る、魔法陣の跡の濃さ
+	float bodyMark = 0.8f;
 	// 画面の端だけの色ずれ
 	float edgeChroma = 0.03f;
 	float edgeChromaSec = 0.16f;
@@ -138,17 +129,6 @@ public:
 	float bindCutScale = 0.75f;
 	float bindCutStopSec = 0.08f;
 	int bindCutShards = 24;
-
-	// ---- 金の亀裂 ----
-	float crackLength = 3.4f;
-	float crackGrowSec = 0.09f;
-	float crackFadeSec = 0.4f;
-	float crackCount = 7.0f;
-	// 反撃まで敵の体に残る濃さ
-	float crackBody = 0.75f;
-	// 早めのパリィの、小さい火花の長さと秒
-	float earlySparkLength = 0.8f;
-	float earlySparkSec = 0.16f;
 
 	// ---- 反撃の1発目 ----
 	float slashLength = 3.6f;
@@ -205,7 +185,7 @@ public:
 /**
  * @brief パリィと回避に成功した瞬間の演出。アリーナとチュートリアルで同じ物を使う。
  *
- * - 持つもの: 世界の色と亀裂（SuccessLook へ渡す）、カメラの上乗せ、砕ける残像と破片、止めの長さ、連続の数
+ * - 持つもの: 世界の色と魔法陣（SuccessLook へ渡す）、カメラの上乗せ、砕ける残像と破片、止めの長さ、連続の数
  * - 敵の時計の倍率には触らない。止めは TimeManager に任せるので、途中で消しても時間は戻る
  * - カメラは追従が決めた後に足すだけなので、Reset すれば次のフレームで元に戻る
  * - 毎フレームの確保はしない。メインスレッドからだけ使う
@@ -254,7 +234,7 @@ public:
 	 * @param target 弾いた相手
 	 * @param contact 刃が当たった点
 	 * @param direction 自機から敵への向き
-	 * @param playerFeet 自機の足元。床はここを中心にめくれる
+	 * @param playerFeet 自機の足元。床の魔法陣はここに開く
 	 * @param finale 連続攻撃の途中なら false。短い演出だけにする
 	 * @return 自機と敵を止める秒
 	 */
@@ -370,8 +350,8 @@ private:
 	/** @brief 色の違う破片を散らす。toward へ寄せて飛ばす */
 	void SpawnShards(const KCE::Vector3& center, const KCE::Vector3& spread, const KCE::Vector3& toward, int count, const KCE::Vector4& color, const KCE::Vector4& accent);
 	void UpdateShards(float realDt);
-	/** @brief 完璧なパリィの、影絵・爆発・稲妻・石板を進める */
-	void UpdateParryBurst(SuccessLook::Look& look);
+	/** @brief パリィの暗転・魔法陣・結晶を進める */
+	void UpdateParry(bool counterActive, SuccessLook::Look& look);
 	void UpdateLook(float realDt, const KCE::Vector3& playerFeet, float slow01, bool counterActive);
 	/** @brief ゲート・サイバー空間・世界の割れを進める */
 	void UpdateWorld(float realDt, float slow01, SuccessLook::Look& look);
@@ -390,7 +370,7 @@ private:
 	bool counterReady_ = false;
 	bool ducked_ = false;
 
-	// 亀裂の付いた相手と、相手から見た当たった点
+	// 成功した相手と、相手から見た当たった点
 	Target target_;
 	KCE::Vector3 contactOffset_{};
 	KCE::Vector3 contact_{};
@@ -399,15 +379,17 @@ private:
 	bool parryPerfect_ = false;
 	// 全部の演出を出すか。連続の途中なら false
 	bool parryFinale_ = true;
-	// 爆発の中心。敵が飛んでいっても、ここに残る
+	// はじける中心と、弾いた時の自機の足元。敵や自機が動いても、ここに残る
 	KCE::Vector3 burst_{};
 	KCE::Vector3 parryFeet_{};
-	KCE::Vector3 parryDirection_{};
-	// 石板をまだ出していないか。影絵が終わってから出す
-	bool slabsPending_ = false;
+	// 敵の体に残る跡の向きを、毎回変える
+	float parrySeed_ = 0.0f;
+	// 結晶をまだ飛ばしていないか。暗転が終わってから飛ばす
+	bool crystalsPending_ = false;
 	float slashAge_ = 1000.0f;
 	KCE::Vector3 slashDirection_ = { 1.0f, 0.0f, 0.0f };
-	bool cracked_ = false;
+	// 敵の体に魔法陣の跡が残っているか
+	bool marked_ = false;
 	// サイバー空間にいるか。ジャスト回避から、反撃の1発目か窓の終わりか被弾まで
 	bool cyberActive_ = false;
 	float cyber_ = 0.0f;
