@@ -62,8 +62,6 @@ public:
 	bool IsActive() const { return active_; }
 	/** @brief 石板が出ている範囲（m）。出ていなければ 0 */
 	float GetRadius() const { return active_ && shape_.plates ? shape_.radius : 0.0f; }
-	/** @brief PARRY_LOOK_TRIAL 床を割ってよい場所か。外側には燭台・柱・縁石がある */
-	static bool IsOnStage(const KCE::Vector3& position);
 
 private:
 	friend class ParrySlabPass;
@@ -104,7 +102,7 @@ private:
 		// x: 種類 y: 上の面からの深さ（0〜1） z: 光の強さ w: 濃さ
 		KCE::Vector4 surface;
 	};
-	static constexpr size_t kMaxVertices = 16384;
+	static constexpr size_t kMaxVertices = 8192;
 
 	/** @brief シェーダー・頂点の枠・控えの絵を作る。最初の1回だけ */
 	bool Create(const KCE::RenderPassContext& ctx);
@@ -116,8 +114,7 @@ private:
 	void PushChunks(const ParrySlabs& slabs);
 	// PARRY_LOOK_TRIAL 案だけの形。中身は ParryLookTrial.cpp
 	void BuildTrial(const ParrySlabs& slabs, const KCE::Vector3& camera);
-	void PushTrialTiles(const ParrySlabs& slabs, const KCE::Vector3& camera);
-	void PushTrialData(const ParrySlabs& slabs);
+	void PushTrialData(const ParrySlabs& slabs, const KCE::Vector3& camera);
 	void PushTrialCrystals(const ParrySlabs& slabs, const KCE::Vector3& camera);
 	void PushQuad(const Vertex& a, const Vertex& b, const Vertex& c, const Vertex& d);
 

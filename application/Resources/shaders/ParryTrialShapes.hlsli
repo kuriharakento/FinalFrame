@@ -1,7 +1,7 @@
 // PARRY_LOOK_TRIAL パリィの試作で使う模様。画面と床の両方から使う
-static const float3 kTrialGold = float3(2.7f, 1.85f, 0.62f);
-static const float3 kTrialWhite = float3(6.0f, 5.0f, 3.1f);
-static const float3 kTrialCyan = float3(0.25f, 2.1f, 3.1f);
+static const float3 kTrialGold = float3(2.05f, 1.24f, 0.24f);
+static const float3 kTrialWhite = float3(3.9f, 2.95f, 1.25f);
+static const float3 kTrialCyan = float3(0.16f, 1.5f, 2.3f);
 
 float TrialHash(float2 p)
 {

@@ -20,18 +20,14 @@ public:
 	float outlineSec = 0.42f;
 	// 反撃まで敵の体に残る回路の濃さ
 	float bodyGlow = 0.8f;
-	// 案A: 回路の線の長さ（m）と消えるまでの秒、床の板の高さ（m）、データ片の数
-	float traceReach = 8.5f;
+	// 案A: 回路の線の長さ（m）と消えるまでの秒、データ片の数
+	float traceReach = 11.0f;
 	float traceSec = 0.55f;
-	float tileLift = 2.0f;
-	int dataPieces = 120;
-	// 案B: 足元の魔法陣の半径（m）と消えるまでの秒、床の高さ（m）、結晶の数
-	float circleRadius = 8.4f;
+	int dataPieces = 170;
+	// 案B: 足元の魔法陣の半径（m）と消えるまでの秒、結晶の数
+	float circleRadius = 10.5f;
 	float circleSec = 0.95f;
-	float slabLift = 1.2f;
-	int crystals = 64;
-	// 飛び散る石のかけらの数。どちらの案も同じ
-	int chunks = 34;
+	int crystals = 120;
 };
 
 /**
@@ -67,7 +63,7 @@ public:
 
 	/** @brief パリィが成立した。以降は Apply が見た目を差し替える */
 	void Start(bool perfect, bool finale, const KCE::Vector3& contact, const KCE::Vector3& direction, const KCE::Vector3& feet);
-	/** @brief 今の案に合わせて、床のめくれ方を差し替える */
+	/** @brief 今の案に合わせて、飛び散る破片を差し替える。床は動かさない */
 	void ApplyShape(ParrySlabs::Shape& shape) const;
 	/**
 	 * @brief 今の案に合わせて、画面の見せ方を差し替える。今の演出を選んでいたら何もしない。

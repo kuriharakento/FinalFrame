@@ -2220,6 +2220,7 @@ void ArenaScene::UpdateParryPractice()
 	// 体力が減りきる前に戻すので、負けも撃破も第2形態も来ない
 	constexpr int kRefillRatio = 2;
 	constexpr float kKeepBossRatio = 0.75f;
+	constexpr Vector3 kPracticeTargetPosition = { 20.0f, 1.0f, -20.0f };
 	ParryLookTrial& trial = ParryLookTrial::GetInstance();
 	if (trial.UpdatePractice())
 	{
@@ -2231,6 +2232,11 @@ void ArenaScene::UpdateParryPractice()
 	if (playerStatus_ && playerStatus_->GetHp() * kRefillRatio < playerStatus_->GetMaxHp())
 	{
 		playerStatus_->SetHp(playerStatus_->GetMaxHp());
+	}
+	// 的は真ん中にあって演出を隠すので、練習の間は端へどける
+	if (target_)
+	{
+		target_->SetPosition(kPracticeTargetPosition);
 	}
 	const ParryLookTrial::Practice kind = trial.GetPractice();
 	Boss& boss = boss_.GetBoss();
@@ -3443,6 +3449,12 @@ void ArenaScene::DrawDebugImGui()
 			ImGui::PushID("parry");
 			parryTuning_.DrawTuningImGui();
 			ImGui::PopID();
+			// PARRY_LOOK_TRIAL
+			if (ImGui::TreeNode("パリィの見た目の試作（案A・案B）"))
+			{
+				ParryLookTrial::GetInstance().GetTuning().DrawTuningImGui();
+				ImGui::TreePop();
+			}
 			if (ImGui::TreeNode("パリィの演出（ヒットストップ・フラッシュ・シェイク・振動。JSON: hit/parry.json）"))
 			{
 				if (ImGui::Button("Save"))

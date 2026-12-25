@@ -102,7 +102,7 @@ struct SlabConstants
 	float glow;
 	// PARRY_LOOK_TRIAL
 	float look;
-	float turn;
+	float padding;
 	Vector4 bodies[ParrySlabs::kMaxBodies];
 };
 constexpr size_t kConstantAlign = 256;
@@ -295,7 +295,6 @@ void ParrySlabPass::Execute(const KCE::RenderPassContext& ctx)
 	constants.radius = slabs.shape_.radius;
 	constants.glow = slabs.shape_.glow;
 	constants.look = static_cast<float>(slabs.shape_.look);
-	constants.turn = std::atan2(slabs.direction_.x, slabs.direction_.z);
 	std::copy(slabs.bodies_.begin(), slabs.bodies_.end(), constants.bodies);
 	std::memcpy(mappedConstants_, &constants, sizeof(constants));
 
@@ -394,10 +393,6 @@ void ParrySlabPass::PushSlabs(const ParrySlabs& slabs, const Vector3& camera)
 			const Vector3 radial = { std::cos(mid), 0.0f, std::sin(mid) };
 			const Vector3 tangent = { -radial.z, 0.0f, radial.x };
 			const float rMid = (r0 + r1) * 0.5f;
-			if (shape.look != 0 && !(ParrySlabs::IsOnStage(slabs.feet_ + Vector3{ std::cos(a0), 0.0f, std::sin(a0) } * r1) && ParrySlabs::IsOnStage(slabs.feet_ + Vector3{ std::cos(a1), 0.0f, std::sin(a1) } * r1)))
-			{
-				continue; // PARRY_LOOK_TRIAL
-			}
 
 			// 内側から順に跳ね上がって、少し止まって、重く落ちる
 			const float t = slabs.age_ - r0 * kWaveSecPerMeter;
