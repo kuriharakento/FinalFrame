@@ -12,6 +12,7 @@
 #include "combat/RushEnemy.h"
 #include "combat/ShooterEnemy.h"
 #include "feedback/GameClockNames.h"
+#include "feedback/ParryLookTrial.h"
 #include "feedback/ParrySlabs.h"
 #include "gameobject/base/GameObject.h"
 #include "gameobject/manager/GameObjectManager.h"
@@ -434,6 +435,7 @@ float SuccessFeedback::PlayParry(const Target& target, const Vector3& contact, c
 	parryFeet_ = playerFeet;
 	parryDirection_ = direction;
 	slabsPending_ = perfect && finale;
+	ParryLookTrial::GetInstance().Start(perfect, finale, contact, direction, playerFeet); // PARRY_LOOK_TRIAL
 	target_ = target;
 	contact_ = contact;
 	contactOffset_ = target.object ? contact - target.object->GetPosition() : Vector3{};
@@ -532,6 +534,7 @@ void SuccessFeedback::PlayBindCut(const Vector3& core, const Vector3& axis)
 // ------------------------------------------------------------
 void SuccessFeedback::Update(float realDt, const Vector3& playerFeet, float slow01, bool counterActive)
 {
+	ParryLookTrial::GetInstance().Update(); // PARRY_LOOK_TRIAL
 	sinceSuccess_ = (std::min)(sinceSuccess_ + realDt, kFinished);
 	if (sinceSuccess_ >= tuning_.duckSec)
 	{
@@ -720,6 +723,7 @@ void SuccessFeedback::UpdateParryBurst(SuccessLook::Look& look)
 		shape.fallSec = tuning_.slabFallSec;
 		shape.glow = tuning_.slabGlow;
 		shape.chunks = tuning_.slabChunks;
+		ParryLookTrial::GetInstance().ApplyShape(shape); // PARRY_LOOK_TRIAL
 		ParrySlabs::GetInstance().Play(parryFeet_, parryDirection_, shape);
 	}
 	// 一瞬で膨らんで、ゆっくりしぼむ
@@ -779,6 +783,8 @@ void SuccessFeedback::UpdateLook(float realDt, const Vector3& playerFeet, float 
 		look.crackFree = 1.0f - Smooth(parryAge_ / (std::max)(tuning_.earlySparkSec, kMinDuration));
 		look.crackCount = kEarlySparkCount;
 	}
+
+	ParryLookTrial::GetInstance().Apply(parryAge_, cracked_, tuning_, look); // PARRY_LOOK_TRIAL
 
 	// 反撃の斬り。走りきってから細くなる
 	const float slash = slashAge_ / (std::max)(tuning_.slashSec, kMinDuration);

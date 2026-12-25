@@ -95,10 +95,21 @@ struct LookConstants
 	float slabRadius;
 	Vector2 cutOrigin;
 	float inkZoom;
-	float padding;
+	// PARRY_LOOK_TRIAL ここから 9 個。消すときは padding を戻して、kConstantCount を 88 にする
+	float trial;
+	float trialAge;
+	float trialLead;
+	float trialSize;
+	float trialReach;
+	float trialSec;
+	float trialSeed;
+	float trialOutline;
+	float trialBody;
+	float trialEarly;
+	float trialPadding[3];
 	KCE::Vector4 bodies[SuccessLook::kMaxBodies];
 };
-constexpr size_t kConstantCount = 88 + 4 * SuccessLook::kMaxBodies;
+constexpr size_t kConstantCount = 100 + 4 * SuccessLook::kMaxBodies;
 static_assert(sizeof(LookConstants) == sizeof(float) * kConstantCount);
 // 定数バッファの大きさは 256 の倍数と決まっている
 constexpr size_t kConstantAlign = 256;
@@ -127,7 +138,8 @@ SuccessLook& SuccessLook::GetInstance()
 void SuccessLook::SetLook(const Look& look)
 {
 	look_ = look;
-	active_ = look.cyber > 0.0f || look.cutSweep >= 0.0f || look.ringGlow > 0.0f || look.dark > 0.0f || look.crackFree > 0.0f || look.crackBody > 0.0f || look.slashWidth > 0.0f || look.pop > 0.0f || look.edgeChroma > 0.0f || look.ink > 0.0f || look.blast > 0.0f || look.rays > 0.0f || look.bolt > 0.0f;
+	active_ = look.cyber > 0.0f || look.cutSweep >= 0.0f || look.ringGlow > 0.0f || look.dark > 0.0f || look.crackFree > 0.0f || look.crackBody > 0.0f || look.slashWidth > 0.0f || look.pop > 0.0f || look.edgeChroma > 0.0f || look.ink > 0.0f || look.blast > 0.0f || look.rays > 0.0f || look.bolt > 0.0f
+		|| look.trial.look != 0; // PARRY_LOOK_TRIAL
 }
 
 void SuccessLook::Stop()
@@ -292,6 +304,17 @@ void SuccessLookPass::Execute(const KCE::RenderPassContext& ctx)
 	constants.slabRadius = look.slabRadius;
 	constants.burst = Project(viewProjection, look.burst, aspect, depth);
 	constants.burstScale = 0.5f / (std::tan(camera->GetFovY() * 0.5f) * (std::max)(depth, kMinDepth));
+	// PARRY_LOOK_TRIAL
+	constants.trial = static_cast<float>(look.trial.look);
+	constants.trialAge = look.trial.age;
+	constants.trialLead = look.trial.lead;
+	constants.trialSize = look.trial.size;
+	constants.trialReach = look.trial.reach;
+	constants.trialSec = look.trial.sec;
+	constants.trialSeed = look.trial.seed;
+	constants.trialOutline = look.trial.outline;
+	constants.trialBody = look.trial.body;
+	constants.trialEarly = look.trial.early ? 1.0f : 0.0f;
 	constants.cutOrigin = { aspect * 0.5f, 0.5f };
 	if (look.cutLife)
 	{

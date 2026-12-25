@@ -30,6 +30,25 @@ public:
 	// サイバー空間で白く縁取る敵の上限。超えた分は背景と同じ見え方になる
 	static constexpr size_t kMaxBodies = 16;
 
+	/** @brief PARRY_LOOK_TRIAL パリィの見た目の試作に渡す値。look が 0 なら何もしない */
+	struct Trial
+	{
+		// 1: 案A 2: 案B
+		int look = 0;
+		// はじけてからの秒。負なら暗転の間。lead は暗転の長さ
+		float age = 0.0f;
+		float lead = 0.0f;
+		// 完璧を 1 とした大きさと、広がる長さ（m）、消えるまでの秒
+		float size = 1.0f;
+		float reach = 0.0f;
+		float sec = 1.0f;
+		bool early = false;
+		float seed = 0.0f;
+		// 輪郭の濃さと、敵の体に残る回路の濃さ
+		float outline = 0.0f;
+		float body = 0.0f;
+	};
+
 	/** @brief 1フレーム分の見せ方。濃さはどれも 0 で何もしない */
 	struct Look
 	{
@@ -106,6 +125,8 @@ public:
 		size_t bodyCount = 0;
 		KCE::Vector3 companion{};
 		float companionRadius = 0.0f;
+		// PARRY_LOOK_TRIAL
+		Trial trial;
 	};
 
 	static SuccessLook& GetInstance();

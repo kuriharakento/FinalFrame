@@ -8,7 +8,8 @@ cbuffer SlabConstants : register(b0)
     float gAge;     // めくれ始めてからの秒
     float gRadius;  // 石板が出る範囲（m）
     float gGlow;
-    float2 gPadding;
+    float gLook;    // PARRY_LOOK_TRIAL 0: 今の演出 1: 案A 2: 案B
+    float gTurn;    // PARRY_LOOK_TRIAL 弾いた向き（ラジアン）
     float4 gBodies[17]; // 床を隠している体。xyz: 中心 w: 半径
 };
 

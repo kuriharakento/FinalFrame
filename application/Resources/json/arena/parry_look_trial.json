@@ -1,0 +1,15 @@
+{
+  "chainSize": 0.42,
+  "earlySize": 0.2,
+  "outlineSec": 0.42,
+  "bodyGlow": 0.8,
+  "traceReach": 8.5,
+  "traceSec": 0.55,
+  "tileLift": 2.0,
+  "dataPieces": 120,
+  "circleRadius": 8.4,
+  "circleSec": 0.95,
+  "slabLift": 1.2,
+  "crystals": 64,
+  "chunks": 34
+}

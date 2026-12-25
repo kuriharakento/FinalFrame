@@ -1,4 +1,5 @@
 #include "GameHud.h"
+#include "feedback/ParryLookTrial.h" // PARRY_LOOK_TRIAL
 #include "HudParts.h"
 #include "UiTheme.h"
 #include "InputDevice.h"
@@ -345,6 +346,7 @@ void GameHud::Update(const HudFrame& frame)
 	SubmitSuccess(dt);
 	SubmitMessage(dt);
 	SubmitCounter(frame.counter);
+	ParryLookTrial::GetInstance().DrawLabel(canvas_); // PARRY_LOOK_TRIAL
 	SubmitWipe();
 	SubmitCinematic(frame.cinematic);
 }

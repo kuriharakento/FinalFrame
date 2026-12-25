@@ -213,6 +213,8 @@ private:
 
 	/** @brief すぐ次に弾ける攻撃が来るか。来るなら、今のパリィは連続の途中として短く見せる */
 	bool HasFollowingParry() const;
+	/** @brief PARRY_LOOK_TRIAL 自由訓練で、パリィできる攻撃を出し続けてもらう */
+	void UpdateParryPractice();
 
 	/**
 	 * @brief パリィが成立した。後隙・反撃の窓・ヒット演出を始める。

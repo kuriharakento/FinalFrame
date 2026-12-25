@@ -64,7 +64,18 @@ cbuffer LookConstants : register(b0)
     float gSlabRadius;      // めくれた石板がある範囲（m）
     float2 gCutOrigin;      // 割れる線が通る点
     float gInkZoom;         // 影絵から爆発の初めまで、当たった点へ寄る割合
-    float gPadding;
+    // PARRY_LOOK_TRIAL
+    float gTrial;           // 0: 今の演出 1: 案A 2: 案B
+    float gTrialAge;        // はじけてからの秒。負なら暗転の間
+    float gTrialLead;       // 暗転の長さ
+    float gTrialSize;       // 完璧を 1 とした大きさ
+    float gTrialReach;      // 広がる長さ（m）
+    float gTrialSec;        // 消えるまでの秒
+    float gTrialSeed;
+    float gTrialOutline;    // 輪郭の濃さ
+    float gTrialBody;       // 敵の体に残る回路の濃さ
+    float gTrialEarly;      // 1 なら早めのパリィ
+    float3 gTrialPadding;
     float4 gBodies[16];     // xyz: 敵の体の中心 w: 半径
 };
 
@@ -380,12 +391,15 @@ float2 Bolts(float2 meters)
     return float2(core, halo);
 }
 
+#include "ParryTrial.hlsli" // PARRY_LOOK_TRIAL
+
 float4 main(PixelInput input) : SV_TARGET
 {
     float2 p = (float2(input.texcoord.x * gAspect, input.texcoord.y) - float2(gAspect * 0.5f, 0.5f)) / (1.0f + gZoom) + float2(gAspect * 0.5f, 0.5f);
     // 影絵の間は、当たった点へ大きく寄る
     const float2 flat = p;
     p = gBurst + (p - gBurst) / (1.0f + gInkZoom);
+    p = TrialWarp(p); // PARRY_LOOK_TRIAL
 
     // 割れた上下は、絵ごとずれる。source はそこに見えている絵の元の位置、すき間なら元の色の世界
     const float2 center = gCutOrigin;
@@ -576,5 +590,6 @@ float4 main(PixelInput input) : SV_TARGET
     {
         color = lerp(color, InkColor(uv, flat - gBurst, world, depth, player), gInk);
     }
+    color = TrialColor(color, uv, p, world, depth, player, enemy); // PARRY_LOOK_TRIAL
     return float4(color, 1.0f);
 }

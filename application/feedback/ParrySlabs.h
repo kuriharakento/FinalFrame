@@ -38,6 +38,12 @@ public:
 		float fallSec = 0.3f;
 		float glow = 1.0f;
 		int chunks = 44;
+		// PARRY_LOOK_TRIAL 見た目の案（0 なら今の演出）、床をめくるか、大きさ、破片の出る点と数
+		int look = 0;
+		bool plates = true;
+		float size = 1.0f;
+		KCE::Vector3 burst{};
+		int pieces = 0;
 	};
 
 	static ParrySlabs& GetInstance();
@@ -55,7 +61,9 @@ public:
 
 	bool IsActive() const { return active_; }
 	/** @brief 石板が出ている範囲（m）。出ていなければ 0 */
-	float GetRadius() const { return active_ ? shape_.radius : 0.0f; }
+	float GetRadius() const { return active_ && shape_.plates ? shape_.radius : 0.0f; }
+	/** @brief PARRY_LOOK_TRIAL 床を割ってよい場所か。外側には燭台・柱・縁石がある */
+	static bool IsOnStage(const KCE::Vector3& position);
 
 private:
 	friend class ParrySlabPass;
@@ -96,7 +104,7 @@ private:
 		// x: 種類 y: 上の面からの深さ（0〜1） z: 光の強さ w: 濃さ
 		KCE::Vector4 surface;
 	};
-	static constexpr size_t kMaxVertices = 8192;
+	static constexpr size_t kMaxVertices = 16384;
 
 	/** @brief シェーダー・頂点の枠・控えの絵を作る。最初の1回だけ */
 	bool Create(const KCE::RenderPassContext& ctx);
@@ -106,6 +114,11 @@ private:
 	void PushSlabs(const ParrySlabs& slabs, const KCE::Vector3& camera);
 	/** @brief 飛び散る石のかけら */
 	void PushChunks(const ParrySlabs& slabs);
+	// PARRY_LOOK_TRIAL 案だけの形。中身は ParryLookTrial.cpp
+	void BuildTrial(const ParrySlabs& slabs, const KCE::Vector3& camera);
+	void PushTrialTiles(const ParrySlabs& slabs, const KCE::Vector3& camera);
+	void PushTrialData(const ParrySlabs& slabs);
+	void PushTrialCrystals(const ParrySlabs& slabs, const KCE::Vector3& camera);
 	void PushQuad(const Vertex& a, const Vertex& b, const Vertex& c, const Vertex& d);
 
 	// 所有しない（Framework が持つ。パイプラインより長く生きる）

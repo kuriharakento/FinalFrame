@@ -78,8 +78,14 @@ float3 FloorColor(float3 rest)
     return kStone;
 }
 
+#include "ParrySlabsTrial.hlsli" // PARRY_LOOK_TRIAL
+
 float4 main(SlabPixel input) : SV_TARGET
 {
+    if (gLook > 0.5f)
+    {
+        return TrialSlab(input); // PARRY_LOOK_TRIAL
+    }
     const float kind = input.surface.x;
     const float glow = input.surface.z;
     const float3 normal = normalize(input.normal);
