@@ -74,6 +74,9 @@ constexpr float kStopSpeedEpsilon = 0.05f;
 constexpr float kInputEpsilon = 0.01f;
 constexpr float kMinDelta = 1e-5f;
 
+// 反撃の1発目で、敵がこれより遠ければ突きで追う（m）
+constexpr float kCounterChaseMeters = 2.6f;
+
 // 部屋
 constexpr float kFloorThickness = 0.2f;
 constexpr Vector4 kFloorColor = { 0.022f, 0.027f, 0.036f, 1.0f };
@@ -369,10 +372,13 @@ void TutorialScene::Initialize()
 	for (size_t i = 0; i < kHitProfileCount; ++i)
 	{
 		LoadHitFeedbackProfile(kHitPaths[i], hitProfiles_[i]);
+		PreloadHitEffects(hitProfiles_[i]);
 	}
 	LoadHitFeedbackProfile(kJustDodgeHitPath, justDodgeProfile_);
 	LoadHitFeedbackProfile(kParryHitPath, parryProfile_);
 	LoadHitFeedbackProfile(kParryEarlyHitPath, parryEarlyProfile_);
+	PreloadHitEffects(parryProfile_);
+	PreloadHitEffects(parryEarlyProfile_);
 	success_.Initialize(manager, &playerModel_);
 
 	// コンボ・回避・パリィ。調整値はアリーナと同じ JSON
@@ -819,6 +825,20 @@ void TutorialScene::UpdatePlayerCombat(float dt)
 	const KCE::Vector2 move = input->GetMoveVector();
 	const Vector3 wish = right * move.x + forward * move.y;
 
+	// 吹き飛ばした敵には、反撃の1発目で踏み込めるようにする
+	const Vector3 position = player_->GetPosition();
+	for (size_t i = 0; success_.IsCounterReady() && i < soldiers_.GetSoldierCount(); ++i)
+	{
+		const NoiseSoldier& soldier = soldiers_.GetSoldier(i);
+		const Vector3 to = { soldier.GetPosition().x - position.x, 0.0f, soldier.GetPosition().z - position.z };
+		const float distance = to.Length();
+		if (soldier.IsAlive() && distance > kCounterChaseMeters && distance <= comboTuning_.thrustAimRange)
+		{
+			combat_.OpenThrustWindow();
+			combat_.SetThrustAim(to / distance, distance - comboTuning_.thrustStopDistance);
+			break;
+		}
+	}
 	combat_.Update(dt, input->IsTriggered(KCE::GameAction::Attack), wish, playerYaw_);
 
 	// 攻撃中の向きはコンボが決める
@@ -1380,7 +1400,7 @@ void TutorialScene::ProcessParry()
 		// 先に崩してから演出を出す（フラッシュの戻り先の色が崩れ色になるように）
 		const bool perfect = timeToActive <= parryTuning_.perfectBeforeSec - parry_.GetStanceElapsed();
 		soldier.ApplyParryBreak(parryTuning_.soldierStaggerSec);
-		soldier.StartReaction(success_.MakeBreak(perfect ? SuccessFeedback::Break::Blow : SuccessFeedback::Break::Deflect, d));
+		soldier.StartReaction(success_.MakeBreak(perfect ? SuccessFeedback::Break::Launch : SuccessFeedback::Break::Deflect, d));
 		TriggerParrySuccess({ soldier.GetGameObject(), soldier.GetPosition(), soldierTuning.bodyRadius }, d, perfect);
 	}
 }
@@ -1400,7 +1420,8 @@ void TutorialScene::TriggerParrySuccess(const SuccessFeedback::Target& target, c
 	context.hasPosition = true;
 	context.direction = direction;
 	context.intensity = parryTuning_.feedbackIntensity * (perfect ? 1.0f : parryTuning_.earlyFeedbackScale);
-	context.hitStopSec = success_.PlayParry(target, context.position, direction, perfect);
+	const Vector3 position = player_->GetPosition();
+	context.hitStopSec = success_.PlayParry(target, context.position, direction, perfect, { position.x, position.y - kPlayerScale.y, position.z });
 	context.semitones = success_.GetSemitones();
 	hitPlayer_.Play(perfect ? parryProfile_ : parryEarlyProfile_, context);
 

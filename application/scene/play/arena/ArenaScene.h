@@ -211,6 +211,9 @@ private:
 	/** @brief 構えの最中に、敵の攻撃の窓が重なっていたらパリィ成立にする */
 	void ProcessParry();
 
+	/** @brief すぐ次に弾ける攻撃が来るか。来るなら、今のパリィは連続の途中として短く見せる */
+	bool HasFollowingParry() const;
+
 	/**
 	 * @brief パリィが成立した。後隙・反撃の窓・ヒット演出を始める。
 	 * @param target 受け止めた敵。object が nullptr なら敵への演出（フラッシュ・ヒットストップ・ノックバック）なし

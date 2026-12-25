@@ -81,10 +81,24 @@ struct LookConstants
 	float zoom;
 	float cutFlash;
 	float cutReveal;
+	float cutLife;
+	Vector2 burst;
+	float burstScale;
+	float burstSeed;
+	float ink;
+	float inkGold;
+	float blast;
+	float rays;
+	float burstFlash;
+	float bolt;
+	float boltReach;
+	float slabRadius;
+	Vector2 cutOrigin;
+	float inkZoom;
 	float padding;
 	KCE::Vector4 bodies[SuccessLook::kMaxBodies];
 };
-constexpr size_t kConstantCount = 72 + 4 * SuccessLook::kMaxBodies;
+constexpr size_t kConstantCount = 88 + 4 * SuccessLook::kMaxBodies;
 static_assert(sizeof(LookConstants) == sizeof(float) * kConstantCount);
 // 定数バッファの大きさは 256 の倍数と決まっている
 constexpr size_t kConstantAlign = 256;
@@ -113,7 +127,7 @@ SuccessLook& SuccessLook::GetInstance()
 void SuccessLook::SetLook(const Look& look)
 {
 	look_ = look;
-	active_ = look.cyber > 0.0f || look.cutSweep >= 0.0f || look.ringGlow > 0.0f || look.dark > 0.0f || look.crackFree > 0.0f || look.crackBody > 0.0f || look.slashWidth > 0.0f || look.pop > 0.0f || look.edgeChroma > 0.0f;
+	active_ = look.cyber > 0.0f || look.cutSweep >= 0.0f || look.ringGlow > 0.0f || look.dark > 0.0f || look.crackFree > 0.0f || look.crackBody > 0.0f || look.slashWidth > 0.0f || look.pop > 0.0f || look.edgeChroma > 0.0f || look.ink > 0.0f || look.blast > 0.0f || look.rays > 0.0f || look.bolt > 0.0f;
 }
 
 void SuccessLook::Stop()
@@ -266,6 +280,27 @@ void SuccessLookPass::Execute(const KCE::RenderPassContext& ctx)
 	constants.zoom = look.zoom;
 	constants.cutFlash = look.cutFlash;
 	constants.cutReveal = look.cutReveal;
+	constants.ink = look.ink;
+	constants.inkZoom = look.inkZoom;
+	constants.inkGold = look.inkGold;
+	constants.blast = look.blast;
+	constants.rays = look.rays;
+	constants.burstFlash = look.burstFlash;
+	constants.bolt = look.bolt;
+	constants.boltReach = look.boltReach;
+	constants.burstSeed = look.burstSeed;
+	constants.slabRadius = look.slabRadius;
+	constants.burst = Project(viewProjection, look.burst, aspect, depth);
+	constants.burstScale = 0.5f / (std::tan(camera->GetFovY() * 0.5f) * (std::max)(depth, kMinDepth));
+	constants.cutOrigin = { aspect * 0.5f, 0.5f };
+	if (look.cutLife)
+	{
+		constants.cutLife = 1.0f;
+		constants.cutOrigin = Project(viewProjection, look.cutOrigin, aspect, ignored);
+		const Vector2 axis = Project(viewProjection, look.cutOrigin + look.cutAxis, aspect, ignored) - constants.cutOrigin;
+		const float axisLength = std::sqrt(axis.x * axis.x + axis.y * axis.y);
+		constants.cutDirection = axisLength > kMinLength ? axis / axisLength : look.cutDirection;
+	}
 	constants.bodyCount = static_cast<float>(look.bodyCount);
 	std::copy(look.bodies.begin(), look.bodies.end(), constants.bodies);
 	constants.invTextureSize = { 1.0f / static_cast<float>(width_), 1.0f / static_cast<float>(height_) };

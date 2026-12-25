@@ -287,6 +287,8 @@ constexpr float kSweepHeight = 0.95f;
 constexpr float kSweepTilt = 0.18f;
 constexpr Vector4 kSlashDeepColor = { 0.15f, 0.5f, 2.0f, 1.0f };
 constexpr Vector4 kSlashEdgeColor = { 4.0f, 5.5f, 6.0f, 1.0f };
+// 反撃の1発目で、敵がこれより遠ければ突きで追う（m）
+constexpr float kCounterChaseMeters = 2.6f;
 // 突きの跡。後ろへ伸びる線の束
 constexpr int kThrustLines = 22;
 constexpr float kThrustSpread = 0.51f;
@@ -440,6 +442,7 @@ void ArenaScene::Initialize()
 	{
 		strcpy_s(hitPaths_[i].data(), kHitPathLength, kHitPaths[i]);
 		LoadHitFeedbackProfile(kHitPaths[i], hitProfiles_[i]);
+		PreloadHitEffects(hitProfiles_[i]);
 	}
 
 	// コンボと敵。調整値は JSON、敵・破片は固定枠を先に作って使い回す
@@ -519,6 +522,8 @@ void ArenaScene::Initialize()
 	strcpy_s(parryPath_.data(), kParryPathLength, kParryHitPath);
 	LoadHitFeedbackProfile(kParryHitPath, parryProfile_);
 	LoadHitFeedbackProfile(kParryEarlyHitPath, parryEarlyProfile_);
+	PreloadHitEffects(parryProfile_);
+	PreloadHitEffects(parryEarlyProfile_);
 	success_.Initialize(manager, &playerModel_);
 
 	// スキル
@@ -1329,8 +1334,10 @@ void ArenaScene::UpdatePlayerCombat(float dt)
 	const KCE::Vector2 move = input->GetMoveVector();
 	const Vector3 wish = right * move.x + forward * move.y;
 
-	// 回避の間は、突きの受付を開け続ける
-	if (dodge_.IsBusy())
+	// 回避の間は、突きの受付を開け続ける。吹き飛ばした敵にも、反撃の1発目で踏み込めるようにする
+	Vector3 nearest;
+	const bool chases = success_.IsCounterReady() && FindNearestEnemy(nearest) && (nearest - player_->GetPosition()).Length() > kCounterChaseMeters;
+	if (dodge_.IsBusy() || chases)
 	{
 		combat_.OpenThrustWindow();
 	}
@@ -2101,7 +2108,7 @@ void ArenaScene::ProcessParry()
 		const bool perfect = timeToActive <= perfectBeforeSec;
 		soldier.ApplyParryBreak(perfect ? parryTuning_.soldierStaggerSec : parryTuning_.earlySoldierStaggerSec);
 		const Vector3 direction = directionTo(soldier.GetPosition());
-		soldier.StartReaction(success_.MakeBreak(perfect ? SuccessFeedback::Break::Blow : SuccessFeedback::Break::Deflect, direction));
+		soldier.StartReaction(success_.MakeBreak(perfect ? SuccessFeedback::Break::Launch : SuccessFeedback::Break::Deflect, direction));
 		TriggerParrySuccess({ soldier.GetGameObject(), soldier.GetPosition(), soldierTuning.bodyRadius }, direction, perfect);
 	}
 
@@ -2125,7 +2132,7 @@ void ArenaScene::ProcessParry()
 		const bool perfect = timeToActive <= perfectBeforeSec;
 		rusher.ApplyParryBreak(perfect ? parryTuning_.rusherRecoverySec : parryTuning_.earlyRusherRecoverySec);
 		const Vector3 direction = directionTo(rusher.GetPosition());
-		rusher.StartReaction(success_.MakeBreak(perfect ? SuccessFeedback::Break::Blow : SuccessFeedback::Break::Deflect, direction));
+		rusher.StartReaction(success_.MakeBreak(perfect ? SuccessFeedback::Break::Launch : SuccessFeedback::Break::Deflect, direction));
 		TriggerParrySuccess({ rusher.GetGameObject(), rusher.GetPosition(), rushTuning.bodyRadius }, direction, perfect);
 	}
 
@@ -2163,6 +2170,47 @@ void ArenaScene::ProcessParry()
 	}
 }
 
+bool ArenaScene::HasFollowingParry() const
+{
+	const Vector3 p = player_->GetPosition();
+	const float margin = kPlayerRadius + parryTuning_.rangeMarginMeters;
+	const auto soon = [this](float timeToActive)
+	{
+		return timeToActive >= -parryTuning_.windowAfterSec && timeToActive <= success_.GetTuning().chainFollowSec;
+	};
+	float timeToActive = 0.0f;
+	Vector3 a;
+	Vector3 b;
+	float radius = 0.0f;
+	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	{
+		if (soldiers_.GetSoldier(i).GetThreat(soldiers_.GetTuning(), timeToActive, a, radius) && soon(timeToActive) && DistanceToSegmentXZ(p, a, a) <= radius + margin)
+		{
+			return true;
+		}
+	}
+	for (size_t i = 0; rushers_.GetTuning().parryable && i < rushers_.GetRusherCount(); ++i)
+	{
+		if (rushers_.GetRusher(i).GetThreat(rushers_.GetTuning(), timeToActive, a, b, radius) && soon(timeToActive)
+			&& DistanceToSegmentXZ(p, a, b) <= radius + margin && DistanceToSegmentXZ(p, a, a) <= parryTuning_.rusherReachMeters)
+		{
+			return true;
+		}
+	}
+	for (size_t i = 0; shooters_.GetTuning().parryable && i < shooters_.GetShooterCount(); ++i)
+	{
+		const ShooterEnemy& shooter = shooters_.GetShooter(i);
+		if (shooter.GetBoltState() == ShooterEnemy::BoltState::Incoming && shooter.GetThreat(shooters_.GetTuning(), timeToActive, a, b, radius)
+			&& soon(timeToActive) && DistanceToSegmentXZ(p, a, b) <= radius + margin)
+		{
+			return true;
+		}
+	}
+	const Boss& boss = boss_.GetBoss();
+	const BossAttackDef* attack = boss.GetCurrentAttack();
+	return attack && attack->parryable && boss.GetThreat(timeToActive, a, b, radius) && soon(boss.GetTimeToPlayer(timeToActive)) && boss.IsThreatInReach(p, margin);
+}
+
 void ArenaScene::TriggerParrySuccess(const SuccessFeedback::Target& target, const Vector3& direction, bool perfect, const Vector3* contactPosition)
 {
 	// 構えを後隙へ。反撃の窓が開く（重なったら始め直し）
@@ -2181,7 +2229,8 @@ void ArenaScene::TriggerParrySuccess(const SuccessFeedback::Target& target, cons
 	context.target = target.object;
 	context.direction = direction;
 	context.intensity = parryTuning_.feedbackIntensity * (perfect ? 1.0f : parryTuning_.earlyFeedbackScale);
-	context.hitStopSec = success_.PlayParry(target, contact, direction, perfect);
+	const Vector3 position = player_->GetPosition();
+	context.hitStopSec = success_.PlayParry(target, contact, direction, perfect, { position.x, position.y - kPlayerScale.y, position.z }, !HasFollowingParry());
 	context.semitones = success_.GetSemitones();
 	hitPlayer_.Play(perfect ? parryProfile_ : parryEarlyProfile_, context);
 
@@ -2661,6 +2710,9 @@ void ArenaScene::ProcessCompanionStrike(const CompanionStrike& strike)
 		{
 			// スローが残ると、縛りの長さが返し方で変わってしまう
 			justDodge_.EndSlow();
+			// お供が飛び込んだ向きに、世界を割る
+			const Vector3 core = boss_.GetBoss().GetCorePosition();
+			success_.PlayBindCut(core, { strike.direction.x, 0.0f, strike.direction.z });
 		}
 		return;
 	}

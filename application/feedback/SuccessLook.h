@@ -55,6 +55,10 @@ public:
 		float cutSlide = 0.0f;
 		float cutTurn = 0.0f;
 		float cutGlow = 0.0f;
+		// お供の力で割れたか。true なら光を緑と暖かい白にして、cutOrigin を通る cutAxis の線で割る
+		bool cutLife = false;
+		KCE::Vector3 cutOrigin{};
+		KCE::Vector3 cutAxis = { 1.0f, 0.0f, 0.0f };
 		// 当たった所の白い光と、すき間から見える元の世界を明るくする割合
 		float cutFlash = 0.0f;
 		float cutReveal = 0.0f;
@@ -71,6 +75,21 @@ public:
 		float crackSeed = 0.0f;
 		// 亀裂を金ではなく白銀にする（早めのパリィ）
 		bool silver = false;
+		// 完璧なパリィ。影絵の濃さと、金と黒に裏返した割合
+		float ink = 0.0f;
+		float inkGold = 0.0f;
+		// 当たった点へ画面が寄る割合
+		float inkZoom = 0.0f;
+		// 爆発の中心と大きさ、光の筋、全体を包む光、稲妻の濃さと長さ（m）、形を変える番号
+		KCE::Vector3 burst{};
+		float blast = 0.0f;
+		float rays = 0.0f;
+		float burstFlash = 0.0f;
+		float bolt = 0.0f;
+		float boltReach = 0.0f;
+		float burstSeed = 0.0f;
+		// 暗くしても石板の色は残す範囲（m）。0 なら石板は無い
+		float slabRadius = 0.0f;
 		// 反撃の斬り。半分の長さと太さ（m）。太さ 0 で出さない
 		KCE::Vector3 slashDirection = { 1.0f, 0.0f, 0.0f };
 		float slashLength = 0.0f;

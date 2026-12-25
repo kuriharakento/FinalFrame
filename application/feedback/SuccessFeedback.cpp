@@ -12,6 +12,7 @@
 #include "combat/RushEnemy.h"
 #include "combat/ShooterEnemy.h"
 #include "feedback/GameClockNames.h"
+#include "feedback/ParrySlabs.h"
 #include "gameobject/base/GameObject.h"
 #include "gameobject/manager/GameObjectManager.h"
 #include "graphics/3d/IRenderable3d.h"
@@ -43,8 +44,16 @@ constexpr float kMinCameraHeight = 0.5f;
 constexpr float kJustLookHeight = 1.3f;
 // 早めの火花の亀裂の本数
 constexpr float kEarlySparkCount = 7.0f;
+// 床の絵を石板に貼るときに避ける、自機の半径（m）
+constexpr float kPlayerHideRadius = 0.7f;
 // 斬りが端まで走る割合
 constexpr float kSlashGrowRatio = 0.22f;
+// 爆発が膨らむ秒、全体を包む光が引く秒、稲妻が伸びる秒
+constexpr float kBlastGrowSec = 0.035f;
+constexpr float kBlastFlashOutSec = 0.07f;
+constexpr float kBoltGrowSec = 0.08f;
+// 影絵の寄りが、爆発に押されて戻る秒
+constexpr float kInkZoomOutSec = 0.12f;
 // ゲートの最初の半径（m）。ここから倍々に広げると、近くも遠くも同じ勢いに見える
 constexpr float kGateStartRadius = 0.4f;
 // 輪が消え始める割合
@@ -53,6 +62,8 @@ constexpr float kRingFadeStart = 0.6f;
 constexpr float kCutFarOpen = 0.95f;
 // 遅くなっている間も、床の光はこの割合の速さで流す
 constexpr float kSlowFlowRatio = 0.3f;
+// 縦に近い線で割れるときは、横に広いぶん遠くまで離す
+constexpr float kCutFarOpenSide = 1.6f;
 constexpr float kCompanionRadius = 1.0f;
 // 斬った瞬間の寄りが戻る速さ（1秒あたり）
 constexpr float kCutZoomDecay = 9.0f;
@@ -65,6 +76,11 @@ constexpr Vector4 kEnemyShardAccent = { 4.6f, 2.4f, 0.4f, 1.0f };
 // 世界を斬ったときの破片。金はパリィの合図なので混ぜない
 constexpr Vector4 kCutShardColor = { 0.5f, 1.5f, 2.6f, 1.0f };
 constexpr Vector4 kCutShardAccent = { 3.4f, 4.0f, 4.6f, 1.0f };
+// お供の力で割れたときの破片。暖かい白と緑
+constexpr Vector4 kLifeShardColor = { 0.35f, 1.9f, 0.5f, 1.0f };
+constexpr Vector4 kLifeShardAccent = { 3.8f, 4.2f, 2.8f, 1.0f };
+// 縛りの線が真横や真上に寄りすぎないように、足す傾き
+constexpr Vector3 kBindCutLean = { 0.0f, -0.8f, 0.0f };
 constexpr Vector3 kAfterimageSpread = { 0.35f, 0.85f, 0.35f };
 constexpr float kAfterimageHeight = 0.9f;
 
@@ -120,6 +136,7 @@ SuccessFeedbackTuning::SuccessFeedbackTuning()
 	Register("counterStopSec", &counterStopSec);
 	Register("chainSec", &chainSec);
 	Register("chainStopScale", &chainStopScale);
+	Register("chainFollowSec", &chainFollowSec);
 	Register("cueHideSec", &cueHideSec);
 	Register("duckVolume", &duckVolume);
 	Register("duckSec", &duckSec);
@@ -130,6 +147,23 @@ SuccessFeedbackTuning::SuccessFeedbackTuning()
 	Register("perfectDarkHoldSec", &perfectDarkHoldSec);
 	Register("perfectDarkOutSec", &perfectDarkOutSec);
 	Register("popSec", &popSec);
+	Register("inkSec", &inkSec);
+	Register("inkGoldSec", &inkGoldSec);
+	Register("inkZoom", &inkZoom);
+	Register("blastSize", &blastSize);
+	Register("blastSec", &blastSec);
+	Register("blastFlash", &blastFlash);
+	Register("raySec", &raySec);
+	Register("boltReach", &boltReach);
+	Register("boltSec", &boltSec);
+	Register("boltStepSec", &boltStepSec);
+	Register("slabLift", &slabLift);
+	Register("slabRadius", &slabRadius);
+	Register("slabHoldSec", &slabHoldSec);
+	Register("slabFallSec", &slabFallSec);
+	Register("slabGlow", &slabGlow);
+	Register("slabChunks", &slabChunks);
+	Register("chainBlastScale", &chainBlastScale);
 	Register("edgeChroma", &edgeChroma);
 	Register("edgeChromaSec", &edgeChromaSec);
 	Register("chainWorldScale", &chainWorldScale);
@@ -161,6 +195,9 @@ SuccessFeedbackTuning::SuccessFeedbackTuning()
 	Register("cutTiltDegrees", &cutTiltDegrees);
 	Register("cutTurnDegrees", &cutTurnDegrees);
 	Register("cutGlow", &cutGlow);
+	Register("bindCutScale", &bindCutScale);
+	Register("bindCutStopSec", &bindCutStopSec);
+	Register("bindCutShards", &bindCutShards);
 	Register("crackLength", &crackLength);
 	Register("crackGrowSec", &crackGrowSec);
 	Register("crackFadeSec", &crackFadeSec);
@@ -194,6 +231,11 @@ SuccessFeedbackTuning::SuccessFeedbackTuning()
 	Register("blowHoldSec", &blowHoldSec);
 	Register("blowReturnSec", &blowReturnSec);
 	Register("blowLift", &blowLift);
+	Register("launchMeters", &launchMeters);
+	Register("launchAirSec", &launchAirSec);
+	Register("launchHeight", &launchHeight);
+	Register("launchFlips", &launchFlips);
+	Register("launchDownSec", &launchDownSec);
 	Register("whiffDegrees", &whiffDegrees);
 	Register("whiffTwistDegrees", &whiffTwistDegrees);
 	Register("whiffHoldSec", &whiffHoldSec);
@@ -252,6 +294,8 @@ void SuccessFeedback::Finalize()
 void SuccessFeedback::Reset()
 {
 	SuccessLook::GetInstance().Stop();
+	ParrySlabs::GetInstance().Stop();
+	slabsPending_ = false;
 	SetDuck(false);
 	if (model_)
 	{
@@ -343,6 +387,19 @@ EnemyMotion::Reaction SuccessFeedback::MakeBreak(Break kind, const Vector3& dire
 		reaction.stretch = 0.32f;
 		reaction.lift = tuning_.blowLift;
 		break;
+	case Break::Launch:
+		// 宙で1回転して、背中から落ちて滑る
+		reaction.pose = EnemyMotion::ReactionPose::ArmsUp;
+		reaction.radians = tuning_.blowDegrees * kDegToRad;
+		reaction.riseSec = 0.1f;
+		reaction.holdSec = tuning_.launchAirSec + tuning_.launchDownSec;
+		reaction.returnSec = tuning_.blowReturnSec;
+		reaction.stretch = 0.3f;
+		reaction.launchMeters = tuning_.launchMeters;
+		reaction.airSec = tuning_.launchAirSec;
+		reaction.airHeight = tuning_.launchHeight;
+		reaction.flips = tuning_.launchFlips;
+		break;
 	case Break::Whiff:
 		reaction.pose = EnemyMotion::ReactionPose::Swung;
 		reaction.radians = tuning_.whiffDegrees * kDegToRad;
@@ -367,9 +424,16 @@ EnemyMotion::Reaction SuccessFeedback::MakeBreak(Break kind, const Vector3& dire
 	return reaction;
 }
 
-float SuccessFeedback::PlayParry(const Target& target, const Vector3& contact, const Vector3& direction, bool perfect)
+float SuccessFeedback::PlayParry(const Target& target, const Vector3& contact, const Vector3& direction, bool perfect, const Vector3& playerFeet, bool finale)
 {
-	const float stop = BeginSuccess(perfect ? tuning_.perfectStopSec : tuning_.earlyStopSec);
+	const float shortStop = BeginSuccess(perfect ? tuning_.perfectStopSec : tuning_.earlyStopSec);
+	// 最後の1発は、続けて弾いた後でも全部見せる
+	const float stop = !perfect ? shortStop : tuning_.perfectStopSec * (finale ? 1.0f : tuning_.chainStopScale);
+	parryFinale_ = finale;
+	burst_ = contact;
+	parryFeet_ = playerFeet;
+	parryDirection_ = direction;
+	slabsPending_ = perfect && finale;
 	target_ = target;
 	contact_ = contact;
 	contactOffset_ = target.object ? contact - target.object->GetPosition() : Vector3{};
@@ -435,10 +499,32 @@ float SuccessFeedback::PlayCounter(const Target& target, const Vector3& contact,
 		cutAge_ = 0.0f;
 		cutScale_ = chained_ ? tuning_.chainWorldScale : 1.0f;
 	}
+	cutLife_ = cutLife_ && !cutsWorld;
 	const Vector3 spread = { target.radius * 0.6f, target.radius * 0.7f, target.radius * 0.6f };
 	SpawnShards(contact, spread, slashDirection, tuning_.counterShards, cutsWorld ? kCutShardColor : kEnemyShardColor, cutsWorld ? kCutShardAccent : kEnemyShardAccent);
 	StartShot(Shot::Counter, contact, slashDirection);
 	return tuning_.counterStopSec;
+}
+
+void SuccessFeedback::PlayBindCut(const Vector3& core, const Vector3& axis)
+{
+	// 反撃が先に斬っていたら cyberActive_ はもう下りている。二重には割らない
+	if (!cyberActive_ || cyber_ <= 0.0f)
+	{
+		return;
+	}
+	cyberActive_ = false;
+	gateAge_ = kFinished;
+	cutAge_ = 0.0f;
+	cutScale_ = tuning_.bindCutScale;
+	cutLife_ = true;
+	cutOrigin_ = core;
+	const float length = std::sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+	cutAxis_ = (length > kMinDuration ? axis / length : Vector3{ 1.0f, 0.0f, 0.0f }) + kBindCutLean;
+	KCE::TimeManager& time = KCE::TimeManager::GetInstance();
+	time.StartHitStop(GameClockNames::kPlayer, tuning_.bindCutStopSec);
+	time.StartHitStop(GameClockNames::kEnemy, tuning_.bindCutStopSec);
+	SpawnShards(core, { 1.0f, 1.0f, 1.0f }, { 0.0f, 1.0f, 0.0f }, tuning_.bindCutShards, kLifeShardColor, kLifeShardAccent);
 }
 
 // ------------------------------------------------------------
@@ -566,8 +652,11 @@ void SuccessFeedback::UpdateWorld(float realDt, float slow01, SuccessLook::Look&
 			const float away = (std::max)(open, 0.0f) * (std::max)(open, 0.0f);
 			const float tilt = tuning_.cutTiltDegrees * kDegToRad;
 			look.cutDirection = { std::cos(tilt), -std::sin(tilt) };
+			look.cutLife = cutLife_;
+			look.cutOrigin = cutOrigin_;
+			look.cutAxis = cutAxis_;
 			look.cutSweep = (std::min)(cutAge_ / sweepSec, 1.0f);
-			look.cutOpen = tuning_.cutGap * crack + kCutFarOpen * away;
+			look.cutOpen = tuning_.cutGap * crack + (cutLife_ ? kCutFarOpenSide : kCutFarOpen) * away;
 			look.cutSlide = tuning_.cutSlide * (crack + 2.0f * away);
 			look.cutTurn = tuning_.cutTurnDegrees * kDegToRad * away;
 			look.cutGlow = tuning_.cutGlow * (1.0f - 0.7f * Smooth(open));
@@ -608,6 +697,43 @@ void SuccessFeedback::UpdateWorld(float realDt, float slow01, SuccessLook::Look&
 	}
 }
 
+void SuccessFeedback::UpdateParryBurst(SuccessLook::Look& look)
+{
+	const float inkEnd = parryFinale_ ? tuning_.inkSec + tuning_.inkGoldSec : 0.0f;
+	if (parryAge_ < inkEnd)
+	{
+		look.ink = 1.0f;
+		look.inkGold = parryAge_ < tuning_.inkSec ? 0.0f : 1.0f;
+		look.burst = burst_;
+		look.inkZoom = tuning_.inkZoom * (0.8f + 0.2f * parryAge_ / (std::max)(inkEnd, kMinDuration));
+		return;
+	}
+	const float age = parryAge_ - inkEnd;
+	look.inkZoom = parryFinale_ ? tuning_.inkZoom * (1.0f - Smooth(age / kInkZoomOutSec)) : 0.0f;
+	if (slabsPending_)
+	{
+		slabsPending_ = false;
+		ParrySlabs::Shape shape;
+		shape.lift = tuning_.slabLift;
+		shape.radius = tuning_.slabRadius;
+		shape.holdSec = tuning_.slabHoldSec;
+		shape.fallSec = tuning_.slabFallSec;
+		shape.glow = tuning_.slabGlow;
+		shape.chunks = tuning_.slabChunks;
+		ParrySlabs::GetInstance().Play(parryFeet_, parryDirection_, shape);
+	}
+	// 一瞬で膨らんで、ゆっくりしぼむ
+	const float size = parryFinale_ ? 1.0f : tuning_.chainBlastScale;
+	const float left = 1.0f - std::clamp(age / (std::max)(tuning_.blastSec * size, kMinDuration), 0.0f, 1.0f);
+	look.burst = burst_;
+	look.blast = tuning_.blastSize * size * left * left * (0.45f + 0.55f * Smooth(age / kBlastGrowSec));
+	look.burstFlash = parryFinale_ ? tuning_.blastFlash * Envelope(age, kBlastGrowSec, 0.0f, kBlastFlashOutSec) : 0.0f;
+	look.rays = size * (1.0f - Smooth(age / (std::max)(tuning_.raySec * size, kMinDuration)));
+	look.boltReach = tuning_.boltReach * size * std::sqrt(std::clamp(age / kBoltGrowSec, 0.0f, 1.0f));
+	look.burstSeed = std::floor(age / (std::max)(tuning_.boltStepSec, kMinDuration)) + static_cast<float>(streak_);
+	look.bolt = 1.0f - Smooth(age / (std::max)(tuning_.boltSec * size, kMinDuration));
+}
+
 void SuccessFeedback::UpdateLook(float realDt, const Vector3& playerFeet, float slow01, bool counterActive)
 {
 	parryAge_ = (std::min)(parryAge_ + realDt, kFinished);
@@ -638,7 +764,8 @@ void SuccessFeedback::UpdateLook(float realDt, const Vector3& playerFeet, float 
 	// 金: 一瞬暗くして、亀裂が1点から走る。敵の体には反撃まで残す
 	if (parryPerfect_)
 	{
-		look.dark = tuning_.perfectDark * Envelope(parryAge_, 0.02f, tuning_.perfectDarkHoldSec, tuning_.perfectDarkOutSec);
+		UpdateParryBurst(look);
+		look.dark = (parryFinale_ ? 1.0f : 0.0f) * tuning_.perfectDark * Envelope(parryAge_, 0.02f, tuning_.perfectDarkHoldSec, tuning_.perfectDarkOutSec);
 		look.crackLength = tuning_.crackLength * size * (0.25f + 0.75f * std::sqrt(std::clamp(parryAge_ / (std::max)(tuning_.crackGrowSec, kMinDuration), 0.0f, 1.0f)));
 		look.crackFree = 1.0f - Smooth((parryAge_ - tuning_.perfectDarkHoldSec) / (std::max)(tuning_.crackFadeSec, kMinDuration));
 		look.crackCount = tuning_.crackCount + tuning_.streakCracks * static_cast<float>(std::clamp(streak_ - 1, 0, kMaxStreakLevel));
@@ -666,6 +793,16 @@ void SuccessFeedback::UpdateLook(float realDt, const Vector3& playerFeet, float 
 	{
 		look.edgeChroma = tuning_.edgeChroma * (1.0f - Smooth(sinceSuccess_ / (std::max)(tuning_.edgeChromaSec, kMinDuration)));
 	}
+	// 石板に貼る床の絵に、体が写り込まないように場所を渡す
+	std::array<Vector4, ParrySlabs::kMaxBodies> hiding{};
+	size_t hidingCount = 0;
+	hiding[hidingCount++] = { playerFeet.x, playerFeet.y + kJustLookHeight * 0.5f, playerFeet.z, kPlayerHideRadius };
+	for (size_t i = 0; i < bodyCount_ && hidingCount < hiding.size(); ++i)
+	{
+		hiding[hidingCount++] = bodies_[i];
+	}
+	ParrySlabs::GetInstance().Update(realDt, hiding.data(), hidingCount);
+	look.slabRadius = ParrySlabs::GetInstance().GetRadius();
 	SuccessLook::GetInstance().SetLook(look);
 }
 
