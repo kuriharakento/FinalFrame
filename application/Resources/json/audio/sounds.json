@@ -41,7 +41,9 @@
       "note": "命中 弱",
       "files": [
         "se/hit_weak_01.wav",
-        "se/hit_weak_02.wav"
+        "se/hit_weak_02.wav",
+        "se/hit_weak_03.wav",
+        "se/hit_weak_04.wav"
       ],
       "layers": [],
       "group": "SE",
@@ -55,7 +57,9 @@
       "note": "命中 中（低い音を重ねる）",
       "files": [
         "se/hit_medium_01.wav",
-        "se/hit_medium_02.wav"
+        "se/hit_medium_02.wav",
+        "se/hit_medium_03.wav",
+        "se/hit_medium_04.wav"
       ],
       "layers": [
         "hit_low"
@@ -70,7 +74,10 @@
       "name": "hit_strong",
       "note": "命中 強（低い音と余韻を重ねる）",
       "files": [
-        "se/hit_strong_01.wav"
+        "se/hit_strong_01.wav",
+        "se/hit_strong_02.wav",
+        "se/hit_strong_03.wav",
+        "se/hit_strong_04.wav"
       ],
       "layers": [
         "hit_low",
@@ -86,7 +93,7 @@
       "name": "hit_low",
       "note": "重ね用: 打撃の低い音",
       "files": [
-        "se/hit_low_01.wav"
+        "se/hit_low_02.wav"
       ],
       "layers": [],
       "group": "SE",
@@ -125,7 +132,8 @@
       "name": "parry",
       "note": "パリィ成立（高い金属音）",
       "files": [
-        "se/parry_01.wav"
+        "se/parry_01.wav",
+        "se/parry_02.wav"
       ],
       "layers": [
         "parry_low",
@@ -141,7 +149,7 @@
       "name": "parry_early",
       "note": "早めのパリィ（軽い金属音）",
       "files": [
-        "se/parry_01.wav"
+        "se/parry_early_01.wav"
       ],
       "layers": [],
       "group": "SE",
