@@ -3,11 +3,16 @@
 #include <cstddef>
 
 #include "combat/EnemyMotion.h"
+#include "feedback/SuccessLook.h"
 #include "math/Vector3.h"
 #include "math/Vector4.h"
 #include "scene/play/arena/ArenaTuning.h"
 
+class BossEncounter;
+class NoiseSoldierField;
 class PlayerModel;
+class RushEnemyField;
+class ShooterEnemyField;
 
 namespace KCE
 {
@@ -49,18 +54,59 @@ public:
 	float streakCracks = 2.0f;
 
 	// ---- 世界の色 ----
-	float justBlue = 0.92f;
-	float justBlueInSec = 0.06f;
-	float justBlueOutSec = 0.3f;
 	float perfectDark = 0.9f;
 	float perfectDarkHoldSec = 0.2f;
 	float perfectDarkOutSec = 0.28f;
-	// 青い世界が割れて広がる速さ（画面の高さ/秒）
-	float waveSpeed = 5.5f;
 	float popSec = 0.28f;
 	// 画面の端だけの色ずれ
 	float edgeChroma = 0.03f;
 	float edgeChromaSec = 0.16f;
+
+	// ---- ジャスト回避のゲートとサイバー空間 ----
+	// 続けて成功したとき（chainSec）、ゲートと割れの秒に掛ける割合
+	float chainWorldScale = 0.55f;
+	// ゲートが足元から世界の端まで開く秒と、開ききる半径（m）
+	float gateSec = 0.15f;
+	float gateReach = 160.0f;
+	// 自機を通り抜けて昇る輪。秒、半径と昇る高さ（m）、明るさ
+	float gateRingSec = 0.3f;
+	float gateRingRadius = 1.15f;
+	float gateRingHeight = 2.6f;
+	float gateRingGlow = 1.0f;
+	// サイバー空間の濃さと、斬らずに時間が切れたときに戻る秒
+	float cyberStrength = 1.0f;
+	float cyberOutSec = 0.4f;
+	// お供の縛りや第2形態に入ったとき、急いで元の色へ戻る秒
+	float cyberQuitSec = 0.12f;
+	// 別世界の間に、敵の攻撃の跡（輪・ひび・破片）を早送りで消す秒
+	float cyberHushSec = 0.12f;
+	// 床の格子の升（m）と明るさ、敵の縁取りの明るさ
+	float cyberGridCell = 1.5f;
+	float cyberGridGlow = 1.0f;
+	float cyberOutline = 1.0f;
+	// 斬る前の溜め。画面の端を暗くする濃さと、画面が寄る割合
+	float cyberVignette = 0.6f;
+	float cyberZoom = 0.07f;
+
+	// ---- 世界を斬る（反撃の1発目） ----
+	// 線が端から端まで走る秒、割れ始めるまでの秒、割れたまま見せる秒、画面の外へ開ききる秒
+	float cutSweepSec = 0.05f;
+	float cutLeadSec = 0.07f;
+	float cutHoldSec = 0.14f;
+	float cutOpenSec = 0.25f;
+	// 斬った瞬間に、当たった所から広がる白い光の濃さと秒
+	float cutFlash = 0.35f;
+	float cutFlashSec = 0.07f;
+	// 斬った瞬間に画面が寄る割合と、すき間から見える元の世界を明るくする割合
+	float cutZoom = 0.05f;
+	float cutReveal = 0.3f;
+	// 見せている間のすき間と、横のずれ（画面の高さが 1）
+	float cutGap = 0.075f;
+	float cutSlide = 0.07f;
+	// 線の傾きと、開きながら回る角度（度）
+	float cutTiltDegrees = 7.0f;
+	float cutTurnDegrees = 9.0f;
+	float cutGlow = 1.0f;
 
 	// ---- 金の亀裂 ----
 	float crackLength = 3.4f;
@@ -111,6 +157,12 @@ public:
 	float whiffTwistDegrees = 16.0f;
 	float whiffHoldSec = 0.18f;
 	float whiffReturnSec = 0.6f;
+	// 世界ごと斬られたとき。見た目だけで、隙の長さは変えない
+	float cutBlowDegrees = 58.0f;
+	float cutBlowTwistDegrees = 42.0f;
+	float cutBlowHoldSec = 0.16f;
+	float cutBlowReturnSec = 0.6f;
+	float cutBlowLift = 0.7f;
 };
 
 /**
@@ -139,6 +191,7 @@ public:
 		Deflect, // 早めのパリィ。腕が弾かれる
 		Blow,    // 完璧なパリィ。腕ごと大きくのけぞる
 		Whiff,   // ジャスト回避。空振りで前へつんのめる
+		Cut,     // 世界ごと斬られた。いちばん大きくのけぞる
 	};
 
 	/**
@@ -185,10 +238,35 @@ public:
 	 */
 	float PlayCounter(const Target& target, const KCE::Vector3& contact, const KCE::Vector3& slashDirection);
 
+	/** @brief 今の反撃が世界を斬ったか。当てた敵を大きくのけぞらせる合図で、1回読んだら消える */
+	bool ConsumeWorldCut()
+	{
+		const bool value = cutHit_;
+		cutHit_ = false;
+		return value;
+	}
+	/** @brief 敵の攻撃の跡を消しきる秒。別世界の外では 0（消さない） */
+	float GetHushSec() const { return cyberActive_ || cutAge_ >= 0.0f ? tuning_.cyberHushSec : 0.0f; }
+
 	/** @brief 連続で成功しているか（2回目から） */
 	bool IsStreak() const { return streak_ > 1; }
-	/** @brief 攻撃を受けた。連続の数を戻す */
-	void BreakStreak() { streak_ = 0; }
+	/** @brief 攻撃を受けた。連続の数を戻して、サイバー空間からも静かに出す */
+	void BreakStreak()
+	{
+		streak_ = 0;
+		cyberActive_ = false;
+	}
+
+	/**
+	 * @brief サイバー空間で縁取る敵を集める。Update の前に毎フレーム呼ぶ。
+	 *
+	 * ボスが見せ場（第2形態・撃破）に入っていたら、サイバー空間を割らずに急いで閉じる。
+	 * @param shooters いないシーンでは nullptr
+	 * @param boss いないシーンでは nullptr
+	 */
+	void MarkEnemies(const NoiseSoldierField& soldiers, const RushEnemyField& rushers, const ShooterEnemyField* shooters, const BossEncounter* boss);
+	/** @brief サイバー空間でも色を残すお供の位置。いるシーンだけ、Update の前に呼ぶ */
+	void MarkCompanion(const KCE::Vector3& position);
 
 	/**
 	 * @brief 1フレーム進める。
@@ -237,6 +315,9 @@ private:
 	void SpawnShards(const KCE::Vector3& center, const KCE::Vector3& spread, const KCE::Vector3& toward, int count, const KCE::Vector4& color, const KCE::Vector4& accent);
 	void UpdateShards(float realDt);
 	void UpdateLook(float realDt, const KCE::Vector3& playerFeet, float slow01, bool counterActive);
+	/** @brief ゲート・サイバー空間・世界の割れを進める */
+	void UpdateWorld(float realDt, float slow01, SuccessLook::Look& look);
+	void MarkBody(const KCE::GameObject* object, const KCE::Vector3& position, float radius);
 	void SetDuck(bool duck);
 
 	SuccessFeedbackTuning tuning_;
@@ -261,11 +342,27 @@ private:
 	float slashAge_ = 1000.0f;
 	KCE::Vector3 slashDirection_ = { 1.0f, 0.0f, 0.0f };
 	bool cracked_ = false;
-	// ジャスト回避の青。成立してから、スローか反撃で消えるまで
-	bool blueActive_ = false;
-	float blue_ = 0.0f;
-	// 青が割れ始めてからの秒。負なら割れていない
-	float waveAge_ = -1.0f;
+	// サイバー空間にいるか。ジャスト回避から、反撃の1発目か窓の終わりか被弾まで
+	bool cyberActive_ = false;
+	float cyber_ = 0.0f;
+	// 急いで閉じている途中か
+	bool quit_ = false;
+	// 反撃が世界を斬った合図
+	bool cutHit_ = false;
+	// ゲートを開く前の濃さ。続けて成功したら、もう中にいる
+	float cyberBefore_ = 0.0f;
+	float cyberTime_ = 0.0f;
+	float gateAge_ = 1000.0f;
+	float gateScale_ = 1.0f;
+	// 世界を斬ってからの秒。負なら斬っていない
+	float cutAge_ = -1.0f;
+	float cutScale_ = 1.0f;
+	// 続けて成功したか（chainSec 以内）
+	bool chained_ = false;
+	std::array<KCE::Vector4, SuccessLook::kMaxBodies> bodies_{};
+	size_t bodyCount_ = 0;
+	KCE::Vector3 companion_{};
+	bool hasCompanion_ = false;
 	// 残像が砕けるまでの残り。負なら出ていない
 	float afterimage_ = -1.0f;
 	KCE::Vector3 afterimagePosition_{};

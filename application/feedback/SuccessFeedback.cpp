@@ -6,9 +6,12 @@
 
 #include "audio/SoundBoard.h"
 #include "base/Camera.h"
+#include "combat/BossEncounter.h"
+#include "combat/NoiseSoldier.h"
 #include "combat/PlayerModel.h"
+#include "combat/RushEnemy.h"
+#include "combat/ShooterEnemy.h"
 #include "feedback/GameClockNames.h"
-#include "feedback/SuccessLook.h"
 #include "gameobject/base/GameObject.h"
 #include "gameobject/manager/GameObjectManager.h"
 #include "graphics/3d/IRenderable3d.h"
@@ -42,12 +45,26 @@ constexpr float kJustLookHeight = 1.3f;
 constexpr float kEarlySparkCount = 7.0f;
 // 斬りが端まで走る割合
 constexpr float kSlashGrowRatio = 0.22f;
+// ゲートの最初の半径（m）。ここから倍々に広げると、近くも遠くも同じ勢いに見える
+constexpr float kGateStartRadius = 0.4f;
+// 輪が消え始める割合
+constexpr float kRingFadeStart = 0.6f;
+// 割れた上下が、傾いていても画面の外へ出きる距離（画面の高さが 1）
+constexpr float kCutFarOpen = 0.95f;
+// 遅くなっている間も、床の光はこの割合の速さで流す
+constexpr float kSlowFlowRatio = 0.3f;
+constexpr float kCompanionRadius = 1.0f;
+// 斬った瞬間の寄りが戻る速さ（1秒あたり）
+constexpr float kCutZoomDecay = 9.0f;
 
 // 残像の色と、砕けた破片。敵の破片は紫に、亀裂の金を混ぜる
 constexpr Vector4 kAfterimageColor = { 0.12f, 1.1f, 3.6f, 1.0f };
 constexpr Vector4 kAfterimageAccent = { 1.2f, 3.6f, 5.0f, 1.0f };
 constexpr Vector4 kEnemyShardColor = { 0.7f, 0.12f, 1.3f, 1.0f };
 constexpr Vector4 kEnemyShardAccent = { 4.6f, 2.4f, 0.4f, 1.0f };
+// 世界を斬ったときの破片。金はパリィの合図なので混ぜない
+constexpr Vector4 kCutShardColor = { 0.5f, 1.5f, 2.6f, 1.0f };
+constexpr Vector4 kCutShardAccent = { 3.4f, 4.0f, 4.6f, 1.0f };
 constexpr Vector3 kAfterimageSpread = { 0.35f, 0.85f, 0.35f };
 constexpr float kAfterimageHeight = 0.9f;
 
@@ -109,16 +126,41 @@ SuccessFeedbackTuning::SuccessFeedbackTuning()
 	Register("streakSec", &streakSec);
 	Register("streakSemitones", &streakSemitones);
 	Register("streakCracks", &streakCracks);
-	Register("justBlue", &justBlue);
-	Register("justBlueInSec", &justBlueInSec);
-	Register("justBlueOutSec", &justBlueOutSec);
 	Register("perfectDark", &perfectDark);
 	Register("perfectDarkHoldSec", &perfectDarkHoldSec);
 	Register("perfectDarkOutSec", &perfectDarkOutSec);
-	Register("waveSpeed", &waveSpeed);
 	Register("popSec", &popSec);
 	Register("edgeChroma", &edgeChroma);
 	Register("edgeChromaSec", &edgeChromaSec);
+	Register("chainWorldScale", &chainWorldScale);
+	Register("gateSec", &gateSec);
+	Register("gateReach", &gateReach);
+	Register("gateRingSec", &gateRingSec);
+	Register("gateRingRadius", &gateRingRadius);
+	Register("gateRingHeight", &gateRingHeight);
+	Register("gateRingGlow", &gateRingGlow);
+	Register("cyberStrength", &cyberStrength);
+	Register("cyberOutSec", &cyberOutSec);
+	Register("cyberQuitSec", &cyberQuitSec);
+	Register("cyberHushSec", &cyberHushSec);
+	Register("cyberGridCell", &cyberGridCell);
+	Register("cyberGridGlow", &cyberGridGlow);
+	Register("cyberOutline", &cyberOutline);
+	Register("cyberVignette", &cyberVignette);
+	Register("cyberZoom", &cyberZoom);
+	Register("cutSweepSec", &cutSweepSec);
+	Register("cutLeadSec", &cutLeadSec);
+	Register("cutHoldSec", &cutHoldSec);
+	Register("cutOpenSec", &cutOpenSec);
+	Register("cutFlash", &cutFlash);
+	Register("cutFlashSec", &cutFlashSec);
+	Register("cutZoom", &cutZoom);
+	Register("cutReveal", &cutReveal);
+	Register("cutGap", &cutGap);
+	Register("cutSlide", &cutSlide);
+	Register("cutTiltDegrees", &cutTiltDegrees);
+	Register("cutTurnDegrees", &cutTurnDegrees);
+	Register("cutGlow", &cutGlow);
 	Register("crackLength", &crackLength);
 	Register("crackGrowSec", &crackGrowSec);
 	Register("crackFadeSec", &crackFadeSec);
@@ -156,6 +198,11 @@ SuccessFeedbackTuning::SuccessFeedbackTuning()
 	Register("whiffTwistDegrees", &whiffTwistDegrees);
 	Register("whiffHoldSec", &whiffHoldSec);
 	Register("whiffReturnSec", &whiffReturnSec);
+	Register("cutBlowDegrees", &cutBlowDegrees);
+	Register("cutBlowTwistDegrees", &cutBlowTwistDegrees);
+	Register("cutBlowHoldSec", &cutBlowHoldSec);
+	Register("cutBlowReturnSec", &cutBlowReturnSec);
+	Register("cutBlowLift", &cutBlowLift);
 }
 
 // ------------------------------------------------------------
@@ -224,9 +271,14 @@ void SuccessFeedback::Reset()
 	parryAge_ = kFinished;
 	slashAge_ = kFinished;
 	cracked_ = false;
-	blueActive_ = false;
-	blue_ = 0.0f;
-	waveAge_ = -1.0f;
+	cyberActive_ = false;
+	quit_ = false;
+	cutHit_ = false;
+	cyber_ = 0.0f;
+	gateAge_ = kFinished;
+	cutAge_ = -1.0f;
+	bodyCount_ = 0;
+	hasCompanion_ = false;
 	afterimage_ = -1.0f;
 	shot_ = Shot::None;
 }
@@ -246,12 +298,12 @@ void SuccessFeedback::SetDuck(bool duck)
 // ------------------------------------------------------------
 float SuccessFeedback::BeginSuccess(float stopSec)
 {
-	const bool chained = sinceSuccess_ < tuning_.chainSec;
+	chained_ = sinceSuccess_ < tuning_.chainSec;
 	streak_ = sinceSuccess_ < tuning_.streakSec ? streak_ + 1 : 1;
 	sinceSuccess_ = 0.0f;
 	counterReady_ = true;
 	SetDuck(true);
-	return chained ? stopSec * tuning_.chainStopScale : stopSec;
+	return chained_ ? stopSec * tuning_.chainStopScale : stopSec;
 }
 
 Vector3 SuccessFeedback::GetContactPoint(const Target& target, const Vector3& direction)
@@ -300,6 +352,17 @@ EnemyMotion::Reaction SuccessFeedback::MakeBreak(Break kind, const Vector3& dire
 		reaction.returnSec = tuning_.whiffReturnSec;
 		reaction.stretch = 0.2f;
 		break;
+	case Break::Cut:
+		// 止めの間に崩れきって、割れたすき間から大きくのけぞった姿が見える
+		reaction.pose = EnemyMotion::ReactionPose::ArmsUp;
+		reaction.radians = tuning_.cutBlowDegrees * kDegToRad;
+		reaction.twist = tuning_.cutBlowTwistDegrees * kDegToRad;
+		reaction.riseSec = 0.12f;
+		reaction.holdSec = tuning_.cutBlowHoldSec;
+		reaction.returnSec = tuning_.cutBlowReturnSec;
+		reaction.stretch = 0.35f;
+		reaction.lift = tuning_.cutBlowLift;
+		break;
 	}
 	return reaction;
 }
@@ -313,8 +376,8 @@ float SuccessFeedback::PlayParry(const Target& target, const Vector3& contact, c
 	parryAge_ = 0.0f;
 	parryPerfect_ = perfect;
 	cracked_ = perfect;
-	// 青が残っていたら、金と混ざらないように引く
-	blueActive_ = false;
+	// サイバー空間が残っていたら、金と混ざらないように引く
+	cyberActive_ = false;
 	slashAge_ = kFinished;
 	if (perfect)
 	{
@@ -334,8 +397,14 @@ void SuccessFeedback::PlayJustDodge(const Target& target, const Vector3& from, f
 	contactOffset_ = {};
 	parryAge_ = kFinished;
 	cracked_ = false;
-	blueActive_ = true;
-	waveAge_ = -1.0f;
+	cyberActive_ = true;
+	quit_ = false;
+	cyberBefore_ = cutAge_ < 0.0f ? cyber_ : 0.0f;
+	cyber_ = tuning_.cyberStrength;
+	cyberTime_ = 0.0f;
+	gateAge_ = 0.0f;
+	gateScale_ = chained_ ? tuning_.chainWorldScale : 1.0f;
+	cutAge_ = -1.0f;
 	afterimage_ = tuning_.afterimageSec;
 	afterimagePosition_ = from;
 	if (model_)
@@ -356,12 +425,18 @@ float SuccessFeedback::PlayCounter(const Target& target, const Vector3& contact,
 	slashDirection_ = slashDirection;
 	cracked_ = false;
 	parryAge_ = kFinished;
-	if (blue_ > 0.0f)
+	// サイバー空間にいるときだけ、世界ごと斬る
+	const bool cutsWorld = cyberActive_ && cyber_ > 0.0f;
+	cutHit_ = cutsWorld;
+	if (cutsWorld)
 	{
-		waveAge_ = 0.0f;
+		cyberActive_ = false;
+		gateAge_ = kFinished;
+		cutAge_ = 0.0f;
+		cutScale_ = chained_ ? tuning_.chainWorldScale : 1.0f;
 	}
 	const Vector3 spread = { target.radius * 0.6f, target.radius * 0.7f, target.radius * 0.6f };
-	SpawnShards(contact, spread, slashDirection, tuning_.counterShards, kEnemyShardColor, kEnemyShardAccent);
+	SpawnShards(contact, spread, slashDirection, tuning_.counterShards, cutsWorld ? kCutShardColor : kEnemyShardColor, cutsWorld ? kCutShardAccent : kEnemyShardAccent);
 	StartShot(Shot::Counter, contact, slashDirection);
 	return tuning_.counterStopSec;
 }
@@ -405,6 +480,135 @@ void SuccessFeedback::Update(float realDt, const Vector3& playerFeet, float slow
 	UpdateLook(realDt, playerFeet, slow01, counterActive);
 }
 
+void SuccessFeedback::MarkBody(const KCE::GameObject* object, const Vector3& position, float radius)
+{
+	if (object && bodyCount_ < bodies_.size())
+	{
+		bodies_[bodyCount_++] = { position.x, position.y, position.z, radius };
+	}
+}
+
+void SuccessFeedback::MarkEnemies(const NoiseSoldierField& soldiers, const RushEnemyField& rushers, const ShooterEnemyField* shooters, const BossEncounter* boss)
+{
+	bodyCount_ = 0;
+	if (boss && boss->GetBoss().GetGameObject())
+	{
+		// ボスの見せ場は元の色で見せる。割れている途中なら、割れきるほうが早い
+		const Boss::State state = boss->GetBoss().GetState();
+		if (cyberActive_ && (state == Boss::State::PhaseShift || state == Boss::State::Defeated))
+		{
+			cyberActive_ = false;
+			quit_ = true;
+		}
+	}
+	// 16体を超えても、ボスだけは必ず縁取る
+	if (boss && boss->GetBoss().IsAlive())
+	{
+		MarkBody(boss->GetBoss().GetGameObject(), boss->GetBoss().GetPosition(), boss->GetBoss().GetBodyRadius());
+	}
+	for (size_t i = 0; i < soldiers.GetSoldierCount(); ++i)
+	{
+		const NoiseSoldier& soldier = soldiers.GetSoldier(i);
+		if (soldier.IsAlive())
+		{
+			MarkBody(soldier.GetGameObject(), soldier.GetPosition(), soldiers.GetTuning().bodyRadius);
+		}
+	}
+	for (size_t i = 0; i < rushers.GetRusherCount(); ++i)
+	{
+		const RushEnemy& rusher = rushers.GetRusher(i);
+		if (rusher.IsAlive())
+		{
+			MarkBody(rusher.GetGameObject(), rusher.GetPosition(), rushers.GetTuning().bodyRadius);
+		}
+	}
+	for (size_t i = 0; shooters && i < shooters->GetShooterCount(); ++i)
+	{
+		const ShooterEnemy& shooter = shooters->GetShooter(i);
+		if (shooter.IsAlive())
+		{
+			MarkBody(shooter.GetGameObject(), shooter.GetPosition(), shooters->GetTuning().bodyRadius);
+		}
+	}
+}
+
+void SuccessFeedback::MarkCompanion(const Vector3& position)
+{
+	companion_ = position;
+	hasCompanion_ = true;
+}
+
+void SuccessFeedback::UpdateWorld(float realDt, float slow01, SuccessLook::Look& look)
+{
+	cyberTime_ += realDt * (1.0f - (1.0f - kSlowFlowRatio) * slow01);
+	gateAge_ = (std::min)(gateAge_ + realDt, kFinished);
+
+	// 反撃の窓が閉じたら、割らずに静かに戻る
+	cyberActive_ = cyberActive_ && counterReady_;
+	const float gate = gateAge_ / (std::max)(tuning_.gateSec * gateScale_, kMinDuration);
+	float zoomLeft = 1.0f;
+	if (cutAge_ >= 0.0f)
+	{
+		cutAge_ += realDt;
+		const float sweepSec = (std::max)(tuning_.cutSweepSec * cutScale_, kMinDuration);
+		const float leadSec = tuning_.cutLeadSec * cutScale_;
+		const float holdSec = (std::max)(tuning_.cutHoldSec * cutScale_, kMinDuration);
+		const float openSec = (std::max)(tuning_.cutOpenSec * cutScale_, kMinDuration);
+		const float open = (cutAge_ - leadSec - holdSec) / openSec;
+		if (open >= 1.0f)
+		{
+			cutAge_ = -1.0f;
+			cyber_ = 0.0f;
+		}
+		else
+		{
+			// 線だけが走る → 遅れて割れて止まる → 一気に開いて画面の外へ
+			const float crack = 1.0f - std::pow(1.0f - std::clamp((cutAge_ - leadSec) / holdSec, 0.0f, 1.0f), 3.0f);
+			const float away = (std::max)(open, 0.0f) * (std::max)(open, 0.0f);
+			const float tilt = tuning_.cutTiltDegrees * kDegToRad;
+			look.cutDirection = { std::cos(tilt), -std::sin(tilt) };
+			look.cutSweep = (std::min)(cutAge_ / sweepSec, 1.0f);
+			look.cutOpen = tuning_.cutGap * crack + kCutFarOpen * away;
+			look.cutSlide = tuning_.cutSlide * (crack + 2.0f * away);
+			look.cutTurn = tuning_.cutTurnDegrees * kDegToRad * away;
+			look.cutGlow = tuning_.cutGlow * (1.0f - 0.7f * Smooth(open));
+			look.cutFlash = tuning_.cutFlash * (1.0f - Smooth(cutAge_ / (std::max)(tuning_.cutFlashSec * cutScale_, kMinDuration) * 2.0f - 1.0f));
+			look.cutReveal = tuning_.cutReveal * (1.0f - Smooth(open));
+			look.zoom = tuning_.cutZoom * std::exp(-cutAge_ * kCutZoomDecay);
+			zoomLeft = 1.0f - Smooth(open);
+		}
+	}
+	else if (!cyberActive_)
+	{
+		cyber_ = (std::max)(cyber_ - realDt * tuning_.cyberStrength / (std::max)(quit_ ? tuning_.cyberQuitSec : tuning_.cyberOutSec, kMinDuration), 0.0f);
+	}
+	look.cyber = cyber_;
+	look.cyberOutside = cyber_;
+	look.time = cyberTime_;
+	look.gridCell = tuning_.cyberGridCell;
+	look.gridGlow = tuning_.cyberGridGlow;
+	look.outline = tuning_.cyberOutline;
+	look.vignette = tuning_.cyberVignette;
+	look.zoom += tuning_.cyberZoom * cyber_ * zoomLeft * (std::max)(Smooth(gate), cyberBefore_);
+	look.bodies = bodies_;
+	look.bodyCount = bodyCount_;
+	look.companion = companion_;
+	look.companionRadius = hasCompanion_ ? kCompanionRadius : 0.0f;
+
+	if (gate < 1.0f)
+	{
+		look.gateRadius = kGateStartRadius * std::pow((std::max)(tuning_.gateReach / kGateStartRadius, 1.0f), gate);
+		look.cyberOutside = (std::min)(cyberBefore_, cyber_);
+	}
+	const float ring = gateAge_ / (std::max)(tuning_.gateRingSec * gateScale_, kMinDuration);
+	if (ring < 1.0f)
+	{
+		look.ringHeight = tuning_.gateRingHeight * ring;
+		look.ringRadius = tuning_.gateRingRadius;
+		look.ringGlow = tuning_.gateRingGlow * (1.0f - Smooth((ring - kRingFadeStart) / (1.0f - kRingFadeStart)));
+	}
+}
+
 void SuccessFeedback::UpdateLook(float realDt, const Vector3& playerFeet, float slow01, bool counterActive)
 {
 	parryAge_ = (std::min)(parryAge_ + realDt, kFinished);
@@ -430,30 +634,7 @@ void SuccessFeedback::UpdateLook(float realDt, const Vector3& playerFeet, float 
 
 	const float size = std::clamp(target_.radius / kFullSizeRadius, kMinSizeRatio, 1.0f);
 
-	// 青: スローが効いている間だけ。反撃が当たったら、割れて戻る
-	if (waveAge_ >= 0.0f)
-	{
-		waveAge_ += realDt;
-		look.wave = tuning_.waveSpeed * waveAge_;
-		// 画面の端から端まで届けば終わり
-		constexpr float kWaveEnd = 2.4f;
-		if (look.wave >= kWaveEnd)
-		{
-			waveAge_ = -1.0f;
-			look.wave = -1.0f;
-			blueActive_ = false;
-			blue_ = 0.0f;
-		}
-	}
-	else
-	{
-		blueActive_ = blueActive_ && slow01 > 0.0f;
-		const float goal = blueActive_ ? tuning_.justBlue * (std::min)(slow01 * 1.6f, 1.0f) : 0.0f;
-		const float sec = goal > blue_ ? tuning_.justBlueInSec : tuning_.justBlueOutSec;
-		const float step = realDt / (std::max)(sec, kMinDuration);
-		blue_ += std::clamp(goal - blue_, -step, step);
-	}
-	look.blue = blue_;
+	UpdateWorld(realDt, slow01, look);
 
 	// 金: 一瞬暗くして、亀裂が1点から走る。敵の体には反撃まで残す
 	if (parryPerfect_)
@@ -482,7 +663,7 @@ void SuccessFeedback::UpdateLook(float realDt, const Vector3& playerFeet, float 
 		look.slashWidth = tuning_.slashWidth * (1.0f - slash) * (1.0f - slash);
 	}
 	look.pop = 1.0f - Smooth(slashAge_ / (std::max)(tuning_.popSec, kMinDuration));
-	if (parryPerfect_ || blueActive_)
+	if (parryPerfect_ || cyberActive_)
 	{
 		look.edgeChroma = tuning_.edgeChroma * (1.0f - Smooth(sinceSuccess_ / (std::max)(tuning_.edgeChromaSec, kMinDuration)));
 	}

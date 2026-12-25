@@ -1,11 +1,15 @@
 #pragma once
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <d3d12.h>
 #include <memory>
 #include <wrl.h>
 
 #include "graphics/pipeline/IRenderPass.h"
+#include "math/Vector2.h"
 #include "math/Vector3.h"
+#include "math/Vector4.h"
 
 namespace KCE
 {
@@ -23,11 +27,40 @@ class RenderTexture;
 class SuccessLook
 {
 public:
+	// サイバー空間で白く縁取る敵の上限。超えた分は背景と同じ見え方になる
+	static constexpr size_t kMaxBodies = 16;
+
 	/** @brief 1フレーム分の見せ方。濃さはどれも 0 で何もしない */
 	struct Look
 	{
-		// 自機以外を青く沈める濃さ
-		float blue = 0.0f;
+		// サイバー空間の濃さ。outside は、開いている途中のゲートの外側の濃さ
+		float cyber = 0.0f;
+		float cyberOutside = 0.0f;
+		// ゲートが開いた半径（m）。負なら開ききっている
+		float gateRadius = -1.0f;
+		// 自機を通り抜ける輪の、足元からの高さ・半径（m）と明るさ
+		float ringHeight = 0.0f;
+		float ringRadius = 0.0f;
+		float ringGlow = 0.0f;
+		// サイバー空間の床の格子（升の m と明るさ）、敵の縁取りの明るさ、流れた時間
+		float gridCell = 1.0f;
+		float gridGlow = 0.0f;
+		float outline = 0.0f;
+		float time = 0.0f;
+		// 世界を斬る線。向き（画面の横が x、下が y）と、走った割合。負なら斬っていない
+		KCE::Vector2 cutDirection = { 1.0f, 0.0f };
+		float cutSweep = -1.0f;
+		// 割れた上下が離れる・横へずれる量（画面の高さが 1）と、傾き（ラジアン）、光の強さ
+		float cutOpen = 0.0f;
+		float cutSlide = 0.0f;
+		float cutTurn = 0.0f;
+		float cutGlow = 0.0f;
+		// 当たった所の白い光と、すき間から見える元の世界を明るくする割合
+		float cutFlash = 0.0f;
+		float cutReveal = 0.0f;
+		// サイバー空間の端を暗くする濃さと、画面が寄る割合
+		float vignette = 0.0f;
+		float zoom = 0.0f;
 		// 金の光だけ残して暗くする濃さ
 		float dark = 0.0f;
 		// 亀裂の長さ（m）・濃さ・本数。free は敵の外まで、body は敵の体にだけ出る
@@ -42,8 +75,6 @@ public:
 		KCE::Vector3 slashDirection = { 1.0f, 0.0f, 0.0f };
 		float slashLength = 0.0f;
 		float slashWidth = 0.0f;
-		// 青い世界が割れて戻る波の半径（画面の高さが 1）。負なら波なし
-		float wave = -1.0f;
 		float pop = 0.0f;
 		float edgeChroma = 0.0f;
 		// 当たった点、自機の足元、敵の体の中心と半径
@@ -51,6 +82,11 @@ public:
 		KCE::Vector3 player{};
 		KCE::Vector3 enemy{};
 		float enemyRadius = 0.0f;
+		// サイバー空間で縁取る敵（xyz: 体の中心 w: 半径）と、色を残すお供。お供は半径 0 でいない扱い
+		std::array<KCE::Vector4, kMaxBodies> bodies{};
+		size_t bodyCount = 0;
+		KCE::Vector3 companion{};
+		float companionRadius = 0.0f;
 	};
 
 	static SuccessLook& GetInstance();
@@ -94,5 +130,9 @@ private:
 	uint32_t height_ = 0;
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline_;
+	// GPU は毎フレーム待ってから次へ進むので、1つを使い回せる
+	Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer_;
+	// constantBuffer_ の中身。Map したままで、constantBuffer_ と同じだけ生きる
+	void* mappedConstants_ = nullptr;
 	bool created_ = false;
 };
