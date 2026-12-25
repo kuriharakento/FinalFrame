@@ -9,8 +9,14 @@ BossTuning::BossTuning()
 	Register("distanceTolerance", &distanceTolerance);
 	Register("idleSecMin", &idleSecMin);
 	Register("idleSecMax", &idleSecMax);
+	Register("turnSpeedDegrees", &turnSpeedDegrees);
+	Register("aimTurnSpeedDegrees", &aimTurnSpeedDegrees);
+	Register("backstepDistance", &backstepDistance);
+	Register("backstepSec", &backstepSec);
+	Register("idleExtraSec", &idleExtraSec);
 	Register("staggerMax", &staggerMax);
 	Register("staggerOnParry", &staggerOnParry);
+	Register("staggerMidParryScale", &staggerMidParryScale);
 	Register("staggerOnCounterHit", &staggerOnCounterHit);
 	Register("staggerOnHit", &staggerOnHit);
 	Register("staggerDecayDelaySec", &staggerDecayDelaySec);
@@ -23,6 +29,11 @@ BossTuning::BossTuning()
 	Register("coreDamageMultiplier", &coreDamageMultiplier);
 	Register("coreHp", &coreHp);
 	Register("coreBreakDamage", &coreBreakDamage);
+	Register("coreBreakSec", &coreBreakSec);
+	Register("coreBreakSlide", &coreBreakSlide);
+	Register("parryKnockDistance", &parryKnockDistance);
+	Register("parryKnockMidDistance", &parryKnockMidDistance);
+	Register("parryKnockSec", &parryKnockSec);
 	Register("hardenEnabled", &hardenEnabled);
 	Register("hardenFlashSec", &hardenFlashSec);
 	Register("deflectRecoilScale", &deflectRecoilScale);
@@ -30,6 +41,8 @@ BossTuning::BossTuning()
 	Register("phase2HpRatio", &phase2HpRatio);
 	Register("phase2SpeedScale", &phase2SpeedScale);
 	Register("phaseShiftSec", &phaseShiftSec);
+	Register("chainWindupSec", &chainWindupSec);
+	Register("chainGapSec", &chainGapSec);
 	Register("defeatSlowDelaySec", &defeatSlowDelaySec);
 	Register("defeatSlowScale", &defeatSlowScale);
 	Register("defeatSlowSec", &defeatSlowSec);

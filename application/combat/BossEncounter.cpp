@@ -599,7 +599,8 @@ bool BossEncounter::ProcessParry(const Vector3& playerPosition, float margin, fl
 	}
 	// 崩しゲージ。満タンならそのままダウンへ入る
 	outPerfect = timeToActive <= perfectBeforeSec;
-	boss_.AddStagger(tuning_.staggerOnParry * (outPerfect ? 1.0f : earlyStaggerScale));
+	const float strikeScale = boss_.IsParryBroken() ? 1.0f : tuning_.staggerMidParryScale;
+	boss_.AddStagger(tuning_.staggerOnParry * strikeScale * (outPerfect ? 1.0f : earlyStaggerScale));
 	outDirection = distance > kDirectionEpsilon ? Vector3{ dx / distance, 0.0f, dz / distance } : Vector3{ 0.0f, 0.0f, 0.0f };
 	outObject = boss_.GetGameObject();
 	return true;

@@ -203,6 +203,12 @@ BOSS_POSES = {
     "wave": (48, 34, 34, 40),
     # 打ち終わり: 両腕を前へ叩きつける
     "strike": (-66, -12, 0, 0),
+    # 崩れた: 腕を投げ出して、下あごが落ちる
+    "down": (-58, 62, 10, 34),
+    # 手をついて起きる: 腕を体の下へ突っ張る
+    "brace": (-78, 16, 4, 6),
+    # 第2形態の素立ち: 腕を開いて、口が半開きになる
+    "prowl": (-20, 42, 12, 16),
 }
 # 腕の付け根と、あごの支点
 SHOULDER = (1.06, 0.10, 0.58)
@@ -221,13 +227,14 @@ def boss(pose=None):
     """コマ喰い。胴が丸ごと口になっている、角と大きな腕の獣。口の中は boss_maw が光る。"""
     swing, spread, upper, lower = BOSS_POSES[pose]
     p = []
-    # 浮いた下半身。背骨の節と、食べ残したコマの帯が垂れる
+    # 浮いた下半身。背骨の節から、欠けたデータの粒がこぼれる
     spike(p, (0, 0.10, -0.55), (0, 0.20, -1.76), 0.40, DARK, sides=6)
     for i, width in enumerate((0.74, 0.54, 0.36)):
         box(p, (0, 0.12 + i * 0.03, -0.72 - i * 0.30), (width, 0.40 - i * 0.07, 0.13), ARMOR, rotate=(-10, 0, 0), taper=0.8)
     for side in (-1, 1):
         for i in range(3):
-            quad_loop(p, (side * (0.50 + i * 0.05), 0.16 + i * 0.05, -0.74 - i * 0.29), (0.13, 0.125), 0.035, 0.03, PALE)
+            box(p, (side * (0.46 + i * 0.05), 0.16 + i * 0.05, -0.74 - i * 0.29), (0.15 - i * 0.03,) * 3, PALE)
+            box(p, (side * (0.62 + i * 0.03), 0.20 + i * 0.05, -0.86 - i * 0.29), (0.07,) * 3, PALE)
     # 胴。背中側だけに厚みを置いて、前を口として開ける
     box(p, (0, 0.30, 0.22), (1.00, 0.46, 1.16), DARK, taper=1.30)
     for side in (-1, 1):
@@ -275,8 +282,7 @@ def boss_maw(pose=None):
     swing, spread, upper, _ = BOSS_POSES[pose]
     p = []
     box(p, (0, 0.05, 0.20), (0.96, 0.06, 0.86), EMBER, taper=1.12)
-    # のどの奥の核。喰ったコマの形
-    quad_loop(p, (0, 0.0, 0.20), (0.34, 0.25), 0.07, 0.05, GLOW)
+    # のどの奥の核
     box(p, (0, 0.0, 0.20), (0.14, 0.05, 0.14), GLOW, rotate=(0, 45, 0))
     for i in range(4):
         box(p, (0, 0.60, 0.58 - i * 0.31), (0.36 - i * 0.05, 0.05, 0.05), GLOW)
@@ -294,14 +300,24 @@ def boss_maw(pose=None):
     return p, (1.4, 1.8, 1.4)
 
 
-def boss_frame():
-    """背中で回るフィルムのコマ1枚。±1 の枠いっぱいに作る。"""
+# 欠けた板の並び。# が残っている所
+FRAGMENTS = {
+    "a": ("..##.", ".###.", "#####", ".###.", ".#..."),
+    "b": ("#....", "##.#.", ".###.", "..###", "...#."),
+}
+
+
+def boss_fragment(shape):
+    """背中に浮く、欠けたデータのかけら。四角い粒が抜け落ちた板。±1 の枠に収める。"""
     p = []
-    quad_loop(p, (0, 0, 0), (1.0, 0.74), 0.13, 0.10, PALE)
-    # 送り穴のある両端
-    for side in (-1, 1):
-        for i in range(4):
-            box(p, (side * 0.76, 0, -0.45 + i * 0.30), (0.12, 0.10, 0.12), PALE)
+    for row, line in enumerate(FRAGMENTS[shape]):
+        for column, cell in enumerate(line):
+            if cell == "#":
+                # 端ほど薄く、位置もずらして、崩れている途中に見せる
+                edge = max(abs(row - 2), abs(column - 2))
+                depth = 0.52 - edge * 0.17
+                shift = 0.10 * ((row * 3 + column * 5) % 3 - 1)
+                box(p, ((column - 2) * 0.39, shift, (2 - row) * 0.39), (0.37, depth, 0.37), PALE if edge < 2 else ARMOR)
     return p, (1.0, 1.0, 1.0)
 
 
@@ -347,11 +363,13 @@ def save_palette(path, colors):
 save_palette(os.path.join(OUT, "palette.png"), PALETTE)
 for name, build in (("noise_soldier", noise_soldier), ("rush_enemy", rush_enemy), ("noise_shooter", noise_shooter), ("noise_bolt", noise_bolt)):
     write(name, *build())
-for name, build in (("boss", boss), ("boss_maw", boss_maw), ("boss_frame", boss_frame)):
+for name, build in (("boss", boss), ("boss_maw", boss_maw)):
     write(name, *build(), BOSS_PALETTE, "../boss/palette.png")
 for name, build in (("boss", boss), ("boss_maw", boss_maw)):
-    for pose in ("rush", "slam", "combo", "wave", "strike"):
+    for pose in ("rush", "slam", "combo", "wave", "strike", "down", "brace", "prowl"):
         write(name + "_" + pose, *build(pose), BOSS_PALETTE, "../boss/palette.png")
+for shape in FRAGMENTS:
+    write("boss_fragment_" + shape, *boss_fragment(shape), BOSS_PALETTE, "../boss/palette.png")
 save_palette(os.path.join(OUT, "boss", "palette.png"), BOSS_PALETTE)
 # ポーズ違い。ゲーム側が状態で差し替える（EnemyModel.h）
 for name, build in (("noise_soldier", noise_soldier), ("rush_enemy", rush_enemy), ("noise_shooter", noise_shooter)):

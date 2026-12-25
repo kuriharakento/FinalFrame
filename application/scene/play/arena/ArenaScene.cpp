@@ -2157,7 +2157,8 @@ void ArenaScene::ProcessParry()
 		parryTuning_.earlyBossStaggerScale, bossDirection, bossObject, bossPerfect))
 	{
 		Boss& boss = boss_.GetBoss();
-		boss.StartReaction(success_.MakeBreak(bossPerfect ? SuccessFeedback::Break::Blow : SuccessFeedback::Break::Deflect, bossDirection));
+		// 連続攻撃の途中の打撃は、小さく弾くだけ
+		boss.StartReaction(success_.MakeBreak(bossPerfect && boss.IsParryBroken() ? SuccessFeedback::Break::Blow : SuccessFeedback::Break::Deflect, bossDirection));
 		TriggerParrySuccess({ bossObject, boss.GetPosition(), boss_.GetTuning().bodyRadius }, bossDirection, bossPerfect);
 	}
 }

@@ -81,6 +81,10 @@ struct BossAttackDef
 	float maxHpRatio = 1.0f;
 	// true なら、直前に出した攻撃と同じものは選ばない
 	bool avoidRepeat = true;
+	// この技を出す前に取る間合い（m）。0 なら preferredDistance
+	float idealDistance = 0.0f;
+	// フェーズ2だけ、この技の直後に続ける技の名前。空なら続けない
+	std::string followUpPhase2;
 
 	// 予兆の色（HDR。A は使わない）
 	std::array<float, 4> telegraphColor = { 4.0f, 0.5f, 0.3f, 1.0f };
@@ -92,6 +96,7 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(BossAttackDef,
 	damage, hitProfile, hitIntensity,
 	parryable, justDodgeable, parryRecoverSec, parryReach,
 	weight, weightPhase2, minDistance, maxDistance, minHpRatio, maxHpRatio, avoidRepeat,
+	idealDistance, followUpPhase2,
 	telegraphColor)
 
 /**

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <numbers>
 
 #include "CombatDebugDraw.h"
@@ -14,6 +15,7 @@
 #include "gameobject/component/action/common/PhysicsComponent.h"
 #include "gameobject/manager/GameObjectManager.h"
 #include "manager/graphics/LineManager.h"
+#include "math/MatrixFunc.h"
 
 namespace
 {
@@ -36,7 +38,6 @@ constexpr float kStrikePoseSec = 0.24f;
 constexpr float kCueLift = 0.5f;
 constexpr float kCueScale = 2.1f;
 constexpr float kBossStrikeLean = 0.35f;
-constexpr float kBossDownLean = 0.55f;
 // 色。フェーズ1は紫、フェーズ2は赤み。破片など、体の外の演出もこれに合わせる
 constexpr Vector4 kPhase1Color = { 0.55f, 0.1f, 0.9f, 1.0f };
 constexpr Vector4 kPhase2Color = { 0.95f, 0.08f, 0.3f, 1.0f };
@@ -46,14 +47,13 @@ constexpr Vector4 kPhase1Tint = { 1.0f, 0.95f, 1.1f, 1.0f };
 constexpr Vector4 kPhase2Tint = { 3.4f, 0.45f, 0.06f, 1.0f };
 // 被弾の光の色味。素材の紫が勝って色が飛ばないように、今の色へ寄せる
 constexpr Vector3 kFlashTintPhase2 = { 2.0f, 1.3f, 0.25f };
-constexpr Vector3 kFlashTintDown = { 0.5f, 2.0f, 1.0f };
 // 口の奥と目の光。隙とダウンの間は消えかけて、叩けることを見せる
 constexpr Vector4 kMawPhase1Color = { 3.6f, 0.1f, 1.9f, 1.0f };
 constexpr Vector4 kMawPhase2Color = { 5.0f, 0.9f, 0.08f, 1.0f };
 constexpr float kMawWeakRatio = 0.12f;
 // 縛られている間。核だけが目立つように、体と口は沈める
 constexpr float kBoundDim = 0.45f;
-// 核の色。金（パリィ）と赤（回避）とダウンの青を避けて、白にする
+// 核の色。金（パリィ）と赤（回避）を避けて、白にする
 constexpr Vector4 kCoreColor = { 6.5f, 7.0f, 7.0f, 1.0f };
 constexpr Vector4 kCoreGlowColor = { 1.3f, 1.5f, 1.5f, 1.0f };
 // 核の位置と大きさ（親の単位。前が +Z）
@@ -70,16 +70,14 @@ constexpr float kBoundShakeAmp = 0.03f;
 constexpr float kBoundShakeLate = 0.05f;
 constexpr float kBoundShakeHz = 38.0f;
 constexpr float kBoundLean = -0.2f;
-// 体の色はフェーズとダウンだけで決める（通常は紫、第2形態は赤、ダウンは青）。
+// 体の色はフェーズだけで決める（通常は紫、第2形態は赤）。
 // 攻撃と隙とちらつきは、色味を変えずに明るさだけで見せる
 constexpr float kAttackBrighten = 1.8f;
 constexpr float kRecoverDim = 0.7f;
 constexpr float kFlickerBrighten = 1.35f;
-// ダウン中の青（明暗の2色を点滅）と、復帰の予兆で混ぜる明るい青
-constexpr Vector4 kDownColorA = { 0.12f, 2.6f, 2.6f, 1.0f };
-constexpr Vector4 kDownColorB = { 0.08f, 1.5f, 1.6f, 1.0f };
-constexpr Vector4 kRiseColor = { 0.4f, 5.0f, 4.6f, 1.0f };
-// 赤い溜めの間の硬い体。鉄色のモデルに差し替えるので、色はほぼ掛けない（金はパリィ、青はダウンの色なので使わない）
+// 崩れている間は、色味を変えずに暗くするだけ。形が読めるようにする
+constexpr float kCollapseDim = 0.62f;
+// 赤い溜めの間の硬い体。鉄色のモデルに差し替えるので、色はほぼ掛けない（金はパリィの色なので使わない）
 constexpr Vector4 kHardTint = { 1.0f, 1.0f, 1.05f, 1.0f };
 // 固まった瞬間の明るさ
 constexpr float kHardFlashBrighten = 3.0f;
@@ -102,7 +100,9 @@ constexpr float kDegToRad = std::numbers::pi_v<float> / 180.0f;
 
 // Idle の動き。下がるときと横歩きは、寄るときより遅い
 constexpr float kBackoffRatio = 0.6f;
-constexpr float kStrafeRatio = 0.5f;
+constexpr float kStrafeRatio = 0.85f;
+// 前後へ動くときに、横歩きを弱める割合
+constexpr float kStrafeFade = 0.7f;
 // 連続攻撃: 次の打撃のこの秒数前から向きを固定する。踏み込みは打撃の中心がこの割合より近ければ止める
 constexpr float kComboAimLockSec = 0.15f;
 constexpr float kComboLungeStopRatio = 0.6f;
@@ -194,17 +194,83 @@ constexpr Vector3 kRushScaleRatio = { 0.7f, 0.7f, 1.8f };
 constexpr Vector3 kSlamScaleRatio = { 1.3f, 0.7f, 1.3f };
 constexpr float kStrikePulseSec = 0.18f;
 constexpr float kStrikePulseStretch = 0.8f;
-// ダウン中の形（潰れて広がる）と、点滅の速さ
-constexpr Vector3 kDownScaleRatio = { 1.25f, 0.55f, 1.25f };
-constexpr float kDownBlinkHz = 8.0f;
 constexpr float kRiseBlinkHz = 22.0f;
-constexpr float kRiseShakeAmp = 0.05f;
+
+// --- 崩れ（ダウンと、核が砕けたあと） ---
+// のけぞる秒。核が砕けたときは長く、大きく飛ぶ
+constexpr float kDownHurlSec = 0.32f;
+constexpr float kBrokenHurlSec = 0.62f;
+constexpr float kDownHurlLean = -0.5f;
+constexpr float kBrokenHurlLean = -1.0f;
+constexpr float kDownHurlLift = 0.2f;
+constexpr float kBrokenHurlLift = 0.75f;
+// のけぞり切るまで（秒）と、伸びる割合
+constexpr float kHurlInSec = 0.14f;
+constexpr float kHurlStretch = 0.14f;
+// 前へ落ちる秒と、落ちたあとの前のめり・沈み（m）
+constexpr float kFallSec = 0.34f;
+constexpr float kFallLean = 0.82f;
+constexpr float kFallSink = -0.95f;
+// 床に落ちた瞬間のつぶれと、戻る秒
+constexpr float kLandSquash = 0.24f;
+constexpr float kLandWiden = 0.2f;
+constexpr float kLandSec = 0.3f;
+constexpr float kDownLandPower = 0.7f;
+constexpr float kBrokenLandPower = 1.0f;
+// もがき。起きようとして崩れる周期（秒）と、持ち上がる量（m）・起きる角度・横の揺れ・ひねり・震え
+constexpr float kStruggleSec = 1.15f;
+constexpr float kStruggleLift = 0.6f;
+constexpr float kStruggleLean = 0.62f;
+constexpr float kStruggleRoll = 0.3f;
+constexpr float kStruggleTwist = 0.25f;
+constexpr float kStruggleShake = 0.025f;
+constexpr float kStruggleShakeHz = 11.0f;
+// 起き上がり。手をつく所、押し上げ切る所（起き上がりの割合）、起きた勢いの反り
+constexpr float kBraceEnd = 0.35f;
+constexpr float kPushEnd = 0.78f;
+constexpr float kBraceLean = 0.95f;
+constexpr float kRiseOvershoot = -0.22f;
+// 核が砕けたあとの起き上がりにかける秒
+constexpr float kBrokenRiseSec = 1.3f;
+// 移行へつなぐとき、沈んだ体を起こす秒
+constexpr float kShiftRiseSec = 0.4f;
+// 崩れの最中に移行の境目を越えても、体力はここまでしか減らさない（境目に対する割合）
+constexpr float kQueuedShiftHpFloor = 0.85f;
 // 移行の脈動
 constexpr float kShiftPulse = 0.25f;
 constexpr float kShiftPulseHz = 6.0f;
 // 待機の揺れ
 constexpr float kIdleBobAmp = 0.03f;
 constexpr float kIdleBobHz = 6.0f;
+// 歩き。1歩の長さ（m）、踏み込みの前後での速さの差、踏んだときの沈み（m）とつぶれ、左右の揺れ
+constexpr float kStrideLength = 1.5f;
+constexpr float kGaitSurge = 0.65f;
+constexpr float kGaitDip = 0.16f;
+constexpr float kGaitSquash = 0.07f;
+constexpr float kGaitRoll = 0.09f;
+// 間合いから遠いほど急ぐ（倍率）
+constexpr float kApproachBoost = 1.35f;
+// 間合いとの差がこれを超えたら跳び退く（m）。跳ぶ高さ（m）と、着地の強さ
+constexpr float kBackstepMinGap = 2.2f;
+constexpr float kBackstepHop = 0.9f;
+constexpr float kBackstepLean = 0.3f;
+constexpr float kBackstepLandPower = 0.35f;
+// 跳び退く・弾かれる向きの候補（まっすぐ後ろからの角度。ラジアン）
+constexpr float kBackstepAngles[] = { 0.0f, 0.6f, -0.6f, 1.2f, -1.2f, 1.7f, -1.7f, 2.2f, -2.2f };
+constexpr float kBackstepMaxAngle = 2.3f;
+// 弾かれて飛ぶ向きは、大きくは変えない
+constexpr float kKnockMaxAngle = 1.3f;
+// 端までの距離のこの割合より外では、中へ戻る向きにだけ跳ぶ・回り込む
+constexpr float kCenterRatio = 0.55f;
+// 溜めに入ってよい、向きのずれ（cos）
+constexpr float kAimReadyDot = 0.85f;
+// 第2形態の素立ちの前のめりと、溜めのひねり・横の傾き（ラジアン）
+constexpr float kPhase2IdleLean = 0.16f;
+constexpr float kPhase2WindupTwist = 0.38f;
+constexpr float kPhase2WindupRoll = 0.15f;
+// つなぎ技の叩きつけは、飛びかかりながら出す。近づき切る距離（m）と、最高の速さ（m/s）
+constexpr float kLeapStopDistance = 2.6f;
+constexpr float kLeapMaxSpeed = 16.0f;
 // 撃破待ちの震え
 constexpr float kDefeatedShakeAmp = 0.06f;
 constexpr float kDefeatedShakeHz = 60.0f;
@@ -217,18 +283,35 @@ constexpr float kFlickerChancePhase1 = 0.10f;
 constexpr float kFlickerChancePhase2 = 0.20f;
 constexpr float kGlitchIntensityPhase2 = 1.8f;
 constexpr float kFlickerBodyWiden = 0.06f;
-// 背中で回るコマの輪（親の単位。前が +Z）。体の後ろに置いて、自機と予兆を隠さない
-constexpr Vector3 kRingCenter = { 0.0f, 0.22f, -0.75f };
-constexpr float kRingRadiusX = 1.28f;
-constexpr float kRingRadiusY = 1.0f;
-constexpr Vector3 kFrameScale = { 0.31f, 0.24f, 0.31f };
-// 輪の回る速さ（ラジアン毎秒）。フェーズ2は巻きが速い
-constexpr float kRingSpeedPhase1 = 0.35f;
-constexpr float kRingSpeedPhase2 = 1.1f;
+// 背中のかけら（親の単位。前が +Z）。体の後ろに散らして、自機と予兆を隠さない
+constexpr Vector3 kCloudCenter = { 0.0f, 0.3f, -0.8f };
+constexpr float kCloudRadiusX = 1.25f;
+constexpr float kCloudRadiusY = 0.85f;
+constexpr float kCloudUneven = 0.45f;
+constexpr float kPartSizeMin = 0.13f;
+constexpr float kPartSizeMax = 0.3f;
+// 漂う速さ（ラジアン毎秒）。かけらごとに違う
+constexpr float kDriftSpeedPhase1 = 0.3f;
+constexpr float kDriftSpeedPhase2 = 0.8f;
+// 第2形態の溜め。左右へ扇に開いて、翼のように見せる
+constexpr float kFanInnerX = 1.15f;
+constexpr float kFanStepX = 0.3f;
+constexpr float kFanBaseY = 0.25f;
+constexpr float kFanStepY = 0.42f;
+constexpr float kFanBaseRoll = 0.35f;
+constexpr float kFanStepRoll = 0.28f;
+constexpr float kFanStretch = 1.9f;
+constexpr float kFanJitterScale = 0.3f;
+// 崩れている間は床に散らばる（m）
+constexpr float kScatterRadius = 2.7f;
+constexpr float kScatterHeight = 0.16f;
+// 並べ方が変わったときに付いていく速さ
+constexpr float kPartFollow = 7.0f;
 constexpr Vector4 kPartColorA = { 0.9f, 0.4f, 2.2f, 1.0f };
 constexpr Vector4 kPartColorB = { 1.4f, 0.6f, 2.0f, 1.0f };
-constexpr Vector4 kPartColorDown = { 0.3f, 1.3f, 2.6f, 1.0f };
-constexpr Vector4 kPartColorPhase2 = { 2.6f, 0.6f, 0.35f, 1.0f };
+constexpr Vector4 kPartColorDown = { 0.45f, 0.3f, 0.7f, 1.0f };
+// 合図の赤と紛れないように、赤紫へ寄せる
+constexpr Vector4 kPartColorPhase2 = { 2.6f, 0.5f, 1.7f, 1.0f };
 
 // 波（地面を走る板）
 constexpr float kWaveHeight = 0.45f;
@@ -239,7 +322,7 @@ constexpr Vector3 kHiddenPosition = { 0.0f, -100.0f, 0.0f };
 constexpr int kCircleSegments = 40;
 constexpr float kDownRingExtra = 1.2f;
 constexpr Vector4 kDownRingColor = { 1.0f, 2.4f, 3.2f, 1.0f };
-constexpr Vector4 kRiseRingColor = { 4.0f, 1.6f, 0.4f, 1.0f };
+constexpr Vector4 kRiseRingColor = { 3.0f, 2.8f, 3.4f, 1.0f };
 constexpr Vector4 kHitboxColor = { 2.0f, 1.8f, 0.4f, 1.0f };
 
 // 技の構えのポーズ（体と口）。並びは BossAttackType と同じ
@@ -251,6 +334,10 @@ struct BossPose
 	const char* hard;
 };
 constexpr BossPose kBasePose = { "enemy/boss", "enemy/boss_maw", "enemy/boss_hard" };
+constexpr BossPose kProwlPose = { "enemy/boss_prowl", "enemy/boss_maw_prowl", "enemy/boss_hard" };
+constexpr BossPose kDownPose = { "enemy/boss_down", "enemy/boss_maw_down", "enemy/boss_hard" };
+constexpr BossPose kBracePose = { "enemy/boss_brace", "enemy/boss_maw_brace", "enemy/boss_hard" };
+constexpr const char* kFragmentModels[] = { "boss_fragment_a", "boss_fragment_b" };
 constexpr BossPose kStrikePose = { "enemy/boss_strike", "enemy/boss_maw_strike", "enemy/boss_strike_hard" };
 
 BossPose GetWindupPose(BossAttackType type)
@@ -390,15 +477,21 @@ void Boss::Create(KCE::GameObjectManager* manager, const BossTuning* tuning, con
 		core_->SetVisible(false);
 	}
 
-	// 背中のコマ。本体の子（時計も本体に従う）
+	// 戦闘中に読み込みが走らないよう、EnemyModel.h に無いポーズも先に読んでおく
+	for (const BossPose& pose : { kProwlPose, kDownPose, kBracePose })
+	{
+		KCE::ModelManager::GetInstance()->LoadModel(pose.body, ".obj");
+		KCE::ModelManager::GetInstance()->LoadModel(pose.maw, ".obj");
+	}
+
+	// 背中のかけら。本体の子（時計も本体に従う）
 	for (size_t i = 0; i < parts_.size(); ++i)
 	{
 		parts_[i].object = manager->CreateChild(object_, "BossPart_" + std::to_string(i));
 		if (parts_[i].object)
 		{
-			ApplyEnemyModel(*parts_[i].object, "boss_frame");
-			parts_[i].object->SetPosition(kRingCenter);
-			parts_[i].object->SetScale(kFrameScale);
+			ApplyEnemyModel(*parts_[i].object, kFragmentModels[i % std::size(kFragmentModels)]);
+			parts_[i].object->SetPosition(kCloudCenter);
 			parts_[i].object->SetColor(kPartColorA);
 			parts_[i].object->SetVisible(false);
 		}
@@ -458,8 +551,18 @@ void Boss::Spawn(const Vector3& position)
 	coreHp_ = 0;
 	glitchClock_ = 0.0f;
 	recoil_.Reset();
+	shiftQueued_ = false;
+	shiftFromCollapse_ = false;
+	chainNext_ = -1;
+	chaining_ = false;
+	chainFirstReturned_ = false;
+	slideSec_ = 0.0f;
+	unusedTurns_.fill(0);
+	walkPhase_ = 0.0f;
+	sinceLand_ = 1000.0f;
 	for (Part& p : parts_)
 	{
+		p.position = kCloudCenter;
 		if (p.object)
 		{
 			p.object->SetVisible(true);
@@ -571,7 +674,7 @@ float Boss::TelegraphProgress() const
 	{
 		return 0.0f;
 	}
-	return std::clamp(timer_ / (std::max)(def->telegraphSec, kMinDuration), 0.0f, 1.0f);
+	return std::clamp(timer_ / (std::max)(telegraphSec_, kMinDuration), 0.0f, 1.0f);
 }
 
 bool Boss::IsHardened() const
@@ -589,8 +692,51 @@ void Boss::FaceToward(const Vector3& direction)
 	object_->SetRotation({ 0.0f, std::atan2(direction.x, direction.z), 0.0f });
 }
 
+void Boss::TurnToward(const Vector3& direction, float maxRadians)
+{
+	const float now = std::atan2(facing_.x, facing_.z);
+	const float gap = std::remainder(std::atan2(direction.x, direction.z) - now, kTwoPi);
+	const float yaw = now + std::clamp(gap, -maxRadians, maxRadians);
+	FaceToward({ std::sin(yaw), 0.0f, std::cos(yaw) });
+}
+
+void Boss::StartSlide(const Vector3& direction, float distance, float sec)
+{
+	slideDirection_ = direction;
+	slideDistance_ = distance;
+	slideSec_ = (std::max)(sec, kMinDuration);
+	slideTimer_ = 0.0f;
+}
+
+void Boss::Land(float power)
+{
+	++landCount_;
+	landPower_ = power;
+	sinceLand_ = 0.0f;
+}
+
+float Boss::GetCollapseLandSec() const
+{
+	return (state_ == State::Broken ? kBrokenHurlSec : kDownHurlSec) + kFallSec;
+}
+
+float Boss::GetCollapseRiseStart() const
+{
+	const float total = state_ == State::Broken ? tuning_->coreBreakSec : tuning_->downSec;
+	const float rise = state_ == State::Broken ? kBrokenRiseSec : tuning_->riseWarnSec;
+	return (std::max)(total - rise, GetCollapseLandSec());
+}
+
 void Boss::EnterIdle()
 {
+	chaining_ = false;
+	chainNext_ = -1;
+	// 崩れの途中で縛られるなどして、移行がまだなら、ここで入る
+	if (shiftQueued_)
+	{
+		EnterPhaseShift();
+		return;
+	}
 	state_ = State::Idle;
 	timer_ = 0.0f;
 	currentAttack_ = -1;
@@ -599,6 +745,16 @@ void Boss::EnterIdle()
 	const float hi = (std::max)(tuning_->idleSecMin, tuning_->idleSecMax);
 	idleWaitSec_ = lo + (hi - lo) * Rand01();
 	strafeSign_ = Rand01() < 0.5f ? -1.0f : 1.0f;
+	const Vector3 pos = object_->GetPosition();
+	if ((std::max)(std::abs(pos.x), std::abs(pos.z)) > limit_ * kCenterRatio)
+	{
+		// 端に寄っていたら、中へ戻る側へ回り込む
+		strafeSign_ = toPlayer_.z * pos.x - toPlayer_.x * pos.z > 0.0f ? -1.0f : 1.0f;
+	}
+	backstepping_ = false;
+	backstepped_ = false;
+	// 先に技を決めて、その間合いへ歩く。今の距離で選ぶと、張り付かれたときに遠い技が一生出ない
+	plannedAttack_ = table_->GetCount() > 0 ? SelectAttack(-1.0f) : 0;
 }
 
 void Boss::EnterTelegraph(size_t attackIndex)
@@ -612,6 +768,20 @@ void Boss::EnterTelegraph(size_t attackIndex)
 	timer_ = 0.0f;
 	currentAttack_ = static_cast<int>(attackIndex);
 	lastAttack_ = currentAttack_;
+	telegraphSec_ = table_->Get(attackIndex).telegraphSec;
+	if (chaining_)
+	{
+		// 1つ目を返してからでも、色を見て返せる長さを残す（フェーズ2の速さの分を戻しておく）
+		telegraphSec_ = (std::max)(telegraphSec_, tuning_->chainWindupSec * (std::max)(tuning_->phase2SpeedScale, kMinScale));
+	}
+	for (int& turns : unusedTurns_)
+	{
+		++turns;
+	}
+	if (attackIndex < unusedTurns_.size())
+	{
+		unusedTurns_[attackIndex] = 0;
+	}
 	strikePassed_.fill(false);
 	strikeNegated_.fill(false);
 	sinceStrike_ = 1000.0f;
@@ -637,10 +807,35 @@ void Boss::EnterRecover(float recoverSec, bool parryBroken)
 	timer_ = 0.0f;
 	recoverSec_ = (std::max)(recoverSec, 0.0f);
 	parryBroken_ = parryBroken;
+	chaining_ = false;
+}
+
+int Boss::FindFollowUp(const BossAttackDef& def) const
+{
+	return phase2_ && !chaining_ && !def.followUpPhase2.empty() ? table_->FindIndex(def.followUpPhase2) : -1;
+}
+
+void Boss::FinishAttack(const BossAttackDef& def)
+{
+	attackEndSec_ = timer_;
+	// 途中の打撃は数えない。最後の1発を返せたかで決める
+	const bool returned = strikeNegated_[GetStrikeCount(def) - 1];
+	if (chaining_ && returned && chainFirstReturned_)
+	{
+		// 両方返せた。必ずダウン
+		EnterDown();
+		return;
+	}
+	const int next = FindFollowUp(def);
+	EnterRecover(next >= 0 ? tuning_->chainGapSec : def.recoverySec, false);
+	chainNext_ = next;
+	chainFirstReturned_ = returned;
 }
 
 void Boss::CancelAttackState()
 {
+	chainNext_ = -1;
+	chaining_ = false;
 	strikeNegated_.fill(true);
 	for (Wave& w : waves_)
 	{
@@ -651,20 +846,35 @@ void Boss::CancelAttackState()
 
 void Boss::EnterDown()
 {
-	if (state_ == State::Inactive || state_ == State::Defeated || state_ == State::Down || state_ == State::PhaseShift)
+	if (state_ == State::Inactive || state_ == State::Defeated || IsCollapsed() || state_ == State::PhaseShift)
 	{
 		return;
 	}
 	CancelAttackState();
+	recoil_.Reset();
+	collapseLanded_ = false;
 	state_ = State::Down;
 	timer_ = 0.0f;
 	stagger_ = 0.0f;
 	pendingDown_ = true;
 }
 
+void Boss::EnterBroken()
+{
+	CancelAttackState();
+	recoil_.Reset();
+	currentAttack_ = -1;
+	collapseLanded_ = false;
+	state_ = State::Broken;
+	timer_ = 0.0f;
+	stagger_ = 0.0f;
+	// 縛りで正面を向いているので、そのまま後ろへ飛ぶ
+	StartSlide(PickSlideDirection(facing_ * -1.0f, tuning_->coreBreakSlide, limit_, kKnockMaxAngle), tuning_->coreBreakSlide, GetCollapseLandSec());
+}
+
 bool Boss::CanBeBound() const
 {
-	return IsAlive() && state_ != State::PhaseShift && state_ != State::Bound;
+	return IsAlive() && state_ != State::PhaseShift && state_ != State::Bound && state_ != State::Broken;
 }
 
 bool Boss::StartBind()
@@ -676,6 +886,7 @@ bool Boss::StartBind()
 	CancelAttackState();
 	recoil_.Reset();
 	currentAttack_ = -1;
+	slideSec_ = 0.0f;
 	state_ = State::Bound;
 	timer_ = 0.0f;
 	parryBroken_ = false;
@@ -712,6 +923,9 @@ void Boss::EnterPhaseShift()
 		return;
 	}
 	CancelAttackState();
+	shiftFromCollapse_ = IsCollapsed();
+	shiftQueued_ = false;
+	slideSec_ = 0.0f;
 	state_ = State::PhaseShift;
 	timer_ = 0.0f;
 	stagger_ = 0.0f;
@@ -770,9 +984,11 @@ size_t Boss::SelectAttack(float distance)
 			const BossAttackDef& d = table_->Get(i);
 			float w = phase2_ ? d.weightPhase2 : d.weight;
 			w = (std::max)(w, 0.0f);
+			// 出していない技ほど選ばれやすくする
+			w *= static_cast<float>(1 + unusedTurns_[i]);
 			if (pass == 0)
 			{
-				if (distance < d.minDistance || (d.maxDistance > 0.0f && distance > d.maxDistance))
+				if (distance >= 0.0f && (distance < d.minDistance || (d.maxDistance > 0.0f && distance > d.maxDistance)))
 				{
 					w = 0.0f;
 				}
@@ -844,6 +1060,18 @@ Boss::HitResult Boss::TakeHit(int damage, float attackMultiplier)
 	if (!phaseShiftDone_)
 	{
 		const int border = (std::max)(static_cast<int>(std::lround(static_cast<float>(tuning_->maxHp) * tuning_->phase2HpRatio)), 1);
+		if (hp_ - applied <= border && (coreBroken || IsCollapsed() || state_ == State::Bound))
+		{
+			// 核を斬り切るところと、崩れを見せきってから移る。その間に削りすぎて、第2形態が短くならないようにする
+			const int lowest = (std::max)(static_cast<int>(std::lround(static_cast<float>(border) * kQueuedShiftHpFloor)), 1);
+			hp_ = (std::min)(hp_, (std::max)(hp_ - applied, lowest));
+			shiftQueued_ = true;
+			if (coreBroken)
+			{
+				EnterBroken();
+			}
+			return HitResult::Hurt;
+		}
 		if (hp_ - applied <= border)
 		{
 			hp_ = (std::min)(hp_, border);
@@ -859,7 +1087,7 @@ Boss::HitResult Boss::TakeHit(int damage, float attackMultiplier)
 	}
 	if (coreBroken)
 	{
-		EnterRecover(tuning_->bindRecoverSec, true);
+		EnterBroken();
 	}
 	return HitResult::Hurt;
 }
@@ -884,7 +1112,7 @@ void Boss::AddStagger(float amount)
 	{
 		return;
 	}
-	if (!IsAlive() || state_ == State::Down || state_ == State::Bound || state_ == State::PhaseShift)
+	if (!IsAlive() || IsCollapsed() || state_ == State::Bound || state_ == State::PhaseShift)
 	{
 		return;
 	}
@@ -957,7 +1185,7 @@ bool Boss::GetThreat(float& outTimeToActive, Vector3& outA, Vector3& outB, float
 	// 判定が出るまでの秒（敵の時計。フェーズ2の倍率ぶん実際の秒は短い）
 	if (state_ == State::Telegraph)
 	{
-		outTimeToActive = (def->telegraphSec - timer_) / sm;
+		outTimeToActive = (telegraphSec_ - timer_) / sm;
 	}
 	else if (def->type == BossAttackType::Combo)
 	{
@@ -966,6 +1194,20 @@ bool Boss::GetThreat(float& outTimeToActive, Vector3& outA, Vector3& outB, float
 	else
 	{
 		outTimeToActive = -timer_ / sm;
+	}
+
+	if (def->type == BossAttackType::Wave)
+	{
+		// 波は、出た瞬間ではなく体に届く瞬間で測る。合図と避ける時が、見た目と揃う
+		if (state_ == State::Telegraph)
+		{
+			const float gap = toPlayer_.Length() - tuning_->bodyRadius - def->width - kPlayerBodyRadius;
+			outTimeToActive += (std::max)(gap, 0.0f) / (std::max)(def->speed * sm, kMinDuration);
+		}
+		else if (!GetWaveArrival(outTimeToActive))
+		{
+			return false;
+		}
 	}
 
 	switch (def->type)
@@ -1080,7 +1322,7 @@ void Boss::NegateCurrentStrike()
 	// 一発で終わる技は、もう誰もいない所へすぐ振り切らせる。溜めたまま待つと、避けた手ごたえが遅れる
 	if (state_ == State::Telegraph && (def->type == BossAttackType::Slam || def->type == BossAttackType::Rush))
 	{
-		timer_ = def->telegraphSec;
+		timer_ = telegraphSec_;
 	}
 	// 同じフレームに出た当たりを取り消す
 	for (size_t i = 0; i < pendingHitCount_;)
@@ -1099,10 +1341,8 @@ void Boss::NegateCurrentStrike()
 	{
 		for (Wave& w : waves_)
 		{
-			if (w.active && w.attackIndex == static_cast<size_t>(currentAttack_))
-			{
-				DeactivateWave(w);
-			}
+			// 目の前で消さずに、すり抜けさせる
+			w.harmless = w.harmless || w.attackIndex == static_cast<size_t>(currentAttack_);
 		}
 	}
 }
@@ -1114,9 +1354,31 @@ bool Boss::ApplyParryBreak()
 	{
 		return false;
 	}
-	const float recover = def->parryRecoverSec;
+	const float length = toPlayer_.Length();
+	const Vector3 away = length > kDirectionEpsilon ? toPlayer_ * (-1.0f / length) : facing_ * -1.0f;
+	const size_t strike = GetCurrentStrike();
+	if (strike + 1 < GetStrikeCount(*def))
+	{
+		// 連続攻撃の途中。その打撃だけ潰して、小さく下がってから続ける
+		NegateCurrentStrike();
+		if (state_ == State::Telegraph)
+		{
+			EnterAttack();
+		}
+		// 弾いた瞬間を打撃の時刻にする。次までの間が、早く受けても縮まない
+		timer_ = (std::max)(timer_, static_cast<float>(strike) * def->hitIntervalSec);
+		strikePassed_[strike] = true;
+		sinceStrike_ = 0.0f;
+		StartSlide(away, tuning_->parryKnockMidDistance, tuning_->parryKnockSec);
+		return true;
+	}
+	const int next = FindFollowUp(*def);
+	const float recover = next >= 0 ? tuning_->chainGapSec : def->parryRecoverSec;
 	CancelAttackState();
 	EnterRecover(recover, true);
+	chainNext_ = next;
+	chainFirstReturned_ = true;
+	StartSlide(PickSlideDirection(away, tuning_->parryKnockDistance, limit_, kKnockMaxAngle), tuning_->parryKnockDistance, tuning_->parryKnockSec);
 	if (physics_)
 	{
 		physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
@@ -1185,6 +1447,7 @@ void Boss::LaunchWaves(const BossAttackDef& def)
 				continue;
 			}
 			w.active = true;
+			w.harmless = strikeNegated_[0];
 			w.direction = dir;
 			w.position = { pos.x + dir.x * tuning_->bodyRadius, kWaveHeight, pos.z + dir.z * tuning_->bodyRadius };
 			w.traveled = 0.0f;
@@ -1217,7 +1480,7 @@ void Boss::UpdateWaves(float rawDt)
 			w.object->SetPosition(w.position);
 		}
 		// プレイヤーに届いたら当たり（その波は消える）
-		if (DistanceXZ(w.position, playerPosition_) <= w.width + kPlayerBodyRadius)
+		if (!w.harmless && DistanceXZ(w.position, playerPosition_) <= w.width + kPlayerBodyRadius)
 		{
 			const Vector3 dir = w.direction;
 			PushHit(dir, w.attackIndex, 0);
@@ -1229,6 +1492,26 @@ void Boss::UpdateWaves(float rawDt)
 			DeactivateWave(w);
 		}
 	}
+}
+
+bool Boss::GetWaveArrival(float& outSec) const
+{
+	bool found = false;
+	for (const Wave& w : waves_)
+	{
+		const Vector3 gap = playerPosition_ - w.position;
+		// 通り過ぎた波と、横へ外れた波は数えない
+		const float ahead = gap.x * w.direction.x + gap.z * w.direction.z;
+		const float side = std::abs(gap.x * w.direction.z - gap.z * w.direction.x);
+		if (!w.active || w.harmless || ahead <= 0.0f || side > w.width + kPlayerBodyRadius)
+		{
+			continue;
+		}
+		const float sec = (std::max)(ahead - w.width - kPlayerBodyRadius, 0.0f) / (std::max)(w.speed, kMinDuration);
+		outSec = found ? (std::min)(outSec, sec) : sec;
+		found = true;
+	}
+	return found;
 }
 
 size_t Boss::GetPassedStrikeCount() const
@@ -1273,7 +1556,7 @@ void Boss::UpdateAttack(const BossAttackDef& def, float distance, const Vector3&
 		}
 		else
 		{
-			EnterRecover(def.recoverySec, false);
+			FinishAttack(def);
 		}
 		break;
 	}
@@ -1290,7 +1573,7 @@ void Boss::UpdateAttack(const BossAttackDef& def, float distance, const Vector3&
 		}
 		if (timer_ >= def.activeSec)
 		{
-			EnterRecover(def.recoverySec, false);
+			FinishAttack(def);
 		}
 		break;
 	case BossAttackType::Combo:
@@ -1324,7 +1607,7 @@ void Boss::UpdateAttack(const BossAttackDef& def, float distance, const Vector3&
 			const float nextTime = static_cast<float>(next) * def.hitIntervalSec;
 			if (timer_ < nextTime - kComboAimLockSec)
 			{
-				FaceToward(direction);
+				TurnToward(direction, tuning_->aimTurnSpeedDegrees * kDegToRad * sm * object_->GetDeltaTime());
 			}
 			if (distance > def.range * kComboLungeStopRatio + tuning_->bodyRadius)
 			{
@@ -1335,16 +1618,20 @@ void Boss::UpdateAttack(const BossAttackDef& def, float distance, const Vector3&
 		}
 		else if (timer_ >= static_cast<float>(count - 1) * def.hitIntervalSec + def.activeSec)
 		{
-			EnterRecover(def.recoverySec, false);
+			FinishAttack(def);
 		}
 		break;
 	}
 	case BossAttackType::Wave:
-		if (timer_ >= def.activeSec)
+	{
+		// 届くまでは技の途中。届いたか外れたら終わる
+		float arrival = 0.0f;
+		if (timer_ >= def.activeSec && !GetWaveArrival(arrival))
 		{
-			EnterRecover(def.recoverySec, false);
+			FinishAttack(def);
 		}
 		break;
+	}
 	}
 	(void)pos;
 }
@@ -1373,12 +1660,13 @@ void Boss::Update(const Vector3& playerPosition, float arenaLimit)
 	// フェーズ2は移動・攻撃・隙が速い。ダウンと縛りと移行は表の秒どおり
 	const float sm = phase2_ ? (std::max)(tuning_->phase2SpeedScale, kMinScale) : 1.0f;
 	const float dt = rawDt * sm;
-	const bool realTimed = state_ == State::Down || state_ == State::Bound || state_ == State::PhaseShift;
+	const bool realTimed = IsCollapsed() || state_ == State::Bound || state_ == State::PhaseShift;
 	timer_ += realTimed ? rawDt : dt;
 
 	// アリーナの外へ出ていたら戻す
 	Vector3 pos = object_->GetPosition();
-	const float limit = arenaLimit - kEdgeMargin;
+	limit_ = arenaLimit - kEdgeMargin;
+	const float limit = limit_;
 	pos.x = std::clamp(pos.x, -limit, limit);
 	pos.z = std::clamp(pos.z, -limit, limit);
 	object_->SetPosition(pos);
@@ -1389,7 +1677,7 @@ void Boss::Update(const Vector3& playerPosition, float arenaLimit)
 	const Vector3 direction = distance > kDirectionEpsilon ? Vector3{ toPlayer.x / distance, 0.0f, toPlayer.z / distance } : facing_;
 
 	// 崩しゲージは、しばらく溜まらないと少しずつ減る
-	if (state_ != State::Down && state_ != State::Bound && state_ != State::PhaseShift)
+	if (!IsCollapsed() && state_ != State::Bound && state_ != State::PhaseShift)
 	{
 		sinceStaggerGain_ += rawDt;
 		if (stagger_ > 0.0f && sinceStaggerGain_ > tuning_->staggerDecayDelaySec)
@@ -1403,25 +1691,7 @@ void Boss::Update(const Vector3& playerPosition, float arenaLimit)
 	{
 	case State::Idle:
 	{
-		FaceToward(direction);
-		const float speed = tuning_->moveSpeed * sm;
-		if (distance > tuning_->preferredDistance + tuning_->distanceTolerance)
-		{
-			move = direction * speed;
-		}
-		else if (distance < tuning_->preferredDistance - tuning_->distanceTolerance)
-		{
-			move = direction * (-speed * kBackoffRatio);
-		}
-		else
-		{
-			const Vector3 side = { direction.z, 0.0f, -direction.x };
-			move = side * (strafeSign_ * speed * kStrafeRatio);
-		}
-		if (timer_ >= idleWaitSec_ && table_->GetCount() > 0)
-		{
-			EnterTelegraph(SelectAttack(distance));
-		}
+		UpdateIdle(distance, direction, dt, sm, move);
 		break;
 	}
 	case State::Telegraph:
@@ -1433,11 +1703,17 @@ void Boss::Update(const Vector3& playerPosition, float arenaLimit)
 			break;
 		}
 		// 最後の lockSec だけ向きを固定する。それまではプレイヤーを追って向く
-		if (timer_ < def->telegraphSec - def->lockSec)
+		if (timer_ < telegraphSec_ - def->lockSec)
 		{
-			FaceToward(direction);
+			TurnToward(direction, tuning_->aimTurnSpeedDegrees * kDegToRad * dt);
+			const float untilLock = (telegraphSec_ - def->lockSec - timer_) / sm;
+			if (chaining_ && def->type == BossAttackType::Slam && TelegraphProgress() > kSlamCrouchEnd && distance > kLeapStopDistance)
+			{
+				// 弾かれて離れた分を、飛びかかって詰める
+				move = direction * (std::min)((distance - kLeapStopDistance) * 2.0f / (std::max)(untilLock, kReleaseSec), kLeapMaxSpeed);
+			}
 		}
-		if (timer_ >= def->telegraphSec)
+		if (timer_ >= telegraphSec_)
 		{
 			EnterAttack();
 		}
@@ -1463,11 +1739,31 @@ void Boss::Update(const Vector3& playerPosition, float arenaLimit)
 		}
 		if (timer_ >= recoverSec_)
 		{
-			EnterIdle();
+			if (chainNext_ >= 0)
+			{
+				const size_t next = static_cast<size_t>(chainNext_);
+				chainNext_ = -1;
+				chaining_ = true;
+				EnterTelegraph(next);
+			}
+			else
+			{
+				EnterIdle();
+			}
 		}
 		break;
 	case State::Down:
-		if (timer_ >= tuning_->downSec)
+	case State::Broken:
+		if (!collapseLanded_ && timer_ >= GetCollapseLandSec())
+		{
+			collapseLanded_ = true;
+			Land(state_ == State::Broken ? kBrokenLandPower : kDownLandPower);
+		}
+		if (shiftQueued_ && timer_ >= GetCollapseRiseStart())
+		{
+			EnterPhaseShift();
+		}
+		else if (timer_ >= (state_ == State::Broken ? tuning_->coreBreakSec : tuning_->downSec))
 		{
 			EnterIdle();
 		}
@@ -1492,8 +1788,9 @@ void Boss::Update(const Vector3& playerPosition, float arenaLimit)
 	}
 
 	sinceStrike_ += rawDt;
+	sinceLand_ += rawDt;
 	// 歩きは重そうに動き出して、滑ってから止まる。技の移動には掛けない
-	if (state_ == State::Idle || state_ == State::Telegraph)
+	if (state_ == State::Idle || (state_ == State::Telegraph && !chaining_))
 	{
 		const Vector3 diff = move - moveVelocity_;
 		const float gap = diff.Length();
@@ -1506,11 +1803,106 @@ void Boss::Update(const Vector3& playerPosition, float arenaLimit)
 	{
 		moveVelocity_ = { 0.0f, 0.0f, 0.0f };
 	}
+	if (state_ == State::Idle)
+	{
+		// 踏み込むたびに進む。平均の速さは変えない
+		walkPhase_ += moveVelocity_.Length() * rawDt * std::numbers::pi_v<float> / kStrideLength;
+		move *= 1.0f - kGaitSurge * std::cos(walkPhase_ * 2.0f);
+	}
+	if (slideTimer_ < slideSec_)
+	{
+		// 最初が速く、だんだん止まる
+		move += slideDirection_ * (2.0f * slideDistance_ / slideSec_ * (1.0f - slideTimer_ / slideSec_));
+		slideTimer_ += rawDt;
+	}
+	// 端を越える向きへは進ませない
+	const Vector3 ahead = pos + move * rawDt;
+	move.x = std::abs(ahead.x) > limit && ahead.x * move.x > 0.0f ? 0.0f : move.x;
+	move.z = std::abs(ahead.z) > limit && ahead.z * move.z > 0.0f ? 0.0f : move.z;
 	if (physics_)
 	{
 		physics_->SetMovementVelocity(move);
 	}
 	ApplyVisual();
+}
+
+Vector3 Boss::PickSlideDirection(const Vector3& away, float distance, float allowed, float maxAngle) const
+{
+	const Vector3 pos = object_->GetPosition();
+	Vector3 best = away;
+	float bestReach = (std::numeric_limits<float>::max)();
+	for (const float angle : kBackstepAngles)
+	{
+		if (std::abs(angle) > maxAngle)
+		{
+			break;
+		}
+		const Vector3 dir = RotateY(away, angle);
+		const Vector3 end = pos + dir * distance;
+		const float reach = (std::max)(std::abs(end.x), std::abs(end.z));
+		if (reach <= allowed)
+		{
+			return dir;
+		}
+		if (reach < bestReach)
+		{
+			bestReach = reach;
+			best = dir;
+		}
+	}
+	return best;
+}
+
+void Boss::UpdateIdle(float distance, const Vector3& direction, float dt, float speedScale, Vector3& outMove)
+{
+	if (table_->GetCount() == 0)
+	{
+		return;
+	}
+	TurnToward(direction, tuning_->turnSpeedDegrees * kDegToRad * dt);
+	if (backstepping_)
+	{
+		if (slideTimer_ >= slideSec_)
+		{
+			backstepping_ = false;
+			Land(kBackstepLandPower);
+		}
+		return;
+	}
+
+	const BossAttackDef& plan = table_->Get(plannedAttack_ < table_->GetCount() ? plannedAttack_ : 0);
+	const float ideal = plan.idealDistance > 0.0f ? plan.idealDistance : tuning_->preferredDistance;
+	const bool waited = timer_ >= idleWaitSec_;
+	if (waited && !backstepped_ && ideal - distance > kBackstepMinGap)
+	{
+		// 遠い技を出したいのに張り付かれている。跳び退いて間合いを作る
+		backstepped_ = true;
+		backstepping_ = true;
+		const float step = (std::min)(ideal - distance, tuning_->backstepDistance);
+		// 角に追い込まれないように、今より外へは出ない
+		const Vector3 pos = object_->GetPosition();
+		const float allowed = (std::max)(limit_ * kCenterRatio, (std::max)(std::abs(pos.x), std::abs(pos.z)));
+		StartSlide(PickSlideDirection(direction * -1.0f, step, allowed, kBackstepMaxAngle), step, tuning_->backstepSec);
+		return;
+	}
+
+	// 間合いから外れているほど前後へ、近いほど横へ回り込む
+	const float radial = std::clamp((distance - ideal) / (std::max)(tuning_->distanceTolerance, kMinDuration), -1.0f, 1.0f);
+	const Vector3 side = { direction.z, 0.0f, -direction.x };
+	const float speed = tuning_->moveSpeed * speedScale;
+	const float radialSpeed = radial > 0.0f ? kApproachBoost : kBackoffRatio;
+	outMove = direction * (radial * radialSpeed * speed) + side * (strafeSign_ * (1.0f - std::abs(radial) * kStrafeFade) * speed * kStrafeRatio);
+
+	const bool aimed = facing_.x * direction.x + facing_.z * direction.z >= kAimReadyDot;
+	const bool inRange = (distance >= plan.minDistance || backstepped_) && (plan.maxDistance <= 0.0f || distance <= plan.maxDistance);
+	if (waited && aimed && inRange)
+	{
+		EnterTelegraph(plannedAttack_);
+	}
+	else if (timer_ >= idleWaitSec_ + tuning_->idleExtraSec)
+	{
+		EnterTelegraph(SelectAttack(distance));
+	}
 }
 
 // ------------------------------------------------------------
@@ -1525,12 +1917,22 @@ void Boss::ApplyVisual()
 	const float intensity = phase2_ ? kGlitchIntensityPhase2 : 1.0f;
 	bool allowFlicker = true;
 	const float tempo = GetAttackTempo();
-	const TempoShape shape = tempo > 0.0f ? MakeTempoShape() : TempoShape{};
+	const TempoShape shape = IsCollapsed() ? MakeCollapseShape() : tempo > 0.0f ? MakeTempoShape() : TempoShape{};
 
 	switch (state_)
 	{
 	case State::Idle:
-		scale.y *= 1.0f + kIdleBobAmp * std::sin(glitchClock_ * kIdleBobHz);
+	{
+		// 踏んだ瞬間に沈んで、間で持ち上がる
+		const float walk = std::clamp(moveVelocity_.Length() / (std::max)(tuning_->moveSpeed, kMinDuration), 0.0f, 1.0f);
+		const float step01 = 0.5f + 0.5f * std::cos(walkPhase_ * 2.0f);
+		scale.y *= 1.0f + kIdleBobAmp * std::sin(glitchClock_ * kIdleBobHz) * (1.0f - walk) - kGaitSquash * step01 * walk;
+		lift = -kGaitDip * step01 * walk;
+		if (backstepping_)
+		{
+			lift = kBackstepHop * std::sin(std::numbers::pi_v<float> * std::clamp(slideTimer_ / slideSec_, 0.0f, 1.0f));
+		}
+	}
 		break;
 	case State::Telegraph:
 	{
@@ -1598,22 +2000,12 @@ void Boss::ApplyVisual()
 		scale.y *= 0.92f;
 		break;
 	case State::Down:
-	{
-		scale = { scale.x * kDownScaleRatio.x, scale.y * kDownScaleRatio.y, scale.z * kDownScaleRatio.z };
-		const bool blink = std::sin(glitchClock_ * kDownBlinkHz * kTwoPi) > 0.0f;
-		color = blink ? kDownColorA : kDownColorB;
-		if (IsRiseWarning())
-		{
-			// 復帰の予兆: 青いまま明るく、だんだん速く点滅して震える（暖色は足元の輪が受け持つ）
-			const float span = (std::max)(tuning_->riseWarnSec, kMinDuration);
-			const float t = std::clamp((timer_ - (tuning_->downSec - span)) / span, 0.0f, 1.0f);
-			const bool fast = std::sin(glitchClock_ * kRiseBlinkHz * kTwoPi * (0.5f + t)) > 0.0f;
-			color = Lerp(color, kRiseColor, fast ? 0.5f + 0.5f * t : 0.2f * t);
-			scale.x *= 1.0f + kRiseShakeAmp * t * std::sin(glitchClock_ * kDefeatedShakeHz);
-		}
+	case State::Broken:
+		scale = { scale.x * shape.ratio.x, scale.y * shape.ratio.y, scale.z * shape.ratio.z };
+		lift = shape.lift;
+		color = Scale(color, MotionTempo::Mix(kCollapseDim, 1.0f, MotionTempo::Smooth(timer_ - GetCollapseRiseStart())));
 		allowFlicker = false;
 		break;
-	}
 	case State::Bound:
 	{
 		// 腕を縫い止められたまま、振りほどこうと震える
@@ -1630,6 +2022,11 @@ void Boss::ApplyVisual()
 		const float pulse = 1.0f + kShiftPulse * std::sin(glitchClock_ * kShiftPulseHz * kTwoPi) * (1.0f - t);
 		scale = { scale.x * pulse, scale.y * pulse, scale.z * pulse };
 		color = Lerp(kShiftFlashColor, kPhase2Tint, t);
+		if (shiftFromCollapse_)
+		{
+			// 沈んだ所から、跳ね起きる
+			lift = kFallSink * (1.0f - MotionTempo::EaseOut(timer_ / kShiftRiseSec));
+		}
 		allowFlicker = false;
 		break;
 	}
@@ -1663,9 +2060,15 @@ void Boss::ApplyVisual()
 		scale.x *= 1.0f + kFlickerBodyWiden;
 	}
 
+	// 床に落ちた直後のつぶれ
+	const float land = landPower_ * (1.0f - MotionTempo::Smooth(sinceLand_ / kLandSec));
+	scale = { scale.x * (1.0f + kLandWiden * land), scale.y * (1.0f - kLandSquash * land), scale.z * (1.0f + kLandWiden * land) };
+
 	const Vector3 pos = object_->GetPosition();
 	// 傾きで、溜め・叩き込み・崩れを大きく見せる
 	float lean = 0.0f;
+	float roll = 0.0f;
+	float twist = 0.0f;
 	if (state_ == State::Telegraph)
 	{
 		if (const BossAttackDef* def = GetCurrentAttack())
@@ -1677,9 +2080,11 @@ void Boss::ApplyVisual()
 	{
 		lean = kBossStrikeLean;
 	}
-	else if (state_ == State::Down)
+	else if (IsCollapsed())
 	{
-		lean = kBossDownLean;
+		lean = shape.lean;
+		roll = shape.roll;
+		twist = shape.twist;
 	}
 	else if (state_ == State::Bound)
 	{
@@ -1688,11 +2093,25 @@ void Boss::ApplyVisual()
 	else if (state_ == State::Idle)
 	{
 		// 進む向きへ体を傾ける。急に止まらず、傾きも遅れて戻る
+		const Vector3 side = { facing_.z, 0.0f, -facing_.x };
+		const float maxSpeed = (std::max)(tuning_->moveSpeed, kMinDuration);
+		roll = kGaitRoll * std::sin(walkPhase_) * std::clamp(moveVelocity_.Length() / maxSpeed, 0.0f, 1.0f) - kMoveLean * Vector3::Dot(moveVelocity_, side) / maxSpeed;
 		lean = kMoveLean * MotionTempo::Mix(0.0f, Vector3::Dot(moveVelocity_, facing_) / (std::max)(tuning_->moveSpeed, kMinDuration), tuning_->moveTempo);
 	}
+	if (state_ == State::Idle)
+	{
+		lean += (phase2_ ? kPhase2IdleLean : 0.0f) + (backstepping_ ? kBackstepLean : 0.0f);
+	}
 	lean = MotionTempo::Mix(lean, shape.lean, tempo);
+	if (phase2_ && state_ == State::Telegraph)
+	{
+		// 第2形態は体をひねって溜める。打つ直前にほどける
+		const float coil = GetWindupAmount() * (1.0f - MotionTempo::EaseIn(1.0f - (telegraphSec_ - timer_) / kReleaseSec)) * strafeSign_;
+		twist = kPhase2WindupTwist * coil;
+		roll = kPhase2WindupRoll * coil;
+	}
 	// のけぞりが Y 回転も書き換えるので、向きは facing_ から作り直す
-	object_->SetRotation({ lean, std::atan2(facing_.x, facing_.z), 0.0f });
+	object_->SetRotation({ lean, std::atan2(facing_.x, facing_.z) + twist, roll });
 	object_->SetScale(scale);
 	object_->SetPosition({ pos.x, scale.y + lift, pos.z });
 	object_->SetColor(color);
@@ -1707,7 +2126,7 @@ void Boss::ApplyVisual()
 	UpdateMawColor();
 	UpdateCore();
 
-	// コマ: 背中で輪になって回る。位置がガタつき、ときどき消える
+	// かけら: 背中に漂う。位置がガタつき、ときどき消える
 	for (size_t i = 0; i < parts_.size(); ++i)
 	{
 		UpdatePartVisual(parts_[i], i, step, intensity);
@@ -1738,15 +2157,73 @@ Boss::TempoShape Boss::MakeTempoShape() const
 	const BossAttackDef& def = table_->Get(static_cast<size_t>(lastAttack_));
 	const float progress = TelegraphProgress();
 	// 予兆の最後に、溜めた形から打つ形へ一気に変わる割合
-	const float release = state_ == State::Telegraph ? MotionTempo::EaseIn(1.0f - (def.telegraphSec - timer_) / kReleaseSec) : 0.0f;
+	const float release = state_ == State::Telegraph ? MotionTempo::EaseIn(1.0f - (telegraphSec_ - timer_) / kReleaseSec) : 0.0f;
 	switch (def.type)
 	{
 	case BossAttackType::Rush: return MakeRushShape(progress);
 	case BossAttackType::Slam: return MakeSlamShape(progress, release);
 	case BossAttackType::Combo: return MakeComboShape(def, progress, release);
-	case BossAttackType::Wave: return MakeWaveShape(def, progress, release);
+	case BossAttackType::Wave: return MakeWaveShape(progress, release);
 	}
 	return {};
+}
+
+Boss::TempoShape Boss::MakeCollapseShape() const
+{
+	const bool broken = state_ == State::Broken;
+	const float hurlSec = broken ? kBrokenHurlSec : kDownHurlSec;
+	const float hurlLean = broken ? kBrokenHurlLean : kDownHurlLean;
+	const float landSec = GetCollapseLandSec();
+	const float riseStart = GetCollapseRiseStart();
+	TempoShape shape;
+	if (timer_ < hurlSec)
+	{
+		// 腕を跳ね上げられて、のけぞりながら飛ぶ
+		const float in = MotionTempo::EaseOut(timer_ / kHurlInSec);
+		const float stretch = kHurlStretch * in * (1.0f - timer_ / hurlSec);
+		shape.ratio = { 1.0f - stretch, 1.0f + stretch, 1.0f - stretch };
+		shape.lean = hurlLean * in;
+		shape.lift = (broken ? kBrokenHurlLift : kDownHurlLift) * std::sin(std::numbers::pi_v<float> * timer_ / hurlSec);
+		shape.pose = TempoPose::Windup;
+		return shape;
+	}
+	if (timer_ < landSec)
+	{
+		// 支えを失って、前へ膝から落ちる
+		const float t = (timer_ - hurlSec) / kFallSec;
+		const float fall = t * t;
+		shape.lean = MotionTempo::Mix(hurlLean, kFallLean, fall);
+		shape.lift = kFallSink * fall;
+		shape.pose = TempoPose::Down;
+		return shape;
+	}
+
+	// もがく。起きようとしては崩れるのを繰り返す。左右を入れ替えて、同じ動きに見せない
+	const float since = timer_ - landSec;
+	const float phase = std::numbers::pi_v<float> * since / kStruggleSec;
+	const float wave = std::sin(phase);
+	const float push = std::pow(std::abs(wave), 1.5f);
+	const float hand = wave >= 0.0f ? 1.0f : -1.0f;
+	const float shake = std::sin(since * kStruggleShakeHz * kTwoPi) * kStruggleShake * push;
+	const float rise = std::clamp((timer_ - riseStart) / (std::max)((broken ? kBrokenRiseSec : tuning_->riseWarnSec), kMinDuration), 0.0f, 1.0f);
+	const float calm = 1.0f - MotionTempo::Smooth(rise / kBraceEnd);
+	shape.lean = kFallLean - kStruggleLean * push * calm;
+	shape.lift = kFallSink + kStruggleLift * push * calm;
+	shape.roll = (kStruggleRoll * push * hand + shake) * calm;
+	shape.twist = kStruggleTwist * push * hand * calm;
+	shape.pose = push * calm > kKeepPoseRatio ? TempoPose::Brace : TempoPose::Down;
+	if (rise > 0.0f)
+	{
+		// 手をついて、ぐっと押し上げて、勢いで少し反ってから戻る
+		const float brace = MotionTempo::Smooth(rise / kBraceEnd);
+		const float up = MotionTempo::Smooth((rise - kBraceEnd) / (kPushEnd - kBraceEnd));
+		const float settle = MotionTempo::Smooth((rise - kPushEnd) / (1.0f - kPushEnd));
+		shape.lean = MotionTempo::Mix(MotionTempo::Mix(shape.lean, kBraceLean, brace), kRiseOvershoot * (1.0f - settle), up);
+		shape.lift = MotionTempo::Mix(shape.lift, 0.0f, up);
+		shape.roll += std::sin(timer_ * kStruggleShakeHz * kTwoPi) * kStruggleShake * brace * (1.0f - up);
+		shape.pose = up < kKeepPoseRatio ? TempoPose::Brace : TempoPose::Base;
+	}
+	return shape;
 }
 
 Boss::TempoShape Boss::MakeRushShape(float progress) const
@@ -1805,7 +2282,7 @@ Boss::TempoShape Boss::MakeSlamShape(float progress, float release) const
 		// 当たる瞬間に地面へ着くように、一気に落とす
 		shape.lean = MotionTempo::Mix(kSlamWindupLean * raise, kBossStrikeLean, release);
 		raise *= 1.0f - release;
-		if (timer_ >= table_->Get(static_cast<size_t>(lastAttack_)).telegraphSec - kReleaseSec * (1.0f - kArmsDownAt))
+		if (timer_ >= telegraphSec_ - kReleaseSec * (1.0f - kArmsDownAt))
 		{
 			shape.pose = TempoPose::Strike;
 		}
@@ -1881,7 +2358,7 @@ Boss::TempoShape Boss::MakeComboShape(const BossAttackDef& def, float progress, 
 	return shape;
 }
 
-Boss::TempoShape Boss::MakeWaveShape(const BossAttackDef& def, float progress, float release) const
+Boss::TempoShape Boss::MakeWaveShape(float progress, float release) const
 {
 	TempoShape shape;
 	shape.pose = TempoPose::Windup;
@@ -1895,7 +2372,7 @@ Boss::TempoShape Boss::MakeWaveShape(const BossAttackDef& def, float progress, f
 		return shape;
 	}
 	// 一気に吐き切った形で止まって、しぼむ
-	const float since = state_ == State::Attack ? timer_ : def.activeSec + timer_;
+	const float since = state_ == State::Attack ? timer_ : attackEndSec_ + timer_;
 	const float out = MotionTempo::Smooth((since - kWaveExhaleHoldSec) / kWaveExhaleOutSec);
 	shape.ratio = LerpScale(kWaveExhaleRatio, kRecoverRatio, out);
 	shape.lean = kBossStrikeLean * (1.0f - out);
@@ -1911,7 +2388,8 @@ float Boss::GetWindupAmount() const
 
 void Boss::UpdatePose()
 {
-	BossPose pose = kBasePose;
+	const BossPose& stand = phase2_ ? kProwlPose : kBasePose;
+	BossPose pose = stand;
 	const BossAttackDef* def = GetCurrentAttack();
 	if (def && state_ == State::Telegraph)
 	{
@@ -1933,7 +2411,17 @@ void Boss::UpdatePose()
 		const TempoPose arms = MakeTempoShape().pose;
 		pose = arms == TempoPose::Strike ? kStrikePose
 			: arms == TempoPose::Windup ? GetWindupPose(table_->Get(static_cast<size_t>(lastAttack_)).type)
-			: kBasePose;
+			: stand;
+	}
+	if (IsCollapsed())
+	{
+		switch (MakeCollapseShape().pose)
+		{
+		case TempoPose::Down: pose = kDownPose; break;
+		case TempoPose::Brace: pose = kBracePose; break;
+		case TempoPose::Windup: pose = GetWindupPose(BossAttackType::Slam); break;
+		default: pose = stand; break;
+		}
 	}
 	// 崩れている間は、弾かれた腕か、振り抜いた腕を見せる
 	const EnemyMotion::ReactionPose reaction = recoil_.GetPose();
@@ -1962,9 +2450,17 @@ void Boss::UpdateMawColor()
 		color = Scale(color, kAttackBrighten);
 		break;
 	case State::Recover:
-	case State::Down:
 		color = Scale(color, kMawWeakRatio);
 		break;
+	case State::Down:
+	case State::Broken:
+	{
+		// 消えかけた目が、起きるときに瞬きながら灯り直す
+		const float wake = std::clamp((timer_ - GetCollapseRiseStart()) / (std::max)(tuning_->riseWarnSec, kMinDuration), 0.0f, 1.0f);
+		const bool lit = std::sin(timer_ * kRiseBlinkHz) > 1.0f - 2.0f * wake;
+		color = Scale(color, lit ? 1.0f : kMawWeakRatio);
+		break;
+	}
 	case State::Bound:
 		// 核の光が口の中に回る
 		color = kCoreGlowColor;
@@ -2006,12 +2502,52 @@ void Boss::UpdatePartVisual(Part& part, size_t index, unsigned int step, float i
 		(Hash01(key + 2u) - 0.5f) * 2.0f * kPartJitter * intensity,
 		(Hash01(key + 3u) - 0.5f) * 2.0f * kPartJitter * intensity,
 	};
-	const float angle = glitchClock_ * (phase2_ ? kRingSpeedPhase2 : kRingSpeedPhase1) + kTwoPi * static_cast<float>(index) / static_cast<float>(kPartCount);
-	part.object->SetPosition({ kRingCenter.x + std::sin(angle) * kRingRadiusX + jitter.x, kRingCenter.y + std::cos(angle) * kRingRadiusY + jitter.y, kRingCenter.z + jitter.z });
-	part.object->SetRotation({ 0.0f, 0.0f, -angle });
+	// かけらごとの決まった違い
+	const unsigned int own = static_cast<unsigned int>(index) * 97u;
+	const float order = kTwoPi * static_cast<float>(index) / static_cast<float>(kPartCount);
+	const float size = kPartSizeMin + (kPartSizeMax - kPartSizeMin) * Hash01(own + 1u);
+	const bool fan = phase2_ && (state_ == State::Telegraph || chaining_);
+	Vector3 target;
+	float roll = 0.0f;
+	float stretch = 1.0f;
+	if (IsCollapsed() && timer_ >= GetCollapseLandSec() && timer_ < GetCollapseRiseStart())
+	{
+		// 力を失って床に散らばる。体が傾いていても床に置く
+		const Vector3 body = object_->GetPosition();
+		const Vector3 bodyScale = object_->GetScale();
+		const float radius = kScatterRadius * (1.0f - kCloudUneven * Hash01(own + 2u));
+		const Vector3 world = { std::sin(order) * radius, kScatterHeight - body.y, std::cos(order) * radius };
+		const KCE::Matrix4x4 m = KCE::MakeRotateMatrix(object_->GetRotation());
+		const auto along = [&](int row, float scale) { return (world.x * m.m[row][0] + world.y * m.m[row][1] + world.z * m.m[row][2]) / (std::max)(scale, kMinScale); };
+		target = { along(0, bodyScale.x), along(1, bodyScale.y), along(2, bodyScale.z) };
+		roll = order;
+	}
+	else if (fan)
+	{
+		const float hand = index % 2 == 0 ? 1.0f : -1.0f;
+		const float rank = static_cast<float>(index / 2);
+		target = { hand * (kFanInnerX + kFanStepX * rank), kFanBaseY + kFanStepY * rank, kCloudCenter.z };
+		roll = -hand * (kFanBaseRoll + kFanStepRoll * (static_cast<float>(kPartCount / 2 - 1) - rank));
+		stretch = kFanStretch;
+	}
+	else
+	{
+		const float drift = glitchClock_ * (phase2_ ? kDriftSpeedPhase2 : kDriftSpeedPhase1) * (0.5f + Hash01(own + 3u));
+		const float radius = 1.0f - kCloudUneven * Hash01(own + 4u);
+		target = { kCloudCenter.x + std::sin(order + drift) * kCloudRadiusX * radius, kCloudCenter.y + std::cos(order + drift) * kCloudRadiusY * radius, kCloudCenter.z };
+		roll = order + drift;
+	}
+	const float follow = 1.0f - std::exp(-kPartFollow * object_->GetDeltaTime());
+	part.position += (target - part.position) * follow;
+	part.roll += std::remainder(roll - part.roll, kTwoPi) * follow;
+	part.stretch += (stretch - part.stretch) * follow;
+	part.object->SetPosition(part.position + jitter * (fan ? kFanJitterScale : 1.0f));
+	part.object->SetRotation({ 0.0f, 0.0f, part.roll });
+	// 親は縦長なので、縦を詰めて元の形に戻す
+	part.object->SetScale({ size, size * part.stretch * kBodyScale.x / kBodyScale.y, size });
 	const bool visible = state_ != State::Inactive && Hash01(key + 5u) > kPartVanishChance * intensity;
 	part.object->SetVisible(visible);
-	if (state_ == State::Down)
+	if (IsCollapsed())
 	{
 		part.object->SetColor(kPartColorDown);
 	}
@@ -2031,10 +2567,6 @@ void Boss::UpdatePartVisual(Part& part, size_t index, unsigned int step, float i
 
 Vector3 Boss::GetFlashTint() const
 {
-	if (state_ == State::Down)
-	{
-		return kFlashTintDown;
-	}
 	// 移行の演出中も、体はもう赤い
 	return phase2_ || state_ == State::PhaseShift ? kFlashTintPhase2 : Vector3{ 1.0f, 1.0f, 1.0f };
 }
@@ -2050,6 +2582,7 @@ const char* Boss::GetStateName() const
 	case State::Recover: return "Recover";
 	case State::Down: return "Down";
 	case State::Bound: return "Bound";
+	case State::Broken: return "Broken";
 	case State::PhaseShift: return "PhaseShift";
 	case State::Defeated: return "Defeated";
 	}
@@ -2089,7 +2622,7 @@ void Boss::DrawCue(const AttackCue& cue) const
 	const Vector3 mark = { pos.x, pos.y + kCueLift - cue.GetTuning().glowHeight, pos.z };
 	const float sm = phase2_ ? (std::max)(tuning_->phase2SpeedScale, kMinScale) : 1.0f;
 	// 予兆の進み。最初の打撃は予兆の長さ、連続攻撃の2発目以降は打撃の間隔で測る
-	const float total = (state_ == State::Telegraph ? def->telegraphSec : def->hitIntervalSec) / sm;
+	const float total = (state_ == State::Telegraph ? telegraphSec_ : def->hitIntervalSec) / sm;
 	const float progress = 1.0f - timeToHit / (std::max)(total, kMinDuration);
 
 	switch (def->type)

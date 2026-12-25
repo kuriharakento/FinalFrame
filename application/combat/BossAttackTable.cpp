@@ -296,6 +296,22 @@ void BossAttackTable::DrawImGui()
 			ImGui::DragFloat("minHpRatio", &d.minHpRatio, 0.01f, 0.0f, 1.0f);
 			ImGui::DragFloat("maxHpRatio", &d.maxHpRatio, 0.01f, 0.0f, 1.0f);
 			ImGui::Checkbox("avoidRepeat", &d.avoidRepeat);
+			ImGui::DragFloat("間合い idealDistance", &d.idealDistance, 0.1f, 0.0f, 20.0f);
+			if (ImGui::BeginCombo("フェーズ2で続ける技", d.followUpPhase2.empty() ? "なし" : d.followUpPhase2.c_str()))
+			{
+				if (ImGui::Selectable("なし", d.followUpPhase2.empty()))
+				{
+					d.followUpPhase2.clear();
+				}
+				for (const BossAttackDef& other : attacks_)
+				{
+					if (ImGui::Selectable(other.name.c_str(), other.name == d.followUpPhase2))
+					{
+						d.followUpPhase2 = other.name;
+					}
+				}
+				ImGui::EndCombo();
+			}
 			ImGui::ColorEdit3("telegraphColor", d.telegraphColor.data(), ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_Float);
 			ImGui::TreePop();
 		}

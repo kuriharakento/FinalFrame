@@ -251,6 +251,7 @@ void EnemyAttackFx::Finalize()
 	shards_ = {};
 	bossStrikes_ = 0;
 	bossAttacking_ = false;
+	bossLands_ = 0;
 	bossRush_ = {};
 	waves_ = {};
 	soldierStates_ = {};
@@ -343,6 +344,11 @@ void EnemyAttackFx::UpdateBoss()
 	}
 	bossStrikes_ = strikes;
 	bossAttacking_ = attacking;
+	if (bossLands_ != boss.GetLandCount())
+	{
+		bossLands_ = boss.GetLandCount();
+		StartLanding(boss);
+	}
 
 	const bool rushing = attacking && def && def->type == BossAttackType::Rush;
 	UpdateRush(bossRush_, *boss.GetGameObject(), boss.GetFacing(), rushing ? def->width : boss.GetBodyRadius(), rushing, recovering && !boss.IsParryBroken(), true, BossColor(boss));
@@ -380,6 +386,31 @@ void EnemyAttackFx::StartSlam(const Vector3& center, const BossAttackDef& def)
 		camera_->StartShake(shake);
 	}
 	SoundBoard::GetInstance().Play(SoundNames::kEnemySlam);
+}
+
+void EnemyAttackFx::StartLanding(const Boss& boss)
+{
+	const float power = boss.GetLandPower();
+	const Vector3& color = BossColor(boss);
+	const float radius = boss.GetBodyRadius() * (1.0f + power);
+	EmitFloor(Shape::Crack, Motion::Fade, boss.GetPosition(), radius, 1.0f, tuning_.slamCrackSec * (1.0f + power), color, nullptr);
+	Burst burst;
+	burst.count = static_cast<int>(static_cast<float>(tuning_.slamShards) * power);
+	burst.radius = radius * 0.7f;
+	burst.outSpeed = 5.0f * power;
+	burst.upSpeed = 5.0f * power;
+	burst.size = kSlamShardSize;
+	burst.duration = 0.6f;
+	EmitShards(boss.GetPosition(), burst, color, nullptr);
+	if (tuning_.enabled && camera_ && tuning_.slamShakeSec > 0.0f)
+	{
+		KCE::ShakeProfile shake;
+		shake.positionIntensity = tuning_.slamShakePosition * power;
+		shake.rotationIntensity = tuning_.slamShakeRotation * power;
+		shake.duration = tuning_.slamShakeSec;
+		camera_->StartShake(shake);
+	}
+	SoundBoard::GetInstance().Play(SoundNames::kEnemySlam, power);
 }
 
 void EnemyAttackFx::StartClaw(const Boss& boss, const BossAttackDef& def, size_t strike, bool last)
