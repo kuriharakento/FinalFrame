@@ -1011,6 +1011,7 @@ void ArenaScene::UpdateFlow(float dt)
 		break;
 	case ArenaFlowEvent::Type::WaveCleared:
 		companion_.PlayEmote(CompanionEmote::Victory);
+		success_.QuitCyber();
 		// 次が最後のウェーブなら、ボスが近いと伝える
 		cinematics_.Request({ event.number + 1 >= static_cast<int>(ArenaFlowTuning::kWaveCount) ? "arena_wave_last.json" : "arena_wave.json", true, { player_->GetPosition().x, 0.0f, player_->GetPosition().z }, cameraController_.GetYawRadians(cameraTuning_) });
 		break;

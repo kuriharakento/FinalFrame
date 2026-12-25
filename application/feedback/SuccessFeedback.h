@@ -256,11 +256,17 @@ public:
 		streak_ = 0;
 		cyberActive_ = false;
 	}
+	/** @brief サイバー空間を割らずに急いで閉じる。連続の数は残す。縛りやカットシーンに入るときに呼ぶ */
+	void QuitCyber()
+	{
+		quit_ = quit_ || cyberActive_;
+		cyberActive_ = false;
+	}
 
 	/**
 	 * @brief サイバー空間で縁取る敵を集める。Update の前に毎フレーム呼ぶ。
 	 *
-	 * ボスが見せ場（第2形態・撃破）に入っていたら、サイバー空間を割らずに急いで閉じる。
+	 * ボスが縛られたか、見せ場（第2形態・撃破）に入っていたら、サイバー空間を割らずに急いで閉じる。
 	 * @param shooters いないシーンでは nullptr
 	 * @param boss いないシーンでは nullptr
 	 */

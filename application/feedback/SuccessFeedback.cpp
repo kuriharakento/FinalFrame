@@ -493,12 +493,11 @@ void SuccessFeedback::MarkEnemies(const NoiseSoldierField& soldiers, const RushE
 	bodyCount_ = 0;
 	if (boss && boss->GetBoss().GetGameObject())
 	{
-		// ボスの見せ場は元の色で見せる。割れている途中なら、割れきるほうが早い
+		// 縛りの核と輪、ボスの見せ場は元の色で見せる。割れている途中なら、割れきるのを待つ
 		const Boss::State state = boss->GetBoss().GetState();
-		if (cyberActive_ && (state == Boss::State::PhaseShift || state == Boss::State::Defeated))
+		if (state == Boss::State::Bound || state == Boss::State::PhaseShift || state == Boss::State::Defeated)
 		{
-			cyberActive_ = false;
-			quit_ = true;
+			QuitCyber();
 		}
 	}
 	// 16体を超えても、ボスだけは必ず縁取る
