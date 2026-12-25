@@ -57,6 +57,12 @@ struct HitContext
 bool PlayEffect(const std::string& name, const KCE::Vector3& position);
 
 /**
+ * @brief プロファイルの火花と輪を、先に読んでおく。
+ * @details 読むのに数十ミリ秒かかる。シーンの始めに呼んで、初めて当てた瞬間に引っかからないようにする
+ */
+void PreloadHitEffects(const HitFeedbackProfile& profile);
+
+/**
  * @brief 出し続ける光を始める。位置は SetPosition で動かす。
  * @return ParticleManager が持つ（所有しない）。使い終わったら ReleaseEffect に渡すまで生きている。作れなければ nullptr
  */

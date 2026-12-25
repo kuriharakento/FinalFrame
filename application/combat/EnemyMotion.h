@@ -229,6 +229,11 @@ struct Reaction
 	// 崩れる途中で伸びる割合と、浮く高さ（m）
 	float stretch = 0.0f;
 	float lift = 0.0f;
+	// 吹き飛び。滑る距離（m）・宙にいる秒・いちばん高い所（m）・後ろへ回る数。airSec が 0 なら飛ばない
+	float launchMeters = 0.0f;
+	float airSec = 0.0f;
+	float airHeight = 0.0f;
+	float flips = 0.0f;
 };
 
 // 崩れから戻るときの揺り返し（ラジアン）と、モデルを元に戻す所（戻りの割合）
@@ -236,6 +241,8 @@ inline constexpr float kReactionSwing = 4.4f;
 inline constexpr float kReactionPoseEnd = 0.35f;
 // 崩れている間の細かい震え（ラジアン）
 inline constexpr float kReactionShake = 0.035f;
+// 吹き飛んで着地したあとも滑る時間（宙にいる秒に対する割合）
+inline constexpr float kLaunchSlideRatio = 1.5f;
 
 // 傾ききるまで（秒。実時間）。ヒットストップ中に傾く動きが見えるようにする
 inline constexpr float kRecoilRiseSec = 0.035f;
@@ -289,6 +296,7 @@ public:
 		reaction_.direction = { reaction.direction.x / length, 0.0f, reaction.direction.z / length };
 		reactionRealAge_ = 0.0f;
 		reactionAge_ = 0.0f;
+		launched_ = 0.0f;
 		reacting_ = true;
 	}
 
@@ -377,6 +385,7 @@ private:
 		rotation.y += reaction_.twist * amount + shake;
 		object.SetRotation(rotation);
 		Tilt(object, reaction_.direction, reaction_.radians * amount);
+		ApplyLaunch(object);
 		// 予兆の間は、高さを敵が自分で決めている
 		if (!guarded && reaction_.lift > 0.0f)
 		{
@@ -387,6 +396,23 @@ private:
 		// 崩れる途中だけ引き伸ばして、モデルが切り替わる瞬間を動きに混ぜる
 		const float smear = reaction_.stretch * std::sin(rise * kHalfPi * 2.0f);
 		ratio = { ratio.x * (1.0f - smear * 0.4f), ratio.y * (1.0f + smear), ratio.z * (1.0f - smear * 0.4f) };
+	}
+
+	/** @brief 吹き飛び。最初に速く飛んで、着地してから少し滑る。端から出た分は、敵の更新が次のフレームで戻す */
+	void ApplyLaunch(KCE::GameObject& object)
+	{
+		if (reaction_.airSec <= 0.0f)
+		{
+			return;
+		}
+		const float slide = 1.0f - (std::min)(reactionAge_ / (reaction_.airSec * kLaunchSlideRatio), 1.0f);
+		const float moved = reaction_.launchMeters * (1.0f - slide * slide);
+		KCE::Vector3 position = object.GetPosition() + reaction_.direction * (moved - launched_);
+		launched_ = moved;
+		const float air = (std::min)(reactionAge_ / reaction_.airSec, 1.0f);
+		position.y += reaction_.airHeight * 4.0f * air * (1.0f - air);
+		object.SetPosition(position);
+		Tilt(object, reaction_.direction, reaction_.flips * kHalfPi * 4.0f * air);
 	}
 
 	/** @brief 今の姿勢を、ワールドの傾く向きへ倒す。回転は X→Y→Z の順なので、行列で重ねてから角度に戻す */
@@ -427,6 +453,8 @@ private:
 	bool reacting_ = false;
 	float reactionRealAge_ = 0.0f;
 	float reactionAge_ = 0.0f;
+	// 吹き飛びで、もう動いた距離（m）
+	float launched_ = 0.0f;
 	// 重ねる前と後の大きさ
 	bool written_ = false;
 	KCE::Vector3 sourceScale_ = { 1.0f, 1.0f, 1.0f };

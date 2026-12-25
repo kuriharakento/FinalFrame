@@ -35,11 +35,13 @@ public:
 	// ---- 止め（秒） ----
 	float earlyStopSec = 0.06f;
 	float justStopSec = 0.08f;
-	float perfectStopSec = 0.2f;
+	float perfectStopSec = 0.12f;
 	float counterStopSec = 0.15f;
 	// 続けて成功したとみなす間隔と、2回目からの止めに掛ける割合
 	float chainSec = 1.2f;
 	float chainStopScale = 0.45f;
+	// この秒の間に、次の弾ける攻撃が来るなら連続の途中。短い演出で済ませて、最後の1発で全部出す
+	float chainFollowSec = 0.9f;
 	// 成功してから、残っている予告の光を出さない秒
 	float cueHideSec = 0.3f;
 	// 音の「止め」。BGM を下げる割合と秒
@@ -55,9 +57,34 @@ public:
 
 	// ---- 世界の色 ----
 	float perfectDark = 0.9f;
-	float perfectDarkHoldSec = 0.2f;
-	float perfectDarkOutSec = 0.28f;
+	float perfectDarkHoldSec = 0.5f;
+	float perfectDarkOutSec = 0.35f;
 	float popSec = 0.28f;
+
+	// ---- 完璧なパリィ。影絵 → 金の爆発と稲妻 → 床の石板 ----
+	// 白黒の影絵の秒と、そのあと金と黒に裏返る秒
+	float inkSec = 0.05f;
+	float inkGoldSec = 0.045f;
+	// 影絵の間、当たった点へ寄る割合
+	float inkZoom = 1.0f;
+	// 爆発の大きさと消えるまでの秒、全体を包む光の濃さ、筋の秒
+	float blastSize = 1.0f;
+	float blastSec = 0.32f;
+	float blastFlash = 0.35f;
+	float raySec = 0.5f;
+	// 稲妻の長さ（m）と消えるまでの秒、形が変わる間隔
+	float boltReach = 6.5f;
+	float boltSec = 0.45f;
+	float boltStepSec = 0.05f;
+	// 石板。高さと範囲（m）、止まる秒、落ちる秒、金の光の強さ、かけらの数
+	float slabLift = 1.9f;
+	float slabRadius = 8.6f;
+	float slabHoldSec = 0.34f;
+	float slabFallSec = 0.32f;
+	float slabGlow = 1.0f;
+	int slabChunks = 60;
+	// 連続の途中で出す、小さい爆発の大きさの割合
+	float chainBlastScale = 0.4f;
 	// 画面の端だけの色ずれ
 	float edgeChroma = 0.03f;
 	float edgeChromaSec = 0.16f;
@@ -107,6 +134,10 @@ public:
 	float cutTiltDegrees = 7.0f;
 	float cutTurnDegrees = 9.0f;
 	float cutGlow = 1.0f;
+	// お供の縛りで割れるとき。反撃の割れに掛ける秒の割合と、止める秒（縛りの残りは減らない）
+	float bindCutScale = 0.75f;
+	float bindCutStopSec = 0.08f;
+	int bindCutShards = 24;
 
 	// ---- 金の亀裂 ----
 	float crackLength = 3.4f;
@@ -153,6 +184,12 @@ public:
 	float blowHoldSec = 0.45f;
 	float blowReturnSec = 0.75f;
 	float blowLift = 0.45f;
+	// 雑魚の吹き飛び。距離（m）・宙にいる秒・高さ（m）・後ろへ回る数・倒れている秒
+	float launchMeters = 4.8f;
+	float launchAirSec = 0.46f;
+	float launchHeight = 1.5f;
+	float launchFlips = 1.0f;
+	float launchDownSec = 0.4f;
 	float whiffDegrees = 40.0f;
 	float whiffTwistDegrees = 16.0f;
 	float whiffHoldSec = 0.18f;
@@ -190,6 +227,7 @@ public:
 	{
 		Deflect, // 早めのパリィ。腕が弾かれる
 		Blow,    // 完璧なパリィ。腕ごと大きくのけぞる
+		Launch,  // 完璧なパリィを受けた雑魚。宙を回って吹き飛ぶ
 		Whiff,   // ジャスト回避。空振りで前へつんのめる
 		Cut,     // 世界ごと斬られた。いちばん大きくのけぞる
 	};
@@ -216,9 +254,20 @@ public:
 	 * @param target 弾いた相手
 	 * @param contact 刃が当たった点
 	 * @param direction 自機から敵への向き
+	 * @param playerFeet 自機の足元。床はここを中心にめくれる
+	 * @param finale 連続攻撃の途中なら false。短い演出だけにする
 	 * @return 自機と敵を止める秒
 	 */
-	float PlayParry(const Target& target, const KCE::Vector3& contact, const KCE::Vector3& direction, bool perfect);
+	float PlayParry(const Target& target, const KCE::Vector3& contact, const KCE::Vector3& direction, bool perfect, const KCE::Vector3& playerFeet, bool finale = true);
+
+	/**
+	 * @brief お供の縛りが決まった。サイバー空間にいたら、お供の力で世界を割って元の色へ戻す。
+	 *
+	 * 反撃がもう割っていたら何もしない。外にいるときも何もしない。
+	 * @param core ボスの核。割れる線はここを通る
+	 * @param axis 割れる向き（ワールド）
+	 */
+	void PlayBindCut(const KCE::Vector3& core, const KCE::Vector3& axis);
 
 	/**
 	 * @brief ジャスト回避の成立。自機と敵の時計を止める所までやる。
@@ -292,6 +341,7 @@ public:
 	float GetSemitones() const;
 
 	SuccessFeedbackTuning& GetTuning() { return tuning_; }
+	const SuccessFeedbackTuning& GetTuning() const { return tuning_; }
 
 private:
 	enum class Shot
@@ -320,6 +370,8 @@ private:
 	/** @brief 色の違う破片を散らす。toward へ寄せて飛ばす */
 	void SpawnShards(const KCE::Vector3& center, const KCE::Vector3& spread, const KCE::Vector3& toward, int count, const KCE::Vector4& color, const KCE::Vector4& accent);
 	void UpdateShards(float realDt);
+	/** @brief 完璧なパリィの、影絵・爆発・稲妻・石板を進める */
+	void UpdateParryBurst(SuccessLook::Look& look);
 	void UpdateLook(float realDt, const KCE::Vector3& playerFeet, float slow01, bool counterActive);
 	/** @brief ゲート・サイバー空間・世界の割れを進める */
 	void UpdateWorld(float realDt, float slow01, SuccessLook::Look& look);
@@ -345,6 +397,14 @@ private:
 	// それぞれの演出が始まってからの秒。大きい値なら終わっている
 	float parryAge_ = 1000.0f;
 	bool parryPerfect_ = false;
+	// 全部の演出を出すか。連続の途中なら false
+	bool parryFinale_ = true;
+	// 爆発の中心。敵が飛んでいっても、ここに残る
+	KCE::Vector3 burst_{};
+	KCE::Vector3 parryFeet_{};
+	KCE::Vector3 parryDirection_{};
+	// 石板をまだ出していないか。影絵が終わってから出す
+	bool slabsPending_ = false;
 	float slashAge_ = 1000.0f;
 	KCE::Vector3 slashDirection_ = { 1.0f, 0.0f, 0.0f };
 	bool cracked_ = false;
@@ -363,6 +423,10 @@ private:
 	// 世界を斬ってからの秒。負なら斬っていない
 	float cutAge_ = -1.0f;
 	float cutScale_ = 1.0f;
+	// お供の縛りで割れたか。割れる線の通る点と向き（ワールド）
+	bool cutLife_ = false;
+	KCE::Vector3 cutOrigin_{};
+	KCE::Vector3 cutAxis_ = { 1.0f, 0.0f, 0.0f };
 	// 続けて成功したか（chainSec 以内）
 	bool chained_ = false;
 	std::array<KCE::Vector4, SuccessLook::kMaxBodies> bodies_{};

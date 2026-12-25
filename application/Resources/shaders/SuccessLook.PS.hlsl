@@ -50,6 +50,20 @@ cbuffer LookConstants : register(b0)
     float gZoom;            // 画面が寄る割合
     float gCutFlash;        // 斬った瞬間の、当たった所の白い光
     float gCutReveal;       // すき間から見える元の世界を明るくする割合
+    float gCutLife;         // 1 ならお供の力で割れた（緑と暖かい白）
+    float2 gBurst;          // 完璧なパリィの爆発の中心
+    float gBurstScale;      // 1m が画面の高さのどれだけか
+    float gBurstSeed;
+    float gInk;             // 影絵の濃さ
+    float gInkGold;         // 影絵を金と黒に裏返した割合
+    float gBlast;           // 爆発の大きさと明るさ
+    float gRays;
+    float gBurstFlash;
+    float gBolt;            // 稲妻の濃さ
+    float gBoltReach;       // 稲妻の長さ（m）
+    float gSlabRadius;      // めくれた石板がある範囲（m）
+    float2 gCutOrigin;      // 割れる線が通る点
+    float gInkZoom;         // 影絵から爆発の初めまで、当たった点へ寄る割合
     float gPadding;
     float4 gBodies[16];     // xyz: 敵の体の中心 w: 半径
 };
@@ -119,13 +133,39 @@ static const float kEdgeHazeFade = 28.0f;
 static const float kEdgeHaze = 0.55f;
 static const float kGapHaze = 0.2f; // すき間の側。元の色を隠さないように弱く
 // 走る線の先端の光の玉と、当たった所の白い光
-static const float3 kCutHead = float3(5.0f, 6.0f, 6.6f);
+static const float kCutHead = 0.55f;
 static const float kCutHeadFade = 15.0f;
 static const float3 kCutFlashColor = float3(1.5f, 1.65f, 1.8f);
 static const float kCutFlashFade = 5.5f;
 static const float kCutShade = 0.75f; // 白い光の前で、敵を影にする濃さ
+static const float kCutFlashAmount = 0.6f; // 画面が白く飛ばない濃さ
+static const float kCutClear = 0.8f; // 斬った線の光を、敵と自機の上で弱める割合
 static const float kCutJag = 0.012f;
 static const float kCutJagCell = 0.045f;
+
+// 影絵。紙の白、墨、裏返したときの金
+static const float3 kInkPaper = float3(1.0f, 0.98f, 0.94f);
+static const float3 kInkBlack = float3(0.004f, 0.002f, 0.008f);
+static const float3 kInkGold = float3(1.0f, 0.33f, 0.008f);
+static const float kSlabTop = 2.4f; // 石板が上がる高さの上限（m）
+static const float kInkLines = 58.0f;
+static const float kInkEdgePixels = 1.8f;
+// 爆発。芯と裾の広がり（m）、筋の数
+static const float3 kBlastWhite = float3(2.6f, 1.55f, 0.32f);
+static const float3 kBlastCream = float3(1.0f, 0.52f, 0.09f);
+static const float kBlastCore = 0.85f;
+static const float kRayCount = 96.0f;
+// 稲妻の本数・折れる数・太さ（m）・光の広がり（m）
+static const int kBolts = 5;
+static const int kBoltBends = 8;
+static const float kBoltWidth = 0.022f;
+static const float kBoltGlow = 0.13f;
+static const float3 kBoltCore = float3(5.5f, 4.0f, 1.5f);
+static const float3 kBoltRim = float3(3.0f, 1.0f, 0.06f);
+// お供の力で割れたときの色
+static const float3 kLifeCore = float3(8.5f, 9.6f, 6.6f);
+static const float3 kLifeRim = float3(1.1f, 4.6f, 0.9f);
+static const float3 kLifeHaze = float3(0.28f, 1.05f, 0.26f);
 
 float Hash(float n)
 {
@@ -262,12 +302,96 @@ float Crack(float2 offset, float index, float count, float reach)
     return crack;
 }
 
+float BurstHash(float n)
+{
+    return frac(sin(n * 78.233f + gBurstSeed * 5.31f) * 43758.5453f);
+}
+
+/** 敵とお供の体なら 1。床と背景は 0 */
+float BodyMask(float3 world)
+{
+    float mask = gCompanionRadius > 0.0f ? step(length(world - gCompanionPosition), gCompanionRadius) : 0.0f;
+    const int count = (int)gBodyCount;
+    for (int i = 0; i < count; ++i)
+    {
+        const float4 body = gBodies[i];
+        mask = max(mask, step(length(world.xz - body.xz), body.w * kBodyWidth) * step(world.y, body.y + body.w * kBodyTop));
+    }
+    return mask * step(kFloorSkip, world.y - gPlayerPosition.y);
+}
+
+/** 当たった瞬間の影絵。白地に黒い体と集中線。次に金と黒へ裏返る */
+float3 InkColor(float2 uv, float2 offset, float3 world, float depth, float player)
+{
+    const float2 stepUv = gInvTextureSize * kInkEdgePixels * max(1.0f / (gInvTextureSize.y * kBaseHeight), 1.0f);
+    float d0, d1, d2, d3;
+    const float range = length(world - gCameraPosition);
+    const float left = length(WorldAt(uv - float2(stepUv.x, 0.0f), d0) - gCameraPosition);
+    const float right = length(WorldAt(uv + float2(stepUv.x, 0.0f), d1) - gCameraPosition);
+    const float up = length(WorldAt(uv - float2(0.0f, stepUv.y), d2) - gCameraPosition);
+    const float down = length(WorldAt(uv + float2(0.0f, stepUv.y), d3) - gCameraPosition);
+    const float edge = smoothstep(0.010f, 0.022f, max(abs(left + right - 2.0f * range), abs(up + down - 2.0f * range)) / max(range, 1.0f));
+    const float body = max(player, BodyMask(world)) * step(depth, 0.99999f);
+
+    // 集中線。外へ行くほど太い。間隔と長さは揃えない
+    const float turn = atan2(offset.y, offset.x) / kTwoPi * kInkLines;
+    const float cell = floor(turn);
+    const float from = 0.26f + 0.42f * BurstHash(cell);
+    const float width = (0.25f + 0.75f * BurstHash(cell + 71.0f)) * saturate((length(offset) - from) * 2.6f);
+    const float streak = smoothstep(0.0f, 0.06f, width - abs(frac(turn) - 0.5f) * 2.0f) * step(0.02f, width);
+
+    // 1 が墨。体は墨で、体の中の折れ目だけ紙の色で抜く
+    const float ink = saturate(max(streak * (1.0f - body), body * (1.0f - edge)));
+    return lerp(lerp(kInkPaper, kInkBlack, ink), lerp(kInkBlack, kInkGold, ink), gInkGold);
+}
+
+/** 稲妻。当たった点から折れながら伸びる。上と横へ多めに出す。返すのは x: 芯 y: まわりの光 */
+float2 Bolts(float2 meters)
+{
+    float core = 0.0f;
+    float halo = 0.0f;
+    for (int i = 0; i < kBolts; ++i)
+    {
+        // 上半分に広げて、2本だけ下へ回す
+        const float base = -kTwoPi * 0.25f + (((float)i + 0.7f * BurstHash(i * 3.7f)) / kBolts - 0.5f) * kTwoPi * 0.82f;
+        const float reach = gBoltReach * (0.55f + 0.45f * BurstHash(i + 40.0f));
+        const float2 along = float2(cos(base), sin(base));
+        const float2 side = float2(-along.y, along.x);
+        float2 from = along * 0.15f;
+        for (int k = 1; k <= kBoltBends; ++k)
+        {
+            const float t = (float)k / kBoltBends;
+            const float2 to = along * reach * t + side * (BurstHash(i * 19.0f + k) - 0.5f) * reach * 0.30f * (1.2f - 0.5f * t);
+            const float distance = SegmentDistance(meters, from, to);
+            const float thick = kBoltWidth * (1.7f - 1.2f * t);
+            core = max(core, saturate(1.6f - distance / thick));
+            halo = max(halo, exp(-distance / kBoltGlow) * (1.0f - 0.55f * t));
+            // 途中の枝
+            if (k == 3 || k == 5)
+            {
+                const float turn = base + (BurstHash(i * 7.0f + k) > 0.5f ? 0.75f : -0.75f);
+                const float branch = SegmentDistance(meters, to, to + float2(cos(turn), sin(turn)) * reach * 0.2f);
+                core = max(core, saturate(1.4f - branch / (thick * 0.6f)));
+                halo = max(halo, exp(-branch / (kBoltGlow * 0.6f)) * 0.5f);
+            }
+            from = to;
+        }
+    }
+    return float2(core, halo);
+}
+
 float4 main(PixelInput input) : SV_TARGET
 {
-    const float2 p = (float2(input.texcoord.x * gAspect, input.texcoord.y) - float2(gAspect * 0.5f, 0.5f)) / (1.0f + gZoom) + float2(gAspect * 0.5f, 0.5f);
+    float2 p = (float2(input.texcoord.x * gAspect, input.texcoord.y) - float2(gAspect * 0.5f, 0.5f)) / (1.0f + gZoom) + float2(gAspect * 0.5f, 0.5f);
+    // 影絵の間は、当たった点へ大きく寄る
+    const float2 flat = p;
+    p = gBurst + (p - gBurst) / (1.0f + gInkZoom);
 
     // 割れた上下は、絵ごとずれる。source はそこに見えている絵の元の位置、すき間なら元の色の世界
-    const float2 center = float2(gAspect * 0.5f, 0.5f);
+    const float2 center = gCutOrigin;
+    const float3 cutCore = lerp(kSlashCore, kLifeCore, gCutLife);
+    const float3 cutRim = lerp(kSlashRim, kLifeRim, gCutLife);
+    const float3 cutHaze = lerp(kCutHaze, kLifeHaze, gCutLife);
     const float2 cutUp = float2(gCutDirection.y, -gCutDirection.x);
     float2 source = p;
     float inPiece = 1.0f;
@@ -286,9 +410,10 @@ float4 main(PixelInput input) : SV_TARGET
             const float jag = (frac(sin(floor(along / kCutJagCell) * 91.7f) * 43758.5f) - 0.5f) * kCutJag;
             const float inside = (dot(local, cutUp) - jag) * side;
             cutNear = min(cutNear, abs(inside));
-            // 横は鏡のように折り返して、ずれた分の端を空けない
+            // 鏡のように折り返して、ずれた分の端を空けない
             float2 at = local + center;
             at.x = gAspect - abs(gAspect - abs(at.x));
+            at.y = 1.0f - abs(1.0f - abs(at.y));
             if (inside >= 0.0f && at.y >= 0.0f && at.y <= 1.0f)
             {
                 source = at;
@@ -353,7 +478,9 @@ float4 main(PixelInput input) : SV_TARGET
     // 敵と自機は少し色を残す。真っ暗だと、のけぞる動きが読めない
     const float body = max(enemy, player);
     const float3 night = lerp(luminance.xxx * 0.13f, lerp(luminance.xxx, color, 0.6f) * 1.15f, body);
-    color = lerp(color, night, gDark * (1.0f - gold));
+    // めくれた石板は、暗い中で浮かび上がらせる
+    const float slab = step(kFloorSkip, height) * step(height, kSlabTop) * step(length(world.xz - gPlayerPosition.xz), gSlabRadius);
+    color = lerp(color, night, gDark * (1.0f - gold) * (1.0f - 0.85f * slab));
 
     // 色が戻った一瞬だけ、少し鮮やかにする
     color = max(lerp(dot(color, kLuminance).xxx, color, 1.0f + 0.45f * gPop), 0.0f) * (1.0f + 0.22f * gPop);
@@ -361,15 +488,17 @@ float4 main(PixelInput input) : SV_TARGET
     // 当たった所から広がる白い光。暗い世界との差を一気につける
     // 敵は光らせずに影にして、形を残す
     const float flash = gCutFlash * exp(-length(p - gContact) * kCutFlashFade);
-    color = lerp(color, kCutFlashColor, flash * (1.0f - silhouette));
+    color = lerp(color, kCutFlashColor, flash * kCutFlashAmount * (1.0f - max(silhouette, player)));
     color *= 1.0f - kCutShade * saturate(flash * 2.0f) * silhouette;
 
     // 世界を斬る線。端から端まで走って、割れたら割れ口の光だけが残る
     if (gCutSweep >= 0.0f)
     {
         color *= 1.0f + gCutReveal * (1.0f - inPiece);
-        color += kCutHaze * lerp(kGapHaze, kEdgeHaze, inPiece) * exp(-cutNear * kEdgeHazeFade) * gCutGlow * saturate(gCutOpen * 60.0f);
-        color += kSlashRim * inPiece * exp(-cutEdge / kCutRim) * gCutGlow * saturate(gCutOpen * 60.0f);
+        // 敵の上では光を弱める。何が斬られたかを見せる
+        const float cutClear = 1.0f - kCutClear * max(silhouette, player);
+        color += cutHaze * lerp(kGapHaze, kEdgeHaze, inPiece) * exp(-cutNear * kEdgeHazeFade) * gCutGlow * saturate(gCutOpen * 60.0f);
+        color += cutRim * inPiece * exp(-cutEdge / kCutRim) * gCutGlow * saturate(gCutOpen * 60.0f);
         const float2 local = p - center;
         const float along = dot(local, gCutDirection) / (gAspect * 0.5f);
         const float head = gCutSweep * 2.4f - 1.2f;
@@ -379,10 +508,10 @@ float4 main(PixelInput input) : SV_TARGET
         const float aside = abs(dot(local, cutUp));
         const float core = saturate(1.0f - aside / max(thin * 0.45f, 1.0e-4f));
         const float rim = saturate(1.0f - aside / max(thin, 1.0e-4f));
-        color += (kSlashCore * core + kSlashRim * rim * rim) * reached * gCutGlow;
-        color += kCutHaze * exp(-aside * kLineHazeFade) * reached * lineLeft * gCutGlow;
+        color += (cutCore * core + cutRim * rim * rim) * reached * gCutGlow * cutClear;
+        color += cutHaze * exp(-aside * kLineHazeFade) * reached * lineLeft * gCutGlow * cutClear;
         const float2 toHead = float2((along - head) * gAspect * 0.5f, aside * 1.6f);
-        color += kCutHead * exp(-length(toHead) * kCutHeadFade) * step(gCutSweep, 0.999f) * gCutGlow;
+        color += cutCore * kCutHead * exp(-length(toHead) * kCutHeadFade) * step(gCutSweep, 0.999f) * gCutGlow;
     }
 
     const float2 offset = p - gContact;
@@ -413,7 +542,39 @@ float4 main(PixelInput input) : SV_TARGET
         const float body = saturate(1.0f - along * along) * gSlashWidth;
         const float core = saturate(1.0f - aside / max(body * 0.42f, 1.0e-4f));
         const float rim = saturate(1.0f - aside / max(body, 1.0e-4f));
-        color += kSlashRim * rim * rim + kSlashCore * core;
+        // 世界を斬る線と重なるときは、敵の上の光を引く
+        color += (kSlashRim * rim * rim + kSlashCore * core) * (1.0f - kCutClear * silhouette);
+    }
+
+    // 金の爆発。敵の上は少し弱めて、のけぞる形を残す
+    const float2 fromBurst = p - gBurst;
+    const float2 meters = fromBurst / max(gBurstScale, 1.0e-4f);
+    const float spread = length(meters);
+    const float keep = 1.0f - 0.82f * max(max(enemy, player), BodyMask(world));
+    if (gBlast > 0.0f)
+    {
+        const float reach = kBlastCore * (0.4f + gBlast);
+        color = lerp(color, kBlastCream, saturate(gBurstFlash * exp(-spread * 0.16f)) * keep);
+        color += (kBlastWhite * exp(-spread * spread / (reach * reach)) + kGold * 0.8f * exp(-spread / (reach * 1.5f))) * gBlast * keep;
+    }
+    if (gRays > 0.0f)
+    {
+        const float turn = atan2(fromBurst.y, fromBurst.x) / kTwoPi * kRayCount;
+        const float cell = floor(turn);
+        const float strength = saturate(BurstHash(cell) * 2.2f - 0.9f);
+        // 遠くでも同じ太さの線に見えるよう、角度ではなく幅で測る
+        const float aside = abs(frac(turn) - 0.2f - 0.6f * BurstHash(cell + 9.0f)) / kRayCount * kTwoPi * spread;
+        const float ray = exp(-aside / (0.010f + 0.006f * spread)) * smoothstep(0.3f, 1.4f, spread) * exp(-spread * (0.10f + 0.25f * BurstHash(cell + 33.0f)));
+        color += kBoltRim * ray * strength * gRays * keep;
+    }
+    if (gBolt > 0.0f)
+    {
+        const float2 bolts = Bolts(meters);
+        color += (kBoltCore * bolts.x + kBoltRim * bolts.y * bolts.y * 0.8f) * gBolt * keep;
+    }
+    if (gInk > 0.0f)
+    {
+        color = lerp(color, InkColor(uv, flat - gBurst, world, depth, player), gInk);
     }
     return float4(color, 1.0f);
 }

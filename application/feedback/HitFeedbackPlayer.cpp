@@ -89,6 +89,18 @@ bool PlayEffect(const std::string& name, const KCE::Vector3& position)
 	return true;
 }
 
+void PreloadHitEffects(const HitFeedbackProfile& profile)
+{
+	KCE::ParticleManager& particles = *KCE::ParticleManager::GetInstance();
+	for (const std::string* name : { &profile.particleName, &profile.ringParticleName })
+	{
+		if (!name->empty())
+		{
+			EnsureParticleDefinition(particles, *name);
+		}
+	}
+}
+
 KCE::ParticleEffect* PlayLoopEffect(const std::string& name, const KCE::Vector3& position)
 {
 	KCE::ParticleManager& particles = *KCE::ParticleManager::GetInstance();
