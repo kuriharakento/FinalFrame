@@ -39,7 +39,7 @@ inline void DrawControls(HudCanvas& canvas, float x, float y)
 	float top = y;
 	const auto row = [&](const char* action, bool skill, std::initializer_list<InputIcon> keyboard, std::initializer_list<InputIcon> pad)
 	{
-		canvas.Text(action, x, top + 10.0f, kFontSize, skill ? UiTheme::kGold : UiTheme::kBone, KCE::TextAlign::Left, false, 0.0f, true);
+		canvas.Text(action, x, top + 10.0f, kFontSize, skill ? UiTheme::kGold : UiTheme::kBone, KCE::TextAlign::Left, false);
 		icons(x + kKeyX + kKeyWidth * 0.5f, top, keyboard);
 		icons(x + kPadX + kPadWidth * 0.5f, top, pad);
 		canvas.Rect(x, top + kRowPitch - 8.0f, kPadX + kPadWidth, 1.0f, { 1.0f, 1.0f, 1.0f, 0.1f });

@@ -26,6 +26,7 @@ REGISTER_SCENE(TitleScene);
 namespace
 {
 using namespace HudParts;
+using KCE::GlyphRole;
 using KCE::TextAlign;
 using KCE::Vector2;
 using KCE::Vector4;
@@ -59,7 +60,8 @@ constexpr const char* kCreditsText =
 	"戦闘の曲  HydroGene  \"JRPG Epic Rock Battle Theme #1\"  (CC0)\n"
 	"ボスの曲  Alex McCulloch  \"Boss Battle (loop)\"  (CC0)\n"
 	"効果音  StarNinjas / artisticdude / Kenney  (CC0)\n"
-	"題字と評価の文字  Noto Serif JP / Noto Sans JP  (c) Adobe  (SIL OFL 1.1)";
+	"題字と評価の文字  Noto Serif JP / Noto Sans JP  (c) Adobe  (SIL OFL 1.1)\n"
+	"文字  Kaisei Tokumin / Zen Kaku Gothic New / Saira Condensed  (SIL OFL 1.1)";
 constexpr float kCreditsX = 170.0f;
 constexpr float kCreditsTitleY = 260.0f;
 constexpr float kCreditsY = 400.0f;
@@ -440,7 +442,7 @@ void TitleScene::SubmitLogo()
 		solid(HudGlyphs::Logo::ShokuUpper, origin, size, color);
 	}
 	canvas_.SetAlpha(Progress(hit, 0.0f, kFillSec));
-	canvas_.Text(kRuby, kRubyPosition.x, kRubyPosition.y, kRubyFontSize, kBone, TextAlign::Left, true, 0.0f, true);
+	canvas_.Text(kRuby, kRubyPosition.x, kRubyPosition.y, kRubyFontSize, kBone, TextAlign::Left, true, 0.0f, GlyphRole::Heading);
 	canvas_.SetAlpha(1.0f);
 	canvas_.SetOffset(0.0f, 0.0f);
 }
@@ -462,7 +464,7 @@ void TitleScene::SubmitMenu()
 		const float grown = large ? kMenuSelectedFontSize : kSmallSelectedFontSize;
 		const float size = selected ? normal + (grown - normal) * EaseOut(selected_ / kSproutRunSec) : normal;
 		canvas_.Text(i == kMenuField && PlaySettings::forestField ? kForestLabel : kMenuLabels[i], x, middle - size * kTextLineRatio * kHalf, size,
-			selected ? kBone : kMenuDim, TextAlign::Left, true, 0.0f, true);
+			selected ? kBone : kMenuDim, TextAlign::Left, true, 0.0f, GlyphRole::Heading);
 		if (!selected)
 		{
 			continue;
@@ -554,7 +556,7 @@ void TitleScene::Submit()
 void TitleScene::SubmitCredits()
 {
 	canvas_.Rect(0.0f, 0.0f, HudCanvas::kScreenWidth, HudCanvas::kScreenHeight, UiTheme::kInk);
-	canvas_.Text("クレジット", kCreditsX, kCreditsTitleY, kRowTitleFontSize, kBone, TextAlign::Left, false, 0.0f, true);
+	canvas_.Text("クレジット", kCreditsX, kCreditsTitleY, kRowTitleFontSize, kBone, TextAlign::Left, false, 0.0f, GlyphRole::Heading);
 	const Vector2 from = { kCreditsX, kCreditsLineY };
 	const Vector2 to = { kCreditsX + kCreditsLineLength, kCreditsLineY };
 	canvas_.Shapes().Line(from, to, kCreditsLineWidth, kCyan);

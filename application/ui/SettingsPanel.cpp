@@ -14,6 +14,7 @@
 
 namespace
 {
+using KCE::GlyphRole;
 using KCE::TextAlign;
 using KCE::Vector4;
 
@@ -60,11 +61,15 @@ constexpr float kGaugeWidth = 22.0f;
 constexpr float kGaugeHeight = 28.0f;
 constexpr float kValueTextX = 1060.0f;
 constexpr float kValueFontSize = 30.0f;
+// 文字の行の高さは、大きさのおよそこの倍
+constexpr float kTextLineRatio = 1.2f;
+// 行の名前と、値の真ん中をそろえる
+constexpr float kValueInsetY = UiTheme::kRowTextInsetY + (UiTheme::kRowFontSize - kValueFontSize) * kTextLineRatio * 0.5f;
 constexpr float kHintY = 940.0f;
 constexpr float kHintFontSize = 22.0f;
 constexpr float kHintIconHeight = 40.0f;
 constexpr float kHintIconGap = 8.0f;
-constexpr float kHintTextWidth = 130.0f;
+constexpr float kHintTextGap = 28.0f;
 
 /** @brief delay 秒から sec 秒かけて 0→1。終わりがゆっくりになる */
 float Appear(float age, float delay, float sec)
@@ -82,7 +87,7 @@ void DrawGauge(HudCanvas& canvas, int value, int maxValue, float y, const Vector
 	}
 	char text[8];
 	std::snprintf(text, sizeof(text), "%d", value);
-	canvas.Text(text, kValueTextX, y + UiTheme::kRowTextInsetY, kValueFontSize, color, TextAlign::Left, false);
+	canvas.Text(text, kValueTextX, y + kValueInsetY, kValueFontSize, color, TextAlign::Left, false, 0.0f, GlyphRole::Number);
 }
 } // namespace
 
@@ -167,7 +172,7 @@ void SettingsPanel::Submit(HudCanvas& canvas, float visible)
 	canvas.SetOffset(0.0f, 0.0f);
 	canvas.Rect(0.0f, 0.0f, HudCanvas::kScreenWidth, HudCanvas::kScreenHeight, { ink.x, ink.y, ink.z, kDimStartAlpha + (kDimAlpha - kDimStartAlpha) * open });
 	canvas.SetAlpha(frameAlpha);
-	canvas.Text("設定", kLeftX, kTitleY, kTitleFontSize, UiTheme::kBone, TextAlign::Left, false, 0.0f, true);
+	canvas.Text("設定", kLeftX, kTitleY, kTitleFontSize, UiTheme::kBone, TextAlign::Left, false, 0.0f, GlyphRole::Heading);
 	canvas.Rect(kLeftX, kRuleY, kRuleWidth * open, kRuleHeight, UiTheme::kGold);
 
 	const GameSettings::Values& values = GameSettings::GetInstance().Get();
@@ -184,9 +189,9 @@ void SettingsPanel::Submit(HudCanvas& canvas, float visible)
 	{
 		followRow(i);
 		const float y = kRowTopY + kRowPitch * static_cast<float>(i);
-		DrawMenuRow(canvas, kRowLabels[i], kLeftX, y, kRowWidth, i == cursor_, motion_.GetWeight(i));
+		DrawMenuRow(canvas, kRowLabels[i], kLeftX, y, kRowWidth, motion_.GetWeight(i));
 		const Vector4 color = i == cursor_ ? UiTheme::kGold : UiTheme::kBone;
-		const float textY = y + UiTheme::kRowTextInsetY;
+		const float textY = y + kValueInsetY;
 		switch (i)
 		{
 		case kRowDifficulty: canvas.Text(values.easyMode ? "やさしい（合図が出る）" : "ふつう", kValueX, textY, kValueFontSize, color, TextAlign::Left, false); break;
@@ -202,20 +207,19 @@ void SettingsPanel::Submit(HudCanvas& canvas, float visible)
 	// 操作の案内（使っている機器のアイコン）
 	canvas.SetAlpha(frameAlpha);
 	canvas.SetOffset(0.0f, 0.0f);
-	const float iconY = kHintY - (kHintIconHeight - kHintFontSize) * 0.5f;
+	const float iconY = kHintY - (kHintIconHeight - kHintFontSize * kTextLineRatio) * 0.5f;
 	float x = kLeftX;
 	const auto icon = [&](InputIcon id) { x += canvas.Icon(id, x, iconY, kHintIconHeight) + kHintIconGap; };
 	const auto label = [&](const char* text)
 	{
 		canvas.Text(text, x, kHintY, kHintFontSize, UiTheme::kBoneDim, TextAlign::Left, false);
-		x += kHintTextWidth;
+		x += canvas.MeasureText(text, kHintFontSize) + kHintTextGap;
 	};
 	if (usingGamepad_)
 	{
 		icon(InputIcon::PadDpad);
 		icon(InputIcon::PadStickL);
 		label("選ぶ・変える");
-		x += kHintIconGap;
 		icon(InputIcon::PadB);
 	}
 	else
@@ -225,7 +229,6 @@ void SettingsPanel::Submit(HudCanvas& canvas, float visible)
 		icon(InputIcon::KeyS);
 		icon(InputIcon::KeyD);
 		label("選ぶ・変える");
-		x += kHintIconGap;
 		icon(InputIcon::KeyK);
 	}
 	label("もどる");

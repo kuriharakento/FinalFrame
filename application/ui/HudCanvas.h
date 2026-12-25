@@ -48,7 +48,7 @@ class HudCanvas
 public:
 	// 1フレームに置ける矩形・文字の数（Initialize で作る数）
 	static constexpr size_t kMaxRects = 320;
-	static constexpr size_t kMaxTexts = 96;
+	static constexpr size_t kMaxTexts = 256;
 	// 1フレームに置けるキー・ボタンの絵の数
 	static constexpr size_t kMaxIcons = 40;
 	// グラデーションの列の数
@@ -113,10 +113,16 @@ public:
 	 * @param align 揃え
 	 * @param shadow 真なら、少しずらした黒い影を下に敷く
 	 * @param maxWidth この幅を超えたら文字単位で折り返す。0 で折り返さない
-	 * @param bold 真なら、1px ずらしてもう1回重ねて太く見せる（細い文字が明るい背景で読みにくいとき用）
-	 * @param outline 0 より大きければ、この太さ（px）の黒い縁取りを斜め4方向に重ねる（大きい数字用。影は付けない）
+	 * @param role 文字の役。見出しと数字は書体が変わる
+	 * @param outline 0 より大きければ、この太さ（px）の黒い縁取りをまわりに重ねる（大きい数字用。影は付けない）
 	 */
-	void Text(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align = KCE::TextAlign::Left, bool shadow = true, float maxWidth = 0.0f, bool bold = false, float outline = 0.0f);
+	void Text(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align = KCE::TextAlign::Left, bool shadow = true, float maxWidth = 0.0f, KCE::GlyphRole role = KCE::GlyphRole::Body, float outline = 0.0f);
+
+	/** @brief 1行の文字列の幅（px） */
+	float MeasureText(const char* utf8, float fontSize, KCE::GlyphRole role = KCE::GlyphRole::Body) const;
+
+	/** @brief 大きく見せる文の役。英数字だけなら数字の書体、日本語があれば見出しの書体 */
+	static KCE::GlyphRole DisplayRole(const char* utf8);
 
 	/**
 	 * @brief キー・ボタンの絵を置く。矩形より手前、文字より奥に出る。
@@ -203,10 +209,12 @@ private:
 		InputIcon icon = InputIcon::Count;
 	};
 
-	bool PutText(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align, float maxWidth);
+	bool PutText(const char* utf8, float x, float y, float fontSize, const KCE::Vector4& color, KCE::TextAlign align, float maxWidth, KCE::GlyphRole role);
 
 	// 所有しない。シーンの SceneManager が先に死なない前提
 	KCE::SpriteCommon* spriteCommon_ = nullptr;
+	// 文字の幅を測る用。持ち主はフレームワークで、シーンより長生き
+	KCE::GlyphAtlas* glyphAtlas_ = nullptr;
 	// 所有はこのクラス
 	std::array<std::unique_ptr<KCE::Sprite>, kMaxRects> sprites_{};
 	std::array<std::unique_ptr<TextSlot>, kMaxTexts> texts_{};

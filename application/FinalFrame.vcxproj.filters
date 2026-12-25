@@ -266,6 +266,9 @@
     <ClCompile Include="ui\HudCanvas.cpp">
       <Filter>ui</Filter>
     </ClCompile>
+    <ClCompile Include="ui\GameFonts.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
     <ClCompile Include="ui\HudTuning.cpp">
       <Filter>ui</Filter>
     </ClCompile>
@@ -528,6 +531,9 @@
       <Filter>ui</Filter>
     </ClInclude>
     <ClInclude Include="ui\HudCanvas.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\GameFonts.h">
       <Filter>ui</Filter>
     </ClInclude>
     <ClInclude Include="ui\HudState.h">

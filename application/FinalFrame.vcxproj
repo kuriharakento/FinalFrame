@@ -196,6 +196,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="ui\HudGlyphs.cpp" />
     <ClCompile Include="ui\HudShapes.cpp" />
     <ClCompile Include="ui\HudCanvas.cpp" />
+    <ClCompile Include="ui\GameFonts.cpp" />
     <ClCompile Include="ui\HudTuning.cpp" />
     <ClCompile Include="scene\play\tutorial\TutorialDirector.cpp" />
     <ClCompile Include="scene\play\tutorial\TutorialScene.cpp" />
@@ -287,6 +288,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="ui\HudShapes.h" />
     <None Include="ui\HudGlyphData.inl" />
     <ClInclude Include="ui\HudCanvas.h" />
+    <ClInclude Include="ui\GameFonts.h" />
     <ClInclude Include="ui\HudState.h" />
     <ClInclude Include="ui\HudTuning.h" />
     <ClInclude Include="scene\play\tutorial\TutorialDirector.h" />

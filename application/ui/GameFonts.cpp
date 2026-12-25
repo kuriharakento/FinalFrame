@@ -1,0 +1,53 @@
+#include "GameFonts.h"
+
+#include "base/PathManager.h"
+
+namespace
+{
+// 描いておく大きさ（px）。表示の 1〜2倍の絵を縮めて出すと、ぼやけもざらつきも出ない
+const std::vector<uint32_t> kBodySizes = { 32, 64 };
+const std::vector<uint32_t> kHeadingSizes = { 64, 128 };
+const std::vector<uint32_t> kNumberSizes = { 32, 64, 128 };
+// 同じ指定で見た目の大きさがそろうようにする倍率
+constexpr float kBodyScale = 1.0f;
+constexpr float kHeadingScale = 1.06f;
+constexpr float kNumberScale = 1.14f;
+// 行の上端からベースラインまで。UI は文字の高さを大きさの 1.2 倍として真ん中に置くので、漢字と数字の中心がそこに来る値
+constexpr float kBodyAscent = 0.98f;
+constexpr float kHeadingAscent = 1.0f;
+constexpr float kNumberAscent = 0.99f;
+constexpr float kLineHeight = 1.6f;
+
+// 先に描いておく文字。漏れた文字も出るが、初めて出た時に描き足すので少し重い
+// 英数字・かな・記号は本文の書体ならエンジンが描くので、本文は漢字だけでよい
+constexpr const char* kBodyText =
+	"一三上下世中二五今体作使供価倍倒停元光再出刀切初功効動勢反取受合君喰四回図場増壊声変夕夜奥好始字定届崩床度弱強"
+	"後御感成戦戻所抜押拘振接撃操攻数敵文斬明時暮暴曲替最月期本材束果核森横次歌止歩決法波点無率生由画界的直盾着砕破"
+	"示移空突第素続編練縛群習脳自蝕表視訓設評試赤走起跡転込近返送途速連進違遠選遺避量金長開間闘防集難電面音題飛高魔";
+constexpr const char* kHeadingText =
+	// 戦闘
+	"コマ喰い暴走撃破体勢が崩れた起き上がる縛れ核を斬れ核 破壊反撃今！連撃"
+	"第一波第二波第三波第四波第五波盾はパリィかスキルで砕ける赤はパリィできない。よけろ敵が遠い"
+	// 練習
+	"光る床へ斬れ赤の光が出たら回避赤の光を、ぎりぎりで回避して、すぐ斬り返す金の光が出たらパリィ金はパリィ、赤は回避"
+	"空間のゆがみへ飛び込め赤の光で、横へ回避金の光が出てからパリィ"
+	// メニューと設定
+	"でんのうしょっかいはじめから戦闘から自由訓練フィールド：遺跡森設定クレジット"
+	"つづけるやり直す最初からチュートリアルを飛ばすタイトルへ"
+	"難しさBGM の音量効果音の音量カメラの感度視点の上下反転パッドの振動もどる"
+	// 結果
+	"世界の続きを、取り戻した。接続が途切れた開始直後ボスもう一度";
+constexpr const char* kNumberText =
+	" !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_abcdefghijklmnopqrstuvwxyz倍";
+} // namespace
+
+std::vector<KCE::GlyphFontDesc> GameFonts::Create()
+{
+	using KCE::GlyphRole;
+	const auto resolve = [](const char* path) { return KCE::PathManager::ResolveApplicationResource(path); };
+	return {
+		{ GlyphRole::Body, resolve("fonts/ZenKakuGothicNew/ZenKakuGothicNew-Bold.ttf"), kBodySizes, kBodyScale, kBodyAscent, kLineHeight, kBodyText },
+		{ GlyphRole::Heading, resolve("fonts/KaiseiTokumin/KaiseiTokumin-ExtraBold.ttf"), kHeadingSizes, kHeadingScale, kHeadingAscent, kLineHeight, kHeadingText },
+		{ GlyphRole::Number, resolve("fonts/SairaCondensed/SairaCondensed-ExtraBold.ttf"), kNumberSizes, kNumberScale, kNumberAscent, kLineHeight, kNumberText },
+	};
+}

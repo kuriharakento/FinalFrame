@@ -11,6 +11,7 @@
 namespace
 {
 using namespace HudParts;
+using KCE::GlyphRole;
 using KCE::TextAlign;
 using KCE::Vector2;
 using KCE::Vector4;
@@ -442,11 +443,11 @@ void BondHud::DrawCall(HudCanvas& canvas, const HudTuning& tuning, const HudAssi
 	Button(shapes, center, size, WithAlpha(pressed ? kVine : kWarm, alpha));
 	canvas.SetAlpha(alpha);
 	const float letter = size * kLetterRatio;
-	canvas.Text(usingGamepad ? "Y" : "Q", center.x, CenterTextY(center.y, letter), letter, pressed ? kVine : kWarm, TextAlign::Center, false, 0.0f, true);
+	canvas.Text(usingGamepad ? "Y" : "Q", center.x, CenterTextY(center.y, letter), letter, pressed ? kVine : kWarm, TextAlign::Center, false, 0.0f, GlyphRole::Number);
 	if (!pressed && !missed)
 	{
 		canvas.SetAlpha(Progress(t, kTextDelaySec, kTextDelaySec + kTextInSec));
-		canvas.Text("縛れ", center.x, center.y + radius * (1.0f + kTextGap), tuning.callFontSize, kBone, TextAlign::Center, false, 0.0f, true, tuning.callFontSize * kOutlineRatio);
+		canvas.Text("縛れ", center.x, center.y + radius * (1.0f + kTextGap), tuning.callFontSize, kBone, TextAlign::Center, false, 0.0f, GlyphRole::Heading, tuning.callFontSize * kOutlineRatio);
 	}
 	canvas.SetAlpha(1.0f);
 }
@@ -497,7 +498,7 @@ void BondHud::DrawCore(HudCanvas& canvas, const HudTuning& tuning, const HudBoss
 		crack(kCrackB);
 	}
 	canvas.SetAlpha(Progress(age_, kTextDelaySec, kTextDelaySec + kTextInSec));
-	canvas.Text("核を斬れ", center.x, position_.y + radius * (1.0f + kTextGap), tuning.coreFontSize, blink ? kWhite : kBone, TextAlign::Center, false, 0.0f, true, tuning.coreFontSize * kOutlineRatio);
+	canvas.Text("核を斬れ", center.x, position_.y + radius * (1.0f + kTextGap), tuning.coreFontSize, blink ? kWhite : kBone, TextAlign::Center, false, 0.0f, GlyphRole::Heading, tuning.coreFontSize * kOutlineRatio);
 	canvas.SetAlpha(1.0f);
 }
 
@@ -579,6 +580,6 @@ void BondHud::DrawBreak(HudCanvas& canvas, const HudTuning& tuning) const
 	// 文字は花と敵を避けて横に出す
 	const float textX = std::clamp(core_.x + side_ * tuning.breakTextOffsetX, kBreakTextMargin, HudCanvas::kScreenWidth - kBreakTextMargin);
 	canvas.SetAlpha(Progress(age_, 0.0f, kBreakTextInSec) * (1.0f - Progress(age_, tuning.breakTextSec - kBreakTextFadeSec, tuning.breakTextSec)));
-	canvas.Text("核 破壊", textX, CenterTextY(core_.y, tuning.breakFontSize), tuning.breakFontSize, kBone, TextAlign::Center, false, 0.0f, true, tuning.breakFontSize * kOutlineRatio);
+	canvas.Text("核 破壊", textX, CenterTextY(core_.y, tuning.breakFontSize), tuning.breakFontSize, kBone, TextAlign::Center, false, 0.0f, GlyphRole::Heading, tuning.breakFontSize * kOutlineRatio);
 	canvas.SetAlpha(1.0f);
 }
