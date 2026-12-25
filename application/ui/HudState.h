@@ -21,6 +21,8 @@ struct HudBossState
 {
 	// ボスが場にいるか。false なら何も出さない
 	bool active = false;
+	// 名前と体力バーを出すか。練習では、縛る合図だけを使う
+	bool showBar = true;
 	int hp = 0;
 	int maxHp = 1;
 	bool phase2 = false;
@@ -71,6 +73,8 @@ struct HudSkillState
 	float gauge01 = 0.0f;
 	bool dashReady = false;
 	bool finalReady = false;
+	// 使えるようになったときに出す、必殺技の名前
+	const char* finalName = "ファイナルフレーム";
 };
 
 /** @brief 必殺の見せ場の飾り。出ている間は、普段の HUD を全部隠す */
@@ -89,17 +93,22 @@ struct HudCounterState
 	float remainingSec = 0.0f;
 };
 
-/** @brief チュートリアルの指示パネル */
+/** @brief チュートリアルの指示（画面の上） */
 struct HudTutorialState
 {
 	bool visible = false;
 	// 指示の文（UTF-8）
 	const char* text = "";
-	// 操作の種類（"move" / "attack" / "dodge" / "parry" / "defend" / 空）。ボタン表示の選択に使う
+	// 操作の種類（"move" / "attack" / "dodge" / "parry" / "defend" / "bind" / "dash" / "final" / 空）。ボタン表示の選択に使う
 	const char* action = "";
-	// 何手順目か（0 始まり）と全部の数
+	// 成功したときに、指示と入れ替える短い言葉（UTF-8）。空なら出さない
+	const char* successText = "";
+	// 間違えたときの短い文（UTF-8）。空なら出さない
+	const char* hint = "";
+	// 何手順目か（0 始まり）。切り替わりを見るのに使う
 	int stepIndex = 0;
-	int stepCount = 1;
+	// 手順の途中で指示が変わる段階（0 始まり）
+	int phase = 0;
 	// 必要な回数と、いまの回数
 	int requiredCount = 1;
 	int progress = 0;
@@ -116,6 +125,17 @@ struct HudTutorialState
 	bool showSkipHint = false;
 	// パッドを使っているか（ボタン表示の切り替え）
 	bool usingGamepad = false;
+};
+
+/** @brief 行き先の目印。画面の外にあれば、近い方の端に矢印を出す */
+struct HudGuideState
+{
+	bool active = false;
+	// 画面のどこにあるか（仮想画面の px）
+	float screenX = 0.0f;
+	float screenY = 0.0f;
+	// 目印の下に書く文字。空なら矢印だけ
+	const char* label = "";
 };
 
 /** @brief 「今！」で何をさせるか。金の攻撃はパリィ、赤い攻撃は回避 */
@@ -151,12 +171,15 @@ struct HudFrame
 	DefendCue defendCue = DefendCue::None;
 	// もう慣れた。文字を出さず、キーの絵だけにする
 	bool defendCueCompact = false;
+	// 押すまで敵を止めて待っている。合図を大きく出す
+	bool defendCueWaiting = false;
 	// 演出中で HUD を隠している。明けたら滑り込みからやり直す
 	bool hidden = false;
 	// 決着がついた。見せ場の飾りだけ残して、もう出さない
 	bool finished = false;
 	HudCounterState counter;
 	HudTutorialState tutorial;
+	HudGuideState guide;
 	HudCinematicState cinematic;
 	HudFinalState finalShow;
 };

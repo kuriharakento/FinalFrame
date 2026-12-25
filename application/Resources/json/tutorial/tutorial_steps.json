@@ -1,12 +1,14 @@
 {
   "steps": [
-    { "id": "move", "text": "光る床へ", "successText": "NICE!", "action": "move", "event": "move", "count": 1, "effect": "floor_glow", "enemy": "none", "x": 0.0, "z": 2.5 },
-    { "id": "attack", "text": "斬れ", "successText": "SMASH!", "action": "attack", "event": "attack", "count": 3, "effect": "shatter", "enemy": "dummy", "x": 0.0, "z": 0.0 },
-    { "id": "dodge", "text": "赤の光が出たら回避", "successText": "DODGE!", "action": "dodge", "event": "dodge", "count": 2, "effect": "afterimage", "enemy": "rusher", "x": 0.0, "z": 0.0 },
-    { "id": "just_dodge", "text": "赤の光を、ぎりぎりで回避", "successText": "NICE!", "action": "dodge", "event": "just_dodge", "count": 1, "effect": "slow", "enemy": "rusher", "x": 0.0, "z": 0.0 },
-    { "id": "counter", "text": "赤の光を回避して、すぐ斬り返す", "successText": "NICE!", "action": "attack", "event": "counter", "count": 1, "effect": "shatter", "enemy": "rusher", "x": 0.0, "z": 0.0 },
-    { "id": "parry", "text": "金の光が出たらパリィ", "successText": "NICE!", "action": "parry", "event": "parry", "count": 2, "effect": "sparks", "enemy": "soldier", "x": 0.0, "z": 0.0 },
-    { "id": "mixed", "text": "金はパリィ、赤は回避", "successText": "PERFECT!", "action": "defend", "event": "defend", "count": 4, "effect": "sparks", "enemy": "mixed", "x": 0.0, "z": 0.0 },
-    { "id": "exit", "text": "空間のゆがみへ飛び込め", "successText": "", "action": "move", "event": "exit", "count": 1, "effect": "rift_glow", "enemy": "none", "x": 0.0, "z": 0.0 }
+    { "id": "move", "text": "光る輪まで走れ", "successText": "いい足だ", "action": "move", "event": "move", "count": 1, "effect": "floor_glow", "enemy": "none", "x": 0.0, "z": 1.5 },
+    { "id": "attack", "text": "斬れ", "successText": "よし", "action": "attack", "event": "attack", "count": 3, "effect": "shatter", "enemy": "dummy", "x": 0.0, "z": 0.0 },
+    { "id": "dash", "text": "離れた敵へ突っ込め", "successText": "速い", "action": "dash", "event": "dash", "count": 1, "effect": "shatter", "enemy": "dummy", "x": 0.0, "z": 0.0 },
+    { "id": "dodge", "text": "赤く光ったら回避", "successText": "かわした", "action": "dodge", "event": "dodge", "count": 1, "effect": "afterimage", "enemy": "rusher", "x": 0.0, "z": 0.0 },
+    { "id": "counter", "text": "当たる寸前に回避", "successText": "見事", "action": "dodge", "phases": [{ "text": "今だ、斬り返せ", "action": "attack" }], "event": "counter", "count": 1, "effect": "slow", "enemy": "rusher", "x": 0.0, "z": 0.0 },
+    { "id": "parry", "text": "金に光ったらパリィ", "successText": "その調子", "action": "parry", "event": "parry", "count": 2, "effect": "sparks", "enemy": "soldier", "x": 0.0, "z": 0.0 },
+    { "id": "mixed", "text": "赤は回避、金はパリィ", "successText": "見切った", "action": "defend", "event": "defend", "count": 2, "effect": "sparks", "enemy": "mixed", "x": 0.0, "z": 0.0 },
+    { "id": "core", "text": "金に光ったらパリィ", "successText": "核を砕いた", "action": "parry", "phases": [{ "text": "お供を呼んで縛れ", "action": "bind" }, { "text": "口の中の核を斬れ", "action": "attack" }], "event": "core_break", "count": 1, "effect": "sparks", "enemy": "boss", "x": 0.0, "z": 0.0 },
+    { "id": "final", "text": "必殺技で決めろ", "successText": "準備はできた", "action": "final", "event": "final", "count": 1, "effect": "shatter", "enemy": "boss", "x": 0.0, "z": 0.0 },
+    { "id": "exit", "text": "ゆがみへ飛び込め", "successText": "", "action": "move", "event": "exit", "count": 1, "effect": "rift_glow", "enemy": "none", "x": 0.0, "z": 0.0 }
   ]
 }

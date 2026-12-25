@@ -17,6 +17,9 @@ enum class TutorialEvent
 	CounterHit, // 反撃の窓の間に攻撃が当たった
 	Parry,      // パリィが成立した
 	Defend,     // 光の色に合った操作で防いだ（金はパリィ、赤は回避）
+	Dash,       // 抜刀突進が当たった
+	CoreBreak,  // 縛ったボスの核を砕いた
+	FinalHit,   // 必殺技が当たった
 	ExitEnter,  // 開いた出口に入った
 	Count
 };
@@ -29,6 +32,14 @@ enum class TutorialEnemyKind
 	Soldier, // 訓練用のノイズ兵（予兆が長く、攻撃が弱い）
 	Rusher,  // 訓練用の突進型。パリィできない赤い攻撃をする
 	Mixed,   // ノイズ兵と突進型を1体ずつ、入れ替えて出す
+	Boss,    // 弱めたボス。パリィできる突進だけをしてくる
+};
+
+/** @brief 手順の途中で入れ替える指示。「弾け」→「縛れ」→「核を斬れ」のように続けてやることに使う */
+struct TutorialPhaseDef
+{
+	std::string text;
+	std::string action;
 };
 
 /**
@@ -38,19 +49,21 @@ struct TutorialStepDef
 {
 	// 手順の名前（ログ・ImGui 用）
 	std::string id;
-	// 画面の端に出す指示の文（日本語、短く）
+	// 画面の上に出す指示の文（日本語、短く）
 	std::string text;
-	// 成功したときに画面の中央へ出す文字（英字）
+	// 成功したときに、指示と入れ替える短い言葉
 	std::string successText;
-	// 指示の横に出すボタン表示の種類（move / attack / dodge / parry / defend / 空）
+	// 指示の横に出すボタン表示の種類（move / attack / dodge / parry / defend / bind / dash / final / 空）
 	std::string action;
-	// 待つ出来事（move / attack / dodge / just_dodge / counter / parry / defend / exit）
+	// 途中で入れ替える指示。いつ入れ替えるかはシーンが決める（反撃できる・縛れる・縛っている）
+	std::vector<TutorialPhaseDef> phases;
+	// 待つ出来事（move / attack / dodge / just_dodge / counter / parry / defend / dash / core_break / final / exit）
 	std::string event = "attack";
 	// 必要な回数
 	int count = 1;
 	// 成功時の演出名（floor_glow / shatter / afterimage / slow / sparks / rift_glow）
 	std::string effect;
-	// 場に出す敵（none / dummy / soldier / rusher / mixed）
+	// 場に出す敵（none / dummy / soldier / rusher / mixed / boss）
 	std::string enemy = "none";
 	// 光る床の位置（event が move のときだけ使う。部屋の中心から。m）
 	float x = 0.0f;
@@ -100,6 +113,11 @@ public:
 	 * @param event 起きたこと
 	 */
 	void Notify(TutorialEvent event);
+
+	/** @brief 今の手順を失敗した。続けて失敗した回数を数える（助けを出すかの判断に使う） */
+	void NotifyFail();
+	/** @brief 今の手順で続けて失敗した回数。成功するたびに1つ減る */
+	int GetFailCount() const { return failCount_; }
 
 	/**
 	 * @brief 実時間で1フレーム進める。成功の間が終われば次の手順へ。
@@ -161,6 +179,7 @@ private:
 
 	size_t index_ = 0;
 	int progress_ = 0;
+	int failCount_ = 0;
 	bool holding_ = false;
 	float holdTimer_ = 0.0f;
 	float stepTimer_ = 0.0f;
