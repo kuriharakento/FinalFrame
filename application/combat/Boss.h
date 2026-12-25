@@ -23,6 +23,7 @@ class AttackCue;
  * @brief ボス「コマ喰い」1体。状態機械と攻撃の実行だけを持つ。演出・HUD・ダメージの受け渡しは BossEncounter。
  *
  * 状態: Idle → Telegraph（予兆）→ Attack（判定）→ Recover（隙）→ Idle …
+ *       お供に縛られて Bound（口が開いて核が出る）→ Recover。
  *       崩しゲージが満タンで Down（長い隙＋大ダメージ）→ Idle。体力が半分以下で PhaseShift → フェーズ2。HP 0 で Defeated。
  *
  * - 攻撃の中身は BossAttackTable（JSON の表）。ここには「種類ごとの動かし方」だけがある
@@ -44,6 +45,7 @@ public:
 		Attack,     // 判定が出る
 		Recover,    // 隙
 		Down,       // 崩れた状態（崩しゲージ満タン）
+		Bound,      // お供に縛られて、核が出ている
 		PhaseShift, // フェーズ2へ移る演出
 		Defeated,   // HP 0。あとの演出は BossEncounter
 	};
@@ -115,7 +117,17 @@ public:
 	 */
 	HitResult TakeHit(int damage, float attackMultiplier = 1.0f);
 
-	/** @brief 崩しゲージを足す。ダウン・移行・撃破の最中は無視。満タンになったらダウンへ入る */
+	/** @brief 今、お供が縛れるか（生きていて、移行の最中でも縛られている最中でもない） */
+	bool CanBeBound() const;
+	/**
+	 * @brief お供に縛られる。攻撃も隙も打ち切って、口を開けて核を出す。
+	 * @return 縛れたら true
+	 */
+	bool StartBind();
+	/** @brief 核が砕けた合図。1回読んだら消える */
+	bool ConsumeCoreBreak();
+
+	/** @brief 崩しゲージを足す。ダウン・縛り・移行・撃破の最中は無視。満タンになったらダウンへ入る */
 	void AddStagger(float amount);
 
 	/**
@@ -197,6 +209,11 @@ public:
 	bool IsAlive() const { return state_ != State::Inactive && state_ != State::Defeated; }
 	bool IsDefeated() const { return state_ == State::Defeated; }
 	bool IsDown() const { return state_ == State::Down; }
+	bool IsBound() const { return state_ == State::Bound; }
+	/** @brief 縛りが解けるまでの秒（敵の時計）。縛られていなければ 0 */
+	float GetBindRemainingSec() const;
+	/** @brief 核の位置（ワールド）。縛られている間だけ意味がある */
+	KCE::Vector3 GetCorePosition() const;
 	/** @brief 赤い技の溜めで体が硬いか。普通の攻撃は弾かれる。もう避けられた技なら硬くない */
 	bool IsHardened() const;
 	/** @brief ダウン中で、復帰の予兆（色の変化）の区間か */
@@ -286,6 +303,8 @@ private:
 	void UpdateAttack(const BossAttackDef& def, float distance, const KCE::Vector3& direction, KCE::Vector3& outMove);
 	void ApplyVisual();
 	void UpdateMawColor();
+	/** @brief 核の出し入れと脈動 */
+	void UpdateCore();
 	/** @brief 技ごとの構えと打ち終わりのモデルに差し替える */
 	void UpdatePose();
 	/** @brief 緩急つきの技で使う腕の形 */
@@ -329,10 +348,12 @@ private:
 	std::array<Part, kPartCount> parts_{};
 	// 口の奥と目の光。所有は GameObjectManager（本体の子。寿命は本体と同じ）
 	KCE::GameObject* maw_ = nullptr;
+	// 縛られたときだけ見える核。所有は GameObjectManager（本体の子。寿命は本体と同じ）
+	KCE::GameObject* core_ = nullptr;
 	std::array<Wave, kMaxWaves> waves_{};
 
 	State state_ = State::Inactive;
-	// 今の状態に入ってからの経過秒（敵の時計。Down と PhaseShift 以外はフェーズ2の倍率つき）
+	// 今の状態に入ってからの経過秒（敵の時計。Down・Bound・PhaseShift 以外はフェーズ2の倍率つき）
 	float timer_ = 0.0f;
 	int hp_ = 0;
 	float stagger_ = 0.0f;
@@ -375,4 +396,7 @@ private:
 	size_t pendingHitCount_ = 0;
 	bool pendingPhaseShift_ = false;
 	bool pendingDown_ = false;
+	bool pendingCoreBreak_ = false;
+	// 核の残り
+	int coreHp_ = 0;
 };

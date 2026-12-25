@@ -369,10 +369,11 @@ void GameHud::Update(const HudFrame& frame)
 	SubmitCinematic(frame.cinematic);
 }
 
-void GameHud::ShowCallout(const char* text)
+void GameHud::ShowCallout(const char* text, float sec)
 {
 	calloutText_ = text;
 	callout_ = 0.0f;
+	calloutSec_ = sec > 0.0f ? sec : kCalloutSec;
 }
 
 void GameHud::SubmitWipe()
@@ -465,14 +466,14 @@ void GameHud::SubmitFinal(const HudFinalState& state)
 
 void GameHud::SubmitCallout(float dt)
 {
-	if (!calloutText_ || callout_ >= kCalloutSec)
+	if (!calloutText_ || callout_ >= calloutSec_)
 	{
 		return;
 	}
 	callout_ += dt;
 	// 大きく出て縮み、少し上がりながら消える
 	const float pop = 1.0f - EaseOut(callout_ / kCalloutInSec);
-	const float life = callout_ / kCalloutSec;
+	const float life = callout_ / calloutSec_;
 	canvas_.SetAlpha(std::clamp((1.0f - life) * 2.0f, 0.0f, 1.0f));
 	canvas_.Text(calloutText_, HudCanvas::kScreenWidth * kHalf, kCalloutY - kCalloutRise * life, kCalloutFontSize * (1.0f + kCalloutPopScale * pop),
 		ColorOf(tuning_.bone), TextAlign::Center, false, 0.0f, true, tuning_.comboOutline);
@@ -656,11 +657,29 @@ void GameHud::SubmitAssist(const HudAssistState& assist, float x, float iconY)
 	constexpr float kIconHeight = 42.0f;
 	constexpr float kIconGap = 10.0f;
 	constexpr float kLabelTop = 5.0f;
-	const bool ready = assist.remainingSec <= 0.0f;
+	const bool charging = assist.chargeMax > 0;
+	const bool ready = charging ? assist.charge >= assist.chargeMax : assist.remainingSec <= 0.0f;
+	// お供の光と同じ若草色。縛れる間は脈打つ
+	constexpr Vector4 kChargeColor = { 0.5f, 0.95f, 0.6f, 1.0f };
+	constexpr float kBindPulseHz = 5.0f;
+	const float pulse = assist.bindReady ? 0.5f + 0.5f * std::sin(time_ * kBindPulseHz * kTwoPi) : 0.0f;
+	const Vector4 readyColor = charging ? kChargeColor : UiTheme::kGold;
 	const float iconWidth = canvas_.Icon(usingGamepad_ ? InputIcon::PadY : InputIcon::KeyQ, x, iconY, kIconHeight, ready ? 1.0f : kIconDim);
 	const float textX = x + iconWidth + kIconGap;
-	canvas_.Text("お供の拘束", textX, iconY + kLabelTop, tuning_.assistFontSize, ready ? UiTheme::kGold : UiTheme::kBoneDim, TextAlign::Left, true, 0.0f, ready);
-	if (!ready)
+	canvas_.Text("お供の拘束", textX, iconY + kLabelTop, tuning_.assistFontSize, ready ? readyColor : UiTheme::kBoneDim, TextAlign::Left, true, 0.0f, ready);
+	if (charging)
+	{
+		// 成功1回で、名前の下の線が1つ埋まる
+		constexpr float kSlotGap = 6.0f;
+		const float slotWidth = (tuning_.subBarWidth - kSlotGap * static_cast<float>(assist.chargeMax - 1)) / static_cast<float>(assist.chargeMax);
+		const float slotY = iconY + kIconHeight + kHairline * 2.0f;
+		for (int i = 0; i < assist.chargeMax; ++i)
+		{
+			const float height = tuning_.subBarHeight * (1.0f + pulse);
+			canvas_.Rect(x + (slotWidth + kSlotGap) * static_cast<float>(i), slotY, slotWidth, height, i < assist.charge ? kChargeColor : ColorOf(tuning_.edge, 0.3f));
+		}
+	}
+	else if (!ready)
 	{
 		// 待ち時間は、名前の下の細い線が伸びきるまで
 		const float barY = iconY + kIconHeight + kHairline * 2.0f;

@@ -18,6 +18,11 @@ BossTuning::BossTuning()
 	Register("downSec", &downSec);
 	Register("riseWarnSec", &riseWarnSec);
 	Register("downDamageMultiplier", &downDamageMultiplier);
+	Register("bindSec", &bindSec);
+	Register("bindRecoverSec", &bindRecoverSec);
+	Register("coreDamageMultiplier", &coreDamageMultiplier);
+	Register("coreHp", &coreHp);
+	Register("coreBreakDamage", &coreBreakDamage);
 	Register("hardenEnabled", &hardenEnabled);
 	Register("hardenFlashSec", &hardenFlashSec);
 	Register("deflectRecoilScale", &deflectRecoilScale);

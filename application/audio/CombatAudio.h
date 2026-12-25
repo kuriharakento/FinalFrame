@@ -76,7 +76,7 @@ private:
 
 	AttackPhase lastAttackPhase_ = AttackPhase::Idle;
 	DodgePhase lastDodgePhase_ = DodgePhase::Idle;
-	float lastAssistCooldown_ = 0.0f;
+	int lastAssistCount_ = 0;
 	bool lastBossActive_ = false;
 	std::array<EnemyWatch, NoiseSoldierField::kMaxSoldiers> soldierWatches_{};
 	std::array<EnemyWatch, RushEnemyField::kMaxRushers> rusherWatches_{};

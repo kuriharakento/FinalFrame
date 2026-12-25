@@ -77,8 +77,14 @@ public:
 	int justDodgeSupportDamage = 15;
 
 	// --- 支援スキル ---
-	// クールダウン（秒。実時間）
+	// クールダウン（秒。実時間）。ボス戦では使わない
 	float assistCooldownSec = 8.0f;
+	// ボス戦で呼べるようになるまでの、パリィかジャスト回避の成功回数
+	int assistChargeMax = 2;
+	// 返してからこの秒数（実時間）以内に呼ぶと、ボスを縛る。過ぎたら普通の支援になる
+	float bindWindowSec = 2.5f;
+	// 縛りが解けるこの秒数前に鳴く（敵の時計）
+	float bindWarnSec = 1.0f;
 	// 飛ぶ速さ（m/s）
 	float dashSpeed = 24.0f;
 	// 衝撃波の半径（m）

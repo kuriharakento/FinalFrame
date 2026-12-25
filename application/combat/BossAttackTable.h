@@ -65,7 +65,7 @@ struct BossAttackDef
 	// ジャスト回避の対象にするか
 	bool justDodgeable = true;
 	// パリィで崩したときの隙の長さ（秒）。recoverySec より長くする
-	float parryRecoverSec = 3.0f;
+	float parryRecoverSec = 2.5f;
 	// パリィできるのは、ボスの体からこの距離以内にいるときだけ（m）。0 なら制限なし
 	float parryReach = 0.0f;
 

@@ -14,7 +14,7 @@ public:
 
 	// --- 体 ---
 	// 最大 HP
-	int maxHp = 3700;
+	int maxHp = 3000;
 	// 体の当たり判定の半径（m）。プレイヤーの攻撃の球と重なるかを見る
 	float bodyRadius = 1.7f;
 
@@ -26,8 +26,8 @@ public:
 	// 間合いの許容幅（m）
 	float distanceTolerance = 1.5f;
 	// 次の攻撃までの待ち（秒）。この範囲でランダム
-	float idleSecMin = 0.7f;
-	float idleSecMax = 1.5f;
+	float idleSecMin = 0.6f;
+	float idleSecMax = 1.2f;
 
 	// --- 崩し（スタッガー）ゲージ ---
 	// 満タンの値。満タンでダウンする
@@ -45,11 +45,21 @@ public:
 
 	// --- ダウン ---
 	// ダウンの長さ（秒）。ここが大ダメージのチャンス
-	float downSec = 5.0f;
+	float downSec = 4.0f;
 	// ダウンが明ける前、この秒数の間は復帰の予兆（色が暖色に変わって点滅する）
 	float riseWarnSec = 1.2f;
 	// ダウン中に受けるダメージの倍率。反撃の倍率とは掛け合わせず、大きいほうを使う
 	float downDamageMultiplier = 1.5f;
+
+	// --- お供の縛り（口が開いて核が出る） ---
+	// 縛りが続く長さ（秒）と、解けたあとの隙（秒）
+	float bindSec = 3.5f;
+	float bindRecoverSec = 0.8f;
+	// 核を斬ったときのダメージの倍率。反撃の倍率とは掛け合わせず、大きいほうを使う
+	float coreDamageMultiplier = 6.0f;
+	// 核がこれだけのダメージで砕ける。砕けた瞬間に足すダメージ
+	int coreHp = 500;
+	int coreBreakDamage = 150;
 
 	// --- 赤い技の溜め（体が硬くなって、普通の攻撃を弾く） ---
 	// 弾くかどうか。切ると、赤い溜めも普通に斬れる

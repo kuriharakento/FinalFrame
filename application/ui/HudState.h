@@ -45,6 +45,11 @@ struct HudAssistState
 	float remainingSec = 0.0f;
 	// クールダウンの残りの割合（1 → 0）
 	float remain01 = 0.0f;
+	// 成功の回数でためる場面なら、必要な数（1以上）と今の数。0 なら時間で回復する
+	int chargeMax = 0;
+	int charge = 0;
+	// 今呼べばボスを縛れる
+	bool bindReady = false;
 };
 
 /** @brief プレイヤーのスキルゲージ */

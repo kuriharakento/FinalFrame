@@ -361,6 +361,8 @@ float WrapAngle(float angle)
 
 // 旧 ImGui の支援表示を出すか。新しい HUD（GameHud）に置き換えたので既定は出さない
 constexpr bool kUseLegacyAssistHud = false;
+// 初めてお供を呼べるようになったときの案内を出す秒
+constexpr float kBindCalloutSec = 1.6f;
 
 void ArenaScene::Initialize()
 {
@@ -1980,9 +1982,20 @@ void ArenaScene::TriggerJustDodge(const SuccessFeedback::Target& target)
 
 	// お供が反撃の窓の開始に合わせて援護する
 	companion_.OnJustDodge();
-	if (success_.IsStreak())
+	NotifyCompanionSuccess();
+}
+
+void ArenaScene::NotifyCompanionSuccess()
+{
+	const bool filled = companion_.AddCharge();
+	if (filled || success_.IsStreak())
 	{
 		companion_.Cheer(success_.GetSemitones());
+	}
+	if (filled && !taughtBind_)
+	{
+		taughtBind_ = true;
+		hud_.ShowCallout(hud_.IsUsingGamepad() ? "今 Y でお供がボスを縛る" : "今 Q でお供がボスを縛る", kBindCalloutSec);
 	}
 }
 
@@ -2166,10 +2179,7 @@ void ArenaScene::TriggerParrySuccess(const SuccessFeedback::Target& target, cons
 	{
 		companion_.OnParrySuccess();
 	}
-	if (success_.IsStreak())
-	{
-		companion_.Cheer(success_.GetSemitones());
-	}
+	NotifyCompanionSuccess();
 }
 
 void ArenaScene::DrawParryLines() const
@@ -2600,7 +2610,7 @@ void ArenaScene::DamageSphere(const Vector3& center, float radius, int damage, b
 
 void ArenaScene::UpdateCompanion(float dt)
 {
-	// 支援スキルの入力。クールダウン中や動作中は受け付けない（companion_ が断る）
+	// 支援スキルの入力。まだ呼べないときや動作中は受け付けない（companion_ が断る）
 	if (KCE::GameInput::GetInstance()->IsTriggered(KCE::GameAction::Assist))
 	{
 		companion_.RequestAssist();
@@ -2613,6 +2623,13 @@ void ArenaScene::UpdateCompanion(float dt)
 	context.hasEnemy = FindNearestEnemy(context.enemyPosition);
 	context.hasView = true;
 	context.viewYaw = cameraController_.GetYawRadians(cameraTuning_);
+	const Boss& boss = boss_.GetBoss();
+	context.bossFight = boss.IsAlive();
+	context.bossCanBind = boss.CanBeBound();
+	context.bossBound = boss.IsBound();
+	context.bindRemainingSec = boss.GetBindRemainingSec();
+	context.bossPosition = boss.GetPosition();
+	context.bossYaw = std::atan2(boss.GetFacing().x, boss.GetFacing().z);
 	companion_.Update(dt, context);
 
 	// 攻撃の知らせがあれば、範囲内の敵に当てる
@@ -2625,6 +2642,17 @@ void ArenaScene::UpdateCompanion(float dt)
 
 void ArenaScene::ProcessCompanionStrike(const CompanionStrike& strike)
 {
+	if (strike.kind == CompanionStrikeKind::Bind)
+	{
+		const bool bound = boss_.StartBind();
+		companion_.ResolveBind(bound);
+		if (bound)
+		{
+			// スローが残ると、縛りの長さが返し方で変わってしまう
+			justDodge_.EndSlow();
+		}
+		return;
+	}
 	const bool isAssist = strike.kind == CompanionStrikeKind::Assist;
 	const bool isBolt = strike.kind == CompanionStrikeKind::Bolt;
 	const bool isCounter = !isAssist;
@@ -2744,7 +2772,7 @@ void ArenaScene::ProcessCompanionStrike(const CompanionStrike& strike)
 		context.direction = directionFrom(boss_.GetBoss().GetPosition());
 		context.intensity = intensity;
 		boss_.ApplyOtherHit(strike.damage, context, profile);
-		// ボスは縛れないので、代わりに崩しを溜める
+		// 普通の支援ではボスは縛れない。代わりに崩しを溜める
 		if (isAssist)
 		{
 			boss_.GetBoss().AddStagger(companionTuning_.assistBossStagger);
@@ -3319,10 +3347,11 @@ void ArenaScene::DrawDebugImGui()
 		}
 		if (ImGui::TreeNode("お供の調整値"))
 		{
-			static constexpr const char* kCompanionStateNames[] = { "Follow", "Guard", "Brace", "Dash", "Strike", "Return" };
+			static constexpr const char* kCompanionStateNames[] = { "Follow", "Guard", "Brace", "Dash", "Strike", "Return", "Bind" };
 			ImGui::Text("お供: %s", kCompanionStateNames[static_cast<int>(companion_.GetState())]);
 			ImGui::ProgressBar(1.0f - companion_.GetCooldownRatio(), ImVec2(-1.0f, 0.0f), companion_.GetCooldownRemaining() > 0.0f ? "支援クールダウン" : "支援 READY");
 			ImGui::Text("支援クールダウン残り %.1f 秒", companion_.GetCooldownRemaining());
+			ImGui::Text("ボス戦のたまり %d / %d%s", companion_.GetCharge(), companion_.GetChargeMax(), companion_.IsBindReady() ? "（縛れる）" : "");
 			if (ImGui::Button("支援を発動（テスト。Q キーも同じ）"))
 			{
 				companion_.RequestAssist();
@@ -3542,6 +3571,9 @@ void ArenaScene::UpdateHud()
 	frame.assist.visible = true;
 	frame.assist.remainingSec = companion_.GetCooldownRemaining();
 	frame.assist.remain01 = companion_.GetCooldownRatio();
+	frame.assist.chargeMax = companion_.UsesCharge() ? companion_.GetChargeMax() : 0;
+	frame.assist.charge = companion_.GetCharge();
+	frame.assist.bindReady = companion_.IsBindReady();
 	// 「ふつう」は敵の動きと光を見て決めてもらう。何度も続けて受けたときだけ助け舟を出す
 	const bool needHelp = hitsSinceDefend_ >= kDefendCueHelpHits;
 	frame.defendCue = easyMode_ || needHelp ? defendCue_ : DefendCue::None;
