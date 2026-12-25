@@ -30,6 +30,30 @@ public:
 	// サイバー空間で白く縁取る敵の上限。超えた分は背景と同じ見え方になる
 	static constexpr size_t kMaxBodies = 16;
 
+	/** @brief パリィの魔法陣と輪に渡す値。active が false なら出さない */
+	struct Parry
+	{
+		bool active = false;
+		// 早めのパリィか。白に寄せて控えめに出す
+		bool early = false;
+		// はじけてからの秒。負なら暗転の間。lead は暗転の長さ
+		float age = 0.0f;
+		float lead = 0.0f;
+		// 完璧を 1 とした大きさと、足元の魔法陣の半径（m）、消えるまでの秒
+		float size = 1.0f;
+		float reach = 0.0f;
+		float sec = 1.0f;
+		float seed = 0.0f;
+		// 体の輪郭の濃さと、敵の体に残る魔法陣の濃さ
+		float outline = 0.0f;
+		float body = 0.0f;
+		// はじける中心と、弾いた時の自機の足元
+		KCE::Vector3 burst{};
+		KCE::Vector3 feet{};
+		// 当たった点へ画面が寄る割合
+		float zoom = 0.0f;
+	};
+
 	/** @brief 1フレーム分の見せ方。濃さはどれも 0 で何もしない */
 	struct Look
 	{
@@ -67,29 +91,7 @@ public:
 		float zoom = 0.0f;
 		// 金の光だけ残して暗くする濃さ
 		float dark = 0.0f;
-		// 亀裂の長さ（m）・濃さ・本数。free は敵の外まで、body は敵の体にだけ出る
-		float crackLength = 0.0f;
-		float crackFree = 0.0f;
-		float crackBody = 0.0f;
-		float crackCount = 0.0f;
-		float crackSeed = 0.0f;
-		// 亀裂を金ではなく白銀にする（早めのパリィ）
-		bool silver = false;
-		// 完璧なパリィ。影絵の濃さと、金と黒に裏返した割合
-		float ink = 0.0f;
-		float inkGold = 0.0f;
-		// 当たった点へ画面が寄る割合
-		float inkZoom = 0.0f;
-		// 爆発の中心と大きさ、光の筋、全体を包む光、稲妻の濃さと長さ（m）、形を変える番号
-		KCE::Vector3 burst{};
-		float blast = 0.0f;
-		float rays = 0.0f;
-		float burstFlash = 0.0f;
-		float bolt = 0.0f;
-		float boltReach = 0.0f;
-		float burstSeed = 0.0f;
-		// 暗くしても石板の色は残す範囲（m）。0 なら石板は無い
-		float slabRadius = 0.0f;
+		Parry parry;
 		// 反撃の斬り。半分の長さと太さ（m）。太さ 0 で出さない
 		KCE::Vector3 slashDirection = { 1.0f, 0.0f, 0.0f };
 		float slashLength = 0.0f;
@@ -124,7 +126,7 @@ private:
 };
 
 /**
- * @brief SuccessLook を描くパス。ポストプロセスの前に差し込むので、亀裂がブルームで光る。
+ * @brief SuccessLook を描くパス。ポストプロセスの前に差し込むので、魔法陣がブルームで光る。
  *
  * - 所有は RenderPipeline。MyGame の初期化で1回だけ差し込む
  * - 使っていない間は何もしない

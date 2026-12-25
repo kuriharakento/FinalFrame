@@ -166,7 +166,7 @@
     <ClCompile Include="feedback\FrameCut.cpp">
       <Filter>feedback</Filter>
     </ClCompile>
-    <ClCompile Include="feedback\ParrySlabs.cpp">
+    <ClCompile Include="feedback\ParryCrystals.cpp">
       <Filter>feedback</Filter>
     </ClCompile>
     <ClCompile Include="feedback\SuccessLook.cpp">
@@ -410,7 +410,7 @@
     <ClInclude Include="feedback\FrameCut.h">
       <Filter>feedback</Filter>
     </ClInclude>
-    <ClInclude Include="feedback\ParrySlabs.h">
+    <ClInclude Include="feedback\ParryCrystals.h">
       <Filter>feedback</Filter>
     </ClInclude>
     <ClInclude Include="feedback\SuccessLook.h">
