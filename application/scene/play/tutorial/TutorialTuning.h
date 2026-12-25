@@ -13,20 +13,26 @@ public:
 	TutorialTuning();
 
 	// --- 部屋 ---
-	// 部屋の一辺の半分（m）。9 で 18m 四方
-	float roomHalfSize = 9.0f;
+	// 部屋の一辺の半分（m）。26 で 52m 四方。ボスを押し込んでも、端が戦いに入ってこない広さ
+	float roomHalfSize = 26.0f;
 	// 光る床に着いたとみなす半径（m）
 	float moveGoalRadius = 1.0f;
 	// 空間のゆがみが、自機からどれだけ離れて開くか（m）
-	float riftDistance = 5.0f;
+	float riftDistance = 6.0f;
 	// ここまで近づいたら吸い込まれる（m）
 	float riftEnterRadius = 1.4f;
 	// カメラの距離と高さ（m）。敵が自機の後ろに隠れないように、本編より上から見る
 	float cameraDistance = 8.2f;
-	float cameraHeight = 5.0f;
+	float cameraHeight = 4.4f;
 	// 敵を出す距離（m）と、カメラの正面から横へずらす角度（度）
 	float spawnDistance = 5.0f;
 	float spawnAngleDegrees = 28.0f;
+	// お供が自機から画面の外側へ離れる距離と、高さ（m）
+	float companionSide = 2.7f;
+	float companionHeight = 1.8f;
+	// 出口が開いている間の、カメラと注視点の高さ（m）
+	float riftCameraHeight = 3.6f;
+	float riftLookAtHeight = 2.3f;
 
 	// --- 進行 ---
 	// 成功の間（秒。実時間）。この間に成功の演出を見せて、次の手順へ進む

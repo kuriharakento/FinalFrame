@@ -105,7 +105,7 @@ private:
 	// 最後に触ったのがパッドか（アイコンの切り替え用）
 	bool usingGamepad_ = false;
 	void SubmitCombo(float dt);
-	void SubmitTutorial(const HudTutorialState& tutorial, float dt);
+	void SubmitTutorial(const HudFrame& frame, float dt);
 	/** @brief 行き先の目印。画面の外なら端の矢印にする */
 	void SubmitGuide(const HudGuideState& guide);
 	/** @brief シーン開始の、斜めの板が抜けていく演出 */

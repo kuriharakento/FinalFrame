@@ -186,6 +186,14 @@ constexpr float kGuideSuccessScale = 1.25f;
 // 成功の光の上でも読める太さ
 constexpr float kGuideSuccessOutline = 7.0f;
 constexpr float kGuideWave = 260.0f;
+// 「今！」の大きさ・脈打つ量・速さ・線の太さと、予兆と同じ色
+constexpr float kGuideNowScale = 1.45f;
+constexpr float kGuideNowPulse = 0.08f;
+constexpr float kGuideWaitingPulse = 0.22f;
+constexpr float kGuideNowHz = 6.0f;
+constexpr float kGuideNowWire = 12.0f;
+constexpr Vector4 kGuideParryColor = { 1.0f, 0.74f, 0.2f, 1.0f };
+constexpr Vector4 kGuideDodgeColor = { 1.0f, 0.32f, 0.26f, 1.0f };
 constexpr float kGuideWaveWidth = 10.0f;
 // ---- 行き先の目印 ----
 constexpr float kMarkerInsetX = 120.0f;
@@ -311,7 +319,8 @@ void GameHud::Update(const HudFrame& frame)
 	canvas_.SetOffset(shake + slide, 0.0f);
 	SubmitSkill(frame.skill);
 	canvas_.SetOffset(shake - slide, 0.0f);
-	if (frame.defendCue != DefendCue::None)
+	// チュートリアルでは、上の指示の所に出す（SubmitTutorial）
+	if (frame.defendCue != DefendCue::None && !frame.tutorial.visible)
 	{
 		SubmitDefendPrompt(frame);
 	}
@@ -323,7 +332,7 @@ void GameHud::Update(const HudFrame& frame)
 	// 文字は矩形より手前に出るので、ワイプが抜けるまでは指示を出さない
 	if (time_ >= kWipeSec)
 	{
-		SubmitTutorial(frame.tutorial, dt);
+		SubmitTutorial(frame, dt);
 		SubmitGuide(frame.guide);
 	}
 	SubmitCallout(dt);
@@ -626,10 +635,7 @@ void GameHud::SubmitSkill(const HudSkillState& skill)
 void GameHud::SubmitDefendPrompt(const HudFrame& frame)
 {
 	constexpr float kCenterY = 800.0f;
-	constexpr float kNormalIconHeight = 64.0f;
-	// 止めて待っている間の大きさ
-	constexpr float kWaitingScale = 1.45f;
-	const float kIconHeight = kNormalIconHeight * (frame.defendCueWaiting ? kWaitingScale : 1.0f);
+	constexpr float kIconHeight = 64.0f;
 	constexpr float kSlotWidth = 152.0f;
 	constexpr float kIconGap = 8.0f;
 	constexpr float kNowFontSize = 60.0f;
@@ -797,8 +803,9 @@ void GameHud::SubmitCombo(float dt)
 // ------------------------------------------------------------
 // チュートリアルの指示（画面の上）・行き先の目印・スキップ
 // ------------------------------------------------------------
-void GameHud::SubmitTutorial(const HudTutorialState& tutorial, float dt)
+void GameHud::SubmitTutorial(const HudFrame& frame, float dt)
 {
+	const HudTutorialState& tutorial = frame.tutorial;
 	if (!tutorial.visible)
 	{
 		prevTutorialStep_ = -1;
@@ -831,21 +838,30 @@ void GameHud::SubmitTutorial(const HudTutorialState& tutorial, float dt)
 		: (tutorialAge_ - tuning_.tutorialRunSec) / (std::max)(tuning_.tutorialOpenSec, kEpsilon);
 	const float open01 = std::clamp(open, 0.0f, 1.0f);
 
+	// 防ぐ瞬間は、文と入れ替えて「今！」と押すキーを大きく出す。自機・敵・予告の光に重ならないのは、ここだけ
+	const bool now = !success && !tutorial.holding && frame.defendCue != DefendCue::None;
+	const bool parry = frame.defendCue == DefendCue::Parry;
+	const char* action = !now ? tutorial.action : parry ? "parry" : "dodge";
 	const InputIcon* icons = nullptr;
 	for (const ActionKeys& entry : kActionKeys)
 	{
-		if (!success && std::strcmp(tutorial.action, entry.action) == 0)
+		if (!success && std::strcmp(action, entry.action) == 0)
 		{
 			icons = tutorial.usingGamepad ? entry.pad : entry.keyboard;
 		}
 	}
-	const char* text = success ? tutorial.successText : tutorial.text;
+	const char* text = success ? tutorial.successText : now ? "今！" : tutorial.text;
 	const GlyphRole role = HudCanvas::DisplayRole(text);
-	const float fontSize = tuning_.tutorialTextFontSize * (success ? kGuideSuccessScale : 1.0f);
+	const float beat = 0.5f + 0.5f * std::sin(time_ * kGuideNowHz * kTwoPi);
+	const float nowScale = now ? kGuideNowScale + (frame.defendCueWaiting ? kGuideWaitingPulse : kGuideNowPulse) * beat : 1.0f;
+	const float fontSize = tuning_.tutorialTextFontSize * (success ? kGuideSuccessScale : nowScale);
+	const float keyHeight = tuning_.keyHeight * (now ? 1.0f + (nowScale - 1.0f) * kHalf : 1.0f);
+	const float keyTop = top - (keyHeight - tuning_.keyHeight) * kHalf;
+	const Vector4 wireColor = !now ? HudParts::kCyan : parry ? kGuideParryColor : kGuideDodgeColor;
 	float iconWidth = 0.0f;
 	for (size_t i = 0; icons && icons[i] != kNone; ++i)
 	{
-		iconWidth += InputIconWidth(icons[i], tuning_.keyHeight) + (i > 0 ? kKeyGap : 0.0f);
+		iconWidth += InputIconWidth(icons[i], keyHeight) + (i > 0 ? kKeyGap : 0.0f);
 	}
 	const float head = icons ? iconWidth + kKeyTextGap : 0.0f;
 	const float textWidth = canvas_.MeasureText(text, fontSize, role);
@@ -863,7 +879,7 @@ void GameHud::SubmitTutorial(const HudTutorialState& tutorial, float dt)
 			continue;
 		}
 		shapes.Line(path[0], path[1], kGuideWire + kHairline * 2.0f, HudParts::kInk);
-		shapes.Line(path[0], path[1], kGuideWire, HudParts::kCyan);
+		shapes.Line(path[0], path[1], now ? kGuideNowWire : kGuideWire, wireColor);
 		HudParts::Terminal(shapes, path[1], kGuideNode);
 	}
 
@@ -890,16 +906,16 @@ void GameHud::SubmitTutorial(const HudTutorialState& tutorial, float dt)
 	}
 
 	// 文とキーの絵。少し大きく開いてから収まる
-	canvas_.SetAlpha(alpha * open01);
-	const float size = fontSize * (1.0f + kGuidePop * (1.0f - EaseOut(open01)));
+	canvas_.SetAlpha(now ? 1.0f : alpha * open01);
+	const float size = fontSize * (1.0f + (now ? 0.0f : kGuidePop * (1.0f - EaseOut(open01))));
 	const float left = center - width * kHalf;
 	const float textY = CenterTextY(top, tuning_.keyHeight, size);
 	float kx = left;
 	for (size_t i = 0; icons && icons[i] != kNone; ++i)
 	{
-		kx += canvas_.Icon(icons[i], kx, top, tuning_.keyHeight) + kKeyGap;
+		kx += canvas_.Icon(icons[i], kx, keyTop, keyHeight) + kKeyGap;
 	}
-	canvas_.Text(text, left + head + textWidth * kHalf, textY, size, HudParts::kBone, TextAlign::Center, false, 0.0f, role, success ? kGuideSuccessOutline : kGuideOutline);
+	canvas_.Text(text, left + head + textWidth * kHalf, textY, size, now ? wireColor : HudParts::kBone, TextAlign::Center, false, 0.0f, role, success ? kGuideSuccessOutline : kGuideOutline);
 	if (success)
 	{
 		// 言葉の左右に花を咲かせて、輪を広げる

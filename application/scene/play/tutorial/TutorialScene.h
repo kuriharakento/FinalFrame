@@ -233,6 +233,8 @@ private:
 	// お供とスキル。調整値はアリーナと同じ JSON を読む
 	CompanionTuning companionTuning_;
 	Companion companion_;
+	// ボスの練習でだけ戻す、光の弾の間隔（秒）
+	float companionBoltSec_ = 0.0f;
 	SkillTuning skillTuning_;
 	PlayerSkills skills_;
 	FinalFrameShow finalShow_;
@@ -320,6 +322,11 @@ private:
 	bool enemyStopped_ = false;
 	// 前フレームに反撃できたか。逃したかを見る
 	bool wasCounter_ = false;
+	// 出口を見上げるカメラへ移った割合と、ふだんの注視点の高さ（m）
+	float riftView_ = 0.0f;
+	float baseLookAtHeight_ = 0.0f;
+	// 敵を正面に入れ始める角度の、ふだんの値（度）
+	float baseFocusAngle_ = 0.0f;
 	// 光る床が光った（floor_glow）あとの経過（実時間）
 	float goalFlashAge_ = 1000.0f;
 	// 光る床の脈動などに使う、シーン開始からの経過（実時間）

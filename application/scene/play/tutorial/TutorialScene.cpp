@@ -83,7 +83,7 @@ constexpr float kCounterChaseMeters = 2.6f;
 constexpr float kFloorThickness = 0.2f;
 constexpr Vector4 kFloorColor = { 0.011f, 0.015f, 0.024f, 1.0f };
 // プレイヤーの開始位置（出口の反対側の壁から）
-constexpr float kPlayerStartFromWall = 2.5f;
+constexpr float kPlayerStartBack = 6.0f;
 
 // プレイヤー
 constexpr char kPlayerModelPath[] = "json/arena/player_model.json";
@@ -113,7 +113,7 @@ constexpr int kSpawnTryCount = 6;
 // 敵を出す位置の、壁からの余白（m）
 constexpr float kSpawnMargin = 1.5f;
 // 部屋の中央からこれより離れたら、カメラと敵の出る向きを中央側へ寄せる（m）
-constexpr float kLookInsideDistance = 3.0f;
+constexpr float kLookInsideDistance = 2.5f;
 constexpr float kDodgeThreatRange = 4.5f;
 constexpr float kHpBarHeight = 2.4f;
 constexpr float kHpBarWidth = 1.0f;
@@ -129,6 +129,8 @@ constexpr float kBossTrainStaggerMax = 1000000.0f;
 constexpr size_t kBossHitIndex = NoiseSoldierField::kMaxSoldiers + RushEnemyField::kMaxRushers;
 // 縛る合図と目印を、ボスの体のどの高さに合わせるか（m）
 constexpr float kBossHudHeight = 1.8f;
+// ボスがこの角度より正面から外れたら、カメラを回す（度）
+constexpr float kBossFocusAngle = 8.0f;
 // 出てきた瞬間と、必殺技で消える瞬間の光。大きさと高さ（m）
 constexpr float kBossAppearBurst = 3.0f;
 constexpr float kBossVanishBurst = 7.0f;
@@ -136,11 +138,15 @@ constexpr float kBossBurstHeight = 1.8f;
 // 必殺技が当たってから消えるまで（秒。実時間）
 constexpr float kBossVanishSec = 0.35f;
 constexpr float kCompanionWallMargin = 0.5f;
+constexpr float kCompanionNeverSwitch = 1000.0f;
+constexpr float kCompanionBossSideScale = 1.35f;
 // 斬撃の跡を、ボスの表面からどれだけ沈めるか（半径の割合）と、高さの上限（m）
 constexpr float kSlashMarkDepth = 0.6f;
 constexpr float kMaxSlashMarkHeight = 1.5f;
 // 出口の目印の高さ（m）
-constexpr float kRiftGuideHeight = 3.4f;
+constexpr float kRiftGuideHeight = 4.6f;
+// 出口を見上げるカメラへ移る速さ（指数で近づける）
+constexpr float kRiftViewSharpness = 3.0f;
 // 金と赤が混ざる手順で、出す順番（防いだ回数で進む）。間違えたら同じ色をもう一度
 constexpr TutorialEnemyKind kMixedOrder[] = { TutorialEnemyKind::Rusher, TutorialEnemyKind::Soldier };
 
@@ -358,6 +364,8 @@ void TutorialScene::Initialize()
 	// 本編と同じ値を読んでから、この部屋の分だけ上書きする
 	cameraTuning_.distance = tuning_.cameraDistance;
 	cameraTuning_.height = tuning_.cameraHeight;
+	baseLookAtHeight_ = cameraTuning_.lookAtHeight;
+	baseFocusAngle_ = cameraTuning_.focusAngleDegrees;
 
 	auto* manager = KCE::GameObjectManager::GetInstance();
 	manager->EnsureSharedResources(sceneManager_->GetObject3dCommon(), sceneManager_->GetLightManager());
@@ -374,8 +382,8 @@ void TutorialScene::Initialize()
 	rift_.Initialize(sceneManager_->GetObject3dCommon(), sceneManager_->GetLightManager(), PlaySettings::forestField ? RiftView::Forest : RiftView::Ruins);
 	curtain_.Initialize(sceneManager_);
 
-	// プレイヤー。出口の反対側の壁の近くから始める
-	const Vector3 startPosition = { 0.0f, kPlayerScale.y, -half + kPlayerStartFromWall };
+	// プレイヤー。光る輪が少し先に見える所から始める
+	const Vector3 startPosition = { 0.0f, kPlayerScale.y, -kPlayerStartBack };
 	player_ = manager->CreateGameObject("Tutorial_Player");
 	if (player_)
 	{
@@ -467,6 +475,11 @@ void TutorialScene::Initialize()
 	finalShow_.SetTuning(&skillTuning_);
 	companionTuning_.Load(kCompanionPath);
 	companionTuning_.bindWindowSec = tuning_.bossBindWindowSec;
+	// お供は画面の外側へ離しておく。自機も敵も隠さない
+	companionTuning_.combatHeight = tuning_.companionHeight;
+	// 左右を入れ替えさせない。移る途中で、自機や敵の前を横切ってしまう
+	companionTuning_.combatSideSwitchMeters = kCompanionNeverSwitch;
+	companionBoltSec_ = companionTuning_.boltIntervalSec;
 	companion_.Initialize(manager, &companionTuning_, half - kCompanionWallMargin);
 	companion_.Reset(startPosition);
 	boss_.Initialize(manager, &hitPlayer_, camera_, player_, half - kPlayerRadius);
@@ -550,7 +563,7 @@ void TutorialScene::CommonUpdate()
 
 	Vector3 enemyPosition = player_->GetPosition();
 	FindNearestEnemy(enemyPosition);
-	room_.Update(realDt, camera_ ? camera_->GetTranslate() : player_->GetPosition(), enemyPosition);
+	room_.Update(realDt, camera_ ? camera_->GetTranslate() : player_->GetPosition(), player_->GetPosition(), enemyPosition);
 	rift_.Update(realDt);
 	// 吸い込まれている間は操作を受け付けない
 	if (!IsSucked())
@@ -777,8 +790,14 @@ void TutorialScene::SpawnEnemy()
 	const float view = fromCenter > kLookInsideDistance ? std::atan2(-p.x, -p.z) : cameraController_.GetYawRadians(cameraTuning_);
 	const float limit = tuning_.roomHalfSize - kSpawnMargin;
 	Vector3 best = { 0.0f, 0.0f, 0.0f };
-	// 部屋の真ん中に近い側から探す。壁ぎわへ追い込まれないように
-	const float inner = p.x * std::cos(view) - p.z * std::sin(view) > 0.0f ? -1.0f : 1.0f;
+	// お供から遠い側を先に試す。敵とお供が重ならないように
+	const Vector3 toCompanion = companion_.GetPosition() - p;
+	const auto nearCompanion = [&](float side)
+	{
+		const float yaw = view + side * tuning_.spawnAngleDegrees * kDegToRad;
+		return std::sin(yaw) * toCompanion.x + std::cos(yaw) * toCompanion.z;
+	};
+	const float inner = nearCompanion(1.0f) < nearCompanion(-1.0f) ? 1.0f : -1.0f;
 	for (int i = 0; i < kSpawnTryCount; ++i)
 	{
 		const float side = i % 2 == 0 ? inner : -inner;
@@ -831,6 +850,12 @@ void TutorialScene::UpdatePlayerMove(float dt)
 	const Vector3 target = hasInput ? wish * moveTuning_.maxSpeed : Vector3{ 0.0f, 0.0f, 0.0f };
 
 	Vector3 velocity = physics_->GetMovementVelocity();
+	// 突進の速さを走りに持ち越さない。そのままだと10m以上滑って、床の端まで行ってしまう
+	const float carried = velocity.Length();
+	if (carried > moveTuning_.maxSpeed)
+	{
+		velocity = velocity * (moveTuning_.maxSpeed / carried);
+	}
 
 	// 加速・減速。今の向きと逆に近いほど加速を強めて切り返しを効かせる
 	float rate = moveTuning_.deceleration;
@@ -935,9 +960,12 @@ void TutorialScene::UpdateFollowCamera(float dt)
 	{
 		consider(rushers_.GetRusher(i).IsAlive(), rushers_.GetRusher(i).GetPosition());
 	}
+	// ボスは幅があるので真ん中に入れる。脇のお供と重ならないように
+	cameraTuning_.focusAngleDegrees = baseFocusAngle_;
 	if (boss_.CanBeHit())
 	{
 		focus = { true, boss_.GetBoss().GetPosition(), true };
+		cameraTuning_.focusAngleDegrees = kBossFocusAngle;
 	}
 	// 敵がいなければ、開いた出口を正面に入れる
 	if (!focus.active && rift_.IsVisible())
@@ -951,6 +979,11 @@ void TutorialScene::UpdateFollowCamera(float dt)
 		focus = { true, roomCenter, false };
 	}
 	cameraController_.SetFocus(focus);
+	// 出口は背が高いので、低い所から見上げて、上の指示の文に重ねない
+	const float realDt = KCE::RealClock().GetDeltaTime();
+	riftView_ += ((rift_.IsVisible() ? 1.0f : 0.0f) - riftView_) * (1.0f - std::exp(-kRiftViewSharpness * realDt));
+	cameraTuning_.height = tuning_.cameraHeight + (tuning_.riftCameraHeight - tuning_.cameraHeight) * riftView_;
+	cameraTuning_.lookAtHeight = baseLookAtHeight_ + (tuning_.riftLookAtHeight - baseLookAtHeight_) * riftView_;
 	// 回転の入力は実時間、プレイヤーへの追従の遅れはゲームの dt（ヒットストップ中は 0）で進める
 	cameraController_.Update(cameraTuning_, camera_, player_->GetPosition(), playerYaw_, dt, KCE::RealClock().GetDeltaTime(),
 		KCE::GameInput::GetInstance()->GetMoveVector());
@@ -1811,11 +1844,20 @@ void TutorialScene::UpdateCompanion(float dt)
 	context.playerPosition = player_->GetPosition();
 	context.playerYaw = playerYaw_;
 	context.guarding = parry_.IsStance();
-	// 小さな敵の練習では、横から倒してしまわないように敵を教えない
-	context.hasEnemy = boss.IsAlive();
-	context.enemyPosition = boss.GetPosition();
+	// いつも画面の左右どちらかに付かせる。敵がいなければ、カメラの正面にいることにする
+	const float viewYaw = cameraController_.GetYawRadians(cameraTuning_);
+	Vector3 enemyPosition = context.playerPosition + Vector3{ std::sin(viewYaw), 0.0f, std::cos(viewYaw) } * tuning_.spawnDistance;
+	FindNearestEnemy(enemyPosition);
+	context.hasEnemy = true;
+	context.enemyPosition = enemyPosition;
 	context.hasView = true;
-	context.viewYaw = cameraController_.GetYawRadians(cameraTuning_);
+	context.viewYaw = viewYaw;
+	// 小さな敵の練習では撃たせない。横から倒してしまう
+	companionTuning_.boltIntervalSec = boss.IsAlive() ? companionBoltSec_ : 0.0f;
+	// ボスは幅があるので、もっと外へ
+	const float side = tuning_.companionSide * (boss.IsAlive() ? kCompanionBossSideScale : 1.0f);
+	companionTuning_.combatSideMeters = side;
+	companionTuning_.guardSideMeters = side;
 	context.bossFight = boss.IsAlive();
 	context.bossCanBind = boss.CanBeBound();
 	context.bossBound = boss.IsBound();

@@ -10,6 +10,10 @@ TutorialTuning::TutorialTuning()
 	Register("cameraHeight", &cameraHeight);
 	Register("spawnDistance", &spawnDistance);
 	Register("spawnAngleDegrees", &spawnAngleDegrees);
+	Register("companionSide", &companionSide);
+	Register("companionHeight", &companionHeight);
+	Register("riftCameraHeight", &riftCameraHeight);
+	Register("riftLookAtHeight", &riftLookAtHeight);
 
 	Register("successHoldSec", &successHoldSec);
 	Register("textFadeSec", &textFadeSec);
