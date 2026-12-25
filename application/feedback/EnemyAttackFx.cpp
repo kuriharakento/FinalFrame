@@ -263,21 +263,23 @@ void EnemyAttackFx::Finalize()
 // ------------------------------------------------------------
 // 進める
 // ------------------------------------------------------------
-void EnemyAttackFx::Update()
+void EnemyAttackFx::Update(float hushSec)
 {
 	const float dt = KCE::TimeManager::GetInstance().GetDeltaTime(GameClockNames::kEnemy);
 	clock_ += dt;
+	// 早送りで消すときは、寿命の割合で進める。スローの間も実時間で消える
+	const float hush = hushSec > 0.0f ? KCE::RealClock().GetDeltaTime() / hushSec : 0.0f;
 	for (Surface& surface : surfaces_)
 	{
-		surface.age += dt;
+		surface.age += dt + surface.duration * hush;
 	}
 	for (Ghost& ghost : ghosts_)
 	{
-		ghost.age += dt;
+		ghost.age += dt + ghost.duration * hush;
 	}
 	for (Shard& shard : shards_)
 	{
-		shard.age += dt;
+		shard.age += dt + shard.duration * hush;
 		if (shard.age >= shard.duration)
 		{
 			continue;

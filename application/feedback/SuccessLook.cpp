@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <string>
 
 #include "DirectXTex/d3dx12.h"
@@ -15,6 +16,7 @@
 #include "manager/scene/CameraManager.h"
 #include "manager/system/SrvManager.h"
 #include "math/MatrixFunc.h"
+#include "time/TimeManager.h"
 
 namespace
 {
@@ -37,9 +39,13 @@ struct LookConstants
 {
 	KCE::Matrix4x4 invViewProjection;
 	Vector3 player;
-	float blue;
+	float cyber;
 	Vector3 enemy;
 	float enemyRadius;
+	Vector3 camera;
+	float time;
+	Vector3 companion;
+	float companionRadius;
 	Vector2 contact;
 	float contactScale;
 	float dark;
@@ -50,16 +56,39 @@ struct LookConstants
 	Vector2 slashDirection;
 	float slashLength;
 	float slashWidth;
-	float wave;
 	float pop;
 	float edgeChroma;
 	float seed;
 	float aspect;
 	float silver;
+	float cyberOutside;
+	float gateRadius;
+	float ringHeight;
+	float ringRadius;
+	float ringGlow;
+	float gridCell;
+	float gridGlow;
+	Vector2 cutDirection;
+	float cutSweep;
+	float cutOpen;
+	float cutSlide;
+	float cutTurn;
+	float cutGlow;
+	float outline;
 	Vector2 invTextureSize;
+	float bodyCount;
+	float vignette;
+	float zoom;
+	float cutFlash;
+	float cutReveal;
+	float padding;
+	KCE::Vector4 bodies[SuccessLook::kMaxBodies];
 };
-constexpr UINT kConstantCount = 44;
-static_assert(sizeof(LookConstants) == sizeof(uint32_t) * kConstantCount);
+constexpr size_t kConstantCount = 72 + 4 * SuccessLook::kMaxBodies;
+static_assert(sizeof(LookConstants) == sizeof(float) * kConstantCount);
+// 定数バッファの大きさは 256 の倍数と決まっている
+constexpr size_t kConstantAlign = 256;
+constexpr size_t kConstantBytes = (sizeof(LookConstants) + kConstantAlign - 1) / kConstantAlign * kConstantAlign;
 
 /** @brief ワールドの点を、縦が 0〜1、横がアスペクト比までの座標にする */
 Vector2 Project(const KCE::Matrix4x4& m, const Vector3& v, float aspect, float& outDepth)
@@ -84,7 +113,7 @@ SuccessLook& SuccessLook::GetInstance()
 void SuccessLook::SetLook(const Look& look)
 {
 	look_ = look;
-	active_ = look.blue > 0.0f || look.dark > 0.0f || look.crackFree > 0.0f || look.crackBody > 0.0f || look.slashWidth > 0.0f || look.pop > 0.0f || look.edgeChroma > 0.0f;
+	active_ = look.cyber > 0.0f || look.cutSweep >= 0.0f || look.ringGlow > 0.0f || look.dark > 0.0f || look.crackFree > 0.0f || look.crackBody > 0.0f || look.slashWidth > 0.0f || look.pop > 0.0f || look.edgeChroma > 0.0f;
 }
 
 void SuccessLook::Stop()
@@ -97,8 +126,9 @@ SuccessLookPass::~SuccessLookPass() = default;
 
 bool SuccessLookPass::ShouldExecute(const KCE::RenderPassContext& ctx) const
 {
-	// 最初の1回は、成功した瞬間に引っかからないように先に作っておく
-	return enabled_ && ctx.view && ctx.view->IsValid() && (!created_ || SuccessLook::GetInstance().IsActive());
+	// 最初の1回は、成功した瞬間に引っかからないように先に作っておく。ポーズ中は元の画面を見せる
+	const bool shows = SuccessLook::GetInstance().IsActive() && !KCE::TimeManager::GetInstance().GameClock().IsPaused();
+	return enabled_ && ctx.view && ctx.view->IsValid() && (!created_ || shows);
 }
 
 bool SuccessLookPass::Create(const KCE::RenderPassContext& ctx)
@@ -110,12 +140,15 @@ bool SuccessLookPass::Create(const KCE::RenderPassContext& ctx)
 	frame_ = std::make_unique<KCE::RenderTexture>();
 	frame_->Initialize(dxCommon_, ctx.srvManager, width_, height_, KCE::kSceneColorFormat, kClearColor);
 
+	constantBuffer_ = dxCommon_->CreateBufferResource(kConstantBytes);
+	constantBuffer_->Map(0, nullptr, &mappedConstants_);
+
 	CD3DX12_DESCRIPTOR_RANGE frameRange;
 	frameRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);
 	CD3DX12_DESCRIPTOR_RANGE depthRange;
 	depthRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1);
 	CD3DX12_ROOT_PARAMETER params[kRootCount]{};
-	params[kRootConstants].InitAsConstants(kConstantCount, 0, 0, D3D12_SHADER_VISIBILITY_PIXEL);
+	params[kRootConstants].InitAsConstantBufferView(0, 0, D3D12_SHADER_VISIBILITY_PIXEL);
 	params[kRootFrame].InitAsDescriptorTable(1, &frameRange, D3D12_SHADER_VISIBILITY_PIXEL);
 	params[kRootDepth].InitAsDescriptorTable(1, &depthRange, D3D12_SHADER_VISIBILITY_PIXEL);
 	const CD3DX12_STATIC_SAMPLER_DESC sampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
@@ -189,9 +222,13 @@ void SuccessLookPass::Execute(const KCE::RenderPassContext& ctx)
 	LookConstants constants{};
 	constants.invViewProjection = KCE::Inverse(viewProjection);
 	constants.player = look.player;
-	constants.blue = look.blue;
+	constants.cyber = look.cyber;
 	constants.enemy = look.enemy;
 	constants.enemyRadius = look.enemyRadius;
+	constants.camera = camera->GetTranslate();
+	constants.time = look.time;
+	constants.companion = look.companion;
+	constants.companionRadius = look.companionRadius;
 	float depth = 0.0f;
 	constants.contact = Project(viewProjection, look.contact, aspect, depth);
 	constants.contactScale = 0.5f / (std::tan(camera->GetFovY() * 0.5f) * (std::max)(depth, kMinDepth));
@@ -206,13 +243,33 @@ void SuccessLookPass::Execute(const KCE::RenderPassContext& ctx)
 	constants.slashDirection = length > kMinLength ? tip / length : Vector2{ 1.0f, 0.0f };
 	constants.slashLength = look.slashLength;
 	constants.slashWidth = look.slashWidth;
-	constants.wave = look.wave;
 	constants.pop = look.pop;
 	constants.edgeChroma = look.edgeChroma;
 	constants.seed = look.crackSeed;
 	constants.aspect = aspect;
 	constants.silver = look.silver ? 1.0f : 0.0f;
+	constants.cyberOutside = look.cyberOutside;
+	constants.gateRadius = look.gateRadius;
+	constants.ringHeight = look.ringHeight;
+	constants.ringRadius = look.ringRadius;
+	constants.ringGlow = look.ringGlow;
+	constants.gridCell = look.gridCell;
+	constants.gridGlow = look.gridGlow;
+	constants.cutDirection = look.cutDirection;
+	constants.cutSweep = look.cutSweep;
+	constants.cutOpen = look.cutOpen;
+	constants.cutSlide = look.cutSlide;
+	constants.cutTurn = look.cutTurn;
+	constants.cutGlow = look.cutGlow;
+	constants.outline = look.outline;
+	constants.vignette = look.vignette;
+	constants.zoom = look.zoom;
+	constants.cutFlash = look.cutFlash;
+	constants.cutReveal = look.cutReveal;
+	constants.bodyCount = static_cast<float>(look.bodyCount);
+	std::copy(look.bodies.begin(), look.bodies.end(), constants.bodies);
 	constants.invTextureSize = { 1.0f / static_cast<float>(width_), 1.0f / static_cast<float>(height_) };
+	std::memcpy(mappedConstants_, &constants, sizeof(constants));
 
 	// 奥行きは、手前の被写界深度のパスでもう読める状態になっている（ここで切り替えると二重になる）
 	scene->BeginRender(false);
@@ -220,7 +277,7 @@ void SuccessLookPass::Execute(const KCE::RenderPassContext& ctx)
 	commandList->SetGraphicsRootSignature(rootSignature_.Get());
 	commandList->SetPipelineState(pipeline_.Get());
 	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-	commandList->SetGraphicsRoot32BitConstants(kRootConstants, kConstantCount, &constants, 0);
+	commandList->SetGraphicsRootConstantBufferView(kRootConstants, constantBuffer_->GetGPUVirtualAddress());
 	commandList->SetGraphicsRootDescriptorTable(kRootFrame, frame_->GetGPUHandle());
 	commandList->SetGraphicsRootDescriptorTable(kRootDepth, ctx.srvManager->GetGPUDescriptorHandle(gBuffer->GetDepthSRVIndex()));
 	commandList->DrawInstanced(3, 1, 0, 0);

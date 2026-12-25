@@ -512,6 +512,7 @@ void TutorialScene::CommonUpdate()
 	justDodge_.Update();
 	const float slowRange = (std::max)(1.0f - dodgeTuning_.enemySlowScale, kInputEpsilon);
 	const Vector3 position = player_->GetPosition();
+	success_.MarkEnemies(soldiers_, rushers_, nullptr, nullptr);
 	success_.Update(realDt, { position.x, position.y - kPlayerScale.y, position.z },
 		justDodge_.IsSlowActive() ? (1.0f - justDodge_.GetEnemyScale()) / slowRange : 0.0f, IsCounterActive());
 	parry_.UpdateRealTime(realDt);
@@ -951,6 +952,14 @@ void TutorialScene::ProcessPlayerAttackHits()
 			director_.Notify(TutorialEvent::CounterHit);
 		}
 	};
+	// 世界ごと斬った一撃は、当てた敵を大きくのけぞらせる（見た目だけ）
+	const auto reel = [&](auto& enemy)
+	{
+		if (success_.ConsumeWorldCut())
+		{
+			enemy.StartReaction(success_.MakeBreak(SuccessFeedback::Break::Cut, recoilDirection));
+		}
+	};
 
 	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
 	{
@@ -975,6 +984,7 @@ void TutorialScene::ProcessPlayerAttackHits()
 		}
 		soldier.StartRecoil(recoilDirection, step.recoilScale * success_.GetRecoilScale());
 		onHit(soldier.GetGameObject(), enemyTuning.bodyRadius);
+		reel(soldier);
 	}
 
 	// 突進型。当てた記録の番号は、ノイズ兵の枠のあとに続ける
@@ -998,6 +1008,7 @@ void TutorialScene::ProcessPlayerAttackHits()
 		{
 			rusher.StartRecoil(recoilDirection, step.recoilScale * success_.GetRecoilScale());
 			onHit(rusher.GetGameObject(), rushTuning.bodyRadius);
+			reel(rusher);
 		}
 	}
 }
@@ -1019,6 +1030,7 @@ void TutorialScene::ProcessEnemyAttackHits()
 
 		// 殴られたら攻撃も回避も構えも中断。回避は「成功」に数えない
 		dodgeHurt_ = true;
+		success_.BreakStreak();
 		combat_.Reset();
 		dodge_.Reset();
 		parry_.Interrupt();

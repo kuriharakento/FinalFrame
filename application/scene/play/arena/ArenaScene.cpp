@@ -694,7 +694,7 @@ void ArenaScene::CommonUpdate()
 	ProcessEnemyAttackHits();
 	ProcessReflectedBolts();
 	// パリィで崩れた攻撃を途切れさせるので、判定が全部済んでから見る
-	attackFx_.Update();
+	attackFx_.Update(success_.GetHushSec());
 	// 必殺で止まっている間は、お供も止める
 	if (skills_.GetPhase() != PlayerSkills::Phase::Final)
 	{
@@ -712,6 +712,8 @@ void ArenaScene::CommonUpdate()
 	justDodge_.Update();
 	const float slowRange = (std::max)(1.0f - dodgeTuning_.enemySlowScale, kInputEpsilon);
 	const Vector3 position = player_->GetPosition();
+	success_.MarkEnemies(soldiers_, rushers_, &shooters_, &boss_);
+	success_.MarkCompanion(companion_.GetPosition());
 	success_.Update(KCE::RealClock().GetDeltaTime(), { position.x, position.y - kPlayerScale.y, position.z },
 		justDodge_.IsSlowActive() ? (1.0f - justDodge_.GetEnemyScale()) / slowRange : 0.0f, IsCounterActive());
 	// 撃破演出のスローは、ジャスト回避の更新のあとで倍率を上書きする
@@ -1009,6 +1011,7 @@ void ArenaScene::UpdateFlow(float dt)
 		break;
 	case ArenaFlowEvent::Type::WaveCleared:
 		companion_.PlayEmote(CompanionEmote::Victory);
+		success_.QuitCyber();
 		// 次が最後のウェーブなら、ボスが近いと伝える
 		cinematics_.Request({ event.number + 1 >= static_cast<int>(ArenaFlowTuning::kWaveCount) ? "arena_wave_last.json" : "arena_wave.json", true, { player_->GetPosition().x, 0.0f, player_->GetPosition().z }, cameraController_.GetYawRadians(cameraTuning_) });
 		break;
@@ -1511,6 +1514,14 @@ void ArenaScene::ProcessPlayerAttackHits()
 	};
 	// 押した向きに、刃の通った横向きを混ぜて傾ける
 	const auto recoilDirection = [&](const Vector3& enemyPosition) { return GetPushDirection(enemyPosition) * kRecoilPushRatio + slashDirection; };
+	// 世界ごと斬った一撃は、当てた敵を大きくのけぞらせる（見た目だけ）
+	const auto reel = [&](auto& enemy)
+	{
+		if (success_.ConsumeWorldCut())
+		{
+			enemy.StartReaction(success_.MakeBreak(SuccessFeedback::Break::Cut, recoilDirection(enemy.GetPosition())));
+		}
+	};
 
 	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
 	{
@@ -1544,6 +1555,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 		}
 		soldier.StartRecoil(recoilDirection(soldier.GetPosition()), step.recoilScale * success_.GetRecoilScale());
 		const HitContext context = makeContext(soldier.GetGameObject(), soldier.GetPosition(), enemyTuning.bodyRadius);
+		reel(soldier);
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
 		hud_.NotifyPlayerHit();
 		skills_.AddGauge(skillTuning_.gainHit);
@@ -1572,6 +1584,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 		}
 		rusher.StartRecoil(recoilDirection(rusher.GetPosition()), step.recoilScale * success_.GetRecoilScale());
 		const HitContext context = makeContext(rusher.GetGameObject(), rusher.GetPosition(), rushTuning.bodyRadius);
+		reel(rusher);
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
 		hud_.NotifyPlayerHit();
 		skills_.AddGauge(skillTuning_.gainHit);
@@ -1594,6 +1607,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 		}
 		shooter.StartRecoil(recoilDirection(shooter.GetPosition()), step.recoilScale * success_.GetRecoilScale());
 		const HitContext context = makeContext(shooter.GetGameObject(), shooter.GetPosition(), shooterTuning.bodyRadius);
+		reel(shooter);
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
 		hud_.NotifyPlayerHit();
 		skills_.AddGauge(skillTuning_.gainHit);
@@ -1619,6 +1633,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 		}
 		boss_.GetBoss().StartRecoil(recoilDirection(bossPosition), step.recoilScale * success_.GetRecoilScale());
 		const HitContext context = makeContext(boss_.GetBoss().GetGameObject(), bossPosition, boss_.GetTuning().bodyRadius);
+		reel(boss_.GetBoss());
 		boss_.ApplyPlayerHit(step.damage, GetCounterMultiplier(), IsCounterActive(), context, hitProfiles_[ResolveHitProfile(step.hitProfile)]);
 		hud_.NotifyPlayerHit();
 		skills_.AddGauge(skillTuning_.gainHit);
