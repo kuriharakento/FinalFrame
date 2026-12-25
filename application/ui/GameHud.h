@@ -105,7 +105,9 @@ private:
 	// 最後に触ったのがパッドか（アイコンの切り替え用）
 	bool usingGamepad_ = false;
 	void SubmitCombo(float dt);
-	void SubmitTutorial(const HudTutorialState& tutorial, float dt);
+	void SubmitTutorial(const HudFrame& frame, float dt);
+	/** @brief 行き先の目印。画面の外なら端の矢印にする */
+	void SubmitGuide(const HudGuideState& guide);
 	/** @brief シーン開始の、斜めの板が抜けていく演出 */
 	void SubmitWipe();
 	/** @brief 被弾したときの、画面の端の赤み */
@@ -144,8 +146,6 @@ private:
 	// プレイヤー
 	int prevPlayerHp_ = -1;
 	float playerFlash_ = 0.0f;
-	// チュートリアルの帯をよけている量（px）
-	float playerLift_ = 0.0f;
 
 	// ボス
 	DelayBar bossBar_;
@@ -160,6 +160,8 @@ private:
 	// チュートリアル
 	int prevTutorialStep_ = -1;
 	int prevTutorialProgress_ = 0;
-	bool prevTutorialHolding_ = false;
-	float tutorialGlow_ = 1.0f;
+	int prevTutorialPhase_ = 0;
+	// 今の指示を出してからと、回数が増えてからの秒
+	float tutorialAge_ = 0.0f;
+	float tutorialLeafAge_ = 0.0f;
 };

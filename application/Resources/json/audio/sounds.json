@@ -1,5 +1,5 @@
 {
-  "masterVolume": 1.0,
+  "masterVolume": 0.5,
   "mute": false,
   "loopFadeSec": 1.5,
   "groupVolumes": {

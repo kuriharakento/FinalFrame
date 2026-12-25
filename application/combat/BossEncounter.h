@@ -50,8 +50,12 @@ public:
 	/** @brief スローを戻して、参照を手放す（シーン終了時） */
 	void Finalize();
 
-	/** @brief ボスを出す。既にいたら置き換える（撃破演出の最中でも止めて作り直す） */
-	void Spawn(const KCE::Vector3& playerPosition);
+	/**
+	 * @brief ボスを出す。既にいたら置き換える（撃破演出の最中でも止めて作り直す）。
+	 * @param playIntro 登場の見せ場を流すか。練習では流さず、すぐ始める
+	 * @param forcedAttack 最初の一手から、この行の技だけを出させる。-1 なら普通に選ぶ
+	 */
+	void Spawn(const KCE::Vector3& playerPosition, bool playIntro = true, int forcedAttack = -1);
 
 	/** @brief ボスを消す。撃破演出も止めて、スローを戻す */
 	void Despawn();

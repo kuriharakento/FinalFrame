@@ -12,8 +12,12 @@
 #include "TutorialTuning.h"
 #include "audio/CombatAudio.h"
 #include "combat/BodySeparation.h"
+#include "combat/BossEncounter.h"
 #include "combat/ComboTuning.h"
+#include "combat/Companion.h"
+#include "combat/CompanionTuning.h"
 #include "combat/DodgeTuning.h"
+#include "combat/FinalFrameShow.h"
 #include "combat/JustDodgeEffect.h"
 #include "combat/NoiseSoldier.h"
 #include "combat/ParryTuning.h"
@@ -21,8 +25,10 @@
 #include "combat/PlayerDodge.h"
 #include "combat/PlayerModel.h"
 #include "combat/PlayerParry.h"
+#include "combat/PlayerSkills.h"
 #include "combat/RushEnemy.h"
 #include "feedback/AttackCue.h"
+#include "feedback/EnemyAttackFx.h"
 #include "feedback/HitFeedbackPlayer.h"
 #include "feedback/HitFeedbackProfile.h"
 #include "feedback/SpaceRift.h"
@@ -43,12 +49,14 @@ class StatusComponent;
 } // namespace KCE
 
 /**
- * @brief チュートリアル（ステージ0）。アリーナより小さな部屋で、移動・攻撃・回避・ジャスト回避・反撃・パリィを1つずつ教えて、最後に金と赤の見分けを確かめる。
+ * @brief チュートリアル（ステージ0）。アリーナより小さな部屋で、移動・攻撃・突進・回避・反撃・パリィを1つずつ教えて、最後に弱めたボスで「弾く → 縛る → 核を斬る → 必殺技」を通しでやらせる。
  *
  * - 手順は TutorialDirector（JSON の表）が持つ。このシーンは「起きたこと」を Notify するだけで、手順の中身は知らない
  * - 戦闘の部品（PlayerCombat / PlayerDodge / PlayerParry / JustDodgeEffect / NoiseSoldierField / HitFeedbackPlayer）は
  *   アリーナと同じものを使う。判定の接続部分だけ、チュートリアルに要る分を ArenaScene から写している（ArenaScene は触らない）
  * - 訓練用の値（敵の予兆の長さ・攻撃の弱さ・窓の甘さ）は TutorialTuning から毎フレーム上書きする
+ * - ボス戦の練習は、本物の BossEncounter を弱めて使う。縛れるかどうかはお供に聞くだけなので、本編の条件が変わってもここは変えなくていい
+ * - 続けて失敗したら、予兆を長くする → 押す瞬間に敵を止めて待つ、の順に助ける
  * - プレイヤーは倒れない（HP が減ったら回復する）
  * - 練習が終わると空間のゆがみが開き、入ると吸い込まれて kNextSceneName のシーンへ移る。Tab / Start の長押しで出口まで飛べる
  */
@@ -139,12 +147,33 @@ private:
 	 * @return メニューが開いていて、このフレームは練習を進めないなら true
 	 */
 	bool UpdateMenu();
-	/** @brief 成功の演出（輪・文字）を始める */
+	/** @brief 成功の演出（輪）を始める。文字は HUD が出す */
 	void PlaySuccessEffect(const TutorialStepDef& step);
 	/** @brief キーボードとパッドのどちらを使っているか見る（ボタン表示の切り替え用） */
 	void UpdateInputDevice();
 	/** @brief 近くに、攻撃の最中の敵がいるか */
 	bool IsEnemyThreatNear() const;
+
+	/** @brief 突進と必殺技の入力・進行を進める。本編と同じ流れ */
+	void UpdatePlayerSkills(float dt);
+	/** @brief いちばん近い敵へ突進する */
+	void StartDash();
+	/** @brief 必殺技の見せ場を始める */
+	void StartFinal();
+	/** @brief スキルの当たり。球の中の敵にダメージを入れて、出来事を知らせる */
+	void DamageBySkill(float radius, int damage, bool dash);
+	/** @brief お供を動かして、ボスを縛る知らせを受け取る。小さな敵の練習では付いてくるだけ */
+	void UpdateCompanion(float dt);
+	/** @brief 縛りの始まりと終わり、必殺技のあとの片付けを見る */
+	void UpdateBossLesson(float realDt);
+	/** @brief 今防ぐべき攻撃と、敵を止めて待つかを決める。敵の時計もここで掛ける */
+	void UpdateDefendCue();
+	/** @brief いちばん近い、生きている敵の位置。いなければ false */
+	bool FindNearestEnemy(KCE::Vector3& outPosition) const;
+	/** @brief 今の手順の中で、どの指示を出すか（0 なら最初の指示。1 からは TutorialStepDef::phases） */
+	int GetStepPhase() const;
+	/** @brief 今の手順を失敗した。数えて、理由を短く出す */
+	void FailStep(const char* hint);
 
 	/** @brief 出口の手順に入ったら、カメラの前に空間のゆがみを開く */
 	void OpenRift();
@@ -198,6 +227,24 @@ private:
 	NoiseSoldierField soldiers_;
 	// 突進型の置き場。赤い攻撃の練習に使う
 	RushEnemyField rushers_;
+	// 弱めたボスと、練習に使う攻撃の表の行
+	BossEncounter boss_;
+	int bossAttack_ = -1;
+	// お供とスキル。調整値はアリーナと同じ JSON を読む
+	CompanionTuning companionTuning_;
+	Companion companion_;
+	// ボスの練習でだけ戻す、光の弾の間隔（秒）
+	float companionBoltSec_ = 0.0f;
+	SkillTuning skillTuning_;
+	PlayerSkills skills_;
+	FinalFrameShow finalShow_;
+	// 敵の攻撃に付くエフェクト（アリーナと共通の部品）
+	EnemyAttackFx attackFx_;
+	// 前フレームに縛れたか・縛っていたか。間に合わなかったかを見る
+	bool wasBindReady_ = false;
+	bool wasBound_ = false;
+	// 必殺技で砕けた練習用のボスが消えるまでの残り秒（実時間）。負なら何もしない
+	float bossVanishSec_ = -1.0f;
 	// 敵とプレイヤーの体の重なりを離す
 	BodySeparation separation_;
 	// ヒット演出の実行側と、弱・中・強のプロファイル
@@ -265,12 +312,21 @@ private:
 	static constexpr size_t kBurstCount = 6;
 	std::array<Burst, kBurstCount> bursts_{};
 	size_t nextBurst_ = 0;
-	// 成功の文字（手順の successText のコピー。固定長）と、出してからの経過（実時間）
-	static constexpr size_t kSuccessTextLength = 32;
-	std::array<char, kSuccessTextLength> successText_{};
-	float successTextAge_ = 1000.0f;
-	// このフレームに「PARRY」などの大きな文字を出したか。同じ意味の成功の文字を重ねない
-	bool calledOut_ = false;
+	// 間違えた理由の短い文（文字列リテラル）と、出してからの秒（実時間）
+	const char* hint_ = "";
+	float hintAge_ = 1000.0f;
+	// 今防ぐべき攻撃（「今！」の表示）と、押すまで敵を止めて待っているか
+	DefendCue defendCue_ = DefendCue::None;
+	bool waiting_ = false;
+	// 敵の時計を止めているか。戻し忘れを防ぐ
+	bool enemyStopped_ = false;
+	// 前フレームに反撃できたか。逃したかを見る
+	bool wasCounter_ = false;
+	// 出口を見上げるカメラへ移った割合と、ふだんの注視点の高さ（m）
+	float riftView_ = 0.0f;
+	float baseLookAtHeight_ = 0.0f;
+	// 敵を正面に入れ始める角度の、ふだんの値（度）
+	float baseFocusAngle_ = 0.0f;
 	// 光る床が光った（floor_glow）あとの経過（実時間）
 	float goalFlashAge_ = 1000.0f;
 	// 光る床の脈動などに使う、シーン開始からの経過（実時間）
