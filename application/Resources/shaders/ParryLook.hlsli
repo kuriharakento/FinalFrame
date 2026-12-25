@@ -157,9 +157,9 @@ float3 ParryColor(float3 color, float2 uv, float2 p, float3 world, float depth, 
     const float3 tint = gParryEarly > 0.5f ? kParryEarly : kParryGold;
     const float3 outline = gParryOutline > 0.0f ? ParryOutline(uv, world, depth) : 0.0f;
     // 体の上と、輪郭のすぐ外は光を引く。まわりが眩しいほど、体を濃い色で残す
-    const float keep = (1.0f - 0.94f * figure) * (1.0f - 0.55f * saturate(outline.y) * (1.0f - figure));
-    const float glare = exp(-gParryAge * 11.0f) * step(0.9f, gParrySize);
-    const float3 deep = max(lerp(dot(color, kLuminance).xxx, color, 1.7f), 0.0f) * 0.62f;
+    const float keep = (1.0f - 0.94f * figure) * (1.0f - 0.70f * saturate(outline.y) * (1.0f - figure));
+    const float glare = exp(-gParryAge * 8.0f) * step(0.9f, gParrySize);
+    const float3 deep = max(lerp(dot(color, kLuminance).xxx, color, 1.7f), 0.0f) * 0.45f;
     color = lerp(color, deep, glare * figure);
     // はじけた瞬間だけ、画面の全部が白い金に近づく
     color = lerp(color, kParryFlash, saturate(0.55f * exp(-gParryAge * 40.0f - max(abs(meters.x), abs(meters.y)) * 0.10f) * gParrySize) * keep * step(0.9f, gParrySize));

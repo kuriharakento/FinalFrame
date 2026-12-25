@@ -27,8 +27,8 @@ constexpr float kTwoPi = std::numbers::pi_v<float> * 2.0f;
 constexpr float kEpsilon = 1e-4f;
 
 // 飛ぶ速さ（m/秒）・減速・落ちる速さ・太さ（m）・太さに対する長さ・消えるまでの秒・回る速さ
-constexpr float kSpeedMin = 7.0f;
-constexpr float kSpeedMax = 26.0f;
+constexpr float kSpeedMin = 9.0f;
+constexpr float kSpeedMax = 28.0f;
 constexpr float kDrag = 3.6f;
 constexpr float kGravity = 3.4f;
 constexpr float kWidthMin = 0.05f;
@@ -54,10 +54,10 @@ constexpr float kNearCameraOut = 9.0f;
 // 体の前に来た結晶を小さくする。はじけた瞬間だけは隠れてよい（秒）
 constexpr float kClearDelaySec = 0.03f;
 constexpr float kClearSec = 0.07f;
-constexpr float kClearScale = 0.12f;
+constexpr float kClearScale = 0.25f;
 // 体の半径に対する、空ける範囲の割合
 constexpr float kClearInner = 0.85f;
-constexpr float kClearOuter = 1.5f;
+constexpr float kClearOuter = 1.25f;
 constexpr float kPlayerRadius = 0.8f;
 constexpr float kPlayerCenter = 1.0f;
 

@@ -21,7 +21,7 @@
   "earlySize": 0.2,
   "circleRadius": 10.5,
   "circleSec": 0.95,
-  "crystals": 120,
+  "crystals": 150,
   "outlineSec": 0.42,
   "bodyMark": 0.8,
   "edgeChroma": 0.03,

@@ -71,7 +71,7 @@ public:
 	float circleRadius = 10.5f;
 	float circleSec = 0.95f;
 	// 飛び散る結晶の数
-	int crystals = 120;
+	int crystals = 150;
 	// 体の輪郭が、はじけた後に残る秒
 	float outlineSec = 0.42f;
 	// 反撃まで敵の体に残る、魔法陣の跡の濃さ
