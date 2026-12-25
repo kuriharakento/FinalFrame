@@ -55,6 +55,8 @@ constexpr char kCameraTuningPath[] = "json/arena/follow_camera.json";
 constexpr char kComboPath[] = "json/arena/combo.json";
 constexpr char kDodgePath[] = "json/arena/dodge.json";
 constexpr char kParryPath[] = "json/arena/parry_easy.json";
+constexpr char kSkillPath[] = "json/arena/skills.json";
+constexpr char kCompanionPath[] = "json/arena/companion.json";
 constexpr char kAttackCuePath[] = "json/arena/attack_cue.json";
 constexpr char kJustDodgeHitPath[] = "json/arena/hit/just_dodge.json";
 constexpr char kParryHitPath[] = "json/arena/hit/parry.json";
@@ -79,7 +81,7 @@ constexpr float kCounterChaseMeters = 2.6f;
 
 // 部屋
 constexpr float kFloorThickness = 0.2f;
-constexpr Vector4 kFloorColor = { 0.022f, 0.027f, 0.036f, 1.0f };
+constexpr Vector4 kFloorColor = { 0.011f, 0.015f, 0.024f, 1.0f };
 // プレイヤーの開始位置（出口の反対側の壁から）
 constexpr float kPlayerStartFromWall = 2.5f;
 
@@ -106,10 +108,12 @@ constexpr Vector3 kParryScaleRatio = { 1.3f, 0.75f, 0.9f };
 constexpr Vector4 kPlayerWhiffColor = { 0.35f, 0.35f, 0.5f, 1.0f };
 
 // 敵
-constexpr float kSpawnCandidateRatio = 0.55f;
-constexpr float kPreferredSpawnDistance = 5.5f;
-// カメラの後ろになる候補を後回しにする重み（m）。攻撃の光が見えない所から始めない
-constexpr float kBehindCameraPenalty = 20.0f;
+// 正面寄りから順に、部屋に収まる向きを探す回数
+constexpr int kSpawnTryCount = 6;
+// 敵を出す位置の、壁からの余白（m）
+constexpr float kSpawnMargin = 1.5f;
+// 部屋の中央からこれより離れたら、カメラと敵の出る向きを中央側へ寄せる（m）
+constexpr float kLookInsideDistance = 3.0f;
 constexpr float kDodgeThreatRange = 4.5f;
 constexpr float kHpBarHeight = 2.4f;
 constexpr float kHpBarWidth = 1.0f;
@@ -118,15 +122,42 @@ constexpr Vector4 kEnemyHpColor = { 1.4f, 0.3f, 0.3f, 1.0f };
 constexpr Vector4 kHitboxAnticipationColor = { 0.3f, 0.5f, 0.6f, 1.0f };
 constexpr Vector4 kHitboxActiveColor = { 1.5f, 1.8f, 0.4f, 1.0f };
 constexpr float kCounterIntensityBonus = 0.3f;
+
+// 練習用のボス。体力は減っても倒れない量にして、締めは必ず必殺技にする
+constexpr int kBossTrainHp = 1000000;
+constexpr float kBossTrainStaggerMax = 1000000.0f;
+constexpr size_t kBossHitIndex = NoiseSoldierField::kMaxSoldiers + RushEnemyField::kMaxRushers;
+// 縛る合図と目印を、ボスの体のどの高さに合わせるか（m）
+constexpr float kBossHudHeight = 1.8f;
+// 出てきた瞬間と、必殺技で消える瞬間の光。大きさと高さ（m）
+constexpr float kBossAppearBurst = 3.0f;
+constexpr float kBossVanishBurst = 7.0f;
+constexpr float kBossBurstHeight = 1.8f;
+// 必殺技が当たってから消えるまで（秒。実時間）
+constexpr float kBossVanishSec = 0.35f;
+constexpr float kCompanionWallMargin = 0.5f;
+// 斬撃の跡を、ボスの表面からどれだけ沈めるか（半径の割合）と、高さの上限（m）
+constexpr float kSlashMarkDepth = 0.6f;
+constexpr float kMaxSlashMarkHeight = 1.5f;
+// 出口の目印の高さ（m）
+constexpr float kRiftGuideHeight = 3.4f;
 // 金と赤が混ざる手順で、出す順番（防いだ回数で進む）。間違えたら同じ色をもう一度
-constexpr TutorialEnemyKind kMixedOrder[] = { TutorialEnemyKind::Rusher, TutorialEnemyKind::Soldier, TutorialEnemyKind::Soldier, TutorialEnemyKind::Rusher };
+constexpr TutorialEnemyKind kMixedOrder[] = { TutorialEnemyKind::Rusher, TutorialEnemyKind::Soldier };
 
 // 間違えたときの短い文。赤にパリィは本編と同じ文
-constexpr char kHintRedParried[] = "赤はパリィできない。よけろ";
-constexpr char kHintRedLate[] = "赤の光で、横へ回避";
-constexpr char kHintRedHurt[] = "赤の光は回避";
-constexpr char kHintGoldEarly[] = "金の光が出てからパリィ";
-constexpr char kHintGoldHurt[] = "金の光はパリィ";
+constexpr char kHintRedParried[] = "赤はパリィできない。回避しろ";
+constexpr char kHintRedLate[] = "赤く光ってから、横へ回避";
+constexpr char kHintRedHurt[] = "もっと早く回避";
+constexpr char kHintGoldEarly[] = "金に光ってから押せ";
+constexpr char kHintGoldHurt[] = "もっと早くパリィ";
+constexpr char kHintGoldDodged[] = "金は回避せずパリィ";
+constexpr char kHintTooEarly[] = "もっと引きつけて回避";
+constexpr char kHintCounterLate[] = "回避したら、すぐ斬れ";
+constexpr char kHintBindLate[] = "消える前にお供を呼べ";
+constexpr char kHintCoreLate[] = "縛りが解ける前に斬り切れ";
+constexpr float kHintSec = 2.6f;
+// 必殺技の名前は本編で見せる
+constexpr char kFinalName[] = "必殺技";
 // 押してからこの秒数までに攻撃を受けたら、その操作が間違いだったとみなす（実時間）
 constexpr float kMistakeMemorySec = 2.0f;
 
@@ -324,6 +355,9 @@ void TutorialScene::Initialize()
 	director_.LoadSteps(kStepsPath);
 	moveTuning_.Load(kMoveTuningPath);
 	cameraTuning_.Load(kCameraTuningPath);
+	// 本編と同じ値を読んでから、この部屋の分だけ上書きする
+	cameraTuning_.distance = tuning_.cameraDistance;
+	cameraTuning_.height = tuning_.cameraHeight;
 
 	auto* manager = KCE::GameObjectManager::GetInstance();
 	manager->EnsureSharedResources(sceneManager_->GetObject3dCommon(), sceneManager_->GetLightManager());
@@ -425,8 +459,29 @@ void TutorialScene::Initialize()
 
 	hud_.Initialize(GetSceneManager());
 	menu_.Initialize(GetSceneManager());
+
+	// お供・スキル・練習用のボス。どれも本編と同じ部品と JSON
+	skillTuning_.Load(kSkillPath);
+	skills_.SetTuning(&skillTuning_);
+	skills_.Reset();
+	finalShow_.SetTuning(&skillTuning_);
+	companionTuning_.Load(kCompanionPath);
+	companionTuning_.bindWindowSec = tuning_.bossBindWindowSec;
+	companion_.Initialize(manager, &companionTuning_, half - kCompanionWallMargin);
+	companion_.Reset(startPosition);
+	boss_.Initialize(manager, &hitPlayer_, camera_, player_, half - kPlayerRadius);
+	for (size_t i = 0; bossAttack_ < 0 && i < boss_.GetAttackTable().GetCount(); ++i)
+	{
+		const BossAttackDef& def = boss_.GetAttackTable().Get(i);
+		if (def.parryable && def.type == BossAttackType::Rush)
+		{
+			bossAttack_ = static_cast<int>(i);
+		}
+	}
+	attackFx_.Initialize(player_->GetObject3dCommon(), camera_, { &soldiers_, &rushers_, nullptr, &boss_.GetBoss() });
+
 	// 練習の部屋なので、曲は流さず環境音だけ
-	combatAudio_.Initialize({ &combat_, &dodge_, &soldiers_, &rushers_ }, false);
+	combatAudio_.Initialize({ &combat_, &dodge_, &soldiers_, &rushers_, &boss_, &companion_, nullptr }, false);
 
 #ifdef USE_IMGUI
 	KCE::DebugUIManager::GetInstance()->RegisterGameSection(this, "チュートリアル", [this]() { this->DrawDebugImGui(); });
@@ -437,11 +492,21 @@ void TutorialScene::OnFinalize()
 {
 	// ImGui の登録は BaseScene のデストラクタが外す。ゲームオブジェクトは SceneManager が片付ける
 	// 振動・スローを止める（時計はシーンより長く生きる）
+	if (enemyStopped_)
+	{
+		KCE::TimeManager::GetInstance().SetTimeScale(GameClockNames::kEnemy, 1.0f);
+		enemyStopped_ = false;
+	}
+	finalShow_.Stop();
+	skills_.Reset();
+	attackFx_.Finalize();
 	hitPlayer_.Reset();
 	room_.Finalize();
 	rift_.Finalize();
 	hitPlayer_.SetCamera(nullptr);
 	hitPlayer_.SetPostProcess(nullptr);
+	boss_.Finalize();
+	companion_.Finalize();
 	justDodge_.Reset();
 	dodge_.Reset();
 	parry_.Reset();
@@ -478,29 +543,38 @@ void TutorialScene::CommonUpdate()
 	sceneTime_ += realDt;
 	sinceDodgeInput_ += realDt;
 	sinceParryInput_ += realDt;
-	calledOut_ = false;
+	hintAge_ += realDt;
 
 	ApplyTrainingTuning();
 	UpdateEnemies(realDt);
 
-	room_.Update(realDt, camera_ ? camera_->GetTranslate() : player_->GetPosition());
+	Vector3 enemyPosition = player_->GetPosition();
+	FindNearestEnemy(enemyPosition);
+	room_.Update(realDt, camera_ ? camera_->GetTranslate() : player_->GetPosition(), enemyPosition);
 	rift_.Update(realDt);
 	// 吸い込まれている間は操作を受け付けない
 	if (!IsSucked())
 	{
-		UpdatePlayerDodge(dt);
-		UpdatePlayerParry(dt);
-		UpdatePlayerCombat(dt);
+		UpdatePlayerSkills(dt);
+		// スキル中は、ほかの操作を受け付けない
+		if (!skills_.IsBusy())
+		{
+			UpdatePlayerDodge(dt);
+			UpdatePlayerParry(dt);
+			UpdatePlayerCombat(dt);
+		}
 		UpdatePlayerMove(dt);
 	}
 	UpdateFollowCamera(dt);
 	UpdateSuction(realDt);
 	soldiers_.Update(player_->GetPosition());
 	rushers_.Update(player_->GetPosition());
+	boss_.Update(player_->GetPosition());
 	separation_.Begin();
 	separation_.Add(soldiers_);
 	separation_.Add(rushers_);
-	separation_.Solve(player_, dodge_.IsBusy() || IsSucked(), tuning_.roomHalfSize - kPlayerRadius, dt);
+	separation_.Add(boss_);
+	separation_.Solve(player_, dodge_.IsBusy() || skills_.IsBusy() || IsSucked(), tuning_.roomHalfSize - kPlayerRadius, dt);
 
 	// 敵の攻撃が当たる前に、パリィとジャスト回避を判定する（成立したら、その攻撃は無かったことになる）
 	ProcessParry();
@@ -508,6 +582,9 @@ void TutorialScene::CommonUpdate()
 	ProcessPlayerAttackHits();
 	ProcessEnemyAttackHits();
 	TrackDodge();
+	attackFx_.Update(success_.GetHushSec());
+	UpdateCompanion(dt);
+	UpdateBossLesson(realDt);
 	HealPlayer();
 	ApplyPlayerPose();
 	const KCE::Vector3 moveVelocity = physics_->GetMovementVelocity();
@@ -518,10 +595,18 @@ void TutorialScene::CommonUpdate()
 	justDodge_.Update();
 	const float slowRange = (std::max)(1.0f - dodgeTuning_.enemySlowScale, kInputEpsilon);
 	const Vector3 position = player_->GetPosition();
-	success_.MarkEnemies(soldiers_, rushers_, nullptr, nullptr);
+	success_.MarkEnemies(soldiers_, rushers_, nullptr, &boss_);
+	success_.MarkCompanion(companion_.GetPosition());
 	success_.Update(realDt, { position.x, position.y - kPlayerScale.y, position.z },
 		justDodge_.IsSlowActive() ? (1.0f - justDodge_.GetEnemyScale()) / slowRange : 0.0f, IsCounterActive());
 	parry_.UpdateRealTime(realDt);
+	companion_.UpdateRealTime(realDt);
+	UpdateDefendCue();
+	// お供は引きのカメラの前に来るので、HUD と一緒に隠す
+	if (finalShow_.IsHudHidden())
+	{
+		companion_.HideVisual();
+	}
 	// フラッシュの戻りは、色を決める処理より後ろで進める
 	hitPlayer_.Update();
 	combatAudio_.Update(GetCueLead());
@@ -535,6 +620,8 @@ void TutorialScene::CommonUpdate()
 void TutorialScene::ApplyTrainingTuning()
 {
 	const TutorialStepDef* step = director_.GetCurrent();
+	// 続けて失敗していたら、見てから動けるように予兆を伸ばす
+	const float telegraphScale = director_.GetFailCount() >= tuning_.helpSlowFails ? tuning_.helpTelegraphScale : 1.0f;
 	NoiseSoldierTuning& soldier = soldiers_.GetTuning();
 	if (step && step->enemyKind == TutorialEnemyKind::Dummy)
 	{
@@ -550,7 +637,7 @@ void TutorialScene::ApplyTrainingTuning()
 		soldier.detectRange = baseDetectRange_;
 		soldier.attackRange = baseAttackRange_;
 		soldier.moveSpeed = tuning_.trainMoveSpeed;
-		soldier.telegraphSec = tuning_.trainTelegraphSec;
+		soldier.telegraphSec = tuning_.trainTelegraphSec * telegraphScale;
 		soldier.attackRecoverySec = tuning_.trainRecoverySec;
 		soldier.damage = tuning_.trainDamage;
 	}
@@ -558,10 +645,27 @@ void TutorialScene::ApplyTrainingTuning()
 	// 突進型は、出始めの距離と突進の長さも部屋に合わせる。パリィできないのは本編のまま
 	RushEnemyTuning& rusher = rushers_.GetTuning();
 	rusher.telegraphRange = tuning_.trainRushRange;
-	rusher.telegraphSec = tuning_.trainTelegraphSec;
+	rusher.telegraphSec = tuning_.trainTelegraphSec * telegraphScale;
 	rusher.telegraphLockSec = tuning_.trainRushLockSec;
 	rusher.rushDistance = tuning_.trainRushDistance;
 	rusher.damage = tuning_.trainDamage;
+
+	// ボスは、弾ける突進だけを出させる。第2形態・崩し・撃破には入らないようにする
+	BossTuning& boss = boss_.GetTuning();
+	boss.maxHp = kBossTrainHp;
+	boss.phase2HpRatio = 0.0f;
+	boss.staggerMax = kBossTrainStaggerMax;
+	boss.idleSecMin = tuning_.bossIdleSec;
+	boss.idleSecMax = tuning_.bossIdleSec;
+	boss.bindSec = tuning_.bossBindSec;
+	boss.coreBreakSec = tuning_.bossBrokenSec;
+	if (bossAttack_ >= 0)
+	{
+		BossAttackDef& attack = boss_.GetAttackTable().Get(static_cast<size_t>(bossAttack_));
+		attack.telegraphSec = tuning_.bossTelegraphSec * telegraphScale;
+		attack.parryRecoverSec = tuning_.bossParryRecoverSec;
+		attack.damage = tuning_.trainDamage;
+	}
 
 	// 窓を甘くする
 	dodgeTuning_.justBeforeSec = tuning_.trainJustBeforeSec;
@@ -599,6 +703,8 @@ void TutorialScene::ClearEnemies()
 {
 	soldiers_.ClearAll();
 	rushers_.ClearAll();
+	boss_.Despawn();
+	bossVanishSec_ = -1.0f;
 }
 
 void TutorialScene::UpdateEnemies(float realDt)
@@ -607,7 +713,9 @@ void TutorialScene::UpdateEnemies(float realDt)
 	if (director_.ConsumeStepChanged())
 	{
 		// 種類が変わったら入れ替える（同じ種類が続くなら、そのまま。反撃の手順で敵が残るように）
-		if (kind != spawnedKind_ || forceEnemyClear_)
+		// 突進は離れた相手に使わせたいので、同じ的でも出し直す
+		const TutorialStepDef* step = director_.GetCurrent();
+		if (kind != spawnedKind_ || forceEnemyClear_ || (step && step->eventKind == TutorialEvent::Dash))
 		{
 			ClearEnemies();
 			// 攻撃してくる敵は、指示を読む間を置いてから出す
@@ -616,6 +724,10 @@ void TutorialScene::UpdateEnemies(float realDt)
 		spawnedKind_ = kind;
 		forceEnemyClear_ = false;
 		mixedSwapTimer_ = 0.0f;
+		// 前の課題の反撃の窓や、間違いの文を持ち込まない
+		justDodge_.Reset();
+		wasCounter_ = false;
+		hintAge_ = kHintSec;
 	}
 	else if (kind != spawnedKind_)
 	{
@@ -634,8 +746,9 @@ void TutorialScene::UpdateEnemies(float realDt)
 	{
 		return;
 	}
-	// 足りなくなったら、少し間を置いて補充する
-	if (soldiers_.GetAliveCount() + rushers_.GetAliveCount() > 0)
+	// 足りなくなったら、少し間を置いて補充する。必殺技で消したボスは、もう出さない
+	const bool bossDone = kind == TutorialEnemyKind::Boss && director_.IsHolding();
+	if (soldiers_.GetAliveCount() + rushers_.GetAliveCount() > 0 || boss_.GetBoss().IsActive() || bossDone)
 	{
 		respawnTimer_ = 0.0f;
 		return;
@@ -650,23 +763,34 @@ void TutorialScene::UpdateEnemies(float realDt)
 
 void TutorialScene::SpawnEnemy()
 {
-	// 四隅寄りの4点のうち、プレイヤーから見て「ほどよい距離」の点に出す（遠すぎて待たされない・近すぎて不意打ちにならない）
-	const float c = tuning_.roomHalfSize * kSpawnCandidateRatio;
-	const Vector3 candidates[4] = { { -c, 0.0f, -c }, { c, 0.0f, -c }, { c, 0.0f, c }, { -c, 0.0f, c } };
 	const Vector3 p = player_->GetPosition();
-	Vector3 best = candidates[0];
-	float bestScore = FLT_MAX;
-	const float yaw = cameraController_.GetYawRadians(cameraTuning_);
-	for (const Vector3& candidate : candidates)
+	if (spawnedKind_ == TutorialEnemyKind::Boss)
 	{
-		const bool behind = (candidate.x - p.x) * std::sin(yaw) + (candidate.z - p.z) * std::cos(yaw) < 0.0f;
-		const float score = std::fabs(DistanceXZ(p, candidate) - kPreferredSpawnDistance) + (behind ? kBehindCameraPenalty : 0.0f);
-		if (score < bestScore)
+		// 登場の見せ場は本編に取っておく
+		boss_.Spawn(p, false, bossAttack_);
+		const Vector3 at = boss_.GetBoss().GetPosition();
+		hitPlayer_.Burst({ at.x, kBossBurstHeight, at.z }, kBossAppearBurst);
+		return;
+	}
+	// カメラの正面から少し横へずらした所に出す。真正面だと自機に隠れる。部屋からはみ出すなら、左右へ広げて探す
+	const float fromCenter = std::sqrt(p.x * p.x + p.z * p.z);
+	const float view = fromCenter > kLookInsideDistance ? std::atan2(-p.x, -p.z) : cameraController_.GetYawRadians(cameraTuning_);
+	const float limit = tuning_.roomHalfSize - kSpawnMargin;
+	Vector3 best = { 0.0f, 0.0f, 0.0f };
+	// 部屋の真ん中に近い側から探す。壁ぎわへ追い込まれないように
+	const float inner = p.x * std::cos(view) - p.z * std::sin(view) > 0.0f ? -1.0f : 1.0f;
+	for (int i = 0; i < kSpawnTryCount; ++i)
+	{
+		const float side = i % 2 == 0 ? inner : -inner;
+		const float yaw = view + side * tuning_.spawnAngleDegrees * kDegToRad * static_cast<float>(i / 2 + 1);
+		best = { p.x + std::sin(yaw) * tuning_.spawnDistance, 0.0f, p.z + std::cos(yaw) * tuning_.spawnDistance };
+		if (std::fabs(best.x) <= limit && std::fabs(best.z) <= limit)
 		{
-			bestScore = score;
-			best = candidate;
+			break;
 		}
 	}
+	best.x = std::clamp(best.x, -limit, limit);
+	best.z = std::clamp(best.z, -limit, limit);
 	if (spawnedKind_ == TutorialEnemyKind::Rusher)
 	{
 		rushers_.Spawn(best);
@@ -752,9 +876,14 @@ void TutorialScene::UpdatePlayerMove(float dt)
 		velocity = dodge_.GetVelocity();
 	}
 	const bool parrying = parry_.IsBusy();
-	if (parrying)
+	if (parrying || waiting_)
 	{
 		velocity = { 0.0f, 0.0f, 0.0f };
+	}
+	const bool usingSkill = skills_.IsBusy();
+	if (usingSkill)
+	{
+		velocity = skills_.GetDashVelocity();
 	}
 
 	// 部屋の外に出る分を削る。PhysicsComponent は後で pos += vel*dt するので、ここで先に絞る
@@ -770,7 +899,7 @@ void TutorialScene::UpdatePlayerMove(float dt)
 
 	// 向き。動いているときだけ、進行方向へ回す
 	const float speed = std::sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
-	if (!attacking && !dodging && !parrying && speed > kStopSpeedEpsilon)
+	if (!attacking && !dodging && !parrying && !usingSkill && speed > kStopSpeedEpsilon)
 	{
 		const float targetYaw = std::atan2(velocity.x, velocity.z);
 		const float diff = WrapAngle(targetYaw - playerYaw_);
@@ -806,11 +935,27 @@ void TutorialScene::UpdateFollowCamera(float dt)
 	{
 		consider(rushers_.GetRusher(i).IsAlive(), rushers_.GetRusher(i).GetPosition());
 	}
+	if (boss_.CanBeHit())
+	{
+		focus = { true, boss_.GetBoss().GetPosition(), true };
+	}
+	// 敵がいなければ、開いた出口を正面に入れる
+	if (!focus.active && rift_.IsVisible())
+	{
+		focus = { true, rift_.GetCenter(), false };
+	}
+	// 次の敵を待つ間は部屋の真ん中を向く。壁ぎわで外の暗がりを映さないように
+	const Vector3 roomCenter = { 0.0f, 0.0f, 0.0f };
+	if (!focus.active && DistanceXZ(player_->GetPosition(), roomCenter) > kLookInsideDistance)
+	{
+		focus = { true, roomCenter, false };
+	}
 	cameraController_.SetFocus(focus);
 	// 回転の入力は実時間、プレイヤーへの追従の遅れはゲームの dt（ヒットストップ中は 0）で進める
 	cameraController_.Update(cameraTuning_, camera_, player_->GetPosition(), playerYaw_, dt, KCE::RealClock().GetDeltaTime(),
 		KCE::GameInput::GetInstance()->GetMoveVector());
 	success_.ApplyCamera(camera_);
+	finalShow_.ApplyCamera(camera_);
 }
 
 // ------------------------------------------------------------
@@ -839,7 +984,7 @@ void TutorialScene::UpdatePlayerCombat(float dt)
 			break;
 		}
 	}
-	combat_.Update(dt, input->IsTriggered(KCE::GameAction::Attack), wish, playerYaw_);
+	combat_.Update(dt, input->IsTriggered(KCE::GameAction::Attack) && !waiting_, wish, playerYaw_);
 
 	// 攻撃中の向きはコンボが決める
 	if (combat_.IsBusy())
@@ -1031,6 +1176,30 @@ void TutorialScene::ProcessPlayerAttackHits()
 			reel(rusher);
 		}
 	}
+
+	// ボス。金の突進しか出さないので、硬い体に弾かれることは無い
+	if (boss_.CanBeHit() && !combat_.HasHit(kBossHitIndex) && boss_.OverlapsSphere(center, radius))
+	{
+		combat_.MarkHit(kBossHitIndex);
+		Boss& boss = boss_.GetBoss();
+		const Vector3 bossPosition = boss.GetPosition();
+		boss.StartRecoil(recoilDirection, step.recoilScale * success_.GetRecoilScale());
+		HitContext context;
+		context.attacker = player_;
+		context.target = boss.GetGameObject();
+		context.direction = combat_.GetDirection();
+		context.position = bossPosition - combat_.GetDirection() * (boss_.GetTuning().bodyRadius * kSlashMarkDepth);
+		context.position.y = (std::min)(bossPosition.y, kMaxSlashMarkHeight);
+		context.hasPosition = true;
+		context.intensity = intensity;
+		context.hitStopSec = step.hitStopSec;
+		context.impactScale = step.impactScale;
+		context.slashDirection = slashDirection;
+		context.slashLength = step.slashLength;
+		context.slashSec = comboTuning_.slashMarkSec;
+		boss_.ApplyPlayerHit(step.damage, GetCounterMultiplier(), IsCounterActive(), context, hitProfiles_[ResolveHitProfile(step.hitProfile)]);
+		hud_.NotifyPlayerHit();
+	}
 }
 
 void TutorialScene::ProcessEnemyAttackHits()
@@ -1038,7 +1207,7 @@ void TutorialScene::ProcessEnemyAttackHits()
 	const auto applyHit = [this](KCE::GameObject* attacker, const Vector3& direction, int damage, const std::string& profileName, float intensity, bool red)
 	{
 		// 回避の無敵中は当たらない（ジャスト回避の判定は ProcessJustDodge が先に済ませている）
-		if (dodge_.IsInvincible())
+		if (dodge_.IsInvincible() || skills_.IsBusy() || finalShow_.IsActive())
 		{
 			return;
 		}
@@ -1055,6 +1224,7 @@ void TutorialScene::ProcessEnemyAttackHits()
 		dodge_.Reset();
 		parry_.Interrupt();
 		playerModel_.PlayHit();
+		companion_.PlayEmote(CompanionEmote::Surprise);
 
 		HitContext context;
 		context.attacker = attacker;
@@ -1062,6 +1232,7 @@ void TutorialScene::ProcessEnemyAttackHits()
 		context.direction = direction;
 		context.intensity = intensity;
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(profileName)], context);
+		attackFx_.EmitPlayerHit(player_->GetPosition(), direction, intensity);
 		SoundBoard::GetInstance().Play(SoundNames::kPlayerHurt);
 		ShowHurtHint(red);
 	};
@@ -1082,6 +1253,12 @@ void TutorialScene::ProcessEnemyAttackHits()
 		rushers_.GetPlayerHit(k, rusherIndex, direction);
 		applyHit(rushers_.GetRusher(rusherIndex).GetGameObject(), direction, rushTuning.damage, rushTuning.hitProfile, rushTuning.hitIntensity, true);
 	}
+	Vector3 bossDirection;
+	const BossAttackDef* bossAttack = nullptr;
+	while (boss_.PopPlayerHit(bossDirection, bossAttack))
+	{
+		applyHit(boss_.GetBoss().GetGameObject(), bossDirection, bossAttack->damage, bossAttack->hitProfile, bossAttack->hitIntensity, !bossAttack->parryable);
+	}
 }
 
 void TutorialScene::ShowHurtHint(bool red)
@@ -1090,10 +1267,17 @@ void TutorialScene::ShowHurtHint(bool red)
 	if (red)
 	{
 		const bool dodged = sinceDodgeInput_ < kMistakeMemorySec;
-		hud_.ShowMessage(parried ? kHintRedParried : dodged ? kHintRedLate : kHintRedHurt);
+		FailStep(parried ? kHintRedParried : dodged ? kHintRedLate : kHintRedHurt);
 		return;
 	}
-	hud_.ShowMessage(parried ? kHintGoldEarly : kHintGoldHurt);
+	FailStep(parried ? kHintGoldEarly : kHintGoldHurt);
+}
+
+void TutorialScene::FailStep(const char* hint)
+{
+	director_.NotifyFail();
+	hint_ = hint;
+	hintAge_ = 0.0f;
 }
 
 // ------------------------------------------------------------
@@ -1113,7 +1297,8 @@ void TutorialScene::UpdatePlayerDodge(float dt)
 	}
 
 	// 回避の開始。攻撃や構えの途中でも、打ち切って回避を優先する
-	if (input->IsTriggered(KCE::GameAction::Dodge) && dodge_.CanStart())
+	// 金を待っている間は、間違った操作を受け付けない
+	if (input->IsTriggered(KCE::GameAction::Dodge) && dodge_.CanStart() && !(waiting_ && defendCue_ == DefendCue::Parry))
 	{
 		// 向き: 移動入力があればその向き、なければ今の向き
 		Vector3 direction = { std::sin(playerYaw_), 0.0f, std::cos(playerYaw_) };
@@ -1171,17 +1356,23 @@ void TutorialScene::NotifyDodged()
 	{
 		director_.Notify(TutorialEvent::Dodge);
 		director_.Notify(TutorialEvent::Defend);
+		// 避けただけでは、反撃の窓は開かない
+		const TutorialStepDef* step = director_.GetCurrent();
+		if (step && step->eventKind == TutorialEvent::CounterHit && !director_.IsHolding() && !IsCounterActive())
+		{
+			FailStep(kHintTooEarly);
+		}
 	}
 	else if (IsParryTraining())
 	{
-		hud_.ShowMessage(kHintGoldHurt);
+		FailStep(kHintGoldDodged);
 	}
 }
 
 bool TutorialScene::IsParryTraining() const
 {
 	const TutorialStepDef* step = director_.GetCurrent();
-	return step && !director_.IsHolding() && (step->eventKind == TutorialEvent::Parry || step->eventKind == TutorialEvent::Defend);
+	return step && !director_.IsHolding() && (step->eventKind == TutorialEvent::Parry || step->eventKind == TutorialEvent::Defend || step->eventKind == TutorialEvent::CoreBreak);
 }
 
 bool TutorialScene::IsEnemyThreatNear() const
@@ -1196,6 +1387,10 @@ bool TutorialScene::IsEnemyThreatNear() const
 		}
 	}
 	// 突進は遠くから届くので、距離は見ない
+	if (boss_.CanBeHit() && boss_.GetBoss().GetCurrentAttack())
+	{
+		return true;
+	}
 	float timeToActive = 0.0f;
 	Vector3 a;
 	Vector3 b;
@@ -1275,6 +1470,13 @@ void TutorialScene::ProcessJustDodge()
 		succeed(rusher.GetGameObject(), rusher.GetPosition(), rushTuning.bodyRadius);
 	}
 
+	if (boss_.ProcessJustDodge(p, margin, dodgeTuning_.justBeforeSec, dodgeTuning_.justAfterSec))
+	{
+		Boss& boss = boss_.GetBoss();
+		boss.StartReaction(success_.MakeBreak(SuccessFeedback::Break::Whiff, dodgeFrom_ - boss.GetPosition()));
+		succeed(boss.GetGameObject(), boss.GetPosition(), boss_.GetTuning().bodyRadius);
+	}
+
 	if (success)
 	{
 		TriggerJustDodge(target);
@@ -1288,8 +1490,7 @@ void TutorialScene::TriggerJustDodge(const SuccessFeedback::Target& target)
 	// 金の練習中に避けたときは、褒めずに「金の光はパリィ」だけを出す
 	if (dodgeThreatRed_ || !IsParryTraining())
 	{
-		hud_.ShowSuccess("JUST DODGE");
-		calledOut_ = true;
+		hud_.ShowSuccess("見切った");
 	}
 
 	// 画面: FOV を一瞬寄せる（戻りは Camera 側）
@@ -1348,7 +1549,7 @@ void TutorialScene::UpdatePlayerParry(float dt)
 	parry_.Update(dt);
 
 	// 構えの開始。攻撃の途中でも打ち切って構える。回避中は出せない
-	if (input->IsTriggered(KCE::GameAction::Parry) && parry_.CanStart() && !dodge_.IsBusy())
+	if (input->IsTriggered(KCE::GameAction::Parry) && parry_.CanStart() && !dodge_.IsBusy() && !(waiting_ && defendCue_ == DefendCue::Dodge))
 	{
 		combat_.Reset();
 		parry_.Start();
@@ -1403,14 +1604,32 @@ void TutorialScene::ProcessParry()
 		soldier.StartReaction(success_.MakeBreak(perfect ? SuccessFeedback::Break::Launch : SuccessFeedback::Break::Deflect, d));
 		TriggerParrySuccess({ soldier.GetGameObject(), soldier.GetPosition(), soldierTuning.bodyRadius }, d, perfect);
 	}
+
+	// ボス。技を止めたら、お供を呼べるようになる
+	Vector3 bossDirection;
+	KCE::GameObject* bossObject = nullptr;
+	bool bossPerfect = false;
+	if (boss_.ProcessParry(p, margin, parryTuning_.windowBeforeSec, parryTuning_.windowAfterSec, parryTuning_.perfectBeforeSec - parry_.GetStanceElapsed(),
+		parryTuning_.earlyBossStaggerScale, bossDirection, bossObject, bossPerfect))
+	{
+		Boss& boss = boss_.GetBoss();
+		boss.StartReaction(success_.MakeBreak(bossPerfect && boss.IsParryBroken() ? SuccessFeedback::Break::Blow : SuccessFeedback::Break::Deflect, bossDirection));
+		TriggerParrySuccess({ bossObject, boss.GetPosition(), boss_.GetTuning().bodyRadius }, bossDirection, bossPerfect);
+		companion_.OnParrySuccess();
+		// 練習なので、1回の成功で満タンにする
+		for (int i = 0; i < (std::max)(companion_.GetChargeMax(), 1); ++i)
+		{
+			companion_.AddCharge();
+		}
+		companion_.Cheer(success_.GetSemitones());
+	}
 }
 
 void TutorialScene::TriggerParrySuccess(const SuccessFeedback::Target& target, const Vector3& direction, bool perfect)
 {
 	// 構えを後隙へ。反撃の窓が開く
 	parry_.OnSuccess();
-	hud_.ShowSuccess(perfect ? "PERFECT PARRY" : "PARRY");
-	calledOut_ = true;
+	hud_.ShowSuccess(perfect ? "完璧" : "弾いた");
 
 	// 強いヒットストップ・白いフラッシュ・シェイク・振動
 	HitContext context;
@@ -1427,6 +1646,368 @@ void TutorialScene::TriggerParrySuccess(const SuccessFeedback::Target& target, c
 
 	director_.Notify(TutorialEvent::Parry);
 	director_.Notify(TutorialEvent::Defend);
+}
+
+// ------------------------------------------------------------
+// 突進・必殺技・お供・練習用のボス
+// ------------------------------------------------------------
+void TutorialScene::UpdatePlayerSkills(float dt)
+{
+	const float realDt = KCE::RealClock().GetDeltaTime();
+	const bool finalPhase = skills_.GetPhase() == PlayerSkills::Phase::Final;
+	finalShow_.Update(realDt);
+	if (skills_.Update(dt, realDt))
+	{
+		// 止めた世界が崩れて、斬撃がまとめて当たる
+		finalShow_.Shatter();
+		DamageBySkill(skillTuning_.finalRadius, skillTuning_.finalDamage, false);
+		return;
+	}
+	if (finalPhase)
+	{
+		playerModel_.PoseFinal(finalShow_.GetMotion(), false);
+		return;
+	}
+	if (skills_.GetPhase() == PlayerSkills::Phase::Dash)
+	{
+		DamageBySkill(skillTuning_.dashRadius, skillTuning_.dashDamage, true);
+		return;
+	}
+
+	// 教えている技だけを使わせる。たまりは練習用に足しておく
+	const TutorialStepDef* step = director_.GetCurrent();
+	if (!step || director_.IsHolding())
+	{
+		return;
+	}
+	KCE::GameInput* input = KCE::GameInput::GetInstance();
+	if (step->eventKind == TutorialEvent::Dash)
+	{
+		if (!skills_.CanDash())
+		{
+			skills_.AddGauge(skillTuning_.dashCost);
+		}
+		if (input->IsTriggered(KCE::GameAction::SkillDash))
+		{
+			StartDash();
+		}
+	}
+	else if (step->eventKind == TutorialEvent::FinalHit)
+	{
+		if (!skills_.CanFinal())
+		{
+			skills_.AddGauge(skillTuning_.gaugeMax);
+		}
+		if (input->IsTriggered(KCE::GameAction::SkillFinal) && !finalShow_.IsActive() && boss_.CanBeHit())
+		{
+			StartFinal();
+		}
+	}
+}
+
+void TutorialScene::StartDash()
+{
+	Vector3 direction = { std::sin(playerYaw_), 0.0f, std::cos(playerYaw_) };
+	Vector3 target;
+	if (FindNearestEnemy(target))
+	{
+		const Vector3 to = { target.x - player_->GetPosition().x, 0.0f, target.z - player_->GetPosition().z };
+		direction = to.Length() > kInputEpsilon ? to / to.Length() : direction;
+	}
+	combat_.Reset();
+	dodge_.Reset();
+	parry_.Cancel();
+	combat_.SetStartBlocked(false);
+	playerYaw_ = std::atan2(direction.x, direction.z);
+	player_->SetRotation({ 0.0f, playerYaw_, 0.0f });
+	skills_.StartDash(player_->GetPosition(), direction);
+	SoundBoard::GetInstance().Play(SoundNames::kSwingHeavy);
+	playerModel_.PlaySkill(skillTuning_.dashSec);
+}
+
+void TutorialScene::StartFinal()
+{
+	const Vector3 p = player_->GetPosition();
+	const Vector3 focus = boss_.GetBoss().GetPosition();
+	playerYaw_ = std::atan2(focus.x - p.x, focus.z - p.z);
+	player_->SetRotation({ 0.0f, playerYaw_, 0.0f });
+	// カメラは、部屋の広い側に置く
+	const Vector3 sideways = { std::cos(playerYaw_), 0.0f, -std::sin(playerYaw_) };
+	const auto edgeAt = [&](float side)
+	{
+		const Vector3 camera = p + sideways * (side * skillTuning_.finalCloseSide);
+		return (std::max)(std::fabs(camera.x), std::fabs(camera.z));
+	};
+	const float side = edgeAt(1.0f) <= edgeAt(-1.0f) ? 1.0f : -1.0f;
+
+	combat_.Reset();
+	dodge_.Reset();
+	parry_.Cancel();
+	combat_.SetStartBlocked(false);
+	justDodge_.Reset();
+	success_.Reset();
+	skills_.StartFinal();
+	playerModel_.PoseFinal(0.0f, true);
+	finalShow_.Start(p, focus, side, tuning_.roomHalfSize, false);
+}
+
+void TutorialScene::DamageBySkill(float radius, int damage, bool dash)
+{
+	const Vector3 center = player_->GetPosition();
+	const HitFeedbackProfile& profile = hitProfiles_[ResolveHitProfile("strong")];
+	const auto makeContext = [&](KCE::GameObject* target, const Vector3& position)
+	{
+		HitContext context;
+		context.target = target;
+		const Vector3 to = { position.x - center.x, 0.0f, position.z - center.z };
+		const float length = to.Length();
+		context.direction = length > kInputEpsilon ? to / length : Vector3{ std::sin(playerYaw_), 0.0f, std::cos(playerYaw_) };
+		context.intensity = 1.0f;
+		return context;
+	};
+	const NoiseSoldierTuning& soldierTuning = soldiers_.GetTuning();
+	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	{
+		NoiseSoldier& soldier = soldiers_.GetSoldier(i);
+		if (!soldier.IsAlive() || skills_.HasHit(i) || DistanceXZ(soldier.GetPosition(), center) > radius + soldierTuning.bodyRadius)
+		{
+			continue;
+		}
+		skills_.MarkHit(i);
+		const HitContext context = makeContext(soldier.GetGameObject(), soldier.GetPosition());
+		if (soldier.TakeHit(soldierTuning, damage) != NoiseSoldier::HitResult::Ignored)
+		{
+			hitPlayer_.Play(profile, context);
+			hud_.NotifyPlayerHit();
+			director_.Notify(dash ? TutorialEvent::Dash : TutorialEvent::FinalHit);
+		}
+	}
+	if (boss_.CanBeHit() && !skills_.HasHit(kBossHitIndex) && boss_.OverlapsSphere(center, radius))
+	{
+		skills_.MarkHit(kBossHitIndex);
+		boss_.ApplyOtherHit(damage, makeContext(nullptr, boss_.GetBoss().GetPosition()), profile);
+		if (!dash)
+		{
+			bossVanishSec_ = kBossVanishSec;
+			director_.Notify(TutorialEvent::FinalHit);
+		}
+	}
+}
+
+void TutorialScene::UpdateCompanion(float dt)
+{
+	// 必殺技で止まっている間は、お供も止める
+	if (skills_.GetPhase() == PlayerSkills::Phase::Final)
+	{
+		return;
+	}
+	const Boss& boss = boss_.GetBoss();
+	if (boss.IsAlive() && KCE::GameInput::GetInstance()->IsTriggered(KCE::GameAction::Assist) && companion_.IsBindReady())
+	{
+		companion_.RequestAssist();
+	}
+
+	CompanionContext context;
+	context.playerPosition = player_->GetPosition();
+	context.playerYaw = playerYaw_;
+	context.guarding = parry_.IsStance();
+	// 小さな敵の練習では、横から倒してしまわないように敵を教えない
+	context.hasEnemy = boss.IsAlive();
+	context.enemyPosition = boss.GetPosition();
+	context.hasView = true;
+	context.viewYaw = cameraController_.GetYawRadians(cameraTuning_);
+	context.bossFight = boss.IsAlive();
+	context.bossCanBind = boss.CanBeBound();
+	context.bossBound = boss.IsBound();
+	context.bindRemainingSec = boss.GetBindRemainingSec();
+	context.bossPosition = boss.GetPosition();
+	context.bossYaw = std::atan2(boss.GetFacing().x, boss.GetFacing().z);
+	companion_.Update(dt, context);
+
+	CompanionStrike strike;
+	while (companion_.ConsumeStrike(strike))
+	{
+		if (strike.kind == CompanionStrikeKind::Bind)
+		{
+			const bool bound = boss_.StartBind();
+			companion_.ResolveBind(bound);
+			if (bound)
+			{
+				justDodge_.EndSlow();
+				success_.PlayBindCut(boss_.GetBoss().GetCorePosition(), { strike.direction.x, 0.0f, strike.direction.z });
+			}
+		}
+		else if (boss_.CanBeHit() && boss_.OverlapsSphere(strike.center, strike.radius))
+		{
+			HitContext context;
+			context.direction = strike.direction;
+			context.intensity = companionTuning_.counterFeedbackIntensity;
+			boss_.ApplyOtherHit(strike.damage, context, hitProfiles_[0]);
+		}
+	}
+}
+
+void TutorialScene::UpdateBossLesson(float realDt)
+{
+	const Boss& boss = boss_.GetBoss();
+	const TutorialStepDef* step = director_.GetCurrent();
+	const bool training = step && step->eventKind == TutorialEvent::CoreBreak && !director_.IsHolding();
+	const bool ready = companion_.IsBindReady();
+	const bool bound = boss.IsBound();
+	if (training && wasBindReady_ && !ready && !bound && companion_.GetCharge() >= companion_.GetChargeMax())
+	{
+		// 呼ばないまま時間が切れた
+		FailStep(kHintBindLate);
+	}
+	if (training && wasBound_ && !bound)
+	{
+		if (boss.GetState() == Boss::State::Broken)
+		{
+			director_.Notify(TutorialEvent::CoreBreak);
+		}
+		else
+		{
+			FailStep(kHintCoreLate);
+		}
+	}
+	wasBindReady_ = ready;
+	wasBound_ = bound;
+
+	// 反撃の窓を逃した
+	const bool counter = IsCounterActive();
+	if (step && step->eventKind == TutorialEvent::CounterHit && !director_.IsHolding() && wasCounter_ && !counter)
+	{
+		FailStep(kHintCounterLate);
+	}
+	wasCounter_ = counter;
+
+	// 必殺技で斬られた写しは、撃破の見せ場を出さずに光になって消える
+	if (bossVanishSec_ >= 0.0f)
+	{
+		bossVanishSec_ -= realDt;
+		if (bossVanishSec_ < 0.0f)
+		{
+			const Vector3 at = boss.GetPosition();
+			hitPlayer_.Burst({ at.x, kBossBurstHeight, at.z }, kBossVanishBurst);
+			boss_.Despawn();
+		}
+	}
+}
+
+void TutorialScene::UpdateDefendCue()
+{
+	// 届く攻撃だけを見る。いちばん早く届くものに合わせる
+	const Vector3 p = player_->GetPosition();
+	const AttackCueLead lead = GetCueLead();
+	float nearest = FLT_MAX;
+	bool parryable = false;
+	const auto consider = [&](bool gold, float timeToActive, const Vector3& a, const Vector3& b, float reach)
+	{
+		if (timeToActive > 0.0f && timeToActive < nearest && DistanceToSegmentXZ(p, a, b) <= reach)
+		{
+			nearest = timeToActive;
+			parryable = gold;
+		}
+	};
+	const float parryMargin = kPlayerRadius + parryTuning_.rangeMarginMeters;
+	const float dodgeMargin = kPlayerRadius + dodgeTuning_.justMarginMeters;
+	float timeToActive = 0.0f;
+	Vector3 a;
+	Vector3 b;
+	float radius = 0.0f;
+	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	{
+		if (soldiers_.GetSoldier(i).GetThreat(soldiers_.GetTuning(), timeToActive, a, radius))
+		{
+			consider(true, timeToActive, a, a, radius + parryMargin);
+		}
+	}
+	for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
+	{
+		if (rushers_.GetRusher(i).GetThreat(rushers_.GetTuning(), timeToActive, a, b, radius))
+		{
+			consider(false, timeToActive, a, b, radius + dodgeMargin);
+		}
+	}
+	const Boss& boss = boss_.GetBoss();
+	if (boss.IsAlive() && boss.GetThreat(timeToActive, a, b, radius) && boss.CanShowSignal(parryMargin))
+	{
+		consider(true, boss.GetTimeToPlayer(timeToActive), p, p, radius);
+	}
+
+	const bool canAct = !dodge_.IsBusy() && !parry_.IsBusy() && !skills_.IsBusy();
+	const bool show = canAct && nearest <= lead.Get(parryable);
+	defendCue_ = !show ? DefendCue::None : parryable ? DefendCue::Parry : DefendCue::Dodge;
+	// 続けて失敗していたら、いちばん良い瞬間で敵を止めて、押すまで待つ
+	waiting_ = show && nearest <= tuning_.helpWaitLeadSec && director_.GetFailCount() >= tuning_.helpWaitFails && !director_.IsHolding();
+
+	// 敵の時計。必殺技は止める、砕けた直後はゆっくり。ほかのスローの更新より後で掛ける
+	float scale = 1.0f;
+	bool control = true;
+	if (waiting_ || skills_.GetPhase() == PlayerSkills::Phase::Final)
+	{
+		scale = 0.0f;
+	}
+	else if (finalShow_.IsReturning())
+	{
+		const float back = finalShow_.GetReturn01();
+		scale = skillTuning_.finalEnemySlow + (1.0f - skillTuning_.finalEnemySlow) * back * back;
+	}
+	else
+	{
+		control = false;
+	}
+	if (control || (enemyStopped_ && !justDodge_.IsSlowActive()))
+	{
+		KCE::TimeManager::GetInstance().SetTimeScale(GameClockNames::kEnemy, scale);
+	}
+	enemyStopped_ = control;
+}
+
+bool TutorialScene::FindNearestEnemy(Vector3& outPosition) const
+{
+	const Vector3 p = player_->GetPosition();
+	float nearest = FLT_MAX;
+	const auto consider = [&](bool alive, const Vector3& position)
+	{
+		const float distance = DistanceXZ(p, position);
+		if (alive && distance < nearest)
+		{
+			nearest = distance;
+			outPosition = position;
+		}
+	};
+	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	{
+		consider(soldiers_.GetSoldier(i).IsAlive(), soldiers_.GetSoldier(i).GetPosition());
+	}
+	for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
+	{
+		consider(rushers_.GetRusher(i).IsAlive(), rushers_.GetRusher(i).GetPosition());
+	}
+	consider(boss_.CanBeHit(), boss_.GetBoss().GetPosition());
+	return nearest < FLT_MAX;
+}
+
+int TutorialScene::GetStepPhase() const
+{
+	const TutorialStepDef* step = director_.GetCurrent();
+	if (!step || step->phases.empty())
+	{
+		return 0;
+	}
+	int phase = 0;
+	if (step->eventKind == TutorialEvent::CounterHit)
+	{
+		phase = IsCounterActive() ? 1 : 0;
+	}
+	else if (step->eventKind == TutorialEvent::CoreBreak)
+	{
+		// 呼んでからお供が着くまでも、次の指示を先に出しておく
+		const bool called = companion_.GetState() == CompanionState::Dash && companion_.GetCharge() == 0;
+		phase = boss_.GetBoss().IsBound() || called ? 2 : companion_.IsBindReady() ? 1 : 0;
+	}
+	return (std::min)(phase, static_cast<int>(step->phases.size()));
 }
 
 // ------------------------------------------------------------
@@ -1536,7 +2117,8 @@ void TutorialScene::UpdateSuction(float realDt)
 void TutorialScene::UpdateProgress(float realDt)
 {
 	KCE::GameInput* input = KCE::GameInput::GetInstance();
-	director_.UpdateSkip(input->IsPressed(KCE::GameAction::Skip), realDt, tuning_.skipHoldSec);
+	// 必殺技の見せ場の途中では飛ばさない
+	director_.UpdateSkip(input->IsPressed(KCE::GameAction::Skip) && !finalShow_.IsActive(), realDt, tuning_.skipHoldSec);
 	director_.Update(realDt, tuning_.successHoldSec);
 
 	// 成功の演出
@@ -1548,7 +2130,6 @@ void TutorialScene::UpdateProgress(float realDt)
 	}
 
 	// 演出の時間を進める
-	successTextAge_ += realDt;
 	goalFlashAge_ += realDt;
 	for (Burst& burst : bursts_)
 	{
@@ -1641,14 +2222,6 @@ void TutorialScene::PlaySuccessEffect(const TutorialStepDef& step)
 	{
 		addBurst(playerPos, step.effect == "shatter" || step.effect == "sparks" ? kBurstBigRadius : kBurstSmallRadius, color);
 	}
-
-	// 成功の文字
-	strcpy_s(successText_.data(), successText_.size(), step.successText.c_str());
-	successTextAge_ = 0.0f;
-	if (!calledOut_ && !step.successText.empty())
-	{
-		hud_.ShowMessage(successText_.data());
-	}
 }
 
 void TutorialScene::UpdateInputDevice()
@@ -1662,6 +2235,7 @@ void TutorialScene::UpdateInputDevice()
 void TutorialScene::DrawTransparent(KCE::CameraManager* camera)
 {
 	// 床の範囲と合図の光。半透明の設定が済んでいる最初に描く
+	attackFx_.DrawSurfaces();
 	attackCue_.DrawSurfaces();
 	rift_.DrawSurfaces();
 	BaseScene::DrawTransparent(camera);
@@ -1671,17 +2245,31 @@ void TutorialScene::Draw3D()
 {
 	room_.DrawLines();
 	rift_.DrawLines();
-	DrawGoalLines();
-	DrawCombatLines();
+	attackFx_.BuildSurfaces();
+	// 必殺技の間は、道しるべも体力も合図も出さない
+	const bool finalPhase = skills_.GetPhase() == PlayerSkills::Phase::Final;
+	if (!finalPhase)
+	{
+		DrawGoalLines();
+		DrawCombatLines();
+	}
 	// 金は「光ってから押せばぎりぎり」、赤はジャスト回避の窓の始まりに出す。窓は練習用の値に差し替わっている
 	attackCue_.SetLead(GetCueLead());
 	attackCue_.BeginDraw();
 	// 成功した瞬間は、予告の光を消して成功だけを見せる
-	if (!success_.HidesCues())
+	if (!success_.HidesCues() && !finalPhase)
 	{
 		soldiers_.DrawCue(attackCue_);
 		rushers_.DrawCue(attackCue_);
+		boss_.DrawLines(false);
+		boss_.DrawCue(attackCue_);
 	}
+	if (!finalShow_.IsHudHidden())
+	{
+		companion_.DrawLines();
+	}
+	skills_.DrawLines();
+	finalShow_.DrawLines();
 	DrawJustDodgeLines();
 	DrawParryLines();
 	playerModel_.DrawSlashTrail();
@@ -2057,8 +2645,8 @@ void TutorialScene::DrawDebugImGui()
 		}
 		ImGui::SameLine();
 		ImGui::TextDisabled("%s", kStepsPath);
-		ImGui::TextDisabled("event: move / attack / dodge / just_dodge / counter / parry / defend / exit");
-		ImGui::TextDisabled("enemy: none / dummy / soldier / rusher / mixed   action: move / attack / dodge / parry / defend");
+		ImGui::TextDisabled("event: move / attack / dodge / just_dodge / counter / parry / defend / dash / core_break / final / exit");
+		ImGui::TextDisabled("enemy: none / dummy / soldier / rusher / mixed / boss   action: move / attack / dodge / parry / defend / bind / dash / final");
 
 		// 文字列の項目は一時バッファで編集する（ImGui の画面だけ。ゲーム中の確保ではない）
 		const auto editString = [](const char* label, std::string& value)
@@ -2084,6 +2672,13 @@ void TutorialScene::DrawDebugImGui()
 				changed |= editString("text", def.text);
 				changed |= editString("successText", def.successText);
 				changed |= editString("action", def.action);
+				for (size_t k = 0; k < def.phases.size(); ++k)
+				{
+					ImGui::PushID(static_cast<int>(k));
+					changed |= editString("途中の text", def.phases[k].text);
+					changed |= editString("途中の action", def.phases[k].action);
+					ImGui::PopID();
+				}
 				changed |= editString("event", def.event);
 				changed |= ImGui::InputInt("count", &def.count);
 				changed |= editString("effect", def.effect);
@@ -2139,10 +2734,15 @@ void TutorialScene::UpdateHud()
 	{
 		HudTutorialState& t = frame.tutorial;
 		t.visible = true;
-		t.text = step->text.c_str();
-		t.action = step->action.c_str();
+		// 続けてやることがある手順は、今やることだけを出す
+		const int phase = GetStepPhase();
+		const TutorialPhaseDef* now = phase > 0 ? &step->phases[static_cast<size_t>(phase) - 1] : nullptr;
+		t.text = now ? now->text.c_str() : step->text.c_str();
+		t.action = now ? now->action.c_str() : step->action.c_str();
+		t.successText = step->successText.c_str();
+		t.hint = hintAge_ < kHintSec ? hint_ : "";
+		t.phase = phase;
 		t.stepIndex = static_cast<int>(director_.GetIndex());
-		t.stepCount = static_cast<int>(director_.GetStepCount());
 		t.requiredCount = step->count;
 		t.progress = director_.GetProgress();
 		t.holding = director_.IsHolding();
@@ -2154,29 +2754,33 @@ void TutorialScene::UpdateHud()
 		t.showSkipHint = !director_.IsExitStep();
 		t.usingGamepad = usingGamepad_;
 	}
-	// 攻撃が来ていたら「今！」を出す（敵は遅くしない。練習の予兆はもともと長い）。指示は敵の光の色に合わせる
-	const bool canAct = !dodge_.IsBusy() && !parry_.IsBusy();
-	const auto isNow = [lead = GetCueLead()](float timeToActive, bool parryable)
+	frame.defendCue = defendCue_;
+	frame.defendCueWaiting = waiting_;
+
+	// ボスの体力は出さず、縛る合図と核の表示だけ使う
+	boss_.FillHudState(frame.boss);
+	frame.boss.showBar = false;
+	HudBossState onScreen;
+	if (camera_ && frame.boss.active)
 	{
-		return timeToActive > 0.0f && timeToActive <= lead.Get(parryable);
-	};
-	float timeToActive = 0.0f;
-	Vector3 a;
-	Vector3 b;
-	float radius = 0.0f;
-	for (size_t i = 0; canAct && i < soldiers_.GetSoldierCount(); ++i)
-	{
-		if (soldiers_.GetSoldier(i).GetThreat(soldiers_.GetTuning(), timeToActive, a, radius) && isNow(timeToActive, true))
-		{
-			frame.defendCue = DefendCue::Parry;
-		}
+		GameHud::PlaceOnScreen(camera_->GetViewProjectionMatrix(), boss_.GetBoss().GetPosition() + Vector3{ 0.0f, kBossHudHeight, 0.0f }, frame.boss);
 	}
-	for (size_t i = 0; canAct && i < rushers_.GetRusherCount(); ++i)
+	frame.assist.visible = frame.boss.active;
+	frame.assist.chargeMax = companion_.UsesCharge() ? companion_.GetChargeMax() : 0;
+	frame.assist.charge = companion_.GetCharge();
+	frame.assist.bindReady = companion_.IsBindReady();
+	frame.assist.windowSec = companion_.GetBindWindowRemaining();
+	frame.assist.window01 = companionTuning_.bindWindowSec > 0.0f ? frame.assist.windowSec / companionTuning_.bindWindowSec : 0.0f;
+	// 使わせる手順でだけ、たまりの剣を出す
+	const bool usesSkill = step && (step->eventKind == TutorialEvent::Dash || step->eventKind == TutorialEvent::FinalHit);
+	frame.skill = { usesSkill, skills_.GetGauge01(), skills_.CanDash(), skills_.CanFinal(), kFinalName };
+	frame.finalShow = { finalShow_.IsHudHidden(), finalShow_.GetTitleAlpha() };
+	// 出口の目印
+	if (camera_ && rift_.IsVisible() && !IsSucked())
 	{
-		if (rushers_.GetRusher(i).GetThreat(rushers_.GetTuning(), timeToActive, a, b, radius) && isNow(timeToActive, false))
-		{
-			frame.defendCue = DefendCue::Dodge;
-		}
+		const Vector3 riftCenter = rift_.GetCenter();
+		GameHud::PlaceOnScreen(camera_->GetViewProjectionMatrix(), { riftCenter.x, kRiftGuideHeight, riftCenter.z }, onScreen);
+		frame.guide = { true, onScreen.screenX, onScreen.screenY, "出口" };
 	}
 	frame.counter = { IsCounterActive(), GetCounterMultiplier(), GetCounterRemainingSec() };
 	hud_.Update(frame);

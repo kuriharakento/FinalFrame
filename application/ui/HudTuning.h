@@ -22,8 +22,6 @@ public:
 	KCE::Vector3 danger = { 0.86f, 0.27f, 0.22f };
 	// 地の墨色、ゲージの溝、細い枠
 	KCE::Vector3 ink = { 0.005f, 0.005f, 0.007f };
-	KCE::Vector3 graphite = { 0.03f, 0.03f, 0.035f };
-	KCE::Vector3 edge = { 0.55f, 0.54f, 0.5f };
 
 	// ---- プレイヤー（左下） ----
 	// 体力バーの左上が、画面の左下から離れる距離
@@ -36,8 +34,6 @@ public:
 	float playerShardSec = 0.8f;
 	float playerHealGrowSec = 0.45f;
 	float playerHealSec = 1.8f;
-	// チュートリアルの帯が出ている間、上へよける距離
-	float playerTutorialLift = 180.0f;
 	float hpTextFontSize = 68.0f;
 	// 白い残りが動き出すまでの待ち（秒）と、縮む速さ（割合/秒）
 	float trailDelaySec = 0.45f;
@@ -75,28 +71,26 @@ public:
 	// 数字の黒い縁取りの太さ（px）
 	float comboOutline = 2.0f;
 
-	// ---- チュートリアルの指示（下寄りの帯） ----
-	// 帯の下端が画面の下から離れる距離
-	float tutorialBottom = 70.0f;
-	float tutorialPanelWidth = 1100.0f;
-	float tutorialPanelHeight = 170.0f;
-	float tutorialSlant = 0.0f;
-	float tutorialPanelAlpha = 0.93f;
-	float tutorialTextFontSize = 38.0f;
-	// 手順の番号（"1/7"）。帯の端に小さく
-	float tutorialStepFontSize = 20.0f;
+	// ---- チュートリアルの指示（画面の上） ----
+	// キーの絵の上端が、画面の上から離れる距離
+	float tutorialTop = 46.0f;
+	float tutorialTextFontSize = 62.0f;
+	// 間違えたときの短い文と、残りの回数
+	float tutorialSubFontSize = 46.0f;
+	// 失敗した理由の文字の大きさ
+	float tutorialHintFontSize = 48.0f;
 	// キー・ボタンのアイコンの高さ
-	float keyHeight = 48.0f;
-	float tutorialDotSize = 14.0f;
-	float tutorialDotGap = 14.0f;
-	float tutorialSlide = 40.0f;
-	// 成功・手順の切り替えで光る長さ（秒）
-	float tutorialGlowSec = 0.5f;
+	float keyHeight = 80.0f;
+	// 文の下の回路の線までの距離と、回数の印の間隔・葉の大きさ
+	float tutorialWireGap = 24.0f;
+	float tutorialNodeGap = 84.0f;
+	float tutorialLeafLength = 34.0f;
+	// 指示が出るまで（回路が走る・文が開く）と、成功の花が開くまで（秒）
+	float tutorialRunSec = 0.16f;
+	float tutorialOpenSec = 0.16f;
+	float tutorialBloomSec = 0.22f;
 
-	// ---- スキップの長押しゲージ（帯の上） ----
-	float skipBarBottom = 270.0f;
-	float skipBarWidth = 360.0f;
-	float skipBarHeight = 10.0f;
+	// ---- スキップ（右上） ----
 	float skipHintFontSize = 22.0f;
 	float skipHintAlpha = 0.7f;
 

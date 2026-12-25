@@ -222,7 +222,7 @@ void BossEncounter::RestoreTimeScale()
 // ------------------------------------------------------------
 // 出す・消す
 // ------------------------------------------------------------
-void BossEncounter::Spawn(const Vector3& playerPosition)
+void BossEncounter::Spawn(const Vector3& playerPosition, bool playIntro, int forcedAttack)
 {
 	if (!feedback_)
 	{
@@ -236,12 +236,16 @@ void BossEncounter::Spawn(const Vector3& playerPosition)
 	const float length = std::sqrt(dir.x * dir.x + dir.z * dir.z);
 	dir = length > kDirectionEpsilon ? Vector3{ dir.x / length, 0.0f, dir.z / length } : Vector3{ 0.0f, 0.0f, 1.0f };
 	const float limit = arenaLimit_ - kSpawnMargin;
+	// 出てきた時に最初の一手を決めるので、先に渡しておく
+	boss_.SetForcedAttack(forcedAttack);
 	boss_.Spawn({ std::clamp(playerPosition.x + dir.x * kSpawnDistance, -limit, limit), 0.0f, std::clamp(playerPosition.z + dir.z * kSpawnDistance, -limit, limit) });
 	bodyHidden_ = false;
 	debugForcedAttack_ = -1;
-	boss_.SetForcedAttack(-1);
-	showcase_.StartIntro(boss_.GetPosition(), playerPosition);
-	cinematicStarted_ = true;
+	if (playIntro)
+	{
+		showcase_.StartIntro(boss_.GetPosition(), playerPosition);
+		cinematicStarted_ = true;
+	}
 }
 
 void BossEncounter::Despawn()

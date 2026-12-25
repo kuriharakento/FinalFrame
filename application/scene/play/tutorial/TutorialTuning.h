@@ -13,14 +13,20 @@ public:
 	TutorialTuning();
 
 	// --- 部屋 ---
-	// 部屋の一辺の半分（m）。7.5 で 15m 四方
-	float roomHalfSize = 7.5f;
+	// 部屋の一辺の半分（m）。9 で 18m 四方
+	float roomHalfSize = 9.0f;
 	// 光る床に着いたとみなす半径（m）
 	float moveGoalRadius = 1.0f;
 	// 空間のゆがみが、自機からどれだけ離れて開くか（m）
 	float riftDistance = 5.0f;
 	// ここまで近づいたら吸い込まれる（m）
 	float riftEnterRadius = 1.4f;
+	// カメラの距離と高さ（m）。敵が自機の後ろに隠れないように、本編より上から見る
+	float cameraDistance = 8.2f;
+	float cameraHeight = 5.0f;
+	// 敵を出す距離（m）と、カメラの正面から横へずらす角度（度）
+	float spawnDistance = 5.0f;
+	float spawnAngleDegrees = 28.0f;
 
 	// --- 進行 ---
 	// 成功の間（秒。実時間）。この間に成功の演出を見せて、次の手順へ進む
@@ -50,6 +56,27 @@ public:
 	int dummyHp = 60;
 	// 敵・的が倒れてから、補充するまでの間（秒。実時間）
 	float respawnDelaySec = 1.0f;
+
+	// --- 練習用のボス（縛る・核を斬る・必殺技） ---
+	// 弾ける突進の予兆の長さ（秒）
+	float bossTelegraphSec = 1.7f;
+	// 次の突進までの待ち（秒）
+	float bossIdleSec = 1.0f;
+	// 弾かれたあとの隙（秒）。縛るまでの間を作る
+	float bossParryRecoverSec = 4.5f;
+	// お供を呼べる時間と、縛っている長さ（秒）
+	float bossBindWindowSec = 4.0f;
+	float bossBindSec = 6.0f;
+	// 核が砕けてから起き上がるまで（秒）。必殺技を押すまで待つ
+	float bossBrokenSec = 12.0f;
+
+	// --- 続けて失敗したときの助け ---
+	// この回数続けて失敗したら、予兆を長くする。その倍率
+	int helpSlowFails = 2;
+	float helpTelegraphScale = 1.5f;
+	// この回数続けて失敗したら、押す瞬間に敵を止めて待つ。止めるのは当たる何秒前か（敵の時計）
+	int helpWaitFails = 3;
+	float helpWaitLeadSec = 0.15f;
 
 	// --- 窓の甘さ（訓練用。アリーナの dodge.json / parry.json を上書き） ---
 	// ジャスト回避: 判定が出る何秒前から（敵の時計）

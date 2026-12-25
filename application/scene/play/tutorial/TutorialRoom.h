@@ -32,8 +32,9 @@ public:
 	 * @brief 光の流れを進める。
 	 * @param dt 実時間の経過秒
 	 * @param viewPosition カメラの位置。光の筋の中に入ったら、画面が白くならないように筋を薄くする
+	 * @param subject 照らす相手（いちばん近い敵。いなければ自機）。どこにいても形が見えるようにする
 	 */
-	void Update(float dt, const KCE::Vector3& viewPosition);
+	void Update(float dt, const KCE::Vector3& viewPosition, const KCE::Vector3& subject);
 
 	/** @brief 床の線と、遠くを流れるデータを描く */
 	void DrawLines() const;
@@ -47,6 +48,8 @@ private:
 	KCE::LightManager* lights_ = nullptr;
 	float halfSize_ = 0.0f;
 	float time_ = 0.0f;
+	// 敵を追う明かりの位置。急に飛ばないように、なめらかに追う
+	KCE::Vector3 subject_ = { 0.0f, 0.0f, 0.0f };
 	// 触る前の設定
 	KCE::DirectionalLight prevDirectional_{};
 	KCE::FogRenderer::Settings prevFog_{};

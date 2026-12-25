@@ -27,6 +27,9 @@ constexpr EventName kEventNames[] = {
 	{ "counter", TutorialEvent::CounterHit },
 	{ "parry", TutorialEvent::Parry },
 	{ "defend", TutorialEvent::Defend },
+	{ "dash", TutorialEvent::Dash },
+	{ "core_break", TutorialEvent::CoreBreak },
+	{ "final", TutorialEvent::FinalHit },
 	{ "exit", TutorialEvent::ExitEnter },
 };
 
@@ -51,14 +54,18 @@ TutorialStepDef MakeStep(const char* id, const char* text, const char* successTe
 void TutorialDirector::SetDefaultSteps()
 {
 	steps_.clear();
-	steps_.push_back(MakeStep("move", "光る床まで歩こう", "NICE!", "move", "move", 1, "floor_glow", "none", 0.0f, 2.5f));
-	steps_.push_back(MakeStep("attack", "的を攻撃しよう", "SMASH!", "attack", "attack", 3, "shatter", "dummy"));
-	steps_.push_back(MakeStep("dodge", "赤の光が出たら回避", "DODGE!", "dodge", "dodge", 2, "afterimage", "rusher"));
-	steps_.push_back(MakeStep("just_dodge", "赤の光を、ぎりぎりで回避", "NICE!", "dodge", "just_dodge", 1, "slow", "rusher"));
-	steps_.push_back(MakeStep("counter", "赤の光を回避して、すぐ斬り返す", "NICE!", "attack", "counter", 1, "shatter", "rusher"));
-	steps_.push_back(MakeStep("parry", "金の光が出たらパリィ", "NICE!", "parry", "parry", 2, "sparks", "soldier"));
-	steps_.push_back(MakeStep("mixed", "金はパリィ、赤は回避", "PERFECT!", "defend", "defend", 4, "sparks", "mixed"));
-	steps_.push_back(MakeStep("exit", "空間のゆがみへ飛び込め", "", "move", "exit", 1, "rift_glow", "none"));
+	steps_.push_back(MakeStep("move", "光る輪まで走れ", "いい足だ", "move", "move", 1, "floor_glow", "none", 0.0f, 1.5f));
+	steps_.push_back(MakeStep("attack", "斬れ", "よし", "attack", "attack", 3, "shatter", "dummy"));
+	steps_.push_back(MakeStep("dash", "離れた敵へ突っ込め", "速い", "dash", "dash", 1, "shatter", "dummy"));
+	steps_.push_back(MakeStep("dodge", "赤く光ったら回避", "かわした", "dodge", "dodge", 1, "afterimage", "rusher"));
+	steps_.push_back(MakeStep("counter", "当たる寸前に回避", "見事", "dodge", "counter", 1, "slow", "rusher"));
+	steps_.back().phases = { { "今だ、斬り返せ", "attack" } };
+	steps_.push_back(MakeStep("parry", "金に光ったらパリィ", "その調子", "parry", "parry", 2, "sparks", "soldier"));
+	steps_.push_back(MakeStep("mixed", "赤は回避、金はパリィ", "見切った", "defend", "defend", 2, "sparks", "mixed"));
+	steps_.push_back(MakeStep("core", "金に光ったらパリィ", "核を砕いた", "parry", "core_break", 1, "sparks", "boss"));
+	steps_.back().phases = { { "お供を呼んで縛れ", "bind" }, { "口の中の核を斬れ", "attack" } };
+	steps_.push_back(MakeStep("final", "必殺技で決めろ", "準備はできた", "final", "final", 1, "shatter", "boss"));
+	steps_.push_back(MakeStep("exit", "ゆがみへ飛び込め", "", "move", "exit", 1, "rift_glow", "none"));
 	ResolveAll();
 	Reset();
 }
@@ -89,6 +96,10 @@ void TutorialDirector::Resolve(TutorialStepDef& step) const
 	else if (step.enemy == "mixed")
 	{
 		step.enemyKind = TutorialEnemyKind::Mixed;
+	}
+	else if (step.enemy == "boss")
+	{
+		step.enemyKind = TutorialEnemyKind::Boss;
 	}
 	else
 	{
@@ -133,6 +144,16 @@ bool TutorialDirector::LoadSteps(const std::string& relativePath)
 		step.text = item.value("text", std::string());
 		step.successText = item.value("successText", std::string());
 		step.action = item.value("action", std::string());
+		if (item.contains("phases") && item["phases"].is_array())
+		{
+			for (const nlohmann::json& phase : item["phases"])
+			{
+				if (phase.is_object())
+				{
+					step.phases.push_back({ phase.value("text", std::string()), phase.value("action", std::string()) });
+				}
+			}
+		}
 		step.event = item.value("event", std::string("attack"));
 		step.count = item.value("count", 1);
 		step.effect = item.value("effect", std::string());
@@ -166,6 +187,10 @@ bool TutorialDirector::SaveSteps() const
 		item["text"] = step.text;
 		item["successText"] = step.successText;
 		item["action"] = step.action;
+		for (const TutorialPhaseDef& phase : step.phases)
+		{
+			item["phases"].push_back({ { "text", phase.text }, { "action", phase.action } });
+		}
 		item["event"] = step.event;
 		item["count"] = step.count;
 		item["effect"] = step.effect;
@@ -195,6 +220,7 @@ void TutorialDirector::EnterStep(size_t index)
 {
 	index_ = (std::min)(index, steps_.empty() ? size_t{ 0 } : steps_.size() - 1);
 	progress_ = 0;
+	failCount_ = 0;
 	holding_ = false;
 	holdTimer_ = 0.0f;
 	stepTimer_ = 0.0f;
@@ -249,12 +275,21 @@ void TutorialDirector::Notify(TutorialEvent event)
 		return;
 	}
 	++progress_;
+	failCount_ = (std::max)(failCount_ - 1, 0);
 	if (progress_ >= step->count)
 	{
 		holding_ = true;
 		holdTimer_ = 0.0f;
 		pendingSuccess_ = true;
 		successIndex_ = index_;
+	}
+}
+
+void TutorialDirector::NotifyFail()
+{
+	if (!holding_ && !finished_)
+	{
+		++failCount_;
 	}
 }
 

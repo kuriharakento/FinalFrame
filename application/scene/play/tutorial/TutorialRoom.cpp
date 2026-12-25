@@ -20,11 +20,12 @@ constexpr float kDegToRad = std::numbers::pi_v<float> / 180.0f;
 // 真ん中のスポットライト
 constexpr char kSpotName[] = "TutorialRoom_Spot";
 constexpr float kSpotHeight = 11.0f;
-constexpr float kSpotIntensity = 7.0f;
-constexpr float kSpotDistance = 18.0f;
+constexpr float kSpotIntensity = 9.0f;
+constexpr float kSpotDistance = 22.0f;
 constexpr float kSpotDecay = 1.0f;
-constexpr float kSpotHalfAngle = 33.0f * kDegToRad;
-constexpr float kSpotFalloffAngle = 20.0f * kDegToRad;
+// 床の端まで届かせる。明かりの外に敵が立たないように
+constexpr float kSpotHalfAngle = 48.0f * kDegToRad;
+constexpr float kSpotFalloffAngle = 30.0f * kDegToRad;
 constexpr Vector4 kSpotColor = { 0.82f, 0.93f, 1.0f, 1.0f };
 constexpr float kBeamIntensity = 0.1f;
 // カメラが光の筋の中にいるときの濃さと、外から中へ切り替わる幅（m）
@@ -32,7 +33,7 @@ constexpr float kBeamInsideScale = 0.25f;
 constexpr float kBeamInsideBlend = 3.0f;
 
 // 光の外でも、自機と敵の形が分かるだけの明かり。左右から色を変えて縁を出す
-constexpr float kFillIntensity = 0.45f;
+constexpr float kFillIntensity = 0.9f;
 constexpr Vector4 kFillColor = { 0.55f, 0.7f, 1.0f, 1.0f };
 constexpr Vector4 kAmbientColor = { 0.5f, 0.6f, 0.9f, 1.0f };
 constexpr Vector3 kFillDirection = { 0.25f, -0.6f, 0.76f };
@@ -51,25 +52,33 @@ constexpr SideLight kSideLights[] = {
 	{ "TutorialRoom_SideD", -1.1f, -1.1f, { 0.55f, 0.4f, 1.0f, 1.0f } },
 };
 constexpr float kSideHeight = 3.0f;
-constexpr float kSideIntensity = 1.8f;
-constexpr float kSideRadius = 15.0f;
+constexpr float kSideIntensity = 3.0f;
+constexpr float kSideRadius = 20.0f;
+// 敵を追う明かり。カメラ側の上から当てて、手前の面と縁を出す
+constexpr char kSubjectName[] = "TutorialRoom_Subject";
+constexpr Vector4 kSubjectColor = { 0.95f, 0.9f, 1.0f, 1.0f };
+constexpr float kSubjectIntensity = 3.0f;
+constexpr float kSubjectRadius = 7.0f;
+constexpr float kSubjectHeight = 3.2f;
+constexpr float kSubjectTowardView = 2.0f;
+constexpr float kSubjectFollow = 10.0f;
 
 // 床の線。真ん中ほど明るくて、外へ向かって闇に溶ける
 constexpr float kGridSpacing = 1.5f;
 constexpr float kGridLift = 0.01f;
-constexpr Vector3 kGridColor = { 0.05f, 0.32f, 0.46f };
-constexpr float kGridEdgeBrightness = 0.25f;
-constexpr Vector3 kBorderColor = { 0.1f, 0.6f, 0.85f };
+constexpr Vector3 kGridColor = { 0.06f, 0.42f, 0.6f };
+constexpr float kGridEdgeBrightness = 0.55f;
+constexpr Vector3 kBorderColor = { 0.25f, 1.5f, 2.1f };
 
 // 下に広がる、うっすら見える網
 constexpr float kNetHeight = -9.0f;
 constexpr float kNetSpacing = 9.0f;
 constexpr int kNetCount = 6;
 constexpr int kNetSegments = 12;
-constexpr Vector3 kNetColor = { 0.015f, 0.07f, 0.12f };
+constexpr Vector3 kNetColor = { 0.05f, 0.27f, 0.45f };
 
 // 遠くを流れるデータ
-constexpr int kPacketCount = 46;
+constexpr int kPacketCount = 90;
 constexpr float kPacketNear = 15.0f;
 constexpr float kPacketFar = 42.0f;
 constexpr float kPacketTravel = 45.0f;
@@ -80,7 +89,7 @@ constexpr float kPacketMaxSpeed = 12.0f;
 constexpr float kPacketMinLength = 0.5f;
 constexpr float kPacketMaxLength = 2.6f;
 constexpr int kPacketTailSegments = 4;
-constexpr float kPacketBrightness = 0.9f;
+constexpr float kPacketBrightness = 1.5f;
 constexpr Vector3 kPacketColors[] = { { 0.15f, 0.8f, 1.1f }, { 0.2f, 0.45f, 1.2f }, { 0.7f, 0.35f, 1.1f } };
 
 /** @brief 番号から決まる 0〜1 のばらつき。毎フレーム同じ値になる */
@@ -135,6 +144,10 @@ void TutorialRoom::Initialize(KCE::LightManager* lights, float halfSize)
 		lights_->SetPointLightIntensity(side.name, kSideIntensity);
 		lights_->SetPointLightRadius(side.name, kSideRadius);
 	}
+	lights_->AddPointLight(kSubjectName);
+	lights_->SetPointLightColor(kSubjectName, kSubjectColor);
+	lights_->SetPointLightIntensity(kSubjectName, kSubjectIntensity);
+	lights_->SetPointLightRadius(kSubjectName, kSubjectRadius);
 
 	KCE::BindingContext* atmosphere = GetAtmosphere();
 	if (KCE::FogRenderer* fog = atmosphere ? atmosphere->GetFogRenderer() : nullptr)
@@ -171,6 +184,7 @@ void TutorialRoom::Finalize()
 	{
 		lights_->RemovePointLight(side.name);
 	}
+	lights_->RemovePointLight(kSubjectName);
 	KCE::BindingContext* atmosphere = GetAtmosphere();
 	if (KCE::FogRenderer* fog = atmosphere ? atmosphere->GetFogRenderer() : nullptr)
 	{
@@ -184,9 +198,17 @@ void TutorialRoom::Finalize()
 	lights_ = nullptr;
 }
 
-void TutorialRoom::Update(float dt, const Vector3& viewPosition)
+void TutorialRoom::Update(float dt, const Vector3& viewPosition, const Vector3& subject)
 {
 	time_ += dt;
+	subject_ += (subject - subject_) * (1.0f - std::exp(-kSubjectFollow * dt));
+	if (lights_)
+	{
+		const Vector3 toView = { viewPosition.x - subject_.x, 0.0f, viewPosition.z - subject_.z };
+		const float length = toView.Length();
+		const float side = length > 0.0f ? kSubjectTowardView / length : 0.0f;
+		lights_->SetPointLightPosition(kSubjectName, { subject_.x + toView.x * side, kSubjectHeight, subject_.z + toView.z * side });
+	}
 	KCE::BindingContext* atmosphere = GetAtmosphere();
 	if (KCE::BeamRenderer* beam = atmosphere ? atmosphere->GetBeamRenderer() : nullptr)
 	{
