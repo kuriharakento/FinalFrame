@@ -32,7 +32,7 @@ inline constexpr EnemyPoses kNoiseSoldierPoses = { "enemy/noise_soldier", "enemy
 inline constexpr EnemyPoses kRushEnemyPoses = { "enemy/rush_enemy", "enemy/rush_enemy_windup", "enemy/rush_enemy_strike", "enemy/rush_enemy_recover" };
 inline constexpr EnemyPoses kShooterEnemyPoses = { "enemy/noise_shooter", "enemy/noise_shooter_windup", "enemy/noise_shooter_strike", "enemy/noise_shooter_recover" };
 
-/** @brief ボスの技ごとのポーズ。体は enemy/boss_<名前>、口は enemy/boss_maw_<名前> */
+/** @brief ボスの技ごとのポーズ。体は enemy/boss_<名前>、口は enemy/boss_maw_<名前>、固まった体は enemy/boss_<名前>_hard */
 inline constexpr const char* kBossPoseNames[] = { "rush", "slam", "combo", "wave", "strike" };
 
 /**
@@ -75,6 +75,14 @@ inline void ApplyEnemyModel(KCE::GameObject& object, const std::string& name)
 		for (const char* pose : kBossPoseNames)
 		{
 			KCE::ModelManager::GetInstance()->LoadModel("enemy/" + name + "_" + pose, ".obj");
+			if (name == "boss")
+			{
+				KCE::ModelManager::GetInstance()->LoadModel(std::string("enemy/boss_") + pose + "_hard", ".obj");
+			}
+		}
+		if (name == "boss")
+		{
+			KCE::ModelManager::GetInstance()->LoadModel("enemy/boss_hard", ".obj");
 		}
 	}
 	for (const EnemyPoses& poses : { kNoiseSoldierPoses, kRushEnemyPoses, kShooterEnemyPoses })

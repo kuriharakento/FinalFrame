@@ -166,6 +166,12 @@
     <ClCompile Include="feedback\FrameCut.cpp">
       <Filter>feedback</Filter>
     </ClCompile>
+    <ClCompile Include="feedback\SuccessLook.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
+    <ClCompile Include="feedback\SuccessFeedback.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
     <ClCompile Include="combat\FinalFrameShow.cpp">
       <Filter>combat</Filter>
     </ClCompile>
@@ -332,6 +338,9 @@
     <ClInclude Include="combat\EnemyMotion.h">
       <Filter>combat</Filter>
     </ClInclude>
+    <ClInclude Include="combat\MotionTempo.h">
+      <Filter>combat</Filter>
+    </ClInclude>
     <ClInclude Include="combat\PlayerGear.h">
       <Filter>combat</Filter>
     </ClInclude>
@@ -378,6 +387,12 @@
       <Filter>feedback</Filter>
     </ClInclude>
     <ClInclude Include="feedback\FrameCut.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\SuccessLook.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\SuccessFeedback.h">
       <Filter>feedback</Filter>
     </ClInclude>
     <ClInclude Include="combat\FinalFrameShow.h">

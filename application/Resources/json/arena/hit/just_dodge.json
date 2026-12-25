@@ -16,8 +16,8 @@
   "soundName": "just_dodge",
   "particleName": "spark_just_dodge",
   "ringParticleName": "ring_just_dodge",
-  "chromaOffset": 8.0,
-  "chromaDurationSec": 0.25,
+  "chromaOffset": 0.0,
+  "chromaDurationSec": 0.0,
   "chromaCurve": "Pulse",
   "intensityExponent": 1.0
 }

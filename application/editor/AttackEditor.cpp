@@ -183,11 +183,11 @@ void AttackEditor::FormatEntryLabel(size_t entry, char* buffer, size_t length) c
 // ------------------------------------------------------------
 // 時間軸のモデル
 // ------------------------------------------------------------
-float AttackEditor::GetLeadSec() const
+AttackCueLead AttackEditor::GetLead() const
 {
 	const float parry = context_.parry ? context_.parry->windowBeforeSec : 0.0f;
 	const float dodge = context_.dodge ? context_.dodge->justBeforeSec : 0.0f;
-	return (std::max)(parry, dodge);
+	return { context_.parry ? context_.parry->cueLeadSec : 0.0f, (std::max)(parry, dodge) };
 }
 
 bool AttackEditor::BuildTimeline(const Selection& selection, Timeline& out) const
@@ -676,7 +676,7 @@ void AttackEditor::DrawTimeline()
 	{
 		return;
 	}
-	const float lead = GetLeadSec();
+	const float lead = GetLead().Get(tl.parryable);
 	const float parryBefore = context_.parry ? context_.parry->windowBeforeSec : 0.0f;
 	const float parryAfter = context_.parry ? context_.parry->windowAfterSec : 0.0f;
 	const float dodgeBefore = context_.dodge ? context_.dodge->justBeforeSec : 0.0f;

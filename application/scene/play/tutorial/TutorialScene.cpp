@@ -58,6 +58,7 @@ constexpr char kParryPath[] = "json/arena/parry_easy.json";
 constexpr char kAttackCuePath[] = "json/arena/attack_cue.json";
 constexpr char kJustDodgeHitPath[] = "json/arena/hit/just_dodge.json";
 constexpr char kParryHitPath[] = "json/arena/hit/parry.json";
+constexpr char kParryEarlyHitPath[] = "json/arena/hit/parry_early.json";
 constexpr char kHitPaths[3][40] = {
 	"json/arena/hit/weak.json",
 	"json/arena/hit/medium.json",
@@ -371,6 +372,8 @@ void TutorialScene::Initialize()
 	}
 	LoadHitFeedbackProfile(kJustDodgeHitPath, justDodgeProfile_);
 	LoadHitFeedbackProfile(kParryHitPath, parryProfile_);
+	LoadHitFeedbackProfile(kParryEarlyHitPath, parryEarlyProfile_);
+	success_.Initialize(manager, &playerModel_);
 
 	// コンボ・回避・パリィ。調整値はアリーナと同じ JSON
 	comboTuning_.Load(kComboPath);
@@ -445,6 +448,7 @@ void TutorialScene::OnFinalize()
 	combat_.Reset();
 	playerStatus_ = nullptr;
 	physics_ = nullptr;
+	success_.Finalize();
 	playerModel_.Finalize();
 	player_ = nullptr;
 	camera_ = nullptr;
@@ -501,14 +505,19 @@ void TutorialScene::CommonUpdate()
 	HealPlayer();
 	ApplyPlayerPose();
 	const KCE::Vector3 moveVelocity = physics_->GetMovementVelocity();
+	playerModel_.SetHeavySwing(success_.IsCounterReady());
 	playerModel_.Update(dt, combat_, dodge_, parry_, IsSucked() ? kSuctionRunSpeed : std::sqrt(moveVelocity.x * moveVelocity.x + moveVelocity.z * moveVelocity.z));
 
 	// スローと反撃の窓は実時間で進める
 	justDodge_.Update();
+	const float slowRange = (std::max)(1.0f - dodgeTuning_.enemySlowScale, kInputEpsilon);
+	const Vector3 position = player_->GetPosition();
+	success_.Update(realDt, { position.x, position.y - kPlayerScale.y, position.z },
+		justDodge_.IsSlowActive() ? (1.0f - justDodge_.GetEnemyScale()) / slowRange : 0.0f, IsCounterActive());
 	parry_.UpdateRealTime(realDt);
 	// フラッシュの戻りは、色を決める処理より後ろで進める
 	hitPlayer_.Update();
-	combatAudio_.Update((std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec));
+	combatAudio_.Update(GetCueLead());
 
 	UpdateStageEvents();
 	UpdateProgress(realDt);
@@ -794,6 +803,7 @@ void TutorialScene::UpdateFollowCamera(float dt)
 	// 回転の入力は実時間、プレイヤーへの追従の遅れはゲームの dt（ヒットストップ中は 0）で進める
 	cameraController_.Update(cameraTuning_, camera_, player_->GetPosition(), playerYaw_, dt, KCE::RealClock().GetDeltaTime(),
 		KCE::GameInput::GetInstance()->GetMoveVector());
+	success_.ApplyCamera(camera_);
 }
 
 // ------------------------------------------------------------
@@ -913,7 +923,7 @@ void TutorialScene::ProcessPlayerAttackHits()
 	const Vector3 slashDirection = playerModel_.GetSlashDirection();
 	const Vector3 recoilDirection = combat_.GetDirection() + slashDirection;
 	// 当たった敵にヒット演出を出して、出来事を知らせる。反撃の窓の間の命中は、反撃としても数える
-	const auto onHit = [&](KCE::GameObject* target)
+	const auto onHit = [&](KCE::GameObject* target, float bodyRadius)
 	{
 		HitContext context;
 		context.attacker = player_;
@@ -926,6 +936,13 @@ void TutorialScene::ProcessPlayerAttackHits()
 		context.slashDirection = slashDirection;
 		context.slashLength = step.slashLength;
 		context.slashSec = comboTuning_.slashMarkSec;
+		// 成功のあとの最初の1発は、専用の大きな斬りにする
+		if (success_.IsCounterReady())
+		{
+			const SuccessFeedback::Target enemy = { target, target->GetPosition(), bodyRadius };
+			context.hitStopSec = success_.PlayCounter(enemy, SuccessFeedback::GetContactPoint(enemy, combat_.GetDirection()), slashDirection);
+			context.impactScale *= success_.GetTuning().counterShakeScale;
+		}
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
 		hud_.NotifyPlayerHit();
 		director_.Notify(TutorialEvent::AttackHit);
@@ -956,8 +973,8 @@ void TutorialScene::ProcessPlayerAttackHits()
 		{
 			continue;
 		}
-		soldier.StartRecoil(recoilDirection, step.recoilScale);
-		onHit(soldier.GetGameObject());
+		soldier.StartRecoil(recoilDirection, step.recoilScale * success_.GetRecoilScale());
+		onHit(soldier.GetGameObject(), enemyTuning.bodyRadius);
 	}
 
 	// 突進型。当てた記録の番号は、ノイズ兵の枠のあとに続ける
@@ -979,8 +996,8 @@ void TutorialScene::ProcessPlayerAttackHits()
 		combat_.MarkHit(hitIndex);
 		if (rusher.TakeHit(rushTuning, damage) != RushEnemy::HitResult::Ignored)
 		{
-			rusher.StartRecoil(recoilDirection, step.recoilScale);
-			onHit(rusher.GetGameObject());
+			rusher.StartRecoil(recoilDirection, step.recoilScale * success_.GetRecoilScale());
+			onHit(rusher.GetGameObject(), rushTuning.bodyRadius);
 		}
 	}
 }
@@ -1079,6 +1096,8 @@ void TutorialScene::UpdatePlayerDodge(float dt)
 		combat_.Reset();
 		parry_.Cancel();
 		dodge_.Start(direction);
+		dodgeFrom_ = player_->GetPosition();
+		dodgeFromYaw_ = playerYaw_;
 		// 回避を始めたとき、敵の攻撃が近くにあったか（予兆を見て避けたことになるか）
 		dodgeThreat_ = IsEnemyThreatNear();
 		dodgeThreatRed_ = rushers_.GetAliveCount() > 0;
@@ -1169,6 +1188,16 @@ void TutorialScene::ProcessJustDodge()
 	const Vector3 p = player_->GetPosition();
 	const float margin = kPlayerRadius + dodgeTuning_.justMarginMeters;
 	bool success = false;
+	SuccessFeedback::Target target;
+	const auto succeed = [&](KCE::GameObject* object, const Vector3& position, float bodyRadius)
+	{
+		// 何体も同時にかわしたら、いちばん近い敵の空振りを見せる
+		if (!success || DistanceXZ(p, position) < DistanceXZ(p, target.position))
+		{
+			target = { object, position, bodyRadius };
+		}
+		success = true;
+	};
 
 	const NoiseSoldierTuning& soldierTuning = soldiers_.GetTuning();
 	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
@@ -1191,7 +1220,8 @@ void TutorialScene::ProcessJustDodge()
 			continue;
 		}
 		soldier.NegateCurrentAttack();
-		success = true;
+		soldier.StartReaction(success_.MakeBreak(SuccessFeedback::Break::Whiff, dodgeFrom_ - soldier.GetPosition()));
+		succeed(soldier.GetGameObject(), soldier.GetPosition(), soldierTuning.bodyRadius);
 	}
 
 	const RushEnemyTuning& rushTuning = rushers_.GetTuning();
@@ -1209,22 +1239,24 @@ void TutorialScene::ProcessJustDodge()
 			continue;
 		}
 		rusher.NegateCurrentAttack();
-		success = true;
+		rusher.StartReaction(success_.MakeBreak(SuccessFeedback::Break::Whiff, dodgeFrom_ - rusher.GetPosition()));
+		succeed(rusher.GetGameObject(), rusher.GetPosition(), rushTuning.bodyRadius);
 	}
 
 	if (success)
 	{
-		TriggerJustDodge();
+		TriggerJustDodge(target);
 	}
 }
 
-void TutorialScene::TriggerJustDodge()
+void TutorialScene::TriggerJustDodge(const SuccessFeedback::Target& target)
 {
 	justDodge_.Trigger();
+	success_.PlayJustDodge(target, dodgeFrom_, dodgeFromYaw_);
 	// 金の練習中に避けたときは、褒めずに「金の光はパリィ」だけを出す
 	if (dodgeThreatRed_ || !IsParryTraining())
 	{
-		hud_.ShowCallout("JUST DODGE");
+		hud_.ShowSuccess("JUST DODGE");
 		calledOut_ = true;
 	}
 
@@ -1239,6 +1271,7 @@ void TutorialScene::TriggerJustDodge()
 	context.intensity = dodgeTuning_.feedbackIntensity;
 	context.position = player_->GetPosition();
 	context.hasPosition = true;
+	context.semitones = success_.GetSemitones();
 	hitPlayer_.Play(justDodgeProfile_, context);
 
 	// 出来事を知らせる。ジャスト回避は「回避した」にも数える
@@ -1272,6 +1305,11 @@ float TutorialScene::GetCounterRemainingSec() const
 // ------------------------------------------------------------
 // パリィ
 // ------------------------------------------------------------
+AttackCueLead TutorialScene::GetCueLead() const
+{
+	return { parryTuning_.cueLeadSec, (std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec) };
+}
+
 void TutorialScene::UpdatePlayerParry(float dt)
 {
 	KCE::GameInput* input = KCE::GameInput::GetInstance();
@@ -1328,25 +1366,31 @@ void TutorialScene::ProcessParry()
 		d = length < kInputEpsilon ? Vector3{ 0.0f, 0.0f, 0.0f } : Vector3{ d.x / length, 0.0f, d.z / length };
 
 		// 先に崩してから演出を出す（フラッシュの戻り先の色が崩れ色になるように）
+		const bool perfect = timeToActive <= parryTuning_.perfectBeforeSec - parry_.GetStanceElapsed();
 		soldier.ApplyParryBreak(parryTuning_.soldierStaggerSec);
-		TriggerParrySuccess(soldier.GetGameObject(), d);
+		soldier.StartReaction(success_.MakeBreak(perfect ? SuccessFeedback::Break::Blow : SuccessFeedback::Break::Deflect, d));
+		TriggerParrySuccess({ soldier.GetGameObject(), soldier.GetPosition(), soldierTuning.bodyRadius }, d, perfect);
 	}
 }
 
-void TutorialScene::TriggerParrySuccess(KCE::GameObject* enemy, const Vector3& direction)
+void TutorialScene::TriggerParrySuccess(const SuccessFeedback::Target& target, const Vector3& direction, bool perfect)
 {
 	// 構えを後隙へ。反撃の窓が開く
 	parry_.OnSuccess();
-	hud_.ShowCallout("PARRY");
+	hud_.ShowSuccess(perfect ? "PERFECT PARRY" : "PARRY");
 	calledOut_ = true;
 
 	// 強いヒットストップ・白いフラッシュ・シェイク・振動
 	HitContext context;
-	context.attacker = enemy ? player_ : nullptr;
-	context.target = enemy;
+	context.attacker = target.object ? player_ : nullptr;
+	context.target = target.object;
+	context.position = SuccessFeedback::GetContactPoint(target, direction);
+	context.hasPosition = true;
 	context.direction = direction;
-	context.intensity = parryTuning_.feedbackIntensity;
-	hitPlayer_.Play(parryProfile_, context);
+	context.intensity = parryTuning_.feedbackIntensity * (perfect ? 1.0f : parryTuning_.earlyFeedbackScale);
+	context.hitStopSec = success_.PlayParry(target, context.position, direction, perfect);
+	context.semitones = success_.GetSemitones();
+	hitPlayer_.Play(perfect ? parryProfile_ : parryEarlyProfile_, context);
 
 	director_.Notify(TutorialEvent::Parry);
 	director_.Notify(TutorialEvent::Defend);
@@ -1596,11 +1640,15 @@ void TutorialScene::Draw3D()
 	rift_.DrawLines();
 	DrawGoalLines();
 	DrawCombatLines();
-	// 合図は、パリィとジャスト回避の窓の始まり（大きいほう）に出す。窓は練習用の値に差し替わっている
-	attackCue_.SetLeadSec((std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec));
+	// 金は「光ってから押せばぎりぎり」、赤はジャスト回避の窓の始まりに出す。窓は練習用の値に差し替わっている
+	attackCue_.SetLead(GetCueLead());
 	attackCue_.BeginDraw();
-	soldiers_.DrawCue(attackCue_);
-	rushers_.DrawCue(attackCue_);
+	// 成功した瞬間は、予告の光を消して成功だけを見せる
+	if (!success_.HidesCues())
+	{
+		soldiers_.DrawCue(attackCue_);
+		rushers_.DrawCue(attackCue_);
+	}
 	DrawJustDodgeLines();
 	DrawParryLines();
 	playerModel_.DrawSlashTrail();
@@ -2031,6 +2079,12 @@ void TutorialScene::DrawDebugImGui()
 		attackCue_.GetTuning().DrawTuningImGui();
 		ImGui::PopID();
 	}
+	if (ImGui::CollapsingHeader("成功の演出（パリィ・ジャスト回避・反撃の1発目）"))
+	{
+		ImGui::PushID("success");
+		success_.GetTuning().DrawTuningImGui();
+		ImGui::PopID();
+	}
 	if (ImGui::CollapsingHeader("調整値（部屋・訓練用の敵・窓・スキップ）"))
 	{
 		tuning_.DrawTuningImGui();
@@ -2069,9 +2123,9 @@ void TutorialScene::UpdateHud()
 	}
 	// 攻撃が来ていたら「今！」を出す（敵は遅くしない。練習の予兆はもともと長い）。指示は敵の光の色に合わせる
 	const bool canAct = !dodge_.IsBusy() && !parry_.IsBusy();
-	const auto isNow = [this](float timeToActive)
+	const auto isNow = [lead = GetCueLead()](float timeToActive, bool parryable)
 	{
-		return timeToActive > 0.0f && timeToActive <= parryTuning_.windowBeforeSec;
+		return timeToActive > 0.0f && timeToActive <= lead.Get(parryable);
 	};
 	float timeToActive = 0.0f;
 	Vector3 a;
@@ -2079,14 +2133,14 @@ void TutorialScene::UpdateHud()
 	float radius = 0.0f;
 	for (size_t i = 0; canAct && i < soldiers_.GetSoldierCount(); ++i)
 	{
-		if (soldiers_.GetSoldier(i).GetThreat(soldiers_.GetTuning(), timeToActive, a, radius) && isNow(timeToActive))
+		if (soldiers_.GetSoldier(i).GetThreat(soldiers_.GetTuning(), timeToActive, a, radius) && isNow(timeToActive, true))
 		{
 			frame.defendCue = DefendCue::Parry;
 		}
 	}
 	for (size_t i = 0; canAct && i < rushers_.GetRusherCount(); ++i)
 	{
-		if (rushers_.GetRusher(i).GetThreat(rushers_.GetTuning(), timeToActive, a, b, radius) && isNow(timeToActive))
+		if (rushers_.GetRusher(i).GetThreat(rushers_.GetTuning(), timeToActive, a, b, radius) && isNow(timeToActive, false))
 		{
 			frame.defendCue = DefendCue::Dodge;
 		}

@@ -35,12 +35,12 @@ void CombatAudio::Finalize()
 	*this = CombatAudio{};
 }
 
-void CombatAudio::Update(float cueLeadSec)
+void CombatAudio::Update(const AttackCueLead& lead)
 {
 	UpdatePlayer();
-	UpdateEnemies(cueLeadSec);
+	UpdateEnemies(lead);
 	UpdateCompanion();
-	UpdateBoss(cueLeadSec);
+	UpdateBoss(lead);
 }
 
 void CombatAudio::UpdatePlayer()
@@ -69,7 +69,7 @@ void CombatAudio::UpdatePlayer()
 	}
 }
 
-void CombatAudio::UpdateEnemies(float cueLeadSec)
+void CombatAudio::UpdateEnemies(const AttackCueLead& lead)
 {
 	if (sources_.soldiers)
 	{
@@ -80,7 +80,7 @@ void CombatAudio::UpdateEnemies(float cueLeadSec)
 			KCE::Vector3 center;
 			float radius = 0.0f;
 			const bool threat = soldier.GetThreat(sources_.soldiers->GetTuning(), timeToHit, center, radius);
-			UpdateCue(soldierWatches_[i], threat && IsInCueWindow(timeToHit, cueLeadSec));
+			UpdateCue(soldierWatches_[i], threat && IsInCueWindow(timeToHit, lead.Get(true)));
 			UpdateDeath(soldierWatches_[i], soldier.GetState() == NoiseSoldier::State::Dead);
 		}
 	}
@@ -94,7 +94,7 @@ void CombatAudio::UpdateEnemies(float cueLeadSec)
 			KCE::Vector3 end;
 			float radius = 0.0f;
 			const bool threat = rusher.GetThreat(sources_.rushers->GetTuning(), timeToHit, start, end, radius);
-			UpdateCue(rusherWatches_[i], threat && IsInCueWindow(timeToHit, cueLeadSec));
+			UpdateCue(rusherWatches_[i], threat && IsInCueWindow(timeToHit, lead.Get(sources_.rushers->GetTuning().parryable)));
 			UpdateDeath(rusherWatches_[i], rusher.GetState() == RushEnemy::State::Dead);
 		}
 	}
@@ -108,7 +108,7 @@ void CombatAudio::UpdateEnemies(float cueLeadSec)
 			KCE::Vector3 end;
 			float radius = 0.0f;
 			const bool threat = shooter.GetThreat(sources_.shooters->GetTuning(), timeToHit, start, end, radius);
-			UpdateCue(shooterWatches_[i], threat && IsInCueWindow(timeToHit, cueLeadSec));
+			UpdateCue(shooterWatches_[i], threat && IsInCueWindow(timeToHit, lead.Get(sources_.shooters->GetTuning().parryable)));
 			UpdateDeath(shooterWatches_[i], shooter.GetState() == ShooterEnemy::State::Dead);
 		}
 	}
@@ -129,7 +129,7 @@ void CombatAudio::UpdateCompanion()
 	lastAssistCooldown_ = cooldown;
 }
 
-void CombatAudio::UpdateBoss(float cueLeadSec)
+void CombatAudio::UpdateBoss(const AttackCueLead& lead)
 {
 	if (!sources_.boss)
 	{
@@ -149,7 +149,9 @@ void CombatAudio::UpdateBoss(float cueLeadSec)
 	KCE::Vector3 end;
 	float radius = 0.0f;
 	const bool threat = active && boss.GetThreat(timeToHit, start, end, radius);
-	UpdateCue(bossWatch_, threat && IsInCueWindow(timeToHit, cueLeadSec));
+	const BossAttackDef* def = boss.GetCurrentAttack();
+	// 光と同じ条件で鳴らす
+	UpdateCue(bossWatch_, threat && boss.CanShowSignal(lead.parryMarginMeters) && IsInCueWindow(boss.GetTimeToPlayer(timeToHit), lead.Get(def && def->parryable)));
 
 	if (!playBattleBgm_)
 	{

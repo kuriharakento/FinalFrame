@@ -1,4 +1,5 @@
 #include "PlayerCombat.h"
+#include "MotionTempo.h"
 
 #include <algorithm>
 #include <cmath>
@@ -101,6 +102,8 @@ void PlayerCombat::Update(float dt, bool attackTriggered, const KCE::Vector3& mo
 		return;
 	}
 
+	lastDt_ = dt;
+
 	// 入力バッファ。押したら満タンにして、時間で減らす
 	bufferRemaining_ = (std::max)(0.0f, bufferRemaining_ - dt);
 	if (attackTriggered)
@@ -188,7 +191,14 @@ KCE::Vector3 PlayerCombat::GetAdvanceVelocity() const
 		return { 0.0f, 0.0f, 0.0f };
 	}
 	const ComboStepTuning& step = GetStep();
-	const float speed = advanceDistance_ / (std::max)(step.activeSec, kMinDuration);
+	const float activeSec = (std::max)(step.activeSec, kMinDuration);
+	float speed = advanceDistance_ / activeSec;
+	if (lastDt_ > kMinDuration)
+	{
+		// 踏み込みは最初に一気に出る。1フレームで進む距離から速さを出すので、合計の距離はずれない
+		const float moved = MotionTempo::EaseOut((timer_ + lastDt_) / activeSec) - MotionTempo::EaseOut(timer_ / activeSec);
+		speed = MotionTempo::Mix(speed, advanceDistance_ * moved / lastDt_, step.tempo);
+	}
 	return direction_ * speed;
 }
 

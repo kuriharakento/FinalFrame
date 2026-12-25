@@ -560,6 +560,7 @@ void ShooterEnemy::ApplyMotion(const ShooterEnemyTuning& tuning)
 		recoil_.Reset();
 	}
 	recoil_.Apply(*object_, tuning.recoil, state_ == State::Telegraph);
+	EnemyMotion::ApplyReactionPose(*object_, recoil_.GetPose(), kShooterEnemyPoses);
 }
 
 bool ShooterEnemy::ConsumePlayerHit(Vector3& outDirection)

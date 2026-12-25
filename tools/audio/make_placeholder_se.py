@@ -60,6 +60,9 @@ def synth(name, seed):
         return mix((noise(0.42, 300, 2600, 0.45, seed), 1.0), (tone(0.42, 420, 90, 3), 0.35))
     if "swing" in name:
         return mix((noise(0.22, 900 * rise, 4200, 0.4, seed), 1.0))
+    if "deflect" in name:
+        # 硬くて響かない音。パリィより低く、すぐ消す
+        return mix((tone(0.2, 430, 410, 9, METAL), 1.0), (tone(0.12, 150, 90, 6), 0.7), (noise(0.04, 4000, 1500, 0.02, seed), 0.6))
     if "parry" in name:
         return mix((tone(0.7, 1250, 1230, 5, METAL), 1.0), (noise(0.09, 6000, 3000, 0.02, seed), 0.8))
     if "low" in name or "boom" in name:

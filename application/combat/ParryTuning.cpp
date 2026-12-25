@@ -9,6 +9,7 @@ ParryTuning::ParryTuning()
 	Register("windowBeforeSec", &windowBeforeSec);
 	Register("windowAfterSec", &windowAfterSec);
 	Register("perfectBeforeSec", &perfectBeforeSec);
+	Register("cueLeadSec", &cueLeadSec);
 	Register("rangeMarginMeters", &rangeMarginMeters);
 	Register("rusherReachMeters", &rusherReachMeters);
 	Register("cueSlowScale", &cueSlowScale);

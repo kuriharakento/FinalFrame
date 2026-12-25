@@ -9,6 +9,7 @@
 #include "math/Vector3.h"
 
 class AttackCue;
+struct AttackCueLead;
 class BossAttackTable;
 class ComboTuning;
 class DodgeTuning;
@@ -119,7 +120,7 @@ private:
 	// --- 時間軸 ---
 	bool BuildTimeline(const Selection& selection, Timeline& out) const;
 	void SetBandLength(const Selection& selection, size_t band, float length);
-	float GetLeadSec() const;
+	AttackCueLead GetLead() const;
 
 	// --- 状態（Undo・元の値・見比べ） ---
 	nlohmann::json Capture() const;

@@ -113,6 +113,14 @@ public:
 	void ApplyPlayerHit(int damage, float counterMultiplier, bool counterActive, HitContext context, const HitFeedbackProfile& profile);
 
 	/**
+	 * @brief 硬い体（Boss::IsHardened）に弾かれた演出だけを出す。ダメージも崩しゲージも入らない。
+	 * @param context 当たった位置と向き（target はこちらで差し替える）
+	 * @param recoilDirection ボスが傾く向き（ワールド）
+	 * @param recoilScale 攻撃の段ごとの、のけぞりの倍率。さらに deflectRecoilScale を掛ける
+	 */
+	void PlayDeflect(HitContext context, const KCE::Vector3& recoilDirection, float recoilScale);
+
+	/**
 	 * @brief お供の攻撃など、攻撃側が決まっていない当たり。
 	 * @param damage ダメージ（反撃の窓の倍率は掛けない）
 	 * @param context 演出の向き・強さ
@@ -192,6 +200,7 @@ private:
 		kProfileDown,
 		kProfileDefeat,
 		kProfileBurst,
+		kProfileDeflect,
 		kProfileCount,
 	};
 

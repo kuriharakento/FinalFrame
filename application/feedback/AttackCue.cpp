@@ -170,15 +170,17 @@ Vector4 AttackCue::AreaColor(bool parryable, float alpha) const
 	return Color(KindColor(parryable) * tuning_.areaBrightness, alpha);
 }
 
-void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vector3& ringCenter, float ringEndRadius, float timeToHit, bool parryable, float bodyScale) const
+void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vector3& ringCenter, float ringEndRadius, float timeToHit, bool parryable, float bodyScale, bool reachable) const
 {
 	if (!tuning_.enabled || timeToHit <= 0.0f)
 	{
 		return;
 	}
 
+	const float leadSec = lead_.Get(parryable);
+
 	// 縮む輪。当たる瞬間に、打撃の位置（ringEndRadius）へ縮み切る
-	if (tuning_.ringEnabled && timeToHit <= tuning_.ringSec)
+	if (reachable && tuning_.ringEnabled && timeToHit <= tuning_.ringSec)
 	{
 		const float k = std::clamp(timeToHit / (std::max)(tuning_.ringSec, kEpsilon), 0.0f, 1.0f);
 		const float radius = ringEndRadius + tuning_.ringStartExtra * k;
@@ -190,7 +192,7 @@ void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vec
 	}
 
 	// 窓の前に戻ったら、光を出し済みの目印を外す（次の窓でまた出すため）
-	if (timeToHit > leadSec_)
+	if (timeToHit > leadSec)
 	{
 		for (const void*& key : fired_)
 		{
@@ -199,6 +201,10 @@ void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vec
 				key = nullptr;
 			}
 		}
+		return;
+	}
+	if (!reachable)
+	{
 		return;
 	}
 
@@ -261,8 +267,8 @@ void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vec
 		}
 	}
 
-	// 十字の光は、窓の始まり（leadSec_）から signalSec のあいだだけ。一気に開いて、細りながら消える
-	const float u = (leadSec_ - timeToHit) / (std::max)(tuning_.signalSec, kEpsilon);
+	// 十字の光は、合図の時刻（leadSec）から signalSec のあいだだけ。一気に開いて、細りながら消える
+	const float u = (leadSec - timeToHit) / (std::max)(tuning_.signalSec, kEpsilon);
 	if (!tuning_.signalEnabled || u >= 1.0f)
 	{
 		return;

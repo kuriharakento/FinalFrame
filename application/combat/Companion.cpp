@@ -4,6 +4,7 @@
 #include <cmath>
 #include <numbers>
 
+#include "audio/SoundBoard.h"
 #include "combat/EnemyModel.h"
 #include "effects/particle/ParticleEffect.h"
 #include "feedback/HitFeedbackPlayer.h"
@@ -48,6 +49,9 @@ constexpr Vector3 kFlashRgb = { 9.0f, 8.0f, 6.0f };
 constexpr float kReactFlashSec = 0.25f;
 constexpr float kStrikeFlashSec = 0.22f;
 constexpr float kReadyFlashSec = 0.35f;
+// 連続成功で光る長さ（秒）と、鳴き声の高さ（半音）
+constexpr float kCheerFlashSec = 0.6f;
+constexpr float kCheerSemitones = 5.0f;
 // 光の戻り方。ヒットフラッシュの Smooth と同じ、なめらかに戻る
 constexpr float kFlashFadePower = 2.0f;
 // 戦闘の出入りで光の強さが変わる速さ
@@ -241,6 +245,7 @@ void Companion::Reset(const Vector3& playerPosition)
 	}
 	cooldownRemaining_ = 0.0f;
 	sinceReact_ = 1000.0f;
+	sinceCheer_ = 1000.0f;
 	sinceShock_ = 1000.0f;
 	sinceStrike_ = 1000.0f;
 	sinceReady_ = 1000.0f;
@@ -433,6 +438,7 @@ void Companion::UpdateRealTime(float realDt)
 		sinceReady_ = 0.0f;
 	}
 	sinceReact_ += realDt;
+	sinceCheer_ += realDt;
 	sinceShock_ += realDt;
 	sinceStrike_ += realDt;
 	haloAngle_ = std::fmod(haloAngle_ + kHaloSpinSpeed * realDt, kTwoPi);
@@ -457,6 +463,13 @@ void Companion::UpdateRetreat(float realDt)
 		}
 		ClampToArena();
 	}
+}
+
+void Companion::Cheer(float semitones)
+{
+	sinceCheer_ = 0.0f;
+	body_.PlayEmote(CompanionEmote::Joy);
+	SoundBoard::GetInstance().Play("companion_assist", 1.0f, kCheerSemitones + semitones);
 }
 
 void Companion::OnParrySuccess()
@@ -777,7 +790,7 @@ void Companion::ApplyVisual(float realDt)
 	{
 		return since < duration ? std::pow(1.0f - since / duration, kFlashFadePower) : 0.0f;
 	};
-	const float flashMix = (std::max)({ flash(sinceReact_, kReactFlashSec), flash(sinceStrike_, kStrikeFlashSec), flash(sinceReady_, kReadyFlashSec) });
+	const float flashMix = (std::max)({ flash(sinceReact_, kReactFlashSec), flash(sinceStrike_, kStrikeFlashSec), flash(sinceReady_, kReadyFlashSec), flash(sinceCheer_, kCheerFlashSec) });
 	if (flashMix > 0.0f)
 	{
 		color = Mix(color, { kFlashRgb.x, kFlashRgb.y, kFlashRgb.z, 1.0f }, flashMix);

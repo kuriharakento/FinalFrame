@@ -76,11 +76,26 @@ public:
 };
 
 /**
+ * @brief 合図を出す時刻（当たるまでの秒）。光・音・ボタン表示で同じ値を使う。
+ */
+struct AttackCueLead
+{
+	// 金（パリィできる攻撃）
+	float parrySec = 0.3f;
+	// 赤（回避だけの攻撃）
+	float dodgeSec = 0.3f;
+	// パリィが届く余白（自機の半径 + rangeMarginMeters。m）。ボスの金の合図は、この外なら出さない
+	float parryMarginMeters = 0.0f;
+
+	float Get(bool parryable) const { return parryable ? parrySec : dodgeSec; }
+};
+
+/**
  * @brief 敵の攻撃の「いつ・どこ」を見せる共通部品。線（LineManager）だけで描く。
  *
  * - 金はパリィできる攻撃、赤は回避だけの攻撃。光の形も変える（金は「＋」、赤は「×」）
  * - 敵が毎フレーム「当たるまであと何秒か」と範囲を渡す。ここは面を並べて、半透明のパスで描くだけ
- * - 合図は、パリィとジャスト回避の窓の始まり（SetLeadSec）で出る。敵の時計の秒で測るので、スロー中も窓と同じ速さで進む
+ * - 合図は、金と赤で別の時刻（SetLead）に出る。敵の時計の秒で測るので、スロー中も窓と同じ速さで進む
  * - 避けられた・パリィされた攻撃は、敵側が描かない（GetThreat が false になる）
  * - 毎フレームの確保はしない（面は Initialize で作った枠を使い回す。足りない分は出さない）
  */
@@ -106,10 +121,11 @@ public:
 	void SetCamera(const KCE::Camera* camera) { camera_ = camera; }
 
 	/**
-	 * @brief 合図を出す時刻（当たるまでの秒）。パリィとジャスト回避の窓の始まりの、大きいほうを渡す。
-	 * @param leadSec 秒。毎フレーム渡してよい（ImGui で窓を変えても追いつく）
+	 * @brief 合図を出す時刻を渡す。
+	 * @param lead 金と赤の時刻。毎フレーム渡してよい（ImGui で窓を変えても追いつく）
 	 */
-	void SetLeadSec(float leadSec) { leadSec_ = leadSec; }
+	void SetLead(const AttackCueLead& lead) { lead_ = lead; }
+	const AttackCueLead& GetLead() const { return lead_; }
 
 	/**
 	 * @brief 合図（十字の光）と、縮む輪を並べる。火花は窓の始まりに1回だけ出す。
@@ -120,8 +136,9 @@ public:
 	 * @param timeToHit 当たるまでの秒（敵の時計）。0 以下は何も出さない
 	 * @param parryable パリィできる攻撃なら金、できなければ赤
 	 * @param bodyScale 体の大きさの倍率（ボスなど）。光の大きさと、手前へ出す距離に掛かる
+	 * @param reachable false なら光も輪も出さない。次の光のための目印の片付けだけする
 	 */
-	void DrawSignal(const void* owner, const KCE::Vector3& markBase, const KCE::Vector3& ringCenter, float ringEndRadius, float timeToHit, bool parryable, float bodyScale = 1.0f) const;
+	void DrawSignal(const void* owner, const KCE::Vector3& markBase, const KCE::Vector3& ringCenter, float ringEndRadius, float timeToHit, bool parryable, float bodyScale = 1.0f, bool reachable = true) const;
 
 	/**
 	 * @brief 足元の円形の範囲。外周は常に、内側は progress に応じて中心から塗られる。
@@ -172,8 +189,8 @@ private:
 	AttackCueTuning tuning_;
 	// 所有しない（CameraManager）
 	const KCE::Camera* camera_ = nullptr;
-	float leadSec_ = 0.3f;
-	// 光を出し済みの敵の目印。窓の前（timeToHit が leadSec_ より大きい）に戻ったら外す。ポインタは比べるだけ
+	AttackCueLead lead_;
+	// 光を出し済みの敵の目印。窓の前（timeToHit が合図の時刻より大きい）に戻ったら外す。ポインタは比べるだけ
 	static constexpr size_t kMaxFired = 32;
 	mutable std::array<const void*, kMaxFired> fired_{};
 	mutable std::array<Pool, kShapeCount> pools_;

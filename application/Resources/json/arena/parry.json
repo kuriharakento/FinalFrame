@@ -1,10 +1,11 @@
 {
-  "stanceSec": 0.3,
+  "stanceSec": 0.42,
   "whiffRecoverySec": 0.4,
   "successRecoverySec": 0.1,
   "windowBeforeSec": 0.25,
   "windowAfterSec": 0.1,
-  "perfectBeforeSec": 0.2,
+  "perfectBeforeSec": 0.46,
+  "cueLeadSec": 0.4,
   "rangeMarginMeters": 1.6,
   "rusherReachMeters": 5.5,
   "soldierStaggerSec": 1.6,

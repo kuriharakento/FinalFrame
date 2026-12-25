@@ -41,6 +41,8 @@ struct ComboStepTuning
 	float recoilScale = 1.0f;
 	// 当たった所に残す、斬った向きの線の長さ（m）
 	float slashLength = 2.4f;
+	// 動きの緩急の強さ。0 で一定の速さ、1 で「構えて止まる・一瞬で振る・振り切って止まる」。技の長さと判定は変えない
+	float tempo = 0.0f;
 };
 
 /**

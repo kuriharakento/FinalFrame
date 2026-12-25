@@ -134,7 +134,7 @@ void HitFeedbackPlayer::Play(const HitFeedbackProfile& profile, const HitContext
 	PlayChroma(profile, scale);
 	if (!profile.soundName.empty())
 	{
-		SoundBoard::GetInstance().Play(profile.soundName, kMinSoundVolumeScale + (1.0f - kMinSoundVolumeScale) * scale);
+		SoundBoard::GetInstance().Play(profile.soundName, kMinSoundVolumeScale + (1.0f - kMinSoundVolumeScale) * scale, context.semitones);
 	}
 }
 
@@ -144,7 +144,7 @@ namespace
 void BurstStyle(const std::string& name, float& size, CyberBurst::Tone& tone)
 {
 	const auto has = [&name](const char* key) { return name.find(key) != std::string::npos; };
-	tone = has("parry") ? CyberBurst::Tone::Guard : (has("boss") ? CyberBurst::Tone::Break : CyberBurst::Tone::Hit);
+	tone = has("deflect") ? CyberBurst::Tone::Hard : has("parry") ? CyberBurst::Tone::Guard : (has("boss") ? CyberBurst::Tone::Break : CyberBurst::Tone::Hit);
 	size = has("boss") ? 2.2f : has("parry") ? 1.1f : has("strong") ? 1.0f : has("just") ? 0.9f : has("weak") ? 0.5f : 0.7f;
 }
 } // namespace

@@ -92,6 +92,8 @@ public:
 	 * @param strength 強さの倍率
 	 */
 	void StartRecoil(const KCE::Vector3& direction, float strength) { recoil_.Start(direction, strength); }
+	/** @brief パリィや空振りで、体を大きく崩す（見た目だけ。状態は変えない） */
+	void StartReaction(const EnemyMotion::Reaction& reaction) { recoil_.StartReaction(reaction); }
 
 	/** @brief 隠して枠を空ける。フラッシュ中なら先に止める */
 	void Despawn(HitFeedbackPlayer& feedback);
@@ -132,6 +134,26 @@ public:
 	 * @return 突進以外は timeToActive をそのまま返す
 	 */
 	float GetTimeToContact(float timeToActive, float distance) const;
+	/**
+	 * @brief プレイヤーに届くまでの秒（敵の時計）。合図はパリィの判定と同じこの時刻に合わせる。
+	 * @param timeToActive GetThreat で得た秒
+	 * @return 突進がもうプレイヤーを通り過ぎていたら timeToActive をそのまま返す
+	 */
+	float GetTimeToPlayer(float timeToActive) const;
+
+	/**
+	 * @brief 今の打撃が、余白つきでプレイヤーに今届く位置か。パリィの成立の判定に使う。
+	 * @param playerPosition プレイヤーの位置
+	 * @param margin 範囲に足す余白（m）
+	 * @return 脅威が無ければ false
+	 */
+	bool IsThreatInReach(const KCE::Vector3& playerPosition, float margin) const;
+	/**
+	 * @brief 「今だ」の合図（光・輪・音）を出してよいか。金はパリィが届くときだけ、赤はいつでも。
+	 *        連撃は踏み込んだ先で見る（踏み込みの途中で光ると、押すのが間に合わない）。
+	 * @param parryMargin パリィが届く余白（m）
+	 */
+	bool CanShowSignal(float parryMargin) const;
 
 	/** @brief 今の攻撃の表の行。攻撃中でなければ nullptr（所有しない。表が生きている間だけ有効） */
 	const BossAttackDef* GetCurrentAttack() const;
@@ -175,6 +197,8 @@ public:
 	bool IsAlive() const { return state_ != State::Inactive && state_ != State::Defeated; }
 	bool IsDefeated() const { return state_ == State::Defeated; }
 	bool IsDown() const { return state_ == State::Down; }
+	/** @brief 赤い技の溜めで体が硬いか。普通の攻撃は弾かれる。もう避けられた技なら硬くない */
+	bool IsHardened() const;
 	/** @brief ダウン中で、復帰の予兆（色の変化）の区間か */
 	bool IsRiseWarning() const;
 	/** @brief ダウンに入ってからの秒（ダウン中のみ。それ以外は 0） */
@@ -252,6 +276,8 @@ private:
 	size_t GetCurrentStrike() const;
 	size_t GetStrikeCount(const BossAttackDef& def) const;
 	KCE::Vector3 GetStrikeCenter(const BossAttackDef& def) const;
+	/** @brief 連撃の次の打撃までに、あとどれだけ踏み込むか（m） */
+	float GetRemainingLunge(const BossAttackDef& def, float timeToActive) const;
 	void LaunchWaves(const BossAttackDef& def);
 	void UpdateWaves(float rawDt);
 	void DeactivateWave(Wave& wave);
@@ -262,6 +288,32 @@ private:
 	void UpdateMawColor();
 	/** @brief 技ごとの構えと打ち終わりのモデルに差し替える */
 	void UpdatePose();
+	/** @brief 緩急つきの技で使う腕の形 */
+	enum class TempoPose
+	{
+		Base,   // 普段
+		Windup, // 技ごとの構え
+		Strike, // 打ち終わり
+	};
+	/** @brief 緩急つきの技の体の形。毎フレーム、状態と時間から作る */
+	struct TempoShape
+	{
+		// 普段の体に掛ける大きさ
+		KCE::Vector3 ratio = { 1.0f, 1.0f, 1.0f };
+		// 浮く高さ（m）
+		float lift = 0.0f;
+		// 体の傾き（ラジアン。正で前のめり）
+		float lean = 0.0f;
+		TempoPose pose = TempoPose::Base;
+	};
+	/** @brief 今の技の緩急の強さ（0〜1）。技の外と、弾かれた後は 0 */
+	float GetAttackTempo() const;
+	/** @brief 緩急つきの形を作る。GetAttackTempo が 0 より大きいときだけ呼ぶ */
+	TempoShape MakeTempoShape() const;
+	TempoShape MakeRushShape(float progress) const;
+	TempoShape MakeSlamShape(float progress, float release) const;
+	TempoShape MakeComboShape(const BossAttackDef& def, float progress, float release) const;
+	TempoShape MakeWaveShape(const BossAttackDef& def, float progress, float release) const;
 	/** @brief 構えの形への入り具合（0〜1）。予兆の前半で決まる */
 	float GetWindupAmount() const;
 	float TelegraphProgress() const;
@@ -294,9 +346,13 @@ private:
 	// 今の攻撃（表の行の番号）と、直前の攻撃
 	int currentAttack_ = -1;
 	int lastAttack_ = -1;
+	// 歩きの今の速度。重さを付けるために、狙いの速度へ遅れて近づける
+	KCE::Vector3 moveVelocity_ = { 0.0f, 0.0f, 0.0f };
 	int forcedAttack_ = -1;
 	// 打撃ごとの記録。passed = 時間が過ぎた、negated = 避けられた・パリィされた
 	std::array<bool, kMaxStrikes> strikePassed_{};
+	// プレイヤーへの水平のずれ（Update で毎フレーム取り直す）
+	KCE::Vector3 toPlayer_ = { 0.0f, 0.0f, 0.0f };
 	std::array<bool, kMaxStrikes> strikeNegated_{};
 	// 直近の打撃からの秒（見た目のパルス用）
 	float sinceStrike_ = 1000.0f;

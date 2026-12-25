@@ -121,6 +121,8 @@ private:
 	size_t stepIndex_ = 0;
 	// 今の段階に入ってからの経過秒
 	float timer_ = 0.0f;
+	// 直前の Update の経過秒。前進の距離を1フレーム分で測るのに使う
+	float lastDt_ = 0.0f;
 	// 入力バッファの残り秒。0 より大きいあいだ「押された」扱い
 	float bufferRemaining_ = 0.0f;
 	KCE::Vector3 direction_ = { 0.0f, 0.0f, 1.0f };

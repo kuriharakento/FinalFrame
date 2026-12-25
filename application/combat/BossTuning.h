@@ -51,6 +51,16 @@ public:
 	// ダウン中に受けるダメージの倍率。反撃の倍率とは掛け合わせず、大きいほうを使う
 	float downDamageMultiplier = 1.5f;
 
+	// --- 赤い技の溜め（体が硬くなって、普通の攻撃を弾く） ---
+	// 弾くかどうか。切ると、赤い溜めも普通に斬れる
+	bool hardenEnabled = true;
+	// 固まった瞬間の光が消えるまで（秒）
+	float hardenFlashSec = 0.18f;
+	// 弾いたときの、のけぞりに掛ける倍率（見た目だけ。通常の攻撃より小さくする）
+	float deflectRecoilScale = 0.45f;
+	// 弾いた演出（hit/boss_deflect.json）の強さ（0〜1）
+	float deflectFeedbackIntensity = 1.0f;
+
 	// --- フェーズ ---
 	// 体力がこの割合以下になったら、フェーズ2へ入る
 	float phase2HpRatio = 0.5f;
@@ -85,4 +95,12 @@ public:
 
 	// 斬られたときの、のけぞり（見た目だけ）
 	EnemyMotion::RecoilTuning recoil = { 11.0f, 0.07f, 0.32f, 0.4f };
+
+	// 動きの緩急の強さ。0 で今までの一定の動き、1 で「溜めて止まる・一気に出る・止まってから戻る」。当たる瞬間は変えない
+	float rushTempo = 0.0f;
+	float slamTempo = 0.0f;
+	float comboTempo = 0.0f;
+	float waveTempo = 0.0f;
+	// 歩きの重さ。1 でゆっくり動き出して、滑って止まる
+	float moveTempo = 0.0f;
 };

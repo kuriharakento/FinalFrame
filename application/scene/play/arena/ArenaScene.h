@@ -35,6 +35,7 @@
 #include "feedback/EnemyAttackFx.h"
 #include "feedback/HitFeedbackPlayer.h"
 #include "feedback/HitFeedbackProfile.h"
+#include "feedback/SuccessFeedback.h"
 #include "feedback/SwordLight.h"
 #include "ui/GameHud.h"
 #include "ui/MenuOverlay.h"
@@ -191,26 +192,31 @@ private:
 	/** @brief 無敵の最中に、敵の攻撃の窓が重なっていたらジャスト回避にする */
 	void ProcessJustDodge();
 
-	/** @brief ジャスト回避が成立した。スロー・ズーム・ヒット演出・反撃の窓を始める */
-	void TriggerJustDodge();
+	/**
+	 * @brief ジャスト回避が成立した。スロー・ズーム・ヒット演出・反撃の窓を始める。
+	 * @param target 攻撃をかわした敵（いちばん近いもの）
+	 */
+	void TriggerJustDodge(const SuccessFeedback::Target& target);
 
 	/** @brief ジャスト回避の窓の可視化と、成立の演出（輪）を線で描く */
 	void DrawJustDodgeLines() const;
 
 	/** @brief パリィの入力・状態を進める。構えの開始と、攻撃を始められるかの制限もここで決める */
 	void UpdatePlayerParry(float dt);
+	/** @brief 攻撃の合図を出す時刻。光・音・ボタン表示で共用 */
+	AttackCueLead GetCueLead() const;
 
 	/** @brief 構えの最中に、敵の攻撃の窓が重なっていたらパリィ成立にする */
 	void ProcessParry();
 
 	/**
 	 * @brief パリィが成立した。後隙・反撃の窓・ヒット演出を始める。
-	 * @param enemy 受け止めた敵。所有しない。nullptr なら敵への演出（フラッシュ・ヒットストップ・ノックバック）なし
+	 * @param target 受け止めた敵。object が nullptr なら敵への演出（フラッシュ・ヒットストップ・ノックバック）なし
 	 * @param direction プレイヤーから敵への向き（水平）。ゼロなら向きなし
 	 * @param perfect ぎりぎりで受けたか。早めの構えなら false で、報酬も演出も小さい
-	 * @param contactPosition 受け止めた場所。弾のように、敵の体から離れた所で受けたときに渡す（enemy は nullptr にする）
+	 * @param contactPosition 受け止めた場所。弾のように、敵の体から離れた所で受けたときに渡す（target.object は nullptr にする）
 	 */
-	void TriggerParrySuccess(KCE::GameObject* enemy, const KCE::Vector3& direction, bool perfect, const KCE::Vector3* contactPosition = nullptr);
+	void TriggerParrySuccess(const SuccessFeedback::Target& target, const KCE::Vector3& direction, bool perfect, const KCE::Vector3* contactPosition = nullptr);
 
 	/** @brief 撃ち返した弾が射撃型に当たっていたら、ダメージとヒット演出を出す */
 	void ProcessReflectedBolts();
@@ -338,6 +344,13 @@ private:
 	HitFeedbackProfile parryProfile_;
 	static constexpr size_t kParryPathLength = 128;
 	std::array<char, kParryPathLength> parryPath_{};
+	// 早めに受けたときの、軽い演出。JSON は hit/parry_early.json
+	HitFeedbackProfile parryEarlyProfile_;
+	// 成功した瞬間の演出（世界の色・カメラ・残像・反撃の1発目）
+	SuccessFeedback success_;
+	// 回避を始めた位置と向き。ジャスト回避の残像を置く
+	KCE::Vector3 dodgeFrom_ = { 0.0f, 0.0f, 0.0f };
+	float dodgeFromYaw_ = 0.0f;
 	// 色を切り替えるために、前フレームのパリィの段階を覚えておく
 	ParryPhase lastParryPhase_ = ParryPhase::Idle;
 	// 前フレームの後隙が空振りのものだったか（色の切り替え用）

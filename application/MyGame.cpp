@@ -31,6 +31,7 @@
 #include "time/TimeManager.h"
 #include "feedback/FrameCut.h"
 #include "feedback/GameClockNames.h"
+#include "feedback/SuccessLook.h"
 
 namespace KCE
 {
@@ -146,6 +147,8 @@ void MyGame::Initialize()
 
 	// 必殺で止めた世界を斬るパス。ポストプロセスより前に置いて、斬り口をブルームで光らせる
 	GetRenderPipeline()->InsertPassAfter("DepthOfField", std::make_unique<FrameCutPass>());
+	// パリィと回避の成功の色と亀裂。FrameCut より前に描く
+	GetRenderPipeline()->InsertPassAfter("DepthOfField", std::make_unique<SuccessLookPass>());
 
 	// アクション入力の初期化。シーンの初期化でロックを掛けられるよう先にやる
 	GameInput::GetInstance()->Initialize();

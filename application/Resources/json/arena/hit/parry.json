@@ -1,6 +1,6 @@
 {
-  "hitStopAttackerSec": 0.18,
-  "hitStopTargetSec": 0.24,
+  "hitStopAttackerSec": 0.2,
+  "hitStopTargetSec": 0.2,
   "slowScale": 1.0,
   "slowDurationSec": 0.0,
   "shake": { "positionIntensity": 0.4, "rotationIntensity": 1.2, "duration": 0.35, "frequency": 28.0, "falloff": "EaseOutQuad", "directionBias": 0.6, "clock": "Real" },
@@ -8,7 +8,7 @@
   "flashDurationSec": 0.1,
   "flashFade": "Smooth",
   "flashUsesRealClock": true,
-  "knockbackSpeed": 7.0,
+  "knockbackSpeed": 11.0,
   "knockbackUpSpeed": 0.0,
   "vibrationLeft": 40000,
   "vibrationRight": 65535,
@@ -16,8 +16,8 @@
   "soundName": "parry",
   "particleName": "spark_parry",
   "ringParticleName": "ring_parry",
-  "chromaOffset": 12.0,
-  "chromaDurationSec": 0.3,
+  "chromaOffset": 0.0,
+  "chromaDurationSec": 0.0,
   "chromaCurve": "EaseOut",
   "intensityExponent": 1.0
 }

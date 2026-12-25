@@ -18,6 +18,10 @@ BossTuning::BossTuning()
 	Register("downSec", &downSec);
 	Register("riseWarnSec", &riseWarnSec);
 	Register("downDamageMultiplier", &downDamageMultiplier);
+	Register("hardenEnabled", &hardenEnabled);
+	Register("hardenFlashSec", &hardenFlashSec);
+	Register("deflectRecoilScale", &deflectRecoilScale);
+	Register("deflectFeedbackIntensity", &deflectFeedbackIntensity);
 	Register("phase2HpRatio", &phase2HpRatio);
 	Register("phase2SpeedScale", &phase2SpeedScale);
 	Register("phaseShiftSec", &phaseShiftSec);
@@ -35,4 +39,9 @@ BossTuning::BossTuning()
 	Register("recoilSquash", &recoil.squash);
 	Register("recoilSec", &recoil.sec);
 	Register("recoilGuardedRatio", &recoil.guardedRatio);
+	Register("rushTempo", &rushTempo);
+	Register("slamTempo", &slamTempo);
+	Register("comboTempo", &comboTempo);
+	Register("waveTempo", &waveTempo);
+	Register("moveTempo", &moveTempo);
 }

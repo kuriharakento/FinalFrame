@@ -230,6 +230,7 @@ constexpr char kParryPath[] = "json/arena/parry.json";
 constexpr char kParryEasyPath[] = "json/arena/parry_easy.json";
 constexpr char kPlayerModelPath[] = "json/arena/player_model.json";
 constexpr char kParryHitPath[] = "json/arena/hit/parry.json";
+constexpr char kParryEarlyHitPath[] = "json/arena/hit/parry_early.json";
 // 敵の攻撃の合図の調整値
 constexpr char kAttackCuePath[] = "json/arena/attack_cue.json";
 // 戦闘中の床の線の明るさ。攻撃の範囲と混ざらないように下げる
@@ -515,6 +516,8 @@ void ArenaScene::Initialize()
 	parry_.Reset();
 	strcpy_s(parryPath_.data(), kParryPathLength, kParryHitPath);
 	LoadHitFeedbackProfile(kParryHitPath, parryProfile_);
+	LoadHitFeedbackProfile(kParryEarlyHitPath, parryEarlyProfile_);
+	success_.Initialize(manager, &playerModel_);
 
 	// スキル
 	skillTuning_.Load("json/arena/skills.json");
@@ -607,6 +610,7 @@ void ArenaScene::OnFinalize()
 	dodge_.Reset();
 	parry_.Reset();
 	companion_.Finalize();
+	success_.Finalize();
 	playerModel_.Finalize();
 	ghosts_ = {};
 	nextGhost_ = 0;
@@ -699,10 +703,15 @@ void ArenaScene::CommonUpdate()
 	if (boss_.ConsumeCinematicStart())
 	{
 		justDodge_.Reset();
+		success_.Reset();
 	}
 	ApplyPlayerPose();
 	// スローと反撃の窓は実時間で進める
 	justDodge_.Update();
+	const float slowRange = (std::max)(1.0f - dodgeTuning_.enemySlowScale, kInputEpsilon);
+	const Vector3 position = player_->GetPosition();
+	success_.Update(KCE::RealClock().GetDeltaTime(), { position.x, position.y - kPlayerScale.y, position.z },
+		justDodge_.IsSlowActive() ? (1.0f - justDodge_.GetEnemyScale()) / slowRange : 0.0f, IsCounterActive());
 	// 撃破演出のスローは、ジャスト回避の更新のあとで倍率を上書きする
 	boss_.UpdateRealTime();
 	companion_.UpdateRealTime(KCE::RealClock().GetDeltaTime());
@@ -737,10 +746,11 @@ void ArenaScene::CommonUpdate()
 	}
 	else
 	{
+		playerModel_.SetHeavySwing(success_.IsCounterReady());
 		playerModel_.Update(dt, combat_, dodge_, parry_, std::sqrt(moveVelocity.x * moveVelocity.x + moveVelocity.z * moveVelocity.z));
 	}
 	UpdateSwordLight();
-	combatAudio_.Update((std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec));
+	combatAudio_.Update(GetCueLead());
 	UpdateHud();
 }
 
@@ -748,6 +758,7 @@ void ArenaScene::UpdateBossIntro()
 {
 	// 必殺の戻りと重なっても、止めた絵が残らないように
 	finalShow_.Stop();
+	success_.Reset();
 	KCE::GameInput* input = KCE::GameInput::GetInstance();
 	if (input->IsTriggered(KCE::GameAction::Primary) || input->IsTriggered(KCE::GameAction::Attack) || input->IsTriggered(KCE::GameAction::Dodge))
 	{
@@ -904,6 +915,7 @@ void ArenaScene::OpenPause()
 void ArenaScene::OpenResult(bool cleared)
 {
 	menuKind_ = MenuKind::Result;
+	success_.Reset();
 	resultScreen_.Open({ cleared, playSec_, parryCount_, justDodgeCount_, damageTaken_, hitsTaken_, usedEasyMode_, reachedLabel_ });
 	KCE::TimeManager::GetInstance().Pause(KCE::TimeManager::GetInstance().GameClock());
 	KCE::GameInput::GetInstance()->StopVibration();
@@ -1013,6 +1025,7 @@ void ArenaScene::StartEnding()
 {
 	endingPending_ = false;
 	clearResultPending_ = true;
+	success_.Reset();
 
 	// カメラは自機の手前に引いていく。戦える範囲から出なければ、柱や木には当たらない。
 	// ふだんは奥（+Z）の門と大樹を背にして、引く場所が足りないときは横を向く
@@ -1180,6 +1193,7 @@ void ArenaScene::UpdateFollowCamera(float dt)
 	// 回転の入力は実時間、プレイヤーへの追従の遅れはゲームの dt（ヒットストップ中は 0）で進める
 	cameraController_.Update(cameraTuning_, camera_, player_->GetPosition(), playerYaw_, dt, KCE::RealClock().GetDeltaTime(),
 		KCE::GameInput::GetInstance()->GetMoveVector());
+	success_.ApplyCamera(camera_);
 	finalShow_.ApplyCamera(camera_);
 }
 
@@ -1465,10 +1479,11 @@ void ArenaScene::ProcessPlayerAttackHits()
 
 	// 当てた相手ごとの演出。カメラの揺れと寄りは、1振りで何体に当てても最初の1回だけ
 	const Vector3 slashDirection = GetSlashDirection();
-	const auto makeContext = [&](const Vector3& enemyPosition, float bodyRadius)
+	const auto makeContext = [&](KCE::GameObject* enemy, const Vector3& enemyPosition, float bodyRadius)
 	{
 		HitContext context;
 		context.attacker = player_;
+		context.target = enemy;
 		context.direction = combat_.GetDirection();
 		context.intensity = intensity;
 		context.hitStopSec = step.hitStopSec;
@@ -1483,6 +1498,12 @@ void ArenaScene::ProcessPlayerAttackHits()
 		if (context.shakesCamera && camera_ && combat_.GetMoveIndex() == ComboTuning::kStepCount - 1)
 		{
 			camera_->StartZoom(comboTuning_.finisherZoomFovDegrees * kDegToRad, comboTuning_.finisherZoomSec);
+		}
+		// 成功のあとの最初の1発は、専用の大きな斬りにする
+		if (success_.IsCounterReady())
+		{
+			context.hitStopSec = success_.PlayCounter({ enemy, enemyPosition, bodyRadius }, context.position, slashDirection);
+			context.impactScale *= success_.GetTuning().counterShakeScale;
 		}
 		return context;
 	};
@@ -1519,9 +1540,8 @@ void ArenaScene::ProcessPlayerAttackHits()
 		{
 			continue;
 		}
-		soldier.StartRecoil(recoilDirection(soldier.GetPosition()), step.recoilScale);
-		HitContext context = makeContext(soldier.GetPosition(), enemyTuning.bodyRadius);
-		context.target = soldier.GetGameObject();
+		soldier.StartRecoil(recoilDirection(soldier.GetPosition()), step.recoilScale * success_.GetRecoilScale());
+		const HitContext context = makeContext(soldier.GetGameObject(), soldier.GetPosition(), enemyTuning.bodyRadius);
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
 		hud_.NotifyPlayerHit();
 		skills_.AddGauge(skillTuning_.gainHit);
@@ -1548,9 +1568,8 @@ void ArenaScene::ProcessPlayerAttackHits()
 		{
 			continue;
 		}
-		rusher.StartRecoil(recoilDirection(rusher.GetPosition()), step.recoilScale);
-		HitContext context = makeContext(rusher.GetPosition(), rushTuning.bodyRadius);
-		context.target = rusher.GetGameObject();
+		rusher.StartRecoil(recoilDirection(rusher.GetPosition()), step.recoilScale * success_.GetRecoilScale());
+		const HitContext context = makeContext(rusher.GetGameObject(), rusher.GetPosition(), rushTuning.bodyRadius);
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
 		hud_.NotifyPlayerHit();
 		skills_.AddGauge(skillTuning_.gainHit);
@@ -1571,9 +1590,8 @@ void ArenaScene::ProcessPlayerAttackHits()
 		{
 			continue;
 		}
-		shooter.StartRecoil(recoilDirection(shooter.GetPosition()), step.recoilScale);
-		HitContext context = makeContext(shooter.GetPosition(), shooterTuning.bodyRadius);
-		context.target = shooter.GetGameObject();
+		shooter.StartRecoil(recoilDirection(shooter.GetPosition()), step.recoilScale * success_.GetRecoilScale());
+		const HitContext context = makeContext(shooter.GetGameObject(), shooter.GetPosition(), shooterTuning.bodyRadius);
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
 		hud_.NotifyPlayerHit();
 		skills_.AddGauge(skillTuning_.gainHit);
@@ -1584,8 +1602,21 @@ void ArenaScene::ProcessPlayerAttackHits()
 	{
 		combat_.MarkHit(kBossHitIndex);
 		const Vector3 bossPosition = boss_.GetBoss().GetPosition();
-		const HitContext context = makeContext(bossPosition, boss_.GetTuning().bodyRadius);
-		boss_.GetBoss().StartRecoil(recoilDirection(bossPosition), step.recoilScale);
+		if (boss_.GetBoss().IsHardened())
+		{
+			// 赤い溜めの硬い体には通らない。反撃の1発目も使わせず、ゲージも連続ヒットも増やさない
+			HitContext context;
+			context.attacker = player_;
+			context.direction = combat_.GetDirection();
+			context.position = bossPosition - GetPushDirection(bossPosition) * (boss_.GetTuning().bodyRadius * kSlashMarkDepth);
+			context.position.y = (std::min)(bossPosition.y, kMaxSlashMarkHeight);
+			context.hasPosition = true;
+			context.shakesCamera = combat_.ConsumeCameraImpact();
+			boss_.PlayDeflect(context, recoilDirection(bossPosition), step.recoilScale);
+			return;
+		}
+		boss_.GetBoss().StartRecoil(recoilDirection(bossPosition), step.recoilScale * success_.GetRecoilScale());
+		const HitContext context = makeContext(boss_.GetBoss().GetGameObject(), bossPosition, boss_.GetTuning().bodyRadius);
 		boss_.ApplyPlayerHit(step.damage, GetCounterMultiplier(), IsCounterActive(), context, hitProfiles_[ResolveHitProfile(step.hitProfile)]);
 		hud_.NotifyPlayerHit();
 		skills_.AddGauge(skillTuning_.gainHit);
@@ -1609,6 +1640,8 @@ void ArenaScene::ProcessEnemyAttackHits()
 		playerStatus_->SetInvincibleTimer(comboTuning_.playerInvincibleSec);
 		damageTaken_ += damage;
 		++hitsTaken_;
+		success_.BreakStreak();
+		hud_.ResetCombo();
 		++hitsSinceDefend_;
 
 		// 殴られたら攻撃も回避も中断。見た目も戻す
@@ -1728,6 +1761,8 @@ void ArenaScene::UpdatePlayerDodge(float dt)
 		combat_.Reset();
 		parry_.Cancel();
 		dodge_.Start(direction);
+		dodgeFrom_ = player_->GetPosition();
+		dodgeFromYaw_ = playerYaw_;
 		ghostTimer_ = 0.0f;
 		SpawnGhost();
 	}
@@ -1827,6 +1862,16 @@ void ArenaScene::ProcessJustDodge()
 	const Vector3 p = player_->GetPosition();
 	const float margin = kPlayerRadius + dodgeTuning_.justMarginMeters;
 	bool success = false;
+	SuccessFeedback::Target target;
+	const auto succeed = [&](KCE::GameObject* object, const Vector3& position, float bodyRadius)
+	{
+		// 何体も同時にかわしたら、いちばん近い敵の空振りを見せる
+		if (!success || DistanceToSegmentXZ(p, position, position) < DistanceToSegmentXZ(p, target.position, target.position))
+		{
+			target = { object, position, bodyRadius };
+		}
+		success = true;
+	};
 
 	const NoiseSoldierTuning& soldierTuning = soldiers_.GetTuning();
 	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
@@ -1849,7 +1894,8 @@ void ArenaScene::ProcessJustDodge()
 			continue;
 		}
 		soldier.NegateCurrentAttack();
-		success = true;
+		soldier.StartReaction(success_.MakeBreak(SuccessFeedback::Break::Whiff, dodgeFrom_ - soldier.GetPosition()));
+		succeed(soldier.GetGameObject(), soldier.GetPosition(), soldierTuning.bodyRadius);
 	}
 
 	const RushEnemyTuning& rushTuning = rushers_.GetTuning();
@@ -1873,7 +1919,8 @@ void ArenaScene::ProcessJustDodge()
 			continue;
 		}
 		rusher.NegateCurrentAttack();
-		success = true;
+		rusher.StartReaction(success_.MakeBreak(SuccessFeedback::Break::Whiff, dodgeFrom_ - rusher.GetPosition()));
+		succeed(rusher.GetGameObject(), rusher.GetPosition(), rushTuning.bodyRadius);
 	}
 
 	const ShooterEnemyTuning& shooterTuning = shooters_.GetTuning();
@@ -1889,29 +1936,33 @@ void ArenaScene::ProcessJustDodge()
 		{
 			continue;
 		}
+		// 弾は体から離れているので、撃った敵は崩さない
 		shooter.NegateCurrentAttack();
-		success = true;
+		succeed(nullptr, a, shooterTuning.bodyRadius);
 	}
 
 	// ボス。表の justDodgeable が false の攻撃は対象外
 	if (boss_.ProcessJustDodge(p, margin, dodgeTuning_.justBeforeSec, dodgeTuning_.justAfterSec))
 	{
-		success = true;
+		Boss& boss = boss_.GetBoss();
+		boss.StartReaction(success_.MakeBreak(SuccessFeedback::Break::Whiff, dodgeFrom_ - boss.GetPosition()));
+		succeed(boss.GetGameObject(), boss.GetPosition(), boss_.GetTuning().bodyRadius);
 	}
 
 	if (success)
 	{
-		TriggerJustDodge();
+		TriggerJustDodge(target);
 	}
 }
 
-void ArenaScene::TriggerJustDodge()
+void ArenaScene::TriggerJustDodge(const SuccessFeedback::Target& target)
 {
 	justDodge_.Trigger();
 	++justDodgeCount_;
 	hitsSinceDefend_ = 0;
 	skills_.AddGauge(skillTuning_.gainJustDodge);
-	hud_.ShowCallout("JUST DODGE");
+	hud_.ShowSuccess("JUST DODGE");
+	success_.PlayJustDodge(target, dodgeFrom_, dodgeFromYaw_);
 
 	// 画面: FOV を一瞬寄せる（戻りは Camera 側）。ポストエフェクトは触らない
 	if (camera_ && dodgeTuning_.zoomFovDegrees != 0.0f && dodgeTuning_.zoomDurationSec > 0.0f)
@@ -1924,10 +1975,15 @@ void ArenaScene::TriggerJustDodge()
 	context.intensity = dodgeTuning_.feedbackIntensity;
 	context.position = player_->GetPosition();
 	context.hasPosition = true;
+	context.semitones = success_.GetSemitones();
 	hitPlayer_.Play(justDodgeProfile_, context);
 
 	// お供が反撃の窓の開始に合わせて援護する
 	companion_.OnJustDodge();
+	if (success_.IsStreak())
+	{
+		companion_.Cheer(success_.GetSemitones());
+	}
 }
 
 bool ArenaScene::IsCounterActive() const
@@ -1948,6 +2004,11 @@ float ArenaScene::GetCounterRemainingSec() const
 float ArenaScene::GetCounterRatio() const
 {
 	return (std::max)(justDodge_.GetCounterRatio(), parry_.GetCounterRatio());
+}
+
+AttackCueLead ArenaScene::GetCueLead() const
+{
+	return { parryTuning_.cueLeadSec, (std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec), kPlayerRadius + parryTuning_.rangeMarginMeters };
 }
 
 void ArenaScene::UpdatePlayerParry(float dt)
@@ -2016,7 +2077,9 @@ void ArenaScene::ProcessParry()
 		// 先に崩してから演出を出す（フラッシュの戻り先の色が崩れ色になるように）
 		const bool perfect = timeToActive <= perfectBeforeSec;
 		soldier.ApplyParryBreak(perfect ? parryTuning_.soldierStaggerSec : parryTuning_.earlySoldierStaggerSec);
-		TriggerParrySuccess(soldier.GetGameObject(), directionTo(soldier.GetPosition()), perfect);
+		const Vector3 direction = directionTo(soldier.GetPosition());
+		soldier.StartReaction(success_.MakeBreak(perfect ? SuccessFeedback::Break::Blow : SuccessFeedback::Break::Deflect, direction));
+		TriggerParrySuccess({ soldier.GetGameObject(), soldier.GetPosition(), soldierTuning.bodyRadius }, direction, perfect);
 	}
 
 	const RushEnemyTuning& rushTuning = rushers_.GetTuning();
@@ -2038,7 +2101,9 @@ void ArenaScene::ProcessParry()
 		}
 		const bool perfect = timeToActive <= perfectBeforeSec;
 		rusher.ApplyParryBreak(perfect ? parryTuning_.rusherRecoverySec : parryTuning_.earlyRusherRecoverySec);
-		TriggerParrySuccess(rusher.GetGameObject(), directionTo(rusher.GetPosition()), perfect);
+		const Vector3 direction = directionTo(rusher.GetPosition());
+		rusher.StartReaction(success_.MakeBreak(perfect ? SuccessFeedback::Break::Blow : SuccessFeedback::Break::Deflect, direction));
+		TriggerParrySuccess({ rusher.GetGameObject(), rusher.GetPosition(), rushTuning.bodyRadius }, direction, perfect);
 	}
 
 	// 射撃型。飛んでいる弾だけ受けられる。時間は撃った瞬間ではなく、弾が届く瞬間で測る
@@ -2058,7 +2123,7 @@ void ArenaScene::ProcessParry()
 		const bool perfect = timeToContact <= perfectBeforeSec;
 		const Vector3 contact = shooter.GetBoltPosition();
 		shooter.ReflectBolt(shooterTuning, perfect);
-		TriggerParrySuccess(nullptr, directionTo(contact), perfect, &contact);
+		TriggerParrySuccess({ nullptr, contact, shooterTuning.bodyRadius }, directionTo(contact), perfect, &contact);
 	}
 
 	// ボス。表の parryable が false の攻撃は受けられない。成立すると崩しゲージが溜まる
@@ -2068,36 +2133,42 @@ void ArenaScene::ProcessParry()
 	if (boss_.ProcessParry(p, margin, parryTuning_.windowBeforeSec, parryTuning_.windowAfterSec, perfectBeforeSec,
 		parryTuning_.earlyBossStaggerScale, bossDirection, bossObject, bossPerfect))
 	{
-		TriggerParrySuccess(bossObject, bossDirection, bossPerfect);
+		Boss& boss = boss_.GetBoss();
+		boss.StartReaction(success_.MakeBreak(bossPerfect ? SuccessFeedback::Break::Blow : SuccessFeedback::Break::Deflect, bossDirection));
+		TriggerParrySuccess({ bossObject, boss.GetPosition(), boss_.GetTuning().bodyRadius }, bossDirection, bossPerfect);
 	}
 }
 
-void ArenaScene::TriggerParrySuccess(KCE::GameObject* enemy, const Vector3& direction, bool perfect, const Vector3* contactPosition)
+void ArenaScene::TriggerParrySuccess(const SuccessFeedback::Target& target, const Vector3& direction, bool perfect, const Vector3* contactPosition)
 {
 	// 構えを後隙へ。反撃の窓が開く（重なったら始め直し）
 	parry_.OnSuccess(perfect);
 	++parryCount_;
 	hitsSinceDefend_ = 0;
 	skills_.AddGauge(skillTuning_.gainParry * (perfect ? 1.0f : parryTuning_.earlyGaugeScale));
-	hud_.ShowCallout(perfect ? "PERFECT PARRY" : "PARRY");
+	hud_.ShowSuccess(perfect ? "PERFECT PARRY" : "PARRY");
+	const Vector3 contact = contactPosition ? *contactPosition : SuccessFeedback::GetContactPoint(target, direction);
 
 	// 強いヒットストップ・白いフラッシュ・シェイク・振動。攻撃側はプレイヤー、被弾側は受け止めた敵
 	HitContext context;
-	context.attacker = enemy || contactPosition ? player_ : nullptr;
-	if (contactPosition)
-	{
-		context.position = *contactPosition;
-		context.hasPosition = true;
-	}
-	context.target = enemy;
+	context.attacker = target.object || contactPosition ? player_ : nullptr;
+	context.position = contact;
+	context.hasPosition = true;
+	context.target = target.object;
 	context.direction = direction;
 	context.intensity = parryTuning_.feedbackIntensity * (perfect ? 1.0f : parryTuning_.earlyFeedbackScale);
-	hitPlayer_.Play(parryProfile_, context);
+	context.hitStopSec = success_.PlayParry(target, contact, direction, perfect);
+	context.semitones = success_.GetSemitones();
+	hitPlayer_.Play(perfect ? parryProfile_ : parryEarlyProfile_, context);
 
 	// ぎりぎりのときだけ、お供も一緒に受け止めて連携の反撃へ入る
 	if (perfect)
 	{
 		companion_.OnParrySuccess();
+	}
+	if (success_.IsStreak())
+	{
+		companion_.Cheer(success_.GetSemitones());
 	}
 }
 
@@ -2224,14 +2295,14 @@ void ArenaScene::UpdateDefendAssist()
 {
 	const Vector3 p = player_->GetPosition();
 	const float margin = kPlayerRadius + parryTuning_.rangeMarginMeters;
-	// 敵の光と同じ時刻に出す。「ふつう」のパリィの窓だけだと、見てからでは間に合わない
-	const float leadSec = (std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec);
+	// 敵の光と同じ時刻に出す
+	const AttackCueLead lead = GetCueLead();
 	// 赤（回避だけ）と金が重なったら、赤の指示を優先する
 	bool gold = false;
 	bool red = false;
 	const auto consider = [&](bool parryable, float timeToActive, const Vector3& a, const Vector3& b, float radius)
 	{
-		if (timeToActive <= leadSec && timeToActive > 0.0f && DistanceToSegmentXZ(p, a, b) <= radius + margin)
+		if (timeToActive <= lead.Get(parryable) && timeToActive > 0.0f && DistanceToSegmentXZ(p, a, b) <= radius + margin)
 		{
 			(parryable ? gold : red) = true;
 		}
@@ -2264,7 +2335,10 @@ void ArenaScene::UpdateDefendAssist()
 	if (boss_.GetBoss().IsAlive() && boss_.GetBoss().GetThreat(timeToActive, a, b, radius))
 	{
 		const BossAttackDef* def = boss_.GetBoss().GetCurrentAttack();
-		consider(def && def->parryable, timeToActive, a, b, radius);
+		const bool parryable = def && def->parryable;
+		// 連撃は踏み込んだ先で届くかを見る。光と同じ条件にして、文字だけ遅れないようにする
+		const bool reachable = parryable && boss_.GetBoss().CanShowSignal(margin);
+		consider(parryable, boss_.GetBoss().GetTimeToPlayer(timeToActive), reachable ? p : a, reachable ? p : b, radius);
 	}
 	const bool canAct = !dodge_.IsBusy() && !parry_.IsBusy() && !skills_.IsBusy();
 	defendCue_ = !canAct ? DefendCue::None : red ? DefendCue::Dodge : gold ? DefendCue::Parry : DefendCue::None;
@@ -2443,6 +2517,7 @@ bool ArenaScene::StartFinalFrame()
 	parry_.Cancel();
 	combat_.SetStartBlocked(false);
 	justDodge_.Reset();
+	success_.Reset();
 	skills_.StartFinal();
 	playerModel_.PoseFinal(0.0f, true);
 	finalShow_.Start(p, focus, side, kArenaHalfSize, crowd);
@@ -2689,7 +2764,7 @@ void ArenaScene::UpdateEnemyDebug()
 	// G でボスをスポーン（いたら置き換え）
 	if (input->TriggerKey(DIK_G) && player_) { boss_.Spawn(player_->GetPosition()); }
 	// 敵がいなくても、パリィの演出だけ試せる
-	if (input->TriggerKey(DIK_P)) { TriggerParrySuccess(nullptr, { 0.0f, 0.0f, 0.0f }, true); }
+	if (input->TriggerKey(DIK_P) && player_) { TriggerParrySuccess({ nullptr, player_->GetPosition() }, { 0.0f, 0.0f, 0.0f }, true); }
 	if (input->TriggerKey(DIK_H) && playerStatus_)
 	{
 		playerStatus_->SetMaxHp(comboTuning_.playerMaxHp);
@@ -2881,12 +2956,12 @@ void ArenaScene::DrawComboBranchLines() const
 void ArenaScene::DrawAttackCues()
 {
 	// 必殺の時間停止では合図も止まったまま残るので、見せ場の間は出さない
-	if (skills_.GetPhase() == PlayerSkills::Phase::Final)
+	if (skills_.GetPhase() == PlayerSkills::Phase::Final || success_.HidesCues())
 	{
 		return;
 	}
-	// 合図は、パリィとジャスト回避の窓の始まり（大きいほう）に出す
-	attackCue_.SetLeadSec((std::max)(parryTuning_.windowBeforeSec, dodgeTuning_.justBeforeSec));
+	// 金は「光ってから押せばぎりぎり」、赤はジャスト回避の窓の始まりに出す
+	attackCue_.SetLead(GetCueLead());
 	soldiers_.DrawCue(attackCue_);
 	rushers_.DrawCue(attackCue_);
 	if (player_)
@@ -3213,9 +3288,9 @@ void ArenaScene::DrawDebugImGui()
 			static constexpr const char* kParryPhaseNames[] = { "Idle", "Stance", "Recovery" };
 			ImGui::Text("パリィ: %s%s  進み %.2f", kParryPhaseNames[static_cast<int>(parry_.GetPhase())], parry_.IsWhiffRecovery() ? "（空振り）" : "", parry_.GetPhaseProgress());
 			ImGui::Text("反撃の窓: パリィ %.2f 秒（x%.1f） / 全体の倍率 x%.1f", parry_.GetCounterRemaining(), parry_.GetDamageMultiplier(), GetCounterMultiplier());
-			if (ImGui::Button("パリィを発動（テスト。P キーも同じ）"))
+			if (ImGui::Button("パリィを発動（テスト。P キーも同じ）") && player_)
 			{
-				TriggerParrySuccess(nullptr, { 0.0f, 0.0f, 0.0f }, true);
+				TriggerParrySuccess({ nullptr, player_->GetPosition() }, { 0.0f, 0.0f, 0.0f }, true);
 			}
 			ImGui::SameLine();
 			if (ImGui::Button("構えを解く"))
@@ -3291,14 +3366,35 @@ void ArenaScene::DrawDebugImGui()
 			}
 			ImGui::TreePop();
 		}
+		if (ImGui::TreeNode("成功の演出（パリィ・ジャスト回避・反撃の1発目）"))
+		{
+			success_.GetTuning().DrawTuningImGui();
+			if (ImGui::TreeNode("早めのパリィ（JSON: hit/parry_early.json）"))
+			{
+				if (ImGui::Button("Save"))
+				{
+					SaveHitFeedbackProfile(kParryEarlyHitPath, parryEarlyProfile_);
+				}
+				ImGui::SameLine();
+				if (ImGui::Button("Load"))
+				{
+					LoadHitFeedbackProfile(kParryEarlyHitPath, parryEarlyProfile_);
+				}
+				DrawHitFeedbackProfileImGui(parryEarlyProfile_);
+				ImGui::TreePop();
+			}
+			ImGui::TreePop();
+		}
 		if (ImGui::TreeNode("回避・ジャスト回避の調整値"))
 		{
 			static constexpr const char* kDodgePhaseNames[] = { "Idle", "Dodge", "Recovery" };
 			ImGui::Text("回避: %s  無敵: %s  クールダウン残り %.2f", kDodgePhaseNames[static_cast<int>(dodge_.GetPhase())], dodge_.IsInvincible() ? "ON" : "off", dodge_.GetCooldown());
 			ImGui::Text("敵の時計の倍率 %.2f  スロー %s  反撃の窓 %.2f 秒（ダメージ x%.1f）", justDodge_.GetEnemyScale(), justDodge_.IsSlowActive() ? "中" : "なし", justDodge_.GetCounterRatio() * dodgeTuning_.counterWindowSec, justDodge_.GetDamageMultiplier());
-			if (ImGui::Button("ジャスト回避を発動（テスト）"))
+			if (ImGui::Button("ジャスト回避を発動（テスト）") && player_)
 			{
-				TriggerJustDodge();
+				dodgeFrom_ = player_->GetPosition();
+				dodgeFromYaw_ = playerYaw_;
+				TriggerJustDodge({ nullptr, dodgeFrom_, kPlayerRadius });
 			}
 			ImGui::SameLine();
 			if (ImGui::Button("スローと反撃を止める"))

@@ -26,6 +26,7 @@
 #include "feedback/HitFeedbackPlayer.h"
 #include "feedback/HitFeedbackProfile.h"
 #include "feedback/SpaceRift.h"
+#include "feedback/SuccessFeedback.h"
 #include "ui/GameHud.h"
 #include "ui/HudCanvas.h"
 #include "ui/MenuOverlay.h"
@@ -89,18 +90,21 @@ private:
 	void ShowHurtHint(bool red);
 	/** @brief 無敵の最中に敵の攻撃の窓が重なっていたらジャスト回避にする */
 	void ProcessJustDodge();
-	/** @brief ジャスト回避が成立した。スロー・ズーム・演出・反撃の窓を始めて、JustDodge を知らせる */
-	void TriggerJustDodge();
+	/** @brief ジャスト回避が成立した。スロー・ズーム・演出・反撃の窓を始めて、JustDodge を知らせる。target はかわした敵 */
+	void TriggerJustDodge(const SuccessFeedback::Target& target);
 	/** @brief パリィの入力・状態を進める */
 	void UpdatePlayerParry(float dt);
+	/** @brief 攻撃の合図を出す時刻。光・音・ボタン表示で共用 */
+	AttackCueLead GetCueLead() const;
 	/** @brief 構えの最中に敵の攻撃の窓が重なっていたらパリィ成立にする */
 	void ProcessParry();
 	/**
 	 * @brief パリィが成立した。後隙・反撃の窓・演出を始めて、Parry を知らせる。
-	 * @param enemy 受け止めた敵。所有しない
+	 * @param target 受け止めた敵
 	 * @param direction プレイヤーから敵への向き（水平）
+	 * @param perfect ぎりぎりで受けたか。ここでは見た目だけ変えて、成功の数え方は同じにする
 	 */
-	void TriggerParrySuccess(KCE::GameObject* enemy, const KCE::Vector3& direction);
+	void TriggerParrySuccess(const SuccessFeedback::Target& target, const KCE::Vector3& direction, bool perfect);
 
 	/** @brief 反撃の窓（ジャスト回避かパリィ）が開いているか */
 	bool IsCounterActive() const;
@@ -202,6 +206,12 @@ private:
 	std::array<HitFeedbackProfile, kHitProfileCount> hitProfiles_{};
 	HitFeedbackProfile justDodgeProfile_;
 	HitFeedbackProfile parryProfile_;
+	HitFeedbackProfile parryEarlyProfile_;
+	// 成功した瞬間の演出。本編と同じもの
+	SuccessFeedback success_;
+	// 回避を始めた位置と向き。ジャスト回避の残像を置く
+	KCE::Vector3 dodgeFrom_ = { 0.0f, 0.0f, 0.0f };
+	float dodgeFromYaw_ = 0.0f;
 
 	PlayerMoveTuning moveTuning_;
 	FollowCameraTuning cameraTuning_;

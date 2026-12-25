@@ -355,6 +355,7 @@ void RushEnemy::ApplyMotion(const RushEnemyTuning& tuning)
 		recoil_.Reset();
 	}
 	recoil_.Apply(*object_, tuning.recoil, state_ == State::Telegraph || state_ == State::Rush);
+	EnemyMotion::ApplyReactionPose(*object_, recoil_.GetPose(), kRushEnemyPoses);
 }
 
 void RushEnemy::UpdateState(const RushEnemyTuning& tuning, const Vector3& playerPosition, float arenaLimit)

@@ -15,6 +15,10 @@
   "downSec": 5.0,
   "riseWarnSec": 1.2,
   "downDamageMultiplier": 1.5,
+  "hardenEnabled": true,
+  "hardenFlashSec": 0.18,
+  "deflectRecoilScale": 0.45,
+  "deflectFeedbackIntensity": 1.0,
   "phase2HpRatio": 0.5,
   "phase2SpeedScale": 1.3,
   "phaseShiftSec": 1.4,
@@ -31,5 +35,10 @@
   "recoilDegrees": 11.0,
   "recoilSquash": 0.07,
   "recoilSec": 0.32,
-  "recoilGuardedRatio": 0.4
+  "recoilGuardedRatio": 0.4,
+  "rushTempo": 1.0,
+  "slamTempo": 1.0,
+  "comboTempo": 1.0,
+  "waveTempo": 1.0,
+  "moveTempo": 1.0
 }

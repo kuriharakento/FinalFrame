@@ -122,6 +122,17 @@ public:
 	 */
 	void UpdateVictory(float elapsedSec);
 
+	/**
+	 * @brief 避ける前にいた所に、体の形の残像を置く（ジャスト回避用）。1つだけ。
+	 * @param position 自機の中心の位置
+	 * @param yaw 向き（ラジアン）
+	 */
+	void ShowAfterimage(const KCE::Vector3& position, float yaw, const KCE::Vector4& color);
+	void HideAfterimage();
+
+	/** @brief 次に始める攻撃を、いちばん大きな振りで見せるか（反撃の1発目用。判定や威力は変えない） */
+	void SetHeavySwing(bool heavy) { heavyNext_ = heavy; }
+
 	/** @brief 攻撃中なら、剣の通った跡を光の線で描く。軌跡のデータが無ければ何もしない */
 	void DrawSlashTrail() const;
 
@@ -189,6 +200,15 @@ private:
 	KCE::GameObjectComponent::SkinnedModelRendererComponent* renderer_ = nullptr;
 	// バイザーやマフラー。model_ が所有する。付ける骨が無いモデルなら nullptr
 	PlayerGear* gear_ = nullptr;
+
+	// 残像。GameObjectManager が所有する。シーンが終わるまで生きていて、Finalize で手放す
+	KCE::GameObject* afterimage_ = nullptr;
+	KCE::GameObjectComponent::SkinnedModelRendererComponent* afterimageRenderer_ = nullptr;
+	// 次の攻撃と、今の攻撃を大きな振りで見せるか
+	bool heavyNext_ = false;
+	bool heavySwing_ = false;
+	// 突きの間は剣の軌跡を出さない。扇形が出ると、突きじゃなく斬りに見える
+	bool thrusting_ = false;
 
 	float feetOffset_ = 0.0f;
 	float hitRemaining_ = 0.0f;

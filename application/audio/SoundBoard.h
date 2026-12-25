@@ -41,8 +41,9 @@ public:
 	 * @brief 効果音を1回鳴らす。
 	 * @param name 一覧の名前。一覧に無い・ファイルが無いなら何もしない
 	 * @param volumeScale 音量の倍率（0〜1）。弱い当たりを小さくするときに使う
+	 * @param semitones 高さをずらす量（半音）
 	 */
-	void Play(std::string_view name, float volumeScale = 1.0f);
+	void Play(std::string_view name, float volumeScale = 1.0f, float semitones = 0.0f);
 
 	/**
 	 * @brief BGM を切り替える。前の曲はフェードで消えて、入れ替わる。
@@ -109,7 +110,7 @@ private:
 
 	Sound* Find(std::string_view name);
 	/** @brief 1つ鳴らす（layers は見ない）。最短間隔に引っかかったら false */
-	bool PlayOne(Sound& sound, float volumeScale);
+	bool PlayOne(Sound& sound, float volumeScale, float semitones);
 	void SetLoop(std::string& current, std::string_view next);
 	void StartLoop(std::string_view name);
 	void StopLoop(Sound& sound);

@@ -46,6 +46,8 @@ struct HitContext
 	float slashSec = 0.0f;
 	// 被弾の光に掛ける色。素材の色が濃い相手を、白っぽく光らせたいときに使う
 	KCE::Vector3 flashTint = { 1.0f, 1.0f, 1.0f };
+	// 音の高さをずらす量（半音）
+	float semitones = 0.0f;
 };
 
 /**

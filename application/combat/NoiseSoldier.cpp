@@ -571,6 +571,7 @@ void NoiseSoldier::ApplyMotion(const NoiseSoldierTuning& tuning)
 	const float height = state_ == State::Telegraph ? object_->GetPosition().y : kSoldierHeight;
 	EnemyMotion::Apply(*object_, kind, motionClock_, timer_, progress, height, kSoldierScale, std::atan2(facing_.x, facing_.z), kNoiseSoldierPoses);
 	recoil_.Apply(*object_, tuning.recoil, state_ == State::Telegraph || state_ == State::Attack);
+	EnemyMotion::ApplyReactionPose(*object_, recoil_.GetPose(), kNoiseSoldierPoses);
 }
 
 void NoiseSoldier::ApplyCrumble(float progress)

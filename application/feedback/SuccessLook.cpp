@@ -1,0 +1,228 @@
+#include "SuccessLook.h"
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+
+#include "DirectXTex/d3dx12.h"
+#include "base/Camera.h"
+#include "base/DirectXCommon.h"
+#include "base/Logger.h"
+#include "base/RenderTexture.h"
+#include "graphics/RenderFormats.h"
+#include "graphics/deferred/GBuffer.h"
+#include "graphics/view/RenderView.h"
+#include "manager/scene/CameraManager.h"
+#include "manager/system/SrvManager.h"
+#include "math/MatrixFunc.h"
+
+namespace
+{
+using KCE::Vector2;
+using KCE::Vector3;
+
+constexpr UINT kRootConstants = 0;
+constexpr UINT kRootFrame = 1;
+constexpr UINT kRootDepth = 2;
+constexpr UINT kRootCount = 3;
+constexpr float kMinLength = 1e-4f;
+// カメラの後ろの点は画面に置けないので、これより手前なら真ん中とみなす
+constexpr float kMinDepth = 0.05f;
+constexpr KCE::Vector4 kClearColor = { 0.0f, 0.0f, 0.0f, 1.0f };
+constexpr wchar_t kVertexShaderPath[] = L"application/Resources/shaders/SuccessLook.VS.hlsl";
+constexpr wchar_t kPixelShaderPath[] = L"application/Resources/shaders/SuccessLook.PS.hlsl";
+
+/** @brief SuccessLook.PS.hlsl の LookConstants と同じ並び */
+struct LookConstants
+{
+	KCE::Matrix4x4 invViewProjection;
+	Vector3 player;
+	float blue;
+	Vector3 enemy;
+	float enemyRadius;
+	Vector2 contact;
+	float contactScale;
+	float dark;
+	float crackLength;
+	float crackFree;
+	float crackBody;
+	float crackCount;
+	Vector2 slashDirection;
+	float slashLength;
+	float slashWidth;
+	float wave;
+	float pop;
+	float edgeChroma;
+	float seed;
+	float aspect;
+	float silver;
+	Vector2 invTextureSize;
+};
+constexpr UINT kConstantCount = 44;
+static_assert(sizeof(LookConstants) == sizeof(uint32_t) * kConstantCount);
+
+/** @brief ワールドの点を、縦が 0〜1、横がアスペクト比までの座標にする */
+Vector2 Project(const KCE::Matrix4x4& m, const Vector3& v, float aspect, float& outDepth)
+{
+	const float x = v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0] + m.m[3][0];
+	const float y = v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1] + m.m[3][1];
+	outDepth = v.x * m.m[0][3] + v.y * m.m[1][3] + v.z * m.m[2][3] + m.m[3][3];
+	if (outDepth < kMinDepth)
+	{
+		return { aspect * 0.5f, 0.5f };
+	}
+	return { (x / outDepth * 0.5f + 0.5f) * aspect, 0.5f - y / outDepth * 0.5f };
+}
+} // namespace
+
+SuccessLook& SuccessLook::GetInstance()
+{
+	static SuccessLook instance;
+	return instance;
+}
+
+void SuccessLook::SetLook(const Look& look)
+{
+	look_ = look;
+	active_ = look.blue > 0.0f || look.dark > 0.0f || look.crackFree > 0.0f || look.crackBody > 0.0f || look.slashWidth > 0.0f || look.pop > 0.0f || look.edgeChroma > 0.0f;
+}
+
+void SuccessLook::Stop()
+{
+	look_ = {};
+	active_ = false;
+}
+
+SuccessLookPass::~SuccessLookPass() = default;
+
+bool SuccessLookPass::ShouldExecute(const KCE::RenderPassContext& ctx) const
+{
+	// 最初の1回は、成功した瞬間に引っかからないように先に作っておく
+	return enabled_ && ctx.view && ctx.view->IsValid() && (!created_ || SuccessLook::GetInstance().IsActive());
+}
+
+bool SuccessLookPass::Create(const KCE::RenderPassContext& ctx)
+{
+	created_ = true;
+	dxCommon_ = ctx.dxCommon;
+	width_ = ctx.view->GetWidth();
+	height_ = ctx.view->GetHeight();
+	frame_ = std::make_unique<KCE::RenderTexture>();
+	frame_->Initialize(dxCommon_, ctx.srvManager, width_, height_, KCE::kSceneColorFormat, kClearColor);
+
+	CD3DX12_DESCRIPTOR_RANGE frameRange;
+	frameRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);
+	CD3DX12_DESCRIPTOR_RANGE depthRange;
+	depthRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 1);
+	CD3DX12_ROOT_PARAMETER params[kRootCount]{};
+	params[kRootConstants].InitAsConstants(kConstantCount, 0, 0, D3D12_SHADER_VISIBILITY_PIXEL);
+	params[kRootFrame].InitAsDescriptorTable(1, &frameRange, D3D12_SHADER_VISIBILITY_PIXEL);
+	params[kRootDepth].InitAsDescriptorTable(1, &depthRange, D3D12_SHADER_VISIBILITY_PIXEL);
+	const CD3DX12_STATIC_SAMPLER_DESC sampler(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+		D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_TEXTURE_ADDRESS_MODE_CLAMP, D3D12_TEXTURE_ADDRESS_MODE_CLAMP);
+	CD3DX12_ROOT_SIGNATURE_DESC rootDesc{};
+	rootDesc.Init(_countof(params), params, 1, &sampler, D3D12_ROOT_SIGNATURE_FLAG_NONE);
+
+	std::string error;
+	Microsoft::WRL::ComPtr<ID3DBlob> signature;
+	Microsoft::WRL::ComPtr<ID3DBlob> signatureError;
+	const auto vs = dxCommon_->TryCompileShader(kVertexShaderPath, L"vs_6_0", &error);
+	const auto ps = vs ? dxCommon_->TryCompileShader(kPixelShaderPath, L"ps_6_0", &error) : nullptr;
+	if (!vs || !ps
+		|| FAILED(D3D12SerializeRootSignature(&rootDesc, D3D_ROOT_SIGNATURE_VERSION_1, &signature, &signatureError))
+		|| FAILED(dxCommon_->GetDevice()->CreateRootSignature(0, signature->GetBufferPointer(), signature->GetBufferSize(), IID_PPV_ARGS(&rootSignature_))))
+	{
+		KCE::Logger::Log("SuccessLookPass: 初期化に失敗\n" + error + "\n", KCE::Logger::LogLevel::Error);
+		return false;
+	}
+
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC desc{};
+	desc.pRootSignature = rootSignature_.Get();
+	desc.VS = { vs->GetBufferPointer(), vs->GetBufferSize() };
+	desc.PS = { ps->GetBufferPointer(), ps->GetBufferSize() };
+	desc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+	desc.NumRenderTargets = 1;
+	desc.RTVFormats[0] = KCE::kSceneColorFormat;
+	desc.SampleDesc.Count = 1;
+	desc.SampleMask = UINT_MAX;
+	desc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
+	desc.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
+	desc.DepthStencilState.DepthEnable = FALSE;
+	desc.DepthStencilState.StencilEnable = FALSE;
+	desc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	desc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
+	// 出力先のアルファは触らない
+	desc.BlendState.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_RED | D3D12_COLOR_WRITE_ENABLE_GREEN | D3D12_COLOR_WRITE_ENABLE_BLUE;
+	if (FAILED(dxCommon_->GetDevice()->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&pipeline_))))
+	{
+		KCE::Logger::Log("SuccessLookPass: パイプラインを作れない\n", KCE::Logger::LogLevel::Error);
+		return false;
+	}
+	return true;
+}
+
+void SuccessLookPass::Execute(const KCE::RenderPassContext& ctx)
+{
+	if (!created_)
+	{
+		Create(ctx);
+	}
+	const SuccessLook& state = SuccessLook::GetInstance();
+	KCE::Camera* camera = ctx.cameraManager ? ctx.cameraManager->GetActiveCamera() : nullptr;
+	KCE::GBuffer* gBuffer = ctx.view->GetGBuffer();
+	if (!pipeline_ || !state.IsActive() || !camera || !gBuffer)
+	{
+		return;
+	}
+	if (ctx.view->GetWidth() != width_ || ctx.view->GetHeight() != height_)
+	{
+		width_ = ctx.view->GetWidth();
+		height_ = ctx.view->GetHeight();
+		frame_->Resize(width_, height_);
+	}
+	KCE::RenderTexture* scene = ctx.view->GetSceneColor();
+	frame_->CopyFrom(*scene);
+
+	const SuccessLook::Look& look = state.GetLook();
+	const KCE::Matrix4x4& viewProjection = camera->GetViewProjectionMatrix();
+	const float aspect = static_cast<float>(width_) / static_cast<float>((std::max)(height_, 1u));
+	LookConstants constants{};
+	constants.invViewProjection = KCE::Inverse(viewProjection);
+	constants.player = look.player;
+	constants.blue = look.blue;
+	constants.enemy = look.enemy;
+	constants.enemyRadius = look.enemyRadius;
+	float depth = 0.0f;
+	constants.contact = Project(viewProjection, look.contact, aspect, depth);
+	constants.contactScale = 0.5f / (std::tan(camera->GetFovY() * 0.5f) * (std::max)(depth, kMinDepth));
+	constants.dark = look.dark;
+	constants.crackLength = look.crackLength;
+	constants.crackFree = look.crackFree;
+	constants.crackBody = look.crackBody;
+	constants.crackCount = look.crackCount;
+	float ignored = 0.0f;
+	const Vector2 tip = Project(viewProjection, look.contact + look.slashDirection, aspect, ignored) - constants.contact;
+	const float length = std::sqrt(tip.x * tip.x + tip.y * tip.y);
+	constants.slashDirection = length > kMinLength ? tip / length : Vector2{ 1.0f, 0.0f };
+	constants.slashLength = look.slashLength;
+	constants.slashWidth = look.slashWidth;
+	constants.wave = look.wave;
+	constants.pop = look.pop;
+	constants.edgeChroma = look.edgeChroma;
+	constants.seed = look.crackSeed;
+	constants.aspect = aspect;
+	constants.silver = look.silver ? 1.0f : 0.0f;
+	constants.invTextureSize = { 1.0f / static_cast<float>(width_), 1.0f / static_cast<float>(height_) };
+
+	// 奥行きは、手前の被写界深度のパスでもう読める状態になっている（ここで切り替えると二重になる）
+	scene->BeginRender(false);
+	ID3D12GraphicsCommandList* commandList = dxCommon_->GetCommandList();
+	commandList->SetGraphicsRootSignature(rootSignature_.Get());
+	commandList->SetPipelineState(pipeline_.Get());
+	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	commandList->SetGraphicsRoot32BitConstants(kRootConstants, kConstantCount, &constants, 0);
+	commandList->SetGraphicsRootDescriptorTable(kRootFrame, frame_->GetGPUHandle());
+	commandList->SetGraphicsRootDescriptorTable(kRootDepth, ctx.srvManager->GetGPUDescriptorHandle(gBuffer->GetDepthSRVIndex()));
+	commandList->DrawInstanced(3, 1, 0, 0);
+	scene->EndRender();
+}

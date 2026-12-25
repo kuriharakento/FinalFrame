@@ -6,6 +6,7 @@
 #include "combat/PlayerDodge.h"
 #include "combat/RushEnemy.h"
 #include "combat/ShooterEnemy.h"
+#include "feedback/AttackCue.h"
 
 class BossEncounter;
 class Companion;
@@ -49,9 +50,9 @@ public:
 
 	/**
 	 * @brief 変わり目を見て鳴らす。戦闘の更新が全部終わったあとに、1フレームに1回呼ぶ。
-	 * @param cueLeadSec 攻撃の合図を出す時刻（当たるまでの秒）。見た目の合図（AttackCue）と同じ値を渡す
+	 * @param lead 攻撃の合図を出す時刻（当たるまでの秒）。見た目の合図（AttackCue）と同じ値を渡す
 	 */
-	void Update(float cueLeadSec);
+	void Update(const AttackCueLead& lead);
 
 private:
 	/** @brief 敵1体の、前フレームの状態 */
@@ -62,9 +63,9 @@ private:
 	};
 
 	void UpdatePlayer();
-	void UpdateEnemies(float cueLeadSec);
+	void UpdateEnemies(const AttackCueLead& lead);
 	void UpdateCompanion();
-	void UpdateBoss(float cueLeadSec);
+	void UpdateBoss(const AttackCueLead& lead);
 	/** @brief 合図の区間に入った瞬間だけ鳴らす */
 	static void UpdateCue(EnemyWatch& watch, bool inCueWindow);
 	/** @brief 倒れた瞬間だけ鳴らす */

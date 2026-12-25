@@ -109,6 +109,19 @@
       "voices": 2
     },
     {
+      "name": "deflect",
+      "note": "硬い体に弾かれた（低くて短い金属音。パリィの高い音とは分ける）",
+      "files": [
+        "se/deflect_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.7,
+      "pitchRange": 1,
+      "minIntervalSec": 0.05,
+      "voices": 2
+    },
+    {
       "name": "parry",
       "note": "パリィ成立（高い金属音）",
       "files": [
@@ -120,6 +133,19 @@
       ],
       "group": "SE",
       "volume": 0.8,
+      "pitchRange": 0.5,
+      "minIntervalSec": 0.05,
+      "voices": 2
+    },
+    {
+      "name": "parry_early",
+      "note": "早めのパリィ（軽い金属音）",
+      "files": [
+        "se/parry_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.45,
       "pitchRange": 0.5,
       "minIntervalSec": 0.05,
       "voices": 2

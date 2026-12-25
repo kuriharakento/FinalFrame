@@ -202,6 +202,41 @@ struct RecoilTuning
 	float guardedRatio = 0.35f;
 };
 
+/** @brief 崩れている間に見せるモデル */
+enum class ReactionPose
+{
+	None,   // 今の状態のまま
+	ArmsUp, // 腕を跳ね上げられた
+	Swung,  // 振り抜いた
+};
+
+/**
+ * @brief パリィや空振りで体が崩れる動き1回分。
+ *
+ * 崩れるまでは実時間、保って戻るまでは敵の時計。止めの間も途中の動きが見えて、スローの間は崩れたまま残る。
+ */
+struct Reaction
+{
+	ReactionPose pose = ReactionPose::None;
+	// 倒れる向き（ワールド）と角度、体のひねり（ラジアン）
+	KCE::Vector3 direction = { 0.0f, 0.0f, 1.0f };
+	float radians = 0.0f;
+	float twist = 0.0f;
+	// 崩れきるまで・保つ・戻る（秒）
+	float riseSec = 0.1f;
+	float holdSec = 0.0f;
+	float returnSec = 0.4f;
+	// 崩れる途中で伸びる割合と、浮く高さ（m）
+	float stretch = 0.0f;
+	float lift = 0.0f;
+};
+
+// 崩れから戻るときの揺り返し（ラジアン）と、モデルを元に戻す所（戻りの割合）
+inline constexpr float kReactionSwing = 4.4f;
+inline constexpr float kReactionPoseEnd = 0.35f;
+// 崩れている間の細かい震え（ラジアン）
+inline constexpr float kReactionShake = 0.035f;
+
 // 傾ききるまで（秒。実時間）。ヒットストップ中に傾く動きが見えるようにする
 inline constexpr float kRecoilRiseSec = 0.035f;
 // 戻る間の揺れ（ラジアン）。最後に少しだけ反対へ振れる
@@ -236,7 +271,29 @@ public:
 		active_ = true;
 	}
 
-	void Reset() { active_ = false; }
+	void Reset()
+	{
+		active_ = false;
+		reacting_ = false;
+	}
+
+	/** @brief 体を大きく崩す。斬られたときの傾きとは別に重なる */
+	void StartReaction(const Reaction& reaction)
+	{
+		const float length = std::sqrt(reaction.direction.x * reaction.direction.x + reaction.direction.z * reaction.direction.z);
+		if (length <= kMinLength)
+		{
+			return;
+		}
+		reaction_ = reaction;
+		reaction_.direction = { reaction.direction.x / length, 0.0f, reaction.direction.z / length };
+		reactionRealAge_ = 0.0f;
+		reactionAge_ = 0.0f;
+		reacting_ = true;
+	}
+
+	/** @brief 崩れている間に見せたいモデル。None なら今の状態のまま */
+	ReactionPose GetPose() const { return reacting_ && GetReturn01() < kReactionPoseEnd ? reaction_.pose : ReactionPose::None; }
 
 	/**
 	 * @brief 姿勢と大きさを決めた後に重ねる。毎フレーム1回。
@@ -251,10 +308,30 @@ public:
 			object.SetScale(sourceScale_);
 		}
 		written_ = false;
-		if (!active_)
+		KCE::Vector3 ratio = { 1.0f, 1.0f, 1.0f };
+		if (reacting_)
 		{
-			return;
+			ApplyReaction(object, guarded, ratio);
 		}
+		if (active_)
+		{
+			ApplyRecoil(object, tuning, guarded, ratio);
+		}
+		if (reacting_ || active_)
+		{
+			sourceScale_ = object.GetScale();
+			writtenScale_ = { sourceScale_.x * ratio.x, sourceScale_.y * ratio.y, sourceScale_.z * ratio.z };
+			object.SetScale(writtenScale_);
+			written_ = true;
+		}
+	}
+
+private:
+	static constexpr float kMinLength = 1e-4f;
+
+	/** @brief 斬られたときの傾き。つぶれは ratio に掛ける */
+	void ApplyRecoil(KCE::GameObject& object, const RecoilTuning& tuning, bool guarded, KCE::Vector3& ratio)
+	{
 		realAge_ += KCE::RealClock().GetDeltaTime();
 		age_ += object.GetDeltaTime();
 		const float t = age_ / (std::max)(tuning.sec, kMinLength);
@@ -266,25 +343,59 @@ public:
 		const float amount = (std::min)(realAge_ / kRecoilRiseSec, 1.0f) * strength_ * (guarded ? tuning.guardedRatio : 1.0f);
 		const float fade = (1.0f - t) * (1.0f - t);
 		constexpr float kDegToRad = 3.14159265f / 180.0f;
-		Tilt(object, tuning.degrees * kDegToRad * amount * fade * std::cos(t * kRecoilSwing));
+		Tilt(object, direction_, tuning.degrees * kDegToRad * amount * fade * std::cos(t * kRecoilSwing));
 
 		const float squash = tuning.squash * amount * fade;
-		sourceScale_ = object.GetScale();
-		writtenScale_ = { sourceScale_.x * (1.0f + squash * kRecoilWiden), sourceScale_.y * (1.0f - squash), sourceScale_.z * (1.0f + squash * kRecoilWiden) };
-		object.SetScale(writtenScale_);
-		written_ = true;
+		ratio = { ratio.x * (1.0f + squash * kRecoilWiden), ratio.y * (1.0f - squash), ratio.z * (1.0f + squash * kRecoilWiden) };
 	}
 
-private:
-	static constexpr float kMinLength = 1e-4f;
+	/** @brief 戻りの進み（0〜1）。まだ保っているなら 0 */
+	float GetReturn01() const
+	{
+		return std::clamp((reactionAge_ - reaction_.holdSec) / (std::max)(reaction_.returnSec, kMinLength), 0.0f, 1.0f);
+	}
+
+	/** @brief 大きな崩れ。伸びは ratio に掛ける */
+	void ApplyReaction(KCE::GameObject& object, bool guarded, KCE::Vector3& ratio)
+	{
+		reactionRealAge_ += KCE::RealClock().GetDeltaTime();
+		reactionAge_ += object.GetDeltaTime();
+		const float back = GetReturn01();
+		if (back >= 1.0f)
+		{
+			reacting_ = false;
+			return;
+		}
+		// 最初に速く崩れて、最後は揺り返しながら起きる
+		const float rise = (std::min)(reactionRealAge_ / (std::max)(reaction_.riseSec, kMinLength), 1.0f);
+		const float up = 1.0f - (1.0f - rise) * (1.0f - rise) * (1.0f - rise);
+		const float fall = (1.0f - back) * (1.0f - back) * std::cos(back * kReactionSwing);
+		const float amount = up * fall;
+		const float shake = kReactionShake * std::sin(reactionRealAge_ * kShakeRate) * (1.0f - back) * up;
+
+		KCE::Vector3 rotation = object.GetRotation();
+		rotation.y += reaction_.twist * amount + shake;
+		object.SetRotation(rotation);
+		Tilt(object, reaction_.direction, reaction_.radians * amount);
+		// 予兆の間は、高さを敵が自分で決めている
+		if (!guarded && reaction_.lift > 0.0f)
+		{
+			KCE::Vector3 position = object.GetPosition();
+			position.y += reaction_.lift * (std::max)(amount, 0.0f);
+			object.SetPosition(position);
+		}
+		// 崩れる途中だけ引き伸ばして、モデルが切り替わる瞬間を動きに混ぜる
+		const float smear = reaction_.stretch * std::sin(rise * kHalfPi * 2.0f);
+		ratio = { ratio.x * (1.0f - smear * 0.4f), ratio.y * (1.0f + smear), ratio.z * (1.0f - smear * 0.4f) };
+	}
 
 	/** @brief 今の姿勢を、ワールドの傾く向きへ倒す。回転は X→Y→Z の順なので、行列で重ねてから角度に戻す */
-	void Tilt(KCE::GameObject& object, float radians) const
+	static void Tilt(KCE::GameObject& object, const KCE::Vector3& direction, float radians)
 	{
 		const KCE::Vector3 rotation = object.GetRotation();
 		KCE::Matrix4x4 m = KCE::MakeRotateMatrix(rotation);
-		// 上（+Y）を direction_ へ倒す軸
-		const KCE::Vector3 axis = { direction_.z, 0.0f, -direction_.x };
+		// 上（+Y）を direction へ倒す軸
+		const KCE::Vector3 axis = { direction.z, 0.0f, -direction.x };
 		const float c = std::cos(radians);
 		const float s = std::sin(radians);
 		for (int row = 0; row < 3; ++row)
@@ -311,9 +422,23 @@ private:
 	// 傾き始めからの秒（実時間）と、戻りの秒（敵の時計）
 	float realAge_ = 0.0f;
 	float age_ = 0.0f;
+	// 大きな崩れと、始まってからの秒（実時間・敵の時計）
+	Reaction reaction_;
+	bool reacting_ = false;
+	float reactionRealAge_ = 0.0f;
+	float reactionAge_ = 0.0f;
 	// 重ねる前と後の大きさ
 	bool written_ = false;
 	KCE::Vector3 sourceScale_ = { 1.0f, 1.0f, 1.0f };
 	KCE::Vector3 writtenScale_ = { 1.0f, 1.0f, 1.0f };
 };
+
+/** @brief 雑魚が崩れている間、合うモデルに差し替える。Recoil::Apply の後に呼ぶ */
+inline void ApplyReactionPose(KCE::GameObject& object, ReactionPose pose, const EnemyPoses& poses)
+{
+	if (pose != ReactionPose::None)
+	{
+		SwapEnemyPose(object, pose == ReactionPose::ArmsUp ? poses.windup : poses.strike);
+	}
+}
 } // namespace EnemyMotion

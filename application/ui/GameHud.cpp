@@ -131,6 +131,10 @@ constexpr float kCounterBarHeight = 8.0f;
 constexpr float kCounterPlateAlpha = 0.9f;
 // 残り時間の線が、いっぱいになる秒
 constexpr float kCounterBarFullSec = 3.0f;
+// 防御に成功した名前。札の上の端からの距離
+constexpr float kSuccessSec = 0.8f;
+constexpr float kSuccessFontSize = 30.0f;
+constexpr float kSuccessLift = 44.0f;
 constexpr float kCalloutInSec = 0.12f;
 constexpr float kCalloutFontSize = 72.0f;
 constexpr float kCalloutPopScale = 0.6f;
@@ -358,6 +362,7 @@ void GameHud::Update(const HudFrame& frame)
 		SubmitTutorial(frame.tutorial, dt);
 	}
 	SubmitCallout(dt);
+	SubmitSuccess(dt);
 	SubmitMessage(dt);
 	SubmitCounter(frame.counter);
 	SubmitWipe();
@@ -435,6 +440,7 @@ void GameHud::SubmitFinal(const HudFinalState& state)
 {
 	// 前の「PERFECT」などが、見せ場の後に出てこないように捨てる
 	calloutText_ = nullptr;
+	successText_ = nullptr;
 	messageText_ = nullptr;
 	canvas_.SetOffset(0.0f, 0.0f);
 	canvas_.SetAlpha(1.0f);
@@ -470,6 +476,27 @@ void GameHud::SubmitCallout(float dt)
 	canvas_.SetAlpha(std::clamp((1.0f - life) * 2.0f, 0.0f, 1.0f));
 	canvas_.Text(calloutText_, HudCanvas::kScreenWidth * kHalf, kCalloutY - kCalloutRise * life, kCalloutFontSize * (1.0f + kCalloutPopScale * pop),
 		ColorOf(tuning_.bone), TextAlign::Center, false, 0.0f, true, tuning_.comboOutline);
+	canvas_.SetAlpha(1.0f);
+}
+
+void GameHud::ShowSuccess(const char* text)
+{
+	successText_ = text;
+	success_ = 0.0f;
+	// 敵に重なる中央の文は、成功した瞬間に引っ込める
+	calloutText_ = nullptr;
+}
+
+void GameHud::SubmitSuccess(float dt)
+{
+	if (!successText_ || success_ >= kSuccessSec)
+	{
+		return;
+	}
+	success_ += dt;
+	canvas_.SetAlpha(std::clamp((1.0f - success_ / kSuccessSec) * 2.0f, 0.0f, 1.0f));
+	canvas_.Text(successText_, HudCanvas::kScreenWidth - kCounterRight, kCounterY - kSuccessLift, kSuccessFontSize,
+		ColorOf(tuning_.bone), TextAlign::Right, false, 0.0f, true, tuning_.comboOutline);
 	canvas_.SetAlpha(1.0f);
 }
 

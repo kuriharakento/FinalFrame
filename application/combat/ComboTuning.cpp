@@ -55,6 +55,7 @@ ComboTuning::ComboTuning()
 		Register(prefix + "impactScale", &s.impactScale);
 		Register(prefix + "recoilScale", &s.recoilScale);
 		Register(prefix + "slashLength", &s.slashLength);
+		Register(prefix + "tempo", &s.tempo);
 		if (i >= kStepCount)
 		{
 			Register(prefix + "motionStep", &s.motionStep);

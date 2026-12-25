@@ -125,6 +125,9 @@ public:
 	void StartEnding(const KCE::Vector3& playerPosition, float playerYaw);
 	/** @brief 吸い込んだ力の量（0〜1）。強いほど光って、少し昇る */
 	void SetEndingGlow(float glow) { endingGlow_ = glow; }
+
+	/** @brief 連続で成功したときに、光って鳴く。何度目かで声が高くなる */
+	void Cheer(float semitones);
 	/** @brief 体の位置。破片を吸い込む先に使う */
 	const KCE::Vector3& GetEndingPosition() const { return position_; }
 
@@ -296,6 +299,8 @@ private:
 	float cooldownRemaining_ = 0.0f;
 	// 受け止めの光・輪の経過（大きいと終わり）
 	float sinceReact_ = 1000.0f;
+	// 連続成功で光ってからの秒（実時間）
+	float sinceCheer_ = 1000.0f;
 	// 受け止めの輪の中心
 	KCE::Vector3 reactCenter_ = { 0.0f, 0.0f, 0.0f };
 	// 支援がまた使えるようになった合図の光の経過

@@ -1,4 +1,5 @@
 #include "PlayerModel.h"
+#include "MotionTempo.h"
 #include <array>
 #include <fstream>
 #include <nlohmann/json.hpp>
@@ -74,6 +75,12 @@ struct VictoryKey
 	float clipTime;
 };
 constexpr VictoryKey kVictoryKeys[] = { { 2.4f, 0.0f }, { 3.2f, 0.1f }, { 3.4f, 0.13f }, { 3.65f, 0.36f }, { 4.3f, 0.42f }, { 5.8f, 1.0f } };
+
+// 緩急つきの攻撃で、構えのどこから振り出すか（構えの割合）と、当たる瞬間にどこまで振っているか（振りの割合）
+constexpr float kSwingStartRatio = 0.7f;
+constexpr float kSwingAtHit = 0.45f;
+// 残像に使う、回避のクリップの時刻（秒）。踏み出しかけの形
+constexpr float kAfterimageClipTime = 0.06f;
 
 // 走りの速さの下限。動き始めに足が止まって見えるのを防ぐ
 constexpr float kMinRunPlaybackSpeed = 0.5f;
@@ -158,6 +165,17 @@ void PlayerModel::Initialize(KCE::GameObjectManager* manager, KCE::GameObject* p
 			// 骨の行列が決まった後に動かすので、人型より後に足す
 			auto* gear = model_->AddComponent<PlayerGear>();
 			gear_ = gear->Build(renderer_) ? gear : nullptr;
+			afterimage_ = manager->CreateGameObject("PlayerAfterimage");
+			if (afterimage_)
+			{
+				afterimage_->SetBodyVisible(false);
+				afterimageRenderer_ = afterimage_->AddComponent<KCE::GameObjectComponent::SkinnedModelRendererComponent>();
+				afterimageRenderer_->SetModel(candidate);
+				afterimageRenderer_->SetCastShadow(false);
+				afterimageRenderer_->GetSkinnedObject3d()->GetAnimator()->SetPoseSharingEnabled(false);
+				afterimageRenderer_->GetSkinnedObject3d()->SetEnableLighting(false);
+				HideAfterimage();
+			}
 			break;
 		}
 	}
@@ -194,6 +212,32 @@ void PlayerModel::LoadTrail(const std::string& modelName)
 	}
 }
 
+void PlayerModel::ShowAfterimage(const Vector3& position, float yaw, const KCE::Vector4& color)
+{
+	if (!afterimageRenderer_)
+	{
+		return;
+	}
+	afterimage_->SetPosition({ position.x, position.y - feetOffset_, position.z });
+	afterimage_->SetRotation({ 0.0f, yaw, 0.0f });
+	afterimage_->SetScale({ tuning_.modelScale, tuning_.modelScale, tuning_.modelScale });
+	afterimageRenderer_->RestartAnimation(kDodgeClip);
+	afterimageRenderer_->SetSpeed(0.0f);
+	afterimageRenderer_->GetSkinnedObject3d()->GetAnimator()->SetCurrentTime(kAfterimageClipTime);
+	afterimageRenderer_->SetColor(color);
+	afterimage_->SetUpdateEnabled(true);
+	afterimage_->SetVisible(true);
+}
+
+void PlayerModel::HideAfterimage()
+{
+	if (afterimage_)
+	{
+		afterimage_->SetVisible(false);
+		afterimage_->SetUpdateEnabled(false);
+	}
+}
+
 bool PlayerModel::GetSwordPoint(float ratio, Vector3& out) const
 {
 	if (!player_ || motion_ != Motion::Attack || variant_ >= trail_.size() || trail_[variant_].empty())
@@ -213,7 +257,7 @@ bool PlayerModel::GetSwordPoint(float ratio, Vector3& out) const
 
 void PlayerModel::DrawSlashTrail() const
 {
-	if (!player_ || !tuning_.useModel || motion_ != Motion::Attack || variant_ >= trail_.size() || trail_[variant_].empty())
+	if (!player_ || !tuning_.useModel || motion_ != Motion::Attack || thrusting_ || variant_ >= trail_.size() || trail_[variant_].empty())
 	{
 		return;
 	}
@@ -355,6 +399,10 @@ void PlayerModel::Finalize()
 	model_ = nullptr;
 	renderer_ = nullptr;
 	gear_ = nullptr;
+	afterimage_ = nullptr;
+	afterimageRenderer_ = nullptr;
+	heavyNext_ = false;
+	heavySwing_ = false;
 	hitRemaining_ = 0.0f;
 	motion_ = Motion::None;
 	variant_ = 0;
@@ -466,7 +514,29 @@ void PlayerModel::Update(float dt, const PlayerCombat& combat, const PlayerDodge
 		{
 			clipTime = Lerp(tuning_.attackActiveEnd, tuning_.attackClipEnd, progress);
 		}
-		const size_t step = (std::min)(combat.GetStepIndex(), ComboTuning::kStepCount - 1);
+		// 緩急: 構えて止まる → 一瞬で振る → 振り切って止まってから戻る。
+		// 当たりは判定の出始めに出るので、そこで刃が敵に届いているように、構えの終わりから振り出しておく
+		const float swingLength = tuning_.attackActiveEnd - tuning_.attackAnticipationEnd;
+		float shapedTime = tuning_.attackAnticipationEnd * MotionTempo::SettleAndHold(progress / kSwingStartRatio);
+		if (phase == AttackPhase::Active)
+		{
+			shapedTime = tuning_.attackAnticipationEnd + swingLength * Lerp(kSwingAtHit, 1.0f, MotionTempo::EaseOut(progress));
+		}
+		else if (phase == AttackPhase::Recovery)
+		{
+			shapedTime = Lerp(tuning_.attackActiveEnd, tuning_.attackClipEnd, MotionTempo::HoldAndRelease(progress));
+		}
+		else if (progress > kSwingStartRatio)
+		{
+			shapedTime += swingLength * kSwingAtHit * MotionTempo::EaseIn((progress - kSwingStartRatio) / (1.0f - kSwingStartRatio));
+		}
+		clipTime = MotionTempo::Mix(clipTime, shapedTime, combat.GetStep().tempo);
+		if (phase == AttackPhase::Anticipation)
+		{
+			heavySwing_ = heavyNext_;
+		}
+		thrusting_ = combat.GetMoveIndex() == ComboTuning::kThrust;
+		const size_t step = heavySwing_ ? ComboTuning::kStepCount - 1 : (std::min)(combat.GetStepIndex(), ComboTuning::kStepCount - 1);
 		UpdatePhased(Motion::Attack, kAttackClips[step], step, static_cast<int>(phase), clipTime, tuning_.attackFadeSec);
 	}
 	else if (hitRemaining_ <= 0.0f)

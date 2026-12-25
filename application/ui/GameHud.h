@@ -49,6 +49,12 @@ public:
 	void ShowCallout(const char* text);
 
 	/**
+	 * @brief 防御に成功した名前を、反撃の札の上に小さく出す。中央だと敵に重なる。
+	 * @param text 文字列リテラルを渡す（ポインタを持ち続ける）
+	 */
+	void ShowSuccess(const char* text);
+
+	/**
 	 * @brief 画面の上に、短い文を一瞬出す（チュートリアルの成功など）。
 	 * @param text ポインタを持ち続けるので、表示が終わるまで生きている文字列を渡す
 	 */
@@ -98,6 +104,7 @@ private:
 	void SubmitFinal(const HudFinalState& state);
 	void SubmitCallout(float dt);
 	void SubmitMessage(float dt);
+	void SubmitSuccess(float dt);
 	void SubmitCounter(const HudCounterState& counter);
 
 	HudCanvas canvas_;
@@ -113,6 +120,9 @@ private:
 	// 上の短い文。持ち主はシーン（所有しない）
 	const char* messageText_ = nullptr;
 	float message_ = 1000.0f;
+	// 反撃の札の上の小さい文字。文字列リテラルを指す（所有しない）
+	const char* successText_ = nullptr;
+	float success_ = 1000.0f;
 
 	// プレイヤー
 	DelayBar playerBar_;

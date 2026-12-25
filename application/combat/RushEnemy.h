@@ -113,6 +113,8 @@ public:
 	 * @param strength 強さの倍率
 	 */
 	void StartRecoil(const KCE::Vector3& direction, float strength) { recoil_.Start(direction, strength); }
+	/** @brief パリィや空振りで、体を大きく崩す（見た目だけ。状態は変えない） */
+	void StartReaction(const EnemyMotion::Reaction& reaction) { recoil_.StartReaction(reaction); }
 
 	/** @brief 隠して枠を空ける。フラッシュ中なら先に止める */
 	void Despawn(HitFeedbackPlayer& feedback);

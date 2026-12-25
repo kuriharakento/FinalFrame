@@ -167,6 +167,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="feedback\ChromaticPulse.cpp" />
     <ClCompile Include="feedback\EnemyAttackFx.cpp" />
     <ClCompile Include="feedback\FrameCut.cpp" />
+    <ClCompile Include="feedback\SuccessLook.cpp" />
+    <ClCompile Include="feedback\SuccessFeedback.cpp" />
     <ClCompile Include="combat\FinalFrameShow.cpp" />
     <ClCompile Include="feedback\HitFeedbackPlayer.cpp" />
     <ClCompile Include="feedback\CyberBurst.cpp" />
@@ -227,6 +229,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="combat\PlayerDodge.h" />
     <ClInclude Include="combat\EnemyModel.h" />
     <ClInclude Include="combat\EnemyMotion.h" />
+    <ClInclude Include="combat\MotionTempo.h" />
     <ClInclude Include="combat\PlayerGear.h" />
     <ClInclude Include="combat\PlayerModel.h" />
     <ClInclude Include="combat\PlayerParry.h" />
@@ -242,6 +245,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="feedback\SpaceRift.h" />
     <ClInclude Include="feedback\ChromaticPulse.h" />
     <ClInclude Include="feedback\FrameCut.h" />
+    <ClInclude Include="feedback\SuccessLook.h" />
+    <ClInclude Include="feedback\SuccessFeedback.h" />
     <ClInclude Include="combat\FinalFrameShow.h" />
     <ClInclude Include="feedback\HitFeedbackPlayer.h" />
     <ClInclude Include="feedback\CyberBurst.h" />

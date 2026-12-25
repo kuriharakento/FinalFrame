@@ -33,12 +33,14 @@ constexpr const char* kProfilePaths[] = {
 	"json/arena/hit/boss_down.json",
 	"json/arena/hit/boss_defeat.json",
 	"json/arena/hit/boss_defeat_burst.json",
+	"json/arena/hit/boss_deflect.json",
 };
 constexpr const char* kProfileLabels[] = {
 	"フェーズ移行（ヒットストップ・シェイク・フラッシュ）",
 	"ダウンに入った瞬間",
 	"撃破の瞬間（長いヒットストップ）",
 	"砕ける瞬間（大きなシェイク）",
+	"硬い体に弾かれた瞬間",
 };
 
 // スポーン: プレイヤーからアリーナの中心側へこの距離（m）。壁際には余白を取る
@@ -325,6 +327,8 @@ void BossEncounter::StartDefeat(const HitContext& context)
 		HitContext c = context;
 		c.target = boss_.GetGameObject();
 		c.intensity = tuning_.defeatFeedbackIntensity;
+		// とどめの前の色（ダウンの青など）ではなく、倒れた体の色で光らせる
+		c.flashTint = boss_.GetFlashTint();
 		feedback_->Play(profiles_[kProfileDefeat], c);
 	}
 }
@@ -460,6 +464,18 @@ void BossEncounter::ApplyPlayerHit(int damage, float counterMultiplier, bool cou
 	FlushEvents();
 }
 
+void BossEncounter::PlayDeflect(HitContext context, const Vector3& recoilDirection, float recoilScale)
+{
+	if (!feedback_)
+	{
+		return;
+	}
+	boss_.StartRecoil(recoilDirection, recoilScale * tuning_.deflectRecoilScale);
+	context.target = boss_.GetGameObject();
+	context.intensity = tuning_.deflectFeedbackIntensity;
+	feedback_->Play(profiles_[kProfileDeflect], context);
+}
+
 void BossEncounter::ApplyOtherHit(int damage, HitContext context, const HitFeedbackProfile& profile)
 {
 	if (!feedback_ || !boss_.IsAlive())
@@ -546,7 +562,7 @@ bool BossEncounter::ProcessParry(const Vector3& playerPosition, float margin, fl
 	{
 		return false;
 	}
-	if (DistanceToSegmentXZ(playerPosition, a, b) > radius + margin)
+	if (!boss_.IsThreatInReach(playerPosition, margin))
 	{
 		return false;
 	}

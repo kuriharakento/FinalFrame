@@ -114,7 +114,7 @@ SoundBoard::Sound* SoundBoard::Find(std::string_view name)
 	return it != indices_.end() ? &sounds_[it->second] : nullptr;
 }
 
-void SoundBoard::Play(std::string_view name, float volumeScale)
+void SoundBoard::Play(std::string_view name, float volumeScale, float semitones)
 {
 	Sound* sound = Find(name);
 	if (!sound)
@@ -122,7 +122,7 @@ void SoundBoard::Play(std::string_view name, float volumeScale)
 		ReportMissing(name, "一覧（json/audio/sounds.json）に無い");
 		return;
 	}
-	if (!PlayOne(*sound, volumeScale))
+	if (!PlayOne(*sound, volumeScale, semitones))
 	{
 		return;
 	}
@@ -130,7 +130,7 @@ void SoundBoard::Play(std::string_view name, float volumeScale)
 	{
 		if (Sound* layer = Find(layerName))
 		{
-			PlayOne(*layer, volumeScale);
+			PlayOne(*layer, volumeScale, semitones);
 		}
 		else
 		{
@@ -139,7 +139,7 @@ void SoundBoard::Play(std::string_view name, float volumeScale)
 	}
 }
 
-bool SoundBoard::PlayOne(Sound& sound, float volumeScale)
+bool SoundBoard::PlayOne(Sound& sound, float volumeScale, float semitones)
 {
 	// ループで流している最中のものは、単発で鳴らし直さない（登録名が同じなので、ループが切れてしまう）
 	if (!sound.loopKey.empty())
@@ -178,8 +178,12 @@ bool SoundBoard::PlayOne(Sound& sound, float volumeScale)
 	settings.volume = sound.volume * GetGroupVolume(sound.group) * volumeScale;
 	if (sound.pitchRange > 0.0f)
 	{
-		std::uniform_real_distribution<float> semitones(-sound.pitchRange, sound.pitchRange);
-		settings.speed = KCE::Audio::SemitonesToSpeed(semitones(random_));
+		std::uniform_real_distribution<float> sway(-sound.pitchRange, sound.pitchRange);
+		semitones += sway(random_);
+	}
+	if (semitones != 0.0f)
+	{
+		settings.speed = KCE::Audio::SemitonesToSpeed(semitones);
 	}
 
 	// 音量とピッチは再生前に決めておく（鳴り始めてから変えると頭が聞こえてしまう）

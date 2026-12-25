@@ -1,5 +1,6 @@
 #include "Boss.h"
 #include "EnemyModel.h"
+#include "MotionTempo.h"
 
 #include <algorithm>
 #include <cmath>
@@ -59,8 +60,15 @@ constexpr float kFlickerBrighten = 1.35f;
 constexpr Vector4 kDownColorA = { 0.12f, 2.6f, 2.6f, 1.0f };
 constexpr Vector4 kDownColorB = { 0.08f, 1.5f, 1.6f, 1.0f };
 constexpr Vector4 kRiseColor = { 0.4f, 5.0f, 4.6f, 1.0f };
+// 赤い溜めの間の硬い体。鉄色のモデルに差し替えるので、色はほぼ掛けない（金はパリィ、青はダウンの色なので使わない）
+constexpr Vector4 kHardTint = { 1.0f, 1.0f, 1.05f, 1.0f };
+// 固まった瞬間の明るさ
+constexpr float kHardFlashBrighten = 3.0f;
+constexpr Vector4 kPartColorHard = { 1.6f, 1.7f, 1.8f, 1.0f };
 constexpr Vector4 kShiftFlashColor = { 6.0f, 0.9f, 0.1f, 1.0f };
 constexpr Vector4 kDefeatedColor = { 4.0f, 4.0f, 4.5f, 1.0f };
+// 第2形態で倒れたときは、赤のままこの倍率で明るくする
+constexpr float kDefeatedBrighten = 1.8f;
 // ノックバックの減り方（1フレームあたりの残り率）。重いボスなので強めに止める
 constexpr float kAirResistance = 0.85f;
 // プレイヤーの体の半径（m）
@@ -90,6 +98,78 @@ constexpr float kSlamStretch = 0.15f;
 constexpr float kComboShakeAmp = 0.1f;
 constexpr float kComboShakeHz = 50.0f;
 constexpr float kWaveWiden = 0.15f;
+// --- 緩急つきの技の形（見た目だけ）。当たる瞬間はどれも変えない ---
+// 溜めた形から打つ形へ、一気に変わる秒
+constexpr float kReleaseSec = 0.12f;
+// 落ちながら腕を振り下ろす所（落下の割合）
+constexpr float kArmsDownAt = 0.5f;
+// 隙に落ち着いたときの形
+constexpr Vector3 kRecoverRatio = { 1.0f, 0.92f, 1.0f };
+// この割合より崩れた形の間は、打ち終わりの腕のままにする
+constexpr float kKeepPoseRatio = 0.5f;
+
+// 叩きつけ。予兆の割合で、沈み切る所と、振り上げ切る所
+constexpr float kSlamCrouchEnd = 0.2f;
+constexpr float kSlamRaiseEnd = 0.55f;
+// 沈み込みの深さ（振り上げの量に対して）と、縦のつぶれ
+constexpr float kSlamCrouchDepth = 0.6f;
+constexpr float kSlamCrouchSquash = 0.28f;
+// めり込みの一番深い形と、そこから判定中の形へ戻り始める秒・戻り切る秒
+constexpr Vector3 kSlamCrushRatio = { 1.5f, 0.5f, 1.5f };
+constexpr float kSlamCrushHoldSec = 0.16f;
+constexpr float kSlamCrushEndSec = 0.35f;
+// 隙に入ってから、つぶれた形で止まる秒と、起き上がる秒
+constexpr float kSlamStuckSec = 0.35f;
+constexpr float kSlamGetUpSec = 0.7f;
+
+// 突進。先に少し伸びてから低く構え、出る直前にさらに縮む
+constexpr float kRushRiseEnd = 0.2f;
+constexpr float kRushSinkEnd = 0.55f;
+constexpr float kRushRiseDepth = 0.4f;
+constexpr float kRushTighten = 0.3f;
+// 飛び出した瞬間の一番伸びた形と、普段の突進の形へ戻る秒
+constexpr Vector3 kRushBurstRatio = { 0.55f, 0.6f, 2.4f };
+constexpr float kRushBurstSec = 0.2f;
+// 止まるときの踏ん張り。形・反り・形へ入る秒・保つ秒・戻る秒
+constexpr Vector3 kRushBrakeRatio = { 1.2f, 0.75f, 1.15f };
+constexpr float kRushBrakeLean = -0.3f;
+constexpr float kRushBrakeInSec = 0.1f;
+constexpr float kRushBrakeHoldSec = 0.3f;
+constexpr float kRushBrakeOutSec = 0.55f;
+// 止まるまでに滑る距離（m）と秒。判定はもう無い
+constexpr float kRushSlideDistance = 1.6f;
+constexpr float kRushSlideSec = 0.4f;
+
+// 連撃。腕を引く形（縦・奥行き・反り）と、引き切る割合
+constexpr float kComboDrawTall = 0.08f;
+constexpr float kComboDrawShort = 0.18f;
+constexpr float kComboDrawLean = -0.28f;
+constexpr float kComboDrawEnd = 0.6f;
+// 次の打撃のどれだけ前から腕を引くか・いつ打ち出すか（秒）
+constexpr float kComboRedrawSec = 0.24f;
+constexpr float kComboReleaseSec = 0.07f;
+// 打った形。止める秒と、戻る秒
+constexpr Vector3 kComboHitRatio = { 0.95f, 0.88f, 1.8f };
+constexpr float kComboHitLean = 0.42f;
+constexpr float kComboHitHoldSec = 0.1f;
+constexpr float kComboHitOutSec = 0.16f;
+// 打ち終わりの形で止まる秒と、戻る秒
+constexpr Vector3 kComboEndRatio = { 1.08f, 0.84f, 1.15f };
+constexpr float kComboEndHoldSec = 0.3f;
+constexpr float kComboEndOutSec = 0.5f;
+
+// 波。息を吸い切る割合・膨らむ量・吐いた形・止める秒・戻る秒
+constexpr float kWaveInhaleEnd = 0.7f;
+constexpr float kWaveInhaleWide = 0.24f;
+constexpr float kWaveInhaleTall = 0.08f;
+constexpr Vector3 kWaveExhaleRatio = { 0.82f, 0.85f, 1.75f };
+constexpr float kWaveExhaleHoldSec = 0.18f;
+constexpr float kWaveExhaleOutSec = 0.45f;
+
+// 歩き出しと止まり方の重さ（m/s^2）と、進む向きへの傾き（ラジアン）
+constexpr float kMoveAcceleration = 5.0f;
+constexpr float kMoveDeceleration = 7.0f;
+constexpr float kMoveLean = 0.12f;
 // 判定中の見た目
 constexpr Vector3 kRushScaleRatio = { 0.7f, 0.7f, 1.8f };
 constexpr Vector3 kSlamScaleRatio = { 1.3f, 0.7f, 1.3f };
@@ -148,18 +228,20 @@ struct BossPose
 {
 	const char* body;
 	const char* maw;
+	// 赤い溜めで固まった体
+	const char* hard;
 };
-constexpr BossPose kBasePose = { "enemy/boss", "enemy/boss_maw" };
-constexpr BossPose kStrikePose = { "enemy/boss_strike", "enemy/boss_maw_strike" };
+constexpr BossPose kBasePose = { "enemy/boss", "enemy/boss_maw", "enemy/boss_hard" };
+constexpr BossPose kStrikePose = { "enemy/boss_strike", "enemy/boss_maw_strike", "enemy/boss_strike_hard" };
 
 BossPose GetWindupPose(BossAttackType type)
 {
 	switch (type)
 	{
-	case BossAttackType::Rush: return { "enemy/boss_rush", "enemy/boss_maw_rush" };
-	case BossAttackType::Slam: return { "enemy/boss_slam", "enemy/boss_maw_slam" };
-	case BossAttackType::Combo: return { "enemy/boss_combo", "enemy/boss_maw_combo" };
-	case BossAttackType::Wave: return { "enemy/boss_wave", "enemy/boss_maw_wave" };
+	case BossAttackType::Rush: return { "enemy/boss_rush", "enemy/boss_maw_rush", "enemy/boss_rush_hard" };
+	case BossAttackType::Slam: return { "enemy/boss_slam", "enemy/boss_maw_slam", "enemy/boss_slam_hard" };
+	case BossAttackType::Combo: return { "enemy/boss_combo", "enemy/boss_maw_combo", "enemy/boss_combo_hard" };
+	case BossAttackType::Wave: return { "enemy/boss_wave", "enemy/boss_maw_wave", "enemy/boss_wave_hard" };
 	}
 	return kBasePose;
 }
@@ -174,6 +256,11 @@ float GetWindupLean(BossAttackType type)
 	case BossAttackType::Wave: return kWaveWindupLean;
 	}
 	return 0.0f;
+}
+
+Vector3 LerpScale(const Vector3& a, const Vector3& b, float t)
+{
+	return a + (b - a) * t;
 }
 
 Vector4 Lerp(const Vector4& a, const Vector4& b, float t)
@@ -224,6 +311,16 @@ float DistanceXZ(const Vector3& a, const Vector3& b)
 	const float dx = a.x - b.x;
 	const float dz = a.z - b.z;
 	return std::sqrt(dx * dx + dz * dz);
+}
+
+// 点と線分の水平の距離
+float DistanceToSegmentXZ(const Vector3& p, const Vector3& a, const Vector3& b)
+{
+	const float abx = b.x - a.x;
+	const float abz = b.z - a.z;
+	const float lengthSq = abx * abx + abz * abz;
+	const float t = lengthSq > kDirectionEpsilon * kDirectionEpsilon ? std::clamp(((p.x - a.x) * abx + (p.z - a.z) * abz) / lengthSq, 0.0f, 1.0f) : 0.0f;
+	return DistanceXZ(p, { a.x + abx * t, 0.0f, a.z + abz * t });
 }
 } // namespace
 
@@ -320,6 +417,7 @@ void Boss::Spawn(const Vector3& position)
 	facing_ = { 0.0f, 0.0f, -1.0f };
 	currentAttack_ = -1;
 	lastAttack_ = -1;
+	moveVelocity_ = { 0.0f, 0.0f, 0.0f };
 	pendingHitCount_ = 0;
 	pendingPhaseShift_ = false;
 	pendingDown_ = false;
@@ -435,6 +533,12 @@ float Boss::TelegraphProgress() const
 		return 0.0f;
 	}
 	return std::clamp(timer_ / (std::max)(def->telegraphSec, kMinDuration), 0.0f, 1.0f);
+}
+
+bool Boss::IsHardened() const
+{
+	const BossAttackDef* def = GetCurrentAttack();
+	return state_ == State::Telegraph && def && !def->parryable && tuning_->hardenEnabled && !strikeNegated_[0];
 }
 
 // ------------------------------------------------------------
@@ -808,6 +912,59 @@ float Boss::GetTimeToContact(float timeToActive, float distance) const
 	return (std::max)(timeToActive, 0.0f) + travel;
 }
 
+float Boss::GetTimeToPlayer(float timeToActive) const
+{
+	if (state_ == State::Attack && toPlayer_.x * facing_.x + toPlayer_.z * facing_.z <= 0.0f)
+	{
+		return timeToActive;
+	}
+	return GetTimeToContact(timeToActive, std::sqrt(toPlayer_.x * toPlayer_.x + toPlayer_.z * toPlayer_.z));
+}
+
+bool Boss::IsThreatInReach(const Vector3& playerPosition, float margin) const
+{
+	float timeToActive = 0.0f;
+	Vector3 a;
+	Vector3 b;
+	float radius = 0.0f;
+	return GetThreat(timeToActive, a, b, radius) && DistanceToSegmentXZ(playerPosition, a, b) <= radius + margin;
+}
+
+bool Boss::CanShowSignal(float parryMargin) const
+{
+	const BossAttackDef* def = GetCurrentAttack();
+	if (!def || !def->parryable)
+	{
+		return def != nullptr;
+	}
+	float timeToActive = 0.0f;
+	Vector3 a;
+	Vector3 b;
+	float radius = 0.0f;
+	if (!GetThreat(timeToActive, a, b, radius))
+	{
+		return false;
+	}
+	// 突進は遠くから来るので parryReach は見ない。届く頃には必ず近くにいる
+	const Vector3 lunge = facing_ * GetRemainingLunge(*def, timeToActive);
+	return DistanceToSegmentXZ(playerPosition_, a + lunge, b + lunge) <= radius + parryMargin;
+}
+
+float Boss::GetRemainingLunge(const BossAttackDef& def, float timeToActive) const
+{
+	if (def.type != BossAttackType::Combo || state_ != State::Attack || timeToActive <= 0.0f)
+	{
+		return 0.0f;
+	}
+	// UpdateAttack の踏み込みの速さを、打つ瞬間まで足し合わせたもの
+	const float sm = phase2_ ? (std::max)(tuning_->phase2SpeedScale, kMinScale) : 1.0f;
+	const float remain = (std::min)(timeToActive * sm, def.hitIntervalSec);
+	const float eased = 2.0f * remain - remain * remain / (std::max)(def.hitIntervalSec, kMinDuration);
+	const float travel = def.speed * MotionTempo::Mix(remain, eased, tuning_->comboTempo);
+	const float distance = std::sqrt(toPlayer_.x * toPlayer_.x + toPlayer_.z * toPlayer_.z);
+	return std::clamp(travel, 0.0f, (std::max)(distance - def.range * kComboLungeStopRatio - tuning_->bodyRadius, 0.0f));
+}
+
 void Boss::NegateCurrentStrike()
 {
 	const BossAttackDef* def = GetCurrentAttack();
@@ -821,6 +978,11 @@ void Boss::NegateCurrentStrike()
 		return;
 	}
 	strikeNegated_[strike] = true;
+	// 一発で終わる技は、もう誰もいない所へすぐ振り切らせる。溜めたまま待つと、避けた手ごたえが遅れる
+	if (state_ == State::Telegraph && (def->type == BossAttackType::Slam || def->type == BossAttackType::Rush))
+	{
+		timer_ = def->telegraphSec;
+	}
 	// 同じフレームに出た当たりを取り消す
 	for (size_t i = 0; i < pendingHitCount_;)
 	{
@@ -1060,7 +1222,9 @@ void Boss::UpdateAttack(const BossAttackDef& def, float distance, const Vector3&
 			}
 			if (distance > def.range * kComboLungeStopRatio + tuning_->bodyRadius)
 			{
-				outMove = facing_ * (def.speed * sm);
+				// 溜めてから踏み込む。1回分の距離は変わらない（平均が 1 倍）
+				const float approach = std::clamp(1.0f - (nextTime - timer_) / (std::max)(def.hitIntervalSec, kMinDuration), 0.0f, 1.0f);
+				outMove = facing_ * (def.speed * sm * MotionTempo::Mix(1.0f, 2.0f * approach, tuning_->comboTempo));
 			}
 		}
 		else if (timer_ >= static_cast<float>(count - 1) * def.hitIntervalSec + def.activeSec)
@@ -1114,6 +1278,7 @@ void Boss::Update(const Vector3& playerPosition, float arenaLimit)
 	object_->SetPosition(pos);
 
 	const Vector3 toPlayer = { playerPosition.x - pos.x, 0.0f, playerPosition.z - pos.z };
+	toPlayer_ = { toPlayer.x, 0.0f, toPlayer.z };
 	const float distance = std::sqrt(toPlayer.x * toPlayer.x + toPlayer.z * toPlayer.z);
 	const Vector3 direction = distance > kDirectionEpsilon ? Vector3{ toPlayer.x / distance, 0.0f, toPlayer.z / distance } : facing_;
 
@@ -1184,6 +1349,12 @@ void Boss::Update(const Vector3& playerPosition, float arenaLimit)
 		break;
 	}
 	case State::Recover:
+		if (!parryBroken_ && timer_ < kRushSlideSec && lastAttack_ >= 0 && table_->Get(static_cast<size_t>(lastAttack_)).type == BossAttackType::Rush)
+		{
+			// 突進はすぐに止まれない。減速しながら滑る
+			const float slide = 2.0f * kRushSlideDistance / kRushSlideSec * (1.0f - timer_ / kRushSlideSec);
+			move = facing_ * (slide * sm * std::clamp(tuning_->rushTempo, 0.0f, 1.0f));
+		}
 		if (timer_ >= recoverSec_)
 		{
 			EnterIdle();
@@ -1209,6 +1380,20 @@ void Boss::Update(const Vector3& playerPosition, float arenaLimit)
 	}
 
 	sinceStrike_ += rawDt;
+	// 歩きは重そうに動き出して、滑ってから止まる。技の移動には掛けない
+	if (state_ == State::Idle || state_ == State::Telegraph)
+	{
+		const Vector3 diff = move - moveVelocity_;
+		const float gap = diff.Length();
+		const float rate = move.LengthSquared() > moveVelocity_.LengthSquared() ? kMoveAcceleration : kMoveDeceleration;
+		const float step = rate * sm * rawDt;
+		moveVelocity_ = gap <= step ? move : moveVelocity_ + diff * (step / gap);
+		move = LerpScale(move, moveVelocity_, std::clamp(tuning_->moveTempo, 0.0f, 1.0f));
+	}
+	else
+	{
+		moveVelocity_ = { 0.0f, 0.0f, 0.0f };
+	}
 	if (physics_)
 	{
 		physics_->SetMovementVelocity(move);
@@ -1227,6 +1412,8 @@ void Boss::ApplyVisual()
 	const unsigned int step = static_cast<unsigned int>(glitchClock_ * kGlitchHz);
 	const float intensity = phase2_ ? kGlitchIntensityPhase2 : 1.0f;
 	bool allowFlicker = true;
+	const float tempo = GetAttackTempo();
+	const TempoShape shape = tempo > 0.0f ? MakeTempoShape() : TempoShape{};
 
 	switch (state_)
 	{
@@ -1326,7 +1513,7 @@ void Boss::ApplyVisual()
 		break;
 	}
 	case State::Defeated:
-		color = kDefeatedColor;
+		color = phase2_ ? Scale(kPhase2Tint, kDefeatedBrighten) : kDefeatedColor;
 		scale.x *= 1.0f + kDefeatedShakeAmp * std::sin(glitchClock_ * kDefeatedShakeHz);
 		scale.z *= 1.0f + kDefeatedShakeAmp * std::cos(glitchClock_ * kDefeatedShakeHz);
 		allowFlicker = false;
@@ -1334,6 +1521,19 @@ void Boss::ApplyVisual()
 	case State::Inactive:
 		return;
 	}
+
+	// 赤い溜めは体が固まる。一瞬光って鉄色になり、バグのちらつきも止まる
+	if (IsHardened())
+	{
+		const float flash = 1.0f - std::clamp(timer_ / (std::max)(tuning_->hardenFlashSec, kMinDuration), 0.0f, 1.0f);
+		color = Scale(kHardTint, 1.0f + (kHardFlashBrighten - 1.0f) * flash);
+		allowFlicker = false;
+	}
+
+	// 緩急つきの技は、形を丸ごと差し替える
+	const Vector3 shaped = { kBodyScale.x * shape.ratio.x, kBodyScale.y * shape.ratio.y, kBodyScale.z * shape.ratio.z };
+	scale = LerpScale(scale, shaped, tempo);
+	lift = MotionTempo::Mix(lift, shape.lift, tempo);
 
 	// バグっぽさ: ときどき明るくちらつき、体が横へずれて太る
 	if (allowFlicker && Hash01(step * 13u + 5u) < (phase2_ ? kFlickerChancePhase2 : kFlickerChancePhase1))
@@ -1360,6 +1560,12 @@ void Boss::ApplyVisual()
 	{
 		lean = kBossDownLean;
 	}
+	else if (state_ == State::Idle)
+	{
+		// 進む向きへ体を傾ける。急に止まらず、傾きも遅れて戻る
+		lean = kMoveLean * MotionTempo::Mix(0.0f, Vector3::Dot(moveVelocity_, facing_) / (std::max)(tuning_->moveSpeed, kMinDuration), tuning_->moveTempo);
+	}
+	lean = MotionTempo::Mix(lean, shape.lean, tempo);
 	// のけぞりが Y 回転も書き換えるので、向きは facing_ から作り直す
 	object_->SetRotation({ lean, std::atan2(facing_.x, facing_.z), 0.0f });
 	object_->SetScale(scale);
@@ -1382,6 +1588,195 @@ void Boss::ApplyVisual()
 	}
 }
 
+float Boss::GetAttackTempo() const
+{
+	// 隙の間は「今の技」が無いので、最後に出した技で見る。弾かれたときは専用の崩れ方に任せる
+	const bool attacking = state_ == State::Telegraph || state_ == State::Attack || (state_ == State::Recover && !parryBroken_);
+	if (!attacking || !table_ || !tuning_ || lastAttack_ < 0 || static_cast<size_t>(lastAttack_) >= table_->GetCount())
+	{
+		return 0.0f;
+	}
+	float tempo = 0.0f;
+	switch (table_->Get(static_cast<size_t>(lastAttack_)).type)
+	{
+	case BossAttackType::Rush: tempo = tuning_->rushTempo; break;
+	case BossAttackType::Slam: tempo = tuning_->slamTempo; break;
+	case BossAttackType::Combo: tempo = tuning_->comboTempo; break;
+	case BossAttackType::Wave: tempo = tuning_->waveTempo; break;
+	}
+	return std::clamp(tempo, 0.0f, 1.0f);
+}
+
+Boss::TempoShape Boss::MakeTempoShape() const
+{
+	const BossAttackDef& def = table_->Get(static_cast<size_t>(lastAttack_));
+	const float progress = TelegraphProgress();
+	// 予兆の最後に、溜めた形から打つ形へ一気に変わる割合
+	const float release = state_ == State::Telegraph ? MotionTempo::EaseIn(1.0f - (def.telegraphSec - timer_) / kReleaseSec) : 0.0f;
+	switch (def.type)
+	{
+	case BossAttackType::Rush: return MakeRushShape(progress);
+	case BossAttackType::Slam: return MakeSlamShape(progress, release);
+	case BossAttackType::Combo: return MakeComboShape(def, progress, release);
+	case BossAttackType::Wave: return MakeWaveShape(def, progress, release);
+	}
+	return {};
+}
+
+Boss::TempoShape Boss::MakeRushShape(float progress) const
+{
+	TempoShape shape;
+	shape.pose = TempoPose::Windup;
+	if (state_ == State::Telegraph)
+	{
+		// 少し伸びてから、低く構えて止まる。出る直前にもう一段縮む
+		float sink = -kRushRiseDepth * MotionTempo::Smooth(progress / kRushRiseEnd);
+		if (progress >= kRushRiseEnd)
+		{
+			sink = -kRushRiseDepth + (1.0f + kRushRiseDepth) * MotionTempo::EaseOut((progress - kRushRiseEnd) / (kRushSinkEnd - kRushRiseEnd));
+			sink += kRushTighten * MotionTempo::EaseIn((progress - kRushSinkEnd) / (1.0f - kRushSinkEnd));
+		}
+		else
+		{
+			shape.pose = TempoPose::Base;
+		}
+		shape.ratio = { 1.0f + kRushWiden * sink, 1.0f - kRushShrink * sink, 1.0f + kRushWiden * sink };
+		shape.lean = kRushWindupLean * sink;
+	}
+	else if (state_ == State::Attack)
+	{
+		// 飛び出した瞬間が一番長い
+		shape.ratio = LerpScale(kRushBurstRatio, kRushScaleRatio, MotionTempo::EaseOut(timer_ / kRushBurstSec));
+		shape.lean = kBossStrikeLean;
+	}
+	else
+	{
+		// 体を反らして踏ん張り、滑りながら止まる
+		const float in = MotionTempo::EaseOut(timer_ / kRushBrakeInSec);
+		const float out = MotionTempo::Smooth((timer_ - kRushBrakeHoldSec) / kRushBrakeOutSec);
+		shape.ratio = LerpScale(LerpScale(kRushScaleRatio, kRushBrakeRatio, in), kRecoverRatio, out);
+		shape.lean = MotionTempo::Mix(kBossStrikeLean, kRushBrakeLean, in) * (1.0f - out);
+		shape.pose = out < kKeepPoseRatio ? TempoPose::Windup : TempoPose::Base;
+	}
+	return shape;
+}
+
+Boss::TempoShape Boss::MakeSlamShape(float progress, float release) const
+{
+	TempoShape shape;
+	shape.pose = TempoPose::Strike;
+	shape.lean = kBossStrikeLean;
+	if (state_ == State::Telegraph)
+	{
+		// 沈んで力を溜めてから、伸び上がって頂点で止まる
+		float raise = -kSlamCrouchDepth * MotionTempo::Smooth(progress / kSlamCrouchEnd);
+		shape.pose = TempoPose::Base;
+		if (progress >= kSlamCrouchEnd)
+		{
+			raise = -kSlamCrouchDepth + (1.0f + kSlamCrouchDepth) * MotionTempo::EaseOut((progress - kSlamCrouchEnd) / (kSlamRaiseEnd - kSlamCrouchEnd));
+			shape.pose = TempoPose::Windup;
+		}
+		// 当たる瞬間に地面へ着くように、一気に落とす
+		shape.lean = MotionTempo::Mix(kSlamWindupLean * raise, kBossStrikeLean, release);
+		raise *= 1.0f - release;
+		if (timer_ >= table_->Get(static_cast<size_t>(lastAttack_)).telegraphSec - kReleaseSec * (1.0f - kArmsDownAt))
+		{
+			shape.pose = TempoPose::Strike;
+		}
+		const float up = (std::max)(raise, 0.0f);
+		const float down = (std::max)(-raise, 0.0f);
+		shape.ratio = { 1.0f - 0.1f * raise, 1.0f + kSlamStretch * up - kSlamCrouchSquash * down, 1.0f - 0.1f * raise };
+		shape.lift = kSlamRise * up;
+	}
+	else if (state_ == State::Attack)
+	{
+		const float back = MotionTempo::Smooth((timer_ - kSlamCrushHoldSec) / (kSlamCrushEndSec - kSlamCrushHoldSec));
+		shape.ratio = LerpScale(kSlamCrushRatio, kSlamScaleRatio, back);
+	}
+	else
+	{
+		// めり込んだ形で止まってから、重そうに起き上がる
+		const float up = MotionTempo::Smooth((timer_ - kSlamStuckSec) / kSlamGetUpSec);
+		shape.ratio = LerpScale(kSlamScaleRatio, kRecoverRatio, up);
+		shape.lean = kBossStrikeLean * (1.0f - up);
+		shape.pose = up < kKeepPoseRatio ? TempoPose::Strike : TempoPose::Base;
+	}
+	return shape;
+}
+
+Boss::TempoShape Boss::MakeComboShape(const BossAttackDef& def, float progress, float release) const
+{
+	TempoShape shape;
+	shape.pose = TempoPose::Windup;
+	if (state_ == State::Recover)
+	{
+		// 振り抜いた形で止まってから戻る
+		const float out = MotionTempo::Smooth((timer_ - kComboEndHoldSec) / kComboEndOutSec);
+		shape.ratio = LerpScale(kComboEndRatio, kRecoverRatio, out);
+		shape.lean = kBossStrikeLean * (1.0f - out);
+		shape.pose = out < kKeepPoseRatio ? TempoPose::Strike : TempoPose::Base;
+		return shape;
+	}
+
+	// 腕を引いた量と、打った形の残り
+	float draw = 0.0f;
+	float hit = 0.0f;
+	if (state_ == State::Telegraph)
+	{
+		draw = MotionTempo::EaseOut(progress / kComboDrawEnd) * (1.0f - release);
+	}
+	else
+	{
+		hit = 1.0f - MotionTempo::Smooth((sinceStrike_ - kComboHitHoldSec) / kComboHitOutSec);
+		const size_t next = GetCurrentStrike();
+		if (next < GetStrikeCount(def))
+		{
+			// 次の打撃の前に腕を引き直して、直前に打ち出す
+			const float untilHit = static_cast<float>(next) * def.hitIntervalSec - timer_;
+			draw = MotionTempo::EaseOut((kComboRedrawSec - untilHit) / (kComboRedrawSec - kComboReleaseSec)) * std::clamp(untilHit / kComboReleaseSec, 0.0f, 1.0f);
+		}
+		else
+		{
+			// 最後の一発は、隙に入るまで振り抜いたまま
+			shape.pose = TempoPose::Strike;
+			shape.ratio = kComboEndRatio;
+			shape.lean = kBossStrikeLean;
+		}
+	}
+	shape.ratio = LerpScale(shape.ratio, kComboHitRatio, hit);
+	shape.ratio.x *= 1.0f + kComboShakeAmp * draw * std::sin(glitchClock_ * kComboShakeHz);
+	shape.ratio.y *= 1.0f + kComboDrawTall * draw;
+	shape.ratio.z *= 1.0f - kComboDrawShort * draw;
+	shape.lean = MotionTempo::Mix(shape.lean, kComboHitLean, hit) + kComboDrawLean * draw;
+	if (hit > kKeepPoseRatio)
+	{
+		shape.pose = TempoPose::Strike;
+	}
+	return shape;
+}
+
+Boss::TempoShape Boss::MakeWaveShape(const BossAttackDef& def, float progress, float release) const
+{
+	TempoShape shape;
+	shape.pose = TempoPose::Windup;
+	if (state_ == State::Telegraph)
+	{
+		// ゆっくり息を吸って、膨らんだまま止まる
+		const float inhale = MotionTempo::Smooth(progress / kWaveInhaleEnd);
+		const Vector3 full = { 1.0f + kWaveInhaleWide * inhale, 1.0f + kWaveInhaleTall * inhale, 1.0f + kWaveInhaleWide * inhale };
+		shape.ratio = LerpScale(full, kWaveExhaleRatio, release);
+		shape.lean = MotionTempo::Mix(kWaveWindupLean * inhale, kBossStrikeLean, release);
+		return shape;
+	}
+	// 一気に吐き切った形で止まって、しぼむ
+	const float since = state_ == State::Attack ? timer_ : def.activeSec + timer_;
+	const float out = MotionTempo::Smooth((since - kWaveExhaleHoldSec) / kWaveExhaleOutSec);
+	shape.ratio = LerpScale(kWaveExhaleRatio, kRecoverRatio, out);
+	shape.lean = kBossStrikeLean * (1.0f - out);
+	shape.pose = out < kKeepPoseRatio ? TempoPose::Windup : TempoPose::Base;
+	return shape;
+}
+
 float Boss::GetWindupAmount() const
 {
 	const float t = std::clamp(TelegraphProgress() / kPoseSettleRatio, 0.0f, 1.0f);
@@ -1402,7 +1797,20 @@ void Boss::UpdatePose()
 		const bool swing = def->type == BossAttackType::Slam || (def->type == BossAttackType::Combo && sinceStrike_ < kStrikePoseSec);
 		pose = swing ? kStrikePose : GetWindupPose(def->type);
 	}
-	SwapEnemyPose(*object_, pose.body);
+	if (GetAttackTempo() > 0.0f)
+	{
+		const TempoPose arms = MakeTempoShape().pose;
+		pose = arms == TempoPose::Strike ? kStrikePose
+			: arms == TempoPose::Windup ? GetWindupPose(table_->Get(static_cast<size_t>(lastAttack_)).type)
+			: kBasePose;
+	}
+	// 崩れている間は、弾かれた腕か、振り抜いた腕を見せる
+	const EnemyMotion::ReactionPose reaction = recoil_.GetPose();
+	if (reaction != EnemyMotion::ReactionPose::None)
+	{
+		pose = reaction == EnemyMotion::ReactionPose::ArmsUp ? GetWindupPose(BossAttackType::Slam) : kStrikePose;
+	}
+	SwapEnemyPose(*object_, IsHardened() ? pose.hard : pose.body);
 	if (maw_)
 	{
 		SwapEnemyPose(*maw_, pose.maw);
@@ -1452,6 +1860,10 @@ void Boss::UpdatePartVisual(Part& part, size_t index, unsigned int step, float i
 	if (state_ == State::Down)
 	{
 		part.object->SetColor(kPartColorDown);
+	}
+	else if (IsHardened())
+	{
+		part.object->SetColor(kPartColorHard);
 	}
 	else if (phase2_ || state_ == State::PhaseShift)
 	{
@@ -1504,10 +1916,18 @@ void Boss::DrawCue(const AttackCue& cue) const
 	Vector3 b;
 	float radius = 0.0f;
 	const BossAttackDef* def = GetCurrentAttack();
-	if (!def || !GetThreat(timeToHit, a, b, radius) || timeToHit <= 0.0f)
+	if (!def || !GetThreat(timeToHit, a, b, radius))
 	{
 		return;
 	}
+	// 光と輪は届く瞬間に合わせる。突進は走り出したあとも、届くまでは出しておく
+	const float timeToPlayer = GetTimeToPlayer(timeToHit);
+	if (timeToPlayer <= 0.0f)
+	{
+		return;
+	}
+	// 届かない連撃でも金に光ると、構えが空振りする。床の範囲だけ残す
+	const bool reachable = CanShowSignal(cue.GetLead().parryMarginMeters);
 	const Vector3 pos = object_->GetPosition();
 	const Vector3 origin = { pos.x, 0.0f, pos.z };
 	// 光は顔の高さに出す（叩きつけで浮いても付いていく）
@@ -1520,16 +1940,19 @@ void Boss::DrawCue(const AttackCue& cue) const
 	switch (def->type)
 	{
 	case BossAttackType::Rush:
-		cue.DrawLaneArea(origin, facing_, def->range, def->width, progress, def->parryable);
-		cue.DrawSignal(this, mark, origin, tuning_->bodyRadius, timeToHit, def->parryable, kCueScale);
+		if (timeToHit > 0.0f)
+		{
+			cue.DrawLaneArea(origin, facing_, def->range, def->width, progress, def->parryable);
+		}
+		cue.DrawSignal(this, mark, origin, tuning_->bodyRadius, timeToPlayer, def->parryable, kCueScale, reachable);
 		break;
 	case BossAttackType::Slam:
 		cue.DrawCircleArea(origin, def->range, progress, def->parryable);
-		cue.DrawSignal(this, mark, origin, tuning_->bodyRadius, timeToHit, def->parryable, kCueScale);
+		cue.DrawSignal(this, mark, origin, tuning_->bodyRadius, timeToHit, def->parryable, kCueScale, reachable);
 		break;
 	case BossAttackType::Combo:
 		cue.DrawCircleArea(a, def->width, progress, def->parryable);
-		cue.DrawSignal(this, mark, a, def->width, timeToHit, def->parryable, kCueScale);
+		cue.DrawSignal(this, mark, a, def->width, timeToHit, def->parryable, kCueScale, reachable);
 		break;
 	case BossAttackType::Wave:
 	{
@@ -1539,7 +1962,7 @@ void Boss::DrawCue(const AttackCue& cue) const
 			const float offset = (static_cast<float>(i) - static_cast<float>(count - 1) * 0.5f) * def->fanAngleDeg * kDegToRad;
 			cue.DrawLaneArea(origin, RotateY(facing_, offset), def->range, def->width, progress, def->parryable);
 		}
-		cue.DrawSignal(this, mark, origin, tuning_->bodyRadius, timeToHit, def->parryable, kCueScale);
+		cue.DrawSignal(this, mark, origin, tuning_->bodyRadius, timeToHit, def->parryable, kCueScale, reachable);
 		break;
 	}
 	}
