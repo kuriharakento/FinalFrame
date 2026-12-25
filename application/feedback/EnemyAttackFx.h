@@ -261,6 +261,8 @@ private:
 	void StartSlam(const KCE::Vector3& center, const BossAttackDef& def);
 	void StartClaw(const Boss& boss, const BossAttackDef& def, size_t strike, bool last);
 	void StartWave(const Boss& boss);
+	/** @brief ボスの重い体が床に落ちた。土ぼこりとひびと揺れ */
+	void StartLanding(const Boss& boss);
 	/**
 	 * @brief 突進の残像と、止まったときの火花を進める。
 	 * @param rushing 今突進しているか
@@ -311,6 +313,7 @@ private:
 	// 前フレームの様子
 	size_t bossStrikes_ = 0;
 	bool bossAttacking_ = false;
+	unsigned int bossLands_ = 0;
 	RushWatch bossRush_;
 	std::array<ShotWatch, kWaveCount> waves_{};
 	std::array<NoiseSoldier::State, NoiseSoldierField::kMaxSoldiers> soldierStates_{};

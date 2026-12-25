@@ -28,12 +28,22 @@ public:
 	// 次の攻撃までの待ち（秒）。この範囲でランダム
 	float idleSecMin = 0.6f;
 	float idleSecMax = 1.2f;
+	// 向きを変える速さ（度/秒）。歩きの間と、技の溜めの間
+	float turnSpeedDegrees = 170.0f;
+	float aimTurnSpeedDegrees = 300.0f;
+	// 遠い間合いの技を出す前の、跳び退き。最大の距離（m）と長さ（秒）
+	float backstepDistance = 5.0f;
+	float backstepSec = 0.55f;
+	// 次の技の間合いに入れないとき、待ちの後にこれだけ粘ってから技を選び直す（秒）
+	float idleExtraSec = 1.4f;
 
 	// --- 崩し（スタッガー）ゲージ ---
 	// 満タンの値。満タンでダウンする
 	float staggerMax = 100.0f;
 	// パリィ成立で溜まる量
 	float staggerOnParry = 45.0f;
+	// 連続攻撃の途中の打撃をパリィしたときに、溜まる量へ掛ける倍率
+	float staggerMidParryScale = 0.35f;
 	// ジャスト回避・パリィの反撃の窓の間に当てた攻撃1発で溜まる量
 	float staggerOnCounterHit = 12.0f;
 	// 普通の攻撃1発で溜まる量
@@ -46,7 +56,7 @@ public:
 	// --- ダウン ---
 	// ダウンの長さ（秒）。ここが大ダメージのチャンス
 	float downSec = 4.0f;
-	// ダウンが明ける前、この秒数の間は復帰の予兆（色が暖色に変わって点滅する）
+	// ダウンが明ける前、この秒数で手をついて起き上がる（復帰の予兆）
 	float riseWarnSec = 1.2f;
 	// ダウン中に受けるダメージの倍率。反撃の倍率とは掛け合わせず、大きいほうを使う
 	float downDamageMultiplier = 1.5f;
@@ -60,6 +70,16 @@ public:
 	// 核がこれだけのダメージで砕ける。砕けた瞬間に足すダメージ
 	int coreHp = 500;
 	int coreBreakDamage = 150;
+	// 核が砕けたあとの大崩れの長さ（秒）と、後ろへ滑る距離（m）
+	float coreBreakSec = 4.4f;
+	float coreBreakSlide = 3.4f;
+
+	// --- パリィで弾かれる ---
+	// 後ろへ滑る距離（m）。技を止めたときと、連続攻撃の途中の打撃
+	float parryKnockDistance = 3.0f;
+	float parryKnockMidDistance = 0.9f;
+	// 滑り終わるまで（秒）
+	float parryKnockSec = 0.45f;
 
 	// --- 赤い技の溜め（体が硬くなって、普通の攻撃を弾く） ---
 	// 弾くかどうか。切ると、赤い溜めも普通に斬れる
@@ -78,6 +98,9 @@ public:
 	float phase2SpeedScale = 1.3f;
 	// フェーズ移行の演出の長さ（秒）。この間は攻撃しない
 	float phaseShiftSec = 1.4f;
+	// つなぎ技（表の followUpPhase2）。溜めの最短の長さ（秒。フェーズ2の速さは掛けない）と、溜めに入るまでの間
+	float chainWindupSec = 1.25f;
+	float chainGapSec = 0.55f;
 
 	// --- 撃破演出（時間は実時間） ---
 	// 倒した瞬間から、スローを始めるまで（秒）。長めのヒットストップ（hit/boss_defeat.json）がこの間に入る

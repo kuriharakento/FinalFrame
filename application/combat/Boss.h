@@ -23,7 +23,7 @@ class AttackCue;
  * @brief ボス「コマ喰い」1体。状態機械と攻撃の実行だけを持つ。演出・HUD・ダメージの受け渡しは BossEncounter。
  *
  * 状態: Idle → Telegraph（予兆）→ Attack（判定）→ Recover（隙）→ Idle …
- *       お供に縛られて Bound（口が開いて核が出る）→ Recover。
+ *       お供に縛られて Bound（口が開いて核が出る）→ Recover。核が砕けたら Broken（大崩れ）→ Idle。
  *       崩しゲージが満タンで Down（長い隙＋大ダメージ）→ Idle。体力が半分以下で PhaseShift → フェーズ2。HP 0 で Defeated。
  *
  * - 攻撃の中身は BossAttackTable（JSON の表）。ここには「種類ごとの動かし方」だけがある
@@ -46,6 +46,7 @@ public:
 		Recover,    // 隙
 		Down,       // 崩れた状態（崩しゲージ満タン）
 		Bound,      // お供に縛られて、核が出ている
+		Broken,     // 核が砕けて、吹き飛んで崩れている
 		PhaseShift, // フェーズ2へ移る演出
 		Defeated,   // HP 0。あとの演出は BossEncounter
 	};
@@ -74,7 +75,7 @@ public:
 	static constexpr size_t kMaxStrikes = 8;
 	// 1フレームに溜められるプレイヤーへの当たりの数
 	static constexpr size_t kMaxPendingHits = 8;
-	// 背中で回るフィルムのコマの数
+	// 背中に浮く、欠けたデータのかけらの数
 	static constexpr size_t kPartCount = 8;
 
 	/**
@@ -95,7 +96,14 @@ public:
 	 */
 	void StartRecoil(const KCE::Vector3& direction, float strength) { recoil_.Start(direction, strength); }
 	/** @brief パリィや空振りで、体を大きく崩す（見た目だけ。状態は変えない） */
-	void StartReaction(const EnemyMotion::Reaction& reaction) { recoil_.StartReaction(reaction); }
+	void StartReaction(const EnemyMotion::Reaction& reaction)
+	{
+		// 崩れている間は専用の動きがある。立った姿勢へ引き戻さない
+		if (!IsCollapsed())
+		{
+			recoil_.StartReaction(reaction);
+		}
+	}
 
 	/** @brief 隠して枠を空ける。フラッシュ中なら先に止める */
 	void Despawn(HitFeedbackPlayer& feedback);
@@ -111,7 +119,8 @@ public:
 	void Update(const KCE::Vector3& playerPosition, float arenaLimit);
 
 	/**
-	 * @brief ダメージを与える。ダウン中は倍率が掛かる。体力が半分まで減ったら必ずそこで止まり、すぐフェーズ移行へ入る（ダウン中でも）。
+	 * @brief ダメージを与える。ダウン中は倍率が掛かる。体力が半分まで減ったら必ずフェーズ移行へ入る。
+	 *        縛られている間と、崩れている間（核が砕けた瞬間も）は、もがくところまで見せてから移る。
 	 * @param damage 素のダメージ（倍率を掛ける前）
 	 * @param attackMultiplier 反撃の窓などの倍率。ダウンの倍率とは掛け合わせず、大きいほうだけ使う
 	 */
@@ -174,8 +183,9 @@ public:
 	void NegateCurrentStrike();
 
 	/**
-	 * @brief パリィで崩れる。攻撃を止めて、表の parryRecoverSec の長い隙へ入る。
-	 * @return 崩せたら true。予兆・判定中以外は false
+	 * @brief パリィで後ろへ弾かれる。攻撃を止めて、表の parryRecoverSec の長い隙へ入る。
+	 *        連続攻撃の途中の打撃なら、小さく弾かれるだけで続ける（IsParryBroken は false のまま）。
+	 * @return 弾けたら true。予兆・判定中以外は false
 	 */
 	bool ApplyParryBreak();
 
@@ -210,6 +220,14 @@ public:
 	bool IsDefeated() const { return state_ == State::Defeated; }
 	bool IsDown() const { return state_ == State::Down; }
 	bool IsBound() const { return state_ == State::Bound; }
+	/** @brief 体が崩れて、床に倒れているか（ダウンか、核が砕けたあと） */
+	bool IsCollapsed() const { return state_ == State::Down || state_ == State::Broken; }
+	/** @brief つなぎ技の2つ目を出している最中か */
+	bool IsChaining() const { return chaining_; }
+	/** @brief 重い体が床に落ちた回数。増えたら土ぼこりを出す（EnemyAttackFx が見る） */
+	unsigned int GetLandCount() const { return landCount_; }
+	/** @brief 最後に床へ落ちたときの強さ（0〜1） */
+	float GetLandPower() const { return landPower_; }
 	/** @brief 縛りが解けるまでの秒（敵の時計）。縛られていなければ 0 */
 	float GetBindRemainingSec() const;
 	/** @brief 核の残り（1 → 0）。砕けた後は、次に縛るまで 0 のまま */
@@ -275,12 +293,19 @@ private:
 		float range = 0.0f;
 		float width = 1.0f;
 		size_t attackIndex = 0;
+		// 避けられた波。通り過ぎるだけで当たらない
+		bool harmless = false;
 	};
 
-	/** @brief 背中で回るコマ。本体の子。バグっぽく位置がずれる */
+	/** @brief 背中に浮くかけら。本体の子。バグっぽく位置がずれる */
 	struct Part
 	{
+		// 所有は GameObjectManager（本体の子。寿命は本体と同じ）
 		KCE::GameObject* object = nullptr;
+		// 置き場所と角度（親の単位）。並べ方が変わったら遅れて付いていく
+		KCE::Vector3 position = { 0.0f, 0.0f, 0.0f };
+		float roll = 0.0f;
+		float stretch = 1.0f;
 	};
 
 	void EnterIdle();
@@ -288,10 +313,39 @@ private:
 	void EnterAttack();
 	void EnterRecover(float recoverSec, bool parryBroken);
 	void EnterDown();
+	/** @brief 核が砕けた。吹き飛んで大きく崩れる */
+	void EnterBroken();
 	void EnterPhaseShift();
 	void FaceToward(const KCE::Vector3& direction);
+	/** @brief 1フレームに回れる角度だけ、direction へ向き直る */
+	void TurnToward(const KCE::Vector3& direction, float maxRadians);
 	void CancelAttackState();
+	/**
+	 * @brief 次の技を選ぶ。しばらく出していない技ほど選ばれやすい。
+	 * @param distance プレイヤーまでの距離（m）。負なら距離の条件を見ない（間合いは後から取る）
+	 */
 	size_t SelectAttack(float distance);
+	/** @brief 技を打ち終わった。つなぎ技か、ダウンか、普通の隙へ分ける */
+	void FinishAttack(const BossAttackDef& def);
+	/** @brief この技の後に続ける技の番号。無ければ -1 */
+	int FindFollowUp(const BossAttackDef& def) const;
+	/** @brief 後ろなどへ滑らせる。壁の手前で止まる */
+	void StartSlide(const KCE::Vector3& direction, float distance, float sec);
+	/** @brief 次の技の間合いへ歩く。取れたら溜めに入る */
+	void UpdateIdle(float distance, const KCE::Vector3& direction, float dt, float speedScale, KCE::Vector3& outMove);
+	/**
+	 * @brief 滑らせる向きを選ぶ。まっすぐ行くと壁に当たるなら、斜めや横へずらす。
+	 * @param away 本来の向き
+	 * @param allowed 中心からここまでなら出てよい（m）
+	 * @param maxAngle ずらしてよい角度（ラジアン）
+	 */
+	KCE::Vector3 PickSlideDirection(const KCE::Vector3& away, float distance, float allowed, float maxAngle) const;
+	void Land(float power);
+	/** @brief 飛んでいる波が届くまでの秒。まだ届く波が無ければ false */
+	bool GetWaveArrival(float& outSec) const;
+	/** @brief 崩れが始まってから床に落ちるまで・起き始めるまでの秒 */
+	float GetCollapseLandSec() const;
+	float GetCollapseRiseStart() const;
 	size_t GetCurrentStrike() const;
 	size_t GetStrikeCount(const BossAttackDef& def) const;
 	KCE::Vector3 GetStrikeCenter(const BossAttackDef& def) const;
@@ -315,6 +369,8 @@ private:
 		Base,   // 普段
 		Windup, // 技ごとの構え
 		Strike, // 打ち終わり
+		Down,   // 腕を投げ出して崩れた
+		Brace,  // 手をついて起きる
 	};
 	/** @brief 緩急つきの技の体の形。毎フレーム、状態と時間から作る */
 	struct TempoShape
@@ -325,16 +381,21 @@ private:
 		float lift = 0.0f;
 		// 体の傾き（ラジアン。正で前のめり）
 		float lean = 0.0f;
+		// 横の傾きと、体のひねり（ラジアン）
+		float roll = 0.0f;
+		float twist = 0.0f;
 		TempoPose pose = TempoPose::Base;
 	};
 	/** @brief 今の技の緩急の強さ（0〜1）。技の外と、弾かれた後は 0 */
 	float GetAttackTempo() const;
 	/** @brief 緩急つきの形を作る。GetAttackTempo が 0 より大きいときだけ呼ぶ */
 	TempoShape MakeTempoShape() const;
+	/** @brief 崩れの形。のけぞる → 膝をつく → もがく → 手をついて起きる */
+	TempoShape MakeCollapseShape() const;
 	TempoShape MakeRushShape(float progress) const;
 	TempoShape MakeSlamShape(float progress, float release) const;
 	TempoShape MakeComboShape(const BossAttackDef& def, float progress, float release) const;
-	TempoShape MakeWaveShape(const BossAttackDef& def, float progress, float release) const;
+	TempoShape MakeWaveShape(float progress, float release) const;
 	/** @brief 構えの形への入り具合（0〜1）。予兆の前半で決まる */
 	float GetWindupAmount() const;
 	float TelegraphProgress() const;
@@ -355,7 +416,7 @@ private:
 	std::array<Wave, kMaxWaves> waves_{};
 
 	State state_ = State::Inactive;
-	// 今の状態に入ってからの経過秒（敵の時計。Down・Bound・PhaseShift 以外はフェーズ2の倍率つき）
+	// 今の状態に入ってからの経過秒（敵の時計。Down・Bound・Broken・PhaseShift 以外はフェーズ2の倍率つき）
 	float timer_ = 0.0f;
 	int hp_ = 0;
 	float stagger_ = 0.0f;
@@ -365,6 +426,42 @@ private:
 	bool phaseShiftDone_ = false;
 	KCE::Vector3 facing_ = { 0.0f, 0.0f, 1.0f };
 	KCE::Vector3 playerPosition_ = { 0.0f, 0.0f, 0.0f };
+
+	// 崩れ終わったら（もがく所まで見せたら）フェーズ移行へ入る
+	bool shiftQueued_ = false;
+	// 崩れた姿勢から移行へ入ったか（沈んだ体を起こしてつなぐ）
+	bool shiftFromCollapse_ = false;
+
+	// つなぎ技。次に出す技（無ければ -1）、2つ目を出している最中か、1つ目を返せたか
+	int chainNext_ = -1;
+	bool chaining_ = false;
+	bool chainFirstReturned_ = false;
+
+	// 滑り（パリィ・大崩れ・跳び退き）。時間は敵の時計
+	KCE::Vector3 slideDirection_ = { 0.0f, 0.0f, 0.0f };
+	float slideDistance_ = 0.0f;
+	float slideSec_ = 0.0f;
+	float slideTimer_ = 0.0f;
+	// 跳び退いている最中か、この待ちの間にもう跳んだか
+	bool backstepping_ = false;
+	bool backstepped_ = false;
+	// 体の中心が行ける端（m）。Update で受け取る
+	float limit_ = 0.0f;
+	// 次に出すつもりの技と、技ごとの「出していない回数」
+	size_t plannedAttack_ = 0;
+	std::array<int, BossAttackTable::kMaxAttacks> unusedTurns_{};
+	// 歩幅の位相（ラジアン）
+	float walkPhase_ = 0.0f;
+	// 床に落ちた回数と強さ、それからの秒
+	unsigned int landCount_ = 0;
+	float landPower_ = 0.0f;
+	float sinceLand_ = 1000.0f;
+	bool collapseLanded_ = false;
+
+	// 今の予兆の長さ（秒）。つなぎ技だけ表より長くなる
+	float telegraphSec_ = 1.0f;
+	// 判定の区間が終わったときの経過秒（波は届くまで延びる）
+	float attackEndSec_ = 0.0f;
 
 	// 今の攻撃（表の行の番号）と、直前の攻撃
 	int currentAttack_ = -1;

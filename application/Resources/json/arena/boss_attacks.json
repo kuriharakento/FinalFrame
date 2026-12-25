@@ -27,6 +27,8 @@
       "minHpRatio": 0.0,
       "maxHpRatio": 1.0,
       "avoidRepeat": true,
+      "idealDistance": 8.0,
+      "followUpPhase2": "slam",
       "telegraphColor": [
         4.0,
         2.0,
@@ -61,6 +63,8 @@
       "minHpRatio": 0.0,
       "maxHpRatio": 1.0,
       "avoidRepeat": true,
+      "idealDistance": 4.0,
+      "followUpPhase2": "",
       "telegraphColor": [
         4.0,
         0.4,
@@ -79,7 +83,7 @@
       "width": 1.8,
       "speed": 5.0,
       "hitCount": 3,
-      "hitIntervalSec": 0.55,
+      "hitIntervalSec": 0.7,
       "fanAngleDeg": 0.0,
       "damage": 15,
       "hitProfile": "medium",
@@ -95,6 +99,8 @@
       "minHpRatio": 0.0,
       "maxHpRatio": 1.0,
       "avoidRepeat": true,
+      "idealDistance": 4.2,
+      "followUpPhase2": "wave",
       "telegraphColor": [
         4.0,
         2.0,
@@ -129,6 +135,8 @@
       "minHpRatio": 0.0,
       "maxHpRatio": 1.0,
       "avoidRepeat": true,
+      "idealDistance": 8.0,
+      "followUpPhase2": "",
       "telegraphColor": [
         4.0,
         0.4,
