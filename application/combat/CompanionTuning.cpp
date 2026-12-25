@@ -30,6 +30,9 @@ CompanionTuning::CompanionTuning()
 	Register("justDodgeSupportDamage", &justDodgeSupportDamage);
 
 	Register("assistCooldownSec", &assistCooldownSec);
+	Register("assistChargeMax", &assistChargeMax);
+	Register("bindWindowSec", &bindWindowSec);
+	Register("bindWarnSec", &bindWarnSec);
 	Register("dashSpeed", &dashSpeed);
 	Register("assistRadius", &assistRadius);
 	Register("assistDamage", &assistDamage);

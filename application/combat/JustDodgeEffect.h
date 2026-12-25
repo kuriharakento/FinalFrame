@@ -25,6 +25,9 @@ public:
 	/** @brief 実時間で1フレーム進める。倍率を時計に反映する */
 	void Update();
 
+	/** @brief スローだけをすぐ終える。反撃の窓は残る */
+	void EndSlow();
+
 	/** @brief 止める。時計の倍率を 1 に戻す（シーンの終了・リセット用） */
 	void Reset();
 

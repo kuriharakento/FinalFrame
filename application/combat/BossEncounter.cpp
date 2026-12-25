@@ -34,6 +34,7 @@ constexpr const char* kProfilePaths[] = {
 	"json/arena/hit/boss_defeat.json",
 	"json/arena/hit/boss_defeat_burst.json",
 	"json/arena/hit/boss_deflect.json",
+	"json/arena/hit/boss_core_break.json",
 };
 constexpr const char* kProfileLabels[] = {
 	"フェーズ移行（ヒットストップ・シェイク・フラッシュ）",
@@ -41,6 +42,7 @@ constexpr const char* kProfileLabels[] = {
 	"撃破の瞬間（長いヒットストップ）",
 	"砕ける瞬間（大きなシェイク）",
 	"硬い体に弾かれた瞬間",
+	"核が砕けた瞬間",
 };
 
 // スポーン: プレイヤーからアリーナの中心側へこの距離（m）。壁際には余白を取る
@@ -55,6 +57,9 @@ constexpr float kBodyCenterHeight = 1.8f;
 // フェーズ2と砕ける瞬間の閃光の大きさ（CyberBurst の倍率）
 constexpr float kPhaseBurstSize = 2.5f;
 constexpr float kShatterBurstSize = 4.0f;
+// 縛った瞬間と、核が砕けた瞬間の閃光の大きさ
+constexpr float kBindBurstSize = 1.6f;
+constexpr float kCoreBurstSize = 3.0f;
 
 // 破片（砕けたときに飛ぶ）。ノイズ兵より大きく、速く、長く残る
 constexpr Vector3 kDebrisHiddenPosition = { 0.0f, -100.0f, 0.0f };
@@ -286,6 +291,11 @@ void BossEncounter::FlushEvents()
 		const Vector3 center = boss_.GetPosition();
 		feedback_->Burst({ center.x, kBodyCenterHeight, center.z }, kPhaseBurstSize);
 	}
+	if (boss_.ConsumeCoreBreak())
+	{
+		PlayEventProfile(kProfileCoreBreak, tuning_.eventFeedbackIntensity);
+		feedback_->Burst(boss_.GetCorePosition(), kCoreBurstSize, CyberBurst::Tone::Bind);
+	}
 	if (boss_.ConsumeDown())
 	{
 		PlayEventProfile(kProfileDown, tuning_.eventFeedbackIntensity);
@@ -448,7 +458,9 @@ void BossEncounter::ApplyPlayerHit(int damage, float counterMultiplier, bool cou
 	}
 	context.target = boss_.GetGameObject();
 	context.flashTint = boss_.GetFlashTint();
-	const Boss::HitResult result = boss_.TakeHit(damage, counterMultiplier);
+	// 剣だけが核に深く入る。お供や必殺技の当たりには掛けない
+	const float multiplier = boss_.IsBound() ? (std::max)(counterMultiplier, tuning_.coreDamageMultiplier) : counterMultiplier;
+	const Boss::HitResult result = boss_.TakeHit(damage, multiplier);
 	if (result == Boss::HitResult::Ignored)
 	{
 		return;
@@ -474,6 +486,16 @@ void BossEncounter::PlayDeflect(HitContext context, const Vector3& recoilDirecti
 	context.target = boss_.GetGameObject();
 	context.intensity = tuning_.deflectFeedbackIntensity;
 	feedback_->Play(profiles_[kProfileDeflect], context);
+}
+
+bool BossEncounter::StartBind()
+{
+	if (!feedback_ || !boss_.StartBind())
+	{
+		return false;
+	}
+	feedback_->Burst(boss_.GetCorePosition(), kBindBurstSize, CyberBurst::Tone::Bind);
+	return true;
 }
 
 void BossEncounter::ApplyOtherHit(int damage, HitContext context, const HitFeedbackProfile& profile)

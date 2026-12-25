@@ -65,6 +65,7 @@ Palette PaletteOf(CyberBurst::Tone tone)
 	case CyberBurst::Tone::Guard: return { { 7.0f, 6.5f, 5.0f }, { 4.5f, 3.0f, 0.7f }, { 0.3f, 2.8f, 4.2f } };
 	case CyberBurst::Tone::Break: return { { 7.0f, 6.0f, 6.0f }, { 5.0f, 0.5f, 0.5f }, { 3.5f, 0.2f, 2.6f } };
 	case CyberBurst::Tone::Hard: return { { 7.0f, 7.0f, 7.0f }, { 2.6f, 2.8f, 3.0f }, { 0.9f, 1.0f, 1.2f } };
+	case CyberBurst::Tone::Bind: return { { 6.0f, 7.0f, 6.5f }, { 0.8f, 4.5f, 1.8f }, { 0.3f, 1.8f, 1.0f } };
 	default: return { { 5.0f, 7.0f, 7.5f }, { 0.3f, 3.2f, 4.8f }, { 4.0f, 0.3f, 2.8f } };
 	}
 }

@@ -82,6 +82,17 @@ void JustDodgeEffect::Update()
 	ApplyScales(enemyScale_, slowPlayer + (1.0f - slowPlayer) * curve);
 }
 
+void JustDodgeEffect::EndSlow()
+{
+	if (!slowActive_)
+	{
+		return;
+	}
+	ApplyScales(1.0f, 1.0f);
+	slowActive_ = false;
+	enemyScale_ = 1.0f;
+}
+
 void JustDodgeEffect::Reset()
 {
 	if (slowActive_ || enemyScale_ != 1.0f)

@@ -112,7 +112,7 @@ void BodySeparation::Add(BossEncounter& encounter)
 	if (!rushing)
 	{
 		// 倒れている体や演出中の体が、歩いて押されて滑るのは変なので動かさない
-		const bool planted = boss.IsDown() || boss.GetState() == Boss::State::PhaseShift;
+		const bool planted = boss.IsDown() || boss.IsBound() || boss.GetState() == Boss::State::PhaseShift;
 		AddBody(boss.GetGameObject(), encounter.GetTuning().bodyRadius, planted ? 0.0f : std::clamp(tuning_.bossYield, 0.0f, kFullYield), Boss::kEdgeMargin);
 	}
 }

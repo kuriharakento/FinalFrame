@@ -51,6 +51,25 @@ constexpr Vector3 kFlashTintDown = { 0.5f, 2.0f, 1.0f };
 constexpr Vector4 kMawPhase1Color = { 3.6f, 0.1f, 1.9f, 1.0f };
 constexpr Vector4 kMawPhase2Color = { 5.0f, 0.9f, 0.08f, 1.0f };
 constexpr float kMawWeakRatio = 0.12f;
+// 縛られている間。核だけが目立つように、体と口は沈める
+constexpr float kBoundDim = 0.45f;
+// 核の色。金（パリィ）と赤（回避）とダウンの青を避けて、白にする
+constexpr Vector4 kCoreColor = { 6.5f, 7.0f, 7.0f, 1.0f };
+constexpr Vector4 kCoreGlowColor = { 1.3f, 1.5f, 1.5f, 1.0f };
+// 核の位置と大きさ（親の単位。前が +Z）
+constexpr Vector3 kCoreOffset = { 0.0f, 0.12f, 0.62f };
+constexpr Vector3 kCoreScale = { 0.8f, 0.3f, 0.8f };
+// 核が出てくる秒、脈の速さと大きさ、回る速さ、減ったときに縮む割合
+constexpr float kCorePopSec = 0.18f;
+constexpr float kCorePulseHz = 3.0f;
+constexpr float kCorePulse = 0.12f;
+constexpr float kCoreSpin = 2.5f;
+constexpr float kCoreShrink = 0.4f;
+// 縛りに抵抗する震え。解ける前ほど大きい
+constexpr float kBoundShakeAmp = 0.03f;
+constexpr float kBoundShakeLate = 0.05f;
+constexpr float kBoundShakeHz = 38.0f;
+constexpr float kBoundLean = -0.2f;
 // 体の色はフェーズとダウンだけで決める（通常は紫、第2形態は赤、ダウンは青）。
 // 攻撃と隙とちらつきは、色味を変えずに明るさだけで見せる
 constexpr float kAttackBrighten = 1.8f;
@@ -357,6 +376,20 @@ void Boss::Create(KCE::GameObjectManager* manager, const BossTuning* tuning, con
 		maw_->SetVisible(false);
 	}
 
+	core_ = manager->CreateChild(object_, "BossCore");
+	if (core_)
+	{
+		ApplyModel(*core_, "debris/shard");
+		if (KCE::IRenderable3d* renderable = core_->GetRenderable3d())
+		{
+			renderable->SetRenderingType(KCE::RenderingType::Forward);
+			renderable->SetEnableLighting(false);
+		}
+		core_->SetPosition(kCoreOffset);
+		core_->SetColor(kCoreColor);
+		core_->SetVisible(false);
+	}
+
 	// 背中のコマ。本体の子（時計も本体に従う）
 	for (size_t i = 0; i < parts_.size(); ++i)
 	{
@@ -421,6 +454,8 @@ void Boss::Spawn(const Vector3& position)
 	pendingHitCount_ = 0;
 	pendingPhaseShift_ = false;
 	pendingDown_ = false;
+	pendingCoreBreak_ = false;
+	coreHp_ = 0;
 	glitchClock_ = 0.0f;
 	recoil_.Reset();
 	for (Part& p : parts_)
@@ -449,6 +484,10 @@ void Boss::HideBody()
 	if (maw_)
 	{
 		maw_->SetVisible(false);
+	}
+	if (core_)
+	{
+		core_->SetVisible(false);
 	}
 	for (Part& p : parts_)
 	{
@@ -623,6 +662,44 @@ void Boss::EnterDown()
 	pendingDown_ = true;
 }
 
+bool Boss::CanBeBound() const
+{
+	return IsAlive() && state_ != State::PhaseShift && state_ != State::Bound;
+}
+
+bool Boss::StartBind()
+{
+	if (!CanBeBound() || !tuning_)
+	{
+		return false;
+	}
+	CancelAttackState();
+	recoil_.Reset();
+	currentAttack_ = -1;
+	state_ = State::Bound;
+	timer_ = 0.0f;
+	parryBroken_ = false;
+	coreHp_ = (std::max)(tuning_->coreHp, 1);
+	// 核が自機から見えるように、正面を向かせる
+	const float distance = toPlayer_.Length();
+	if (distance > kDirectionEpsilon)
+	{
+		FaceToward(toPlayer_ / distance);
+	}
+	return true;
+}
+
+float Boss::GetBindRemainingSec() const
+{
+	return state_ == State::Bound && tuning_ ? (std::max)(tuning_->bindSec - timer_, 0.0f) : 0.0f;
+}
+
+Vector3 Boss::GetCorePosition() const
+{
+	const Vector3 pos = GetPosition();
+	return pos + facing_ * (kCoreOffset.z * kBodyScale.z) + Vector3{ 0.0f, kCoreOffset.y * kBodyScale.y, 0.0f };
+}
+
 void Boss::EnterPhaseShift()
 {
 	if (state_ == State::Inactive || state_ == State::Defeated || state_ == State::PhaseShift)
@@ -746,7 +823,18 @@ Boss::HitResult Boss::TakeHit(int damage, float attackMultiplier)
 	}
 	// 反撃とダウンが重なっても掛け合わせない。一気に溶けるのを防ぐ
 	const float multiplier = state_ == State::Down ? (std::max)(attackMultiplier, tuning_->downDamageMultiplier) : attackMultiplier;
-	const int applied = (std::max)(static_cast<int>(std::lround(static_cast<float>(damage) * multiplier)), 0);
+	int applied = (std::max)(static_cast<int>(std::lround(static_cast<float>(damage) * multiplier)), 0);
+	bool coreBroken = false;
+	if (state_ == State::Bound)
+	{
+		coreHp_ -= applied;
+		if (coreHp_ <= 0)
+		{
+			coreBroken = true;
+			pendingCoreBreak_ = true;
+			applied += tuning_->coreBreakDamage;
+		}
+	}
 	// 境目で必ず止めてフェーズ移行へ。大きな一撃やダウン中の連打で、第2形態を飛ばせないようにする
 	if (!phaseShiftDone_)
 	{
@@ -764,6 +852,10 @@ Boss::HitResult Boss::TakeHit(int damage, float attackMultiplier)
 		Defeat();
 		return HitResult::Killed;
 	}
+	if (coreBroken)
+	{
+		EnterRecover(tuning_->bindRecoverSec, true);
+	}
 	return HitResult::Hurt;
 }
 
@@ -771,6 +863,8 @@ void Boss::Defeat()
 {
 	hp_ = 0;
 	CancelAttackState();
+	// 撃破の演出を優先する
+	pendingCoreBreak_ = false;
 	state_ = State::Defeated;
 	timer_ = 0.0f;
 	if (physics_)
@@ -785,7 +879,7 @@ void Boss::AddStagger(float amount)
 	{
 		return;
 	}
-	if (state_ == State::Inactive || state_ == State::Defeated || state_ == State::Down || state_ == State::PhaseShift)
+	if (!IsAlive() || state_ == State::Down || state_ == State::Bound || state_ == State::PhaseShift)
 	{
 		return;
 	}
@@ -1043,6 +1137,13 @@ bool Boss::ConsumePhaseShift()
 	return value;
 }
 
+bool Boss::ConsumeCoreBreak()
+{
+	const bool value = pendingCoreBreak_;
+	pendingCoreBreak_ = false;
+	return value;
+}
+
 bool Boss::ConsumeDown()
 {
 	const bool value = pendingDown_;
@@ -1264,10 +1365,10 @@ void Boss::Update(const Vector3& playerPosition, float arenaLimit)
 		return;
 	}
 
-	// フェーズ2は移動・攻撃・隙が速い。ダウンと移行は表の秒どおり
+	// フェーズ2は移動・攻撃・隙が速い。ダウンと縛りと移行は表の秒どおり
 	const float sm = phase2_ ? (std::max)(tuning_->phase2SpeedScale, kMinScale) : 1.0f;
 	const float dt = rawDt * sm;
-	const bool realTimed = state_ == State::Down || state_ == State::PhaseShift;
+	const bool realTimed = state_ == State::Down || state_ == State::Bound || state_ == State::PhaseShift;
 	timer_ += realTimed ? rawDt : dt;
 
 	// アリーナの外へ出ていたら戻す
@@ -1283,7 +1384,7 @@ void Boss::Update(const Vector3& playerPosition, float arenaLimit)
 	const Vector3 direction = distance > kDirectionEpsilon ? Vector3{ toPlayer.x / distance, 0.0f, toPlayer.z / distance } : facing_;
 
 	// 崩しゲージは、しばらく溜まらないと少しずつ減る
-	if (state_ != State::Down && state_ != State::PhaseShift)
+	if (state_ != State::Down && state_ != State::Bound && state_ != State::PhaseShift)
 	{
 		sinceStaggerGain_ += rawDt;
 		if (stagger_ > 0.0f && sinceStaggerGain_ > tuning_->staggerDecayDelaySec)
@@ -1364,6 +1465,12 @@ void Boss::Update(const Vector3& playerPosition, float arenaLimit)
 		if (timer_ >= tuning_->downSec)
 		{
 			EnterIdle();
+		}
+		break;
+	case State::Bound:
+		if (timer_ >= tuning_->bindSec)
+		{
+			EnterRecover(tuning_->bindRecoverSec, true);
 		}
 		break;
 	case State::PhaseShift:
@@ -1502,6 +1609,15 @@ void Boss::ApplyVisual()
 		allowFlicker = false;
 		break;
 	}
+	case State::Bound:
+	{
+		// 腕を縫い止められたまま、振りほどこうと震える
+		const float late = std::clamp(timer_ / (std::max)(tuning_->bindSec, kMinDuration), 0.0f, 1.0f);
+		scale.x *= 1.0f + (kBoundShakeAmp + kBoundShakeLate * late * late) * std::sin(glitchClock_ * kBoundShakeHz);
+		color = Scale(color, kBoundDim);
+		allowFlicker = false;
+		break;
+	}
 	case State::PhaseShift:
 	{
 		const float t = std::clamp(timer_ / (std::max)(tuning_->phaseShiftSec, kMinDuration), 0.0f, 1.0f);
@@ -1560,6 +1676,10 @@ void Boss::ApplyVisual()
 	{
 		lean = kBossDownLean;
 	}
+	else if (state_ == State::Bound)
+	{
+		lean = kBoundLean;
+	}
 	else if (state_ == State::Idle)
 	{
 		// 進む向きへ体を傾ける。急に止まらず、傾きも遅れて戻る
@@ -1580,6 +1700,7 @@ void Boss::ApplyVisual()
 
 	UpdatePose();
 	UpdateMawColor();
+	UpdateCore();
 
 	// コマ: 背中で輪になって回る。位置がガタつき、ときどき消える
 	for (size_t i = 0; i < parts_.size(); ++i)
@@ -1797,6 +1918,11 @@ void Boss::UpdatePose()
 		const bool swing = def->type == BossAttackType::Slam || (def->type == BossAttackType::Combo && sinceStrike_ < kStrikePoseSec);
 		pose = swing ? kStrikePose : GetWindupPose(def->type);
 	}
+	else if (state_ == State::Bound)
+	{
+		// 腕を左右に開かされて、口が開いた形
+		pose = GetWindupPose(BossAttackType::Wave);
+	}
 	if (GetAttackTempo() > 0.0f)
 	{
 		const TempoPose arms = MakeTempoShape().pose;
@@ -1834,10 +1960,33 @@ void Boss::UpdateMawColor()
 	case State::Down:
 		color = Scale(color, kMawWeakRatio);
 		break;
+	case State::Bound:
+		// 核の光が口の中に回る
+		color = kCoreGlowColor;
+		break;
 	default:
 		break;
 	}
 	maw_->SetColor(color);
+}
+
+void Boss::UpdateCore()
+{
+	if (!core_)
+	{
+		return;
+	}
+	const bool shown = state_ == State::Bound;
+	core_->SetVisible(shown);
+	if (!shown)
+	{
+		return;
+	}
+	const float pop = MotionTempo::EaseOut(timer_ / kCorePopSec);
+	const float rest = std::clamp(static_cast<float>(coreHp_) / static_cast<float>((std::max)(tuning_->coreHp, 1)), 0.0f, 1.0f);
+	const float pulse = 1.0f + kCorePulse * std::sin(glitchClock_ * kCorePulseHz * kTwoPi);
+	core_->SetScale(kCoreScale * (pop * pulse * (1.0f - kCoreShrink * (1.0f - rest))));
+	core_->SetRotation({ 0.0f, glitchClock_ * kCoreSpin, 0.0f });
 }
 
 void Boss::UpdatePartVisual(Part& part, size_t index, unsigned int step, float intensity)
@@ -1895,6 +2044,7 @@ const char* Boss::GetStateName() const
 	case State::Attack: return "Attack";
 	case State::Recover: return "Recover";
 	case State::Down: return "Down";
+	case State::Bound: return "Bound";
 	case State::PhaseShift: return "PhaseShift";
 	case State::Defeated: return "Defeated";
 	}

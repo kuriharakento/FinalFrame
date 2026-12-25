@@ -83,6 +83,8 @@ private:
 	void UpdatePlayerSkills(float dt);
 	/** @brief 受け止められる攻撃があるかを調べて、敵を少し遅くする（タイミングを取りやすくする） */
 	void UpdateDefendAssist();
+	/** @brief パリィかジャスト回避の成功をお供に伝える。呼べるようになったら鳴いて、初回だけ案内を出す */
+	void NotifyCompanionSuccess();
 	/** @brief 設定の難しさが変わっていたら、パリィの調整値を読み直す。毎フレーム呼んでよい */
 	void ApplyDifficulty();
 	/** @brief 結果画面を開く */
@@ -104,6 +106,8 @@ private:
 	DefendCue defendCue_ = DefendCue::None;
 	// 赤い攻撃の意味を教えたか
 	bool taughtRed_ = false;
+	// ボス戦でお供を呼べると教えたか
+	bool taughtBind_ = false;
 	bool assistSlowing_ = false;
 	/**
 	 * @brief 球の中の敵（ボスも）にダメージを与える。

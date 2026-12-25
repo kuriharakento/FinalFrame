@@ -45,8 +45,12 @@ public:
 	/**
 	 * @brief 画面の中央に、大きな文字を一瞬出す（パリィ成功など）。
 	 * @param text 文字列リテラルを渡す（ポインタを持ち続ける）
+	 * @param sec 出している秒。0 以下なら普段の長さ
 	 */
-	void ShowCallout(const char* text);
+	void ShowCallout(const char* text, float sec = 0.0f);
+
+	/** @brief パッドを使っているか（案内のボタン名の切り替え） */
+	bool IsUsingGamepad() const { return usingGamepad_; }
 
 	/**
 	 * @brief 防御に成功した名前を、反撃の札の上に小さく出す。中央だと敵に重なる。
@@ -117,6 +121,7 @@ private:
 	// 中央の大きな文字。文字列リテラルを指す（所有しない）
 	const char* calloutText_ = nullptr;
 	float callout_ = 1000.0f;
+	float calloutSec_ = 0.0f;
 	// 上の短い文。持ち主はシーン（所有しない）
 	const char* messageText_ = nullptr;
 	float message_ = 1000.0f;

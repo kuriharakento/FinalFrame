@@ -1,4 +1,7 @@
 #pragma once
+#include <array>
+#include <cstddef>
+
 #include "CompanionBody.h"
 #include "CompanionTuning.h"
 #include "math/Vector3.h"
@@ -21,6 +24,7 @@ enum class CompanionState
 	Dash,   // 敵（または前方）へ飛んでいる
 	Strike, // 攻撃した直後。その場で光って止まる
 	Return, // 主人公のそばへ戻る
+	Bind,   // ボスを縛って、口をこじ開けている
 };
 
 /**
@@ -31,6 +35,7 @@ enum class CompanionStrikeKind
 	Counter, // パリィ・ジャスト回避からの連携の反撃（1体に1撃）
 	Assist,  // 支援スキル（範囲の衝撃波）
 	Bolt,    // ときどき撃つ光の弾
+	Bind,    // ボスに取り付いた。ダメージは無い
 };
 
 /**
@@ -64,6 +69,15 @@ struct CompanionContext
 	// カメラの向き（Y 回転、ラジアン）。hasView が false なら戦闘用の位置は使わない
 	bool hasView = false;
 	float viewYaw = 0.0f;
+	// ボス戦か。支援を呼べる条件が、時間から成功の回数に変わる
+	bool bossFight = false;
+	// ボスを今縛れるか・もう縛っているか・縛りの残り秒
+	bool bossCanBind = false;
+	bool bossBound = false;
+	float bindRemainingSec = 0.0f;
+	// ボスの足元の位置と向き（Y 回転、ラジアン）
+	KCE::Vector3 bossPosition = { 0.0f, 0.0f, 0.0f };
+	float bossYaw = 0.0f;
 };
 
 /**
@@ -71,6 +85,7 @@ struct CompanionContext
  *
  * - 敵には狙われない・当たり判定を持たない。アリーナの外には出ない
  * - 呼び出しのきっかけは3つ: 構え（Guard）、パリィ成立（OnParrySuccess）、支援の入力（RequestAssist）
+ * - ボス戦では、成功を2回ためると呼べる。返した直後に呼ぶとボスを縛る（Bind）。縛りの長さはボスが決める
  * - ダメージは自分では当てない。攻撃の瞬間に CompanionStrike を出すので、シーンが ConsumeStrike で受けて当てる
  * - 動きは Update(dt)（プレイヤーの時計）、クールダウン・見た目の経過・攻撃の後の引き上げは UpdateRealTime（実時間）で進める
  * - 毎フレームの確保なし
@@ -136,9 +151,22 @@ public:
 
 	/**
 	 * @brief 支援スキルを呼ぶ。
-	 * @return 発動したら true。クールダウン中や、ほかの動きの最中は false（クールダウンは消費しない）
+	 * @details 返した直後にボスを縛るときだけは、反撃の途中でも割り込める
+	 * @return 発動したら true。まだ呼べないときや、ほかの動きの最中は false（何も消費しない）
 	 */
 	bool RequestAssist();
+
+	/**
+	 * @brief パリィかジャスト回避の成功を1回ためる。ボス戦だけ。
+	 * @return これで呼べるようになったら true
+	 */
+	bool AddCharge();
+
+	/**
+	 * @brief Bind の知らせの返事。縛れたら取り付いたまま踏ん張り、縛れなかったら、ためた分を返して戻る。
+	 * @param bound ボスを縛れたか
+	 */
+	void ResolveBind(bool bound);
 
 	/**
 	 * @brief 攻撃の知らせを1つ受け取る。1回読んだら消える。
@@ -172,7 +200,14 @@ public:
 	float GetCooldownRemaining() const { return cooldownRemaining_; }
 	/** @brief クールダウンの残り（0〜1。1 が使った直後） */
 	float GetCooldownRatio() const;
-	bool IsAssistReady() const { return cooldownRemaining_ <= 0.0f && IsIdleState(); }
+	/** @brief 成功の回数でためる場面か（ボス戦） */
+	bool UsesCharge() const { return lastContext_.bossFight; }
+	int GetCharge() const { return charge_; }
+	int GetChargeMax() const { return tuning_ ? tuning_->assistChargeMax : 0; }
+	/** @brief 今呼べば、ボスを縛れるか */
+	bool IsBindReady() const;
+	/** @brief 支援を発動した回数。音を鳴らすきっかけに使う */
+	int GetAssistCount() const { return assistCount_; }
 
 private:
 	/** @brief 呼び出しを受けられる状態か（Follow か Guard） */
@@ -190,6 +225,15 @@ private:
 	 * @details 実時間で進める。ボスの見せ場のスローに入っても、顔の前に残らない
 	 */
 	void UpdateRetreat(float realDt);
+
+	/** @brief 縛りの間の動き。限界が近いと鳴く。ボスが解けたら弾けて戻る */
+	void UpdateBind(float dt, const CompanionContext& context);
+	/** @brief 縛るときに取り付く場所（ボスの上あごの前） */
+	static KCE::Vector3 ComputeBindTarget(const CompanionContext& context);
+	/** @brief ボスの腕の位置。side は 1 か -1 */
+	static KCE::Vector3 ComputeBindArm(const CompanionContext& context, float side);
+	/** @brief 縛りの輪を腕に合わせる。縛っていなければ隠す */
+	void UpdateBindRings();
 
 	/** @brief 位置を目標へ、指数でなめらかに近づける */
 	void SmoothTo(const KCE::Vector3& target, float sharpness, float dt);
@@ -236,6 +280,8 @@ private:
 	CompanionBody body_;
 	// 足元を回る輪。所有は GameObjectManager。シーンの間は生きている（Finalize で捨てる）
 	KCE::GameObject* halo_ = nullptr;
+	// ボスの両腕を縛る輪。所有は GameObjectManager。シーンの間は生きている（Finalize で捨てる）
+	std::array<KCE::GameObject*, 2> bindRings_{};
 	// 輪の回転（ラジアン。2π で巻き戻す）
 	float haloAngle_ = 0.0f;
 	// 調整値。所有しない（ArenaScene のメンバ）
@@ -278,6 +324,15 @@ private:
 	int dashDamage_ = 0;
 	// 飛び出した向き（水平の単位ベクトル）
 	KCE::Vector3 dashDirection_ = { 0.0f, 0.0f, 1.0f };
+	// ボス戦でためた成功の回数と、最後に成功してからの秒（実時間）
+	int charge_ = 0;
+	float sinceDefend_ = 1000.0f;
+	// たまっている間の輝き（0〜1）
+	float chargeGlow_ = 0.0f;
+	int assistCount_ = 0;
+	// 縛ってからの秒（実時間）と、限界の合図をもう出したか
+	float bindSec_ = 0.0f;
+	bool bindWarned_ = false;
 	// Strike で止まっている残り秒（実時間）
 	float strikeRemaining_ = 0.0f;
 

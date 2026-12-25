@@ -26,12 +26,12 @@ BossAttackDef MakeRush()
 	d.type = BossAttackType::Rush;
 	d.telegraphSec = 1.1f;
 	d.lockSec = 0.35f;
-	d.recoverySec = 1.8f;
+	d.recoverySec = 1.4f;
 	d.range = 14.0f;
 	d.width = 1.3f;
 	d.speed = 26.0f;
 	d.damage = 25;
-	d.parryRecoverSec = 3.2f;
+	d.parryRecoverSec = 2.5f;
 	d.parryReach = 4.0f;
 	d.weight = 3.0f;
 	d.weightPhase2 = 3.0f;
@@ -47,7 +47,7 @@ BossAttackDef MakeSlam()
 	d.type = BossAttackType::Slam;
 	d.telegraphSec = 1.3f;
 	d.activeSec = 0.35f;
-	d.recoverySec = 2.0f;
+	d.recoverySec = 1.5f;
 	d.range = 5.5f;
 	d.damage = 30;
 	d.parryable = false;
@@ -64,7 +64,7 @@ BossAttackDef MakeCombo()
 	d.name = "combo";
 	d.type = BossAttackType::Combo;
 	d.telegraphSec = 0.8f;
-	d.recoverySec = 1.6f;
+	d.recoverySec = 1.2f;
 	d.range = 2.2f;
 	d.width = 1.8f;
 	d.speed = 5.0f;
@@ -73,7 +73,7 @@ BossAttackDef MakeCombo()
 	d.damage = 15;
 	d.hitProfile = "medium";
 	d.hitIntensity = 0.7f;
-	d.parryRecoverSec = 3.0f;
+	d.parryRecoverSec = 2.5f;
 	d.weight = 3.0f;
 	d.weightPhase2 = 2.0f;
 	d.maxDistance = 7.0f;
@@ -89,7 +89,7 @@ BossAttackDef MakeWave()
 	d.parryable = false;
 	d.telegraphSec = 1.0f;
 	d.activeSec = 0.25f;
-	d.recoverySec = 1.4f;
+	d.recoverySec = 1.1f;
 	d.range = 18.0f;
 	d.width = 1.0f;
 	d.speed = 14.0f;

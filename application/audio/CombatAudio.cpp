@@ -20,6 +20,7 @@ void CombatAudio::Initialize(const CombatAudioSources& sources, bool playBattleB
 	*this = CombatAudio{};
 	sources_ = sources;
 	playBattleBgm_ = playBattleBgm;
+	lastAssistCount_ = sources_.companion ? sources_.companion->GetAssistCount() : 0;
 	SoundBoard::GetInstance().SetAmbient(SoundNames::kAmbientField);
 	if (playBattleBgm_)
 	{
@@ -120,13 +121,12 @@ void CombatAudio::UpdateCompanion()
 	{
 		return;
 	}
-	// クールダウンは減るだけなので、増えたら支援が発動した瞬間
-	const float cooldown = sources_.companion->GetCooldownRemaining();
-	if (cooldown > lastAssistCooldown_)
+	const int count = sources_.companion->GetAssistCount();
+	if (count != lastAssistCount_)
 	{
 		SoundBoard::GetInstance().Play(SoundNames::kCompanionAssist);
 	}
-	lastAssistCooldown_ = cooldown;
+	lastAssistCount_ = count;
 }
 
 void CombatAudio::UpdateBoss(const AttackCueLead& lead)
