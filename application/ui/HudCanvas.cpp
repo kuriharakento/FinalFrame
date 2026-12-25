@@ -73,8 +73,14 @@ bool HudCanvas::Initialize(KCE::SceneManager* sceneManager)
 	return true;
 }
 
+bool HudCanvas::EnableShapes()
+{
+	return ready_ && shapes_.Initialize(spriteCommon_->GetDXCommon());
+}
+
 void HudCanvas::Begin()
 {
+	shapes_.Begin();
 	rectCount_ = 0;
 	iconCount_ = 0;
 	textCount_ = 0;
@@ -164,7 +170,7 @@ void HudCanvas::Draw()
 	{
 		return;
 	}
-	if (rectCount_ > 0 || iconCount_ > 0)
+	if (rectCount_ > 0)
 	{
 		// ほかの描画で設定が変わっていても、Sprite 用に戻してから描く
 		spriteCommon_->CommonRenderingSetting();
@@ -178,6 +184,11 @@ void HudCanvas::Draw()
 			sprite.Update();
 			sprite.Draw();
 		}
+	}
+	shapes_.Draw();
+	if (iconCount_ > 0)
+	{
+		spriteCommon_->CommonRenderingSetting();
 		for (size_t i = 0; i < iconCount_; ++i)
 		{
 			const IconCommand& command = icons_[i];
@@ -198,11 +209,8 @@ void HudCanvas::Draw()
 	{
 		texts_[i]->sprite.Draw();
 	}
-	if (textCount_ > 0)
-	{
-		// 文字用の設定のままにしないで、あとの Sprite 描画のために戻す
-		spriteCommon_->CommonRenderingSetting();
-	}
+	// 斜めの形や文字の設定のままにしないで、あとの Sprite 描画のために戻す
+	spriteCommon_->CommonRenderingSetting();
 	if (cover_.w > 0.0f)
 	{
 		spriteCommon_->CommonRenderingSetting();

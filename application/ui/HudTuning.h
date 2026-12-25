@@ -25,25 +25,24 @@ public:
 	KCE::Vector3 graphite = { 0.03f, 0.03f, 0.035f };
 	KCE::Vector3 edge = { 0.55f, 0.54f, 0.5f };
 
-	// ---- プレイヤー（左上） ----
-	float playerMarginX = 56.0f;
-	float playerMarginY = 48.0f;
-	float playerBarWidth = 420.0f;
-	float playerBarHeight = 20.0f;
-	float playerBarSlant = 0.0f;
-	// 顔の枠の大きさ（正方形）
-	float faceSize = 64.0f;
-	float faceSlant = 0.0f;
-	// 副バー（お供の支援のクールダウン。スキル欄の名前の下）
-	float subBarWidth = 190.0f;
-	float subBarHeight = 4.0f;
-	float subBarSlant = 0.0f;
-	float hpTextFontSize = 28.0f;
-	float assistFontSize = 26.0f;
+	// ---- プレイヤー（左下） ----
+	// 体力バーの左上が、画面の左下から離れる距離
+	float playerMarginX = 84.0f;
+	float playerMarginY = 108.0f;
+	float playerBarWidth = 510.0f;
+	float playerBarHeight = 40.0f;
+	float playerBarSlant = 10.0f;
+	// 割れたかけらが消えるまでと、つるが縫い終わるまで・消えるまで（秒）
+	float playerShardSec = 0.8f;
+	float playerHealGrowSec = 0.45f;
+	float playerHealSec = 1.8f;
+	// チュートリアルの帯が出ている間、上へよける距離
+	float playerTutorialLift = 180.0f;
+	float hpTextFontSize = 68.0f;
 	// 白い残りが動き出すまでの待ち（秒）と、縮む速さ（割合/秒）
 	float trailDelaySec = 0.45f;
 	float trailSpeed = 0.8f;
-	// 体力がこの割合を切ると赤に寄って点滅する
+	// 体力がこの割合を切ると点滅する
 	float lowHpRatio = 0.3f;
 	float lowHpBlinkHz = 3.0f;
 	// 被弾でバーが光る長さ（秒）
@@ -51,17 +50,17 @@ public:
 
 	// ---- ボス（上部中央） ----
 	float bossBarTop = 70.0f;
-	float bossBarWidth = 820.0f;
-	float bossBarHeight = 18.0f;
-	float bossBarSlant = 0.0f;
+	float bossBarWidth = 880.0f;
+	float bossBarHeight = 23.0f;
+	float bossBarSlant = 10.0f;
+	// 1回でこの割合より多く減ったら噛みちぎる。こぼれた粒が消えるまでの秒
+	float bossBiteRatio = 0.015f;
+	float bossCrumbSec = 0.55f;
 	float bossGaugeHeight = 6.0f;
 	float bossGaugeSlant = 0.0f;
 	float bossNameFontSize = 28.0f;
 	// 崩しゲージがこの割合以上で、白く光る
 	float staggerNearRatio = 0.8f;
-	// 枠の太さ（px）。フェーズ2で太くなる
-	float bossBorder = 1.0f;
-	float bossBorderPhase2 = 2.0f;
 
 	// ---- コンボ（左寄り） ----
 	float comboMarginX = 90.0f;
@@ -100,4 +99,44 @@ public:
 	float skipBarHeight = 10.0f;
 	float skipHintFontSize = 22.0f;
 	float skipHintAlpha = 0.7f;
+
+	// ---- お供との合わせ技 ----
+	// お供の印。体力バーの右端からの距離と、葉の大きさ
+	float dockGap = 60.0f;
+	float dockBudScale = 1.0f;
+	// 合図の場所。ボスからの距離と、動ける範囲（コンボ・反撃の札・ボスの体力を避ける）
+	float callOffsetX = 330.0f;
+	float callOffsetY = 40.0f;
+	float callMinX = 540.0f;
+	float callMaxX = 1310.0f;
+	float callMinY = 370.0f;
+	float callMaxY = 640.0f;
+	// ボスについていく速さ。大きいほどぴったり
+	float callFollow = 8.0f;
+	// ボタンの半径と文字の大きさ
+	float callRadius = 71.0f;
+	float callFontSize = 72.0f;
+	float coreFontSize = 64.0f;
+	// 回路が走りきるまでと、ボタンが出てから葉が開くまで（秒）
+	float callCircuitSec = 0.13f;
+	float callLeafDelaySec = 0.16f;
+	// 残りがこの秒を切ったら白く点滅
+	float callBlinkSec = 1.0f;
+	// 核を砕いた時の花。半径、咲いている秒、散って消えるまでの秒
+	float flowerRadius = 240.0f;
+	float flowerHoldSec = 0.42f;
+	// 花の上の端を、画面の上からこれだけ離す
+	float flowerTop = 150.0f;
+	float flowerScatterSec = 1.0f;
+	// 「核 破壊」の大きさ、花からの距離、出ている秒
+	float breakFontSize = 84.0f;
+	float breakTextOffsetX = 430.0f;
+	float breakTextSec = 1.1f;
+
+	// ---- 必殺技（右下） ----
+	// 画面の右下からの距離と大きさ
+	float bladeRight = 300.0f;
+	float bladeBottom = 108.0f;
+	float bladeScale = 1.0f;
+	float skillFontSize = 24.0f;
 };

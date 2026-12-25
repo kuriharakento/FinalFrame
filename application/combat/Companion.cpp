@@ -638,6 +638,11 @@ bool Companion::IsBindReady() const
 	return tuning_ && UsesCharge() && charge_ >= GetChargeMax() && sinceDefend_ <= tuning_->bindWindowSec && lastContext_.bossCanBind;
 }
 
+float Companion::GetBindWindowRemaining() const
+{
+	return IsBindReady() ? (std::max)(tuning_->bindWindowSec - sinceDefend_, 0.0f) : 0.0f;
+}
+
 void Companion::ResolveBind(bool bound)
 {
 	if (!bound)

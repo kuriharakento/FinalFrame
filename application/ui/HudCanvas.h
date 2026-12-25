@@ -6,6 +6,7 @@
 #include "base/GraphicsTypes.h"
 #include "graphics/2d/Sprite.h"
 #include "graphics/2d/TextSprite.h"
+#include "HudShapes.h"
 #include "InputIcons.h"
 
 namespace KCE
@@ -38,6 +39,7 @@ enum class HudAnchor
  *   ので、毎フレームのメモリ確保は無い。足りなくなったら黙って捨てる（ログは出さない）
  * - 座標は Sprite と同じ 1920x1080 の仮想画面。ウィンドウの大きさが変わっても、画面に対して同じ割合で出る
  * - 文字は矩形より手前に描く（矩形を全部描いてから、文字を描く）
+ * - 斜めの形は Shapes()。矩形より手前、絵と文字より奥に出る。使うシーンだけ EnableShapes を呼ぶ
  * - 文字まで含めて全部を隠したいときは Cover（暗転用。いちばん手前に1枚だけ描く）
  * - SetAlpha で、以降の Rect / Text の不透明度に掛ける（パネル全体のフェード用）
  */
@@ -64,17 +66,31 @@ public:
 	 */
 	bool Initialize(KCE::SceneManager* sceneManager);
 
+	/**
+	 * @brief 斜めの形（Shapes）を使えるようにする。Initialize の後に呼ぶ。
+	 * @return 使えるなら true。false でも、ほかの描画はそのまま動く
+	 */
+	bool EnableShapes();
+
+	/** @brief 多角形・線・輪を置く先。EnableShapes していなければ何も出ない */
+	HudShapeBatch& Shapes() { return shapes_; }
+
 	/** @brief 今のフレームの描く物をクリアする */
 	void Begin();
 
 	/** @brief 以降の Rect / Text に掛ける不透明度（0〜1）。Begin で 1 に戻る */
-	void SetAlpha(float alpha) { alpha_ = alpha; }
+	void SetAlpha(float alpha)
+	{
+		alpha_ = alpha;
+		shapes_.SetAlpha(alpha);
+	}
 
 	/** @brief 以降の Rect / Text をずらす量（px）。滑り込みや揺れに使う。Begin で 0 に戻る */
 	void SetOffset(float x, float y)
 	{
 		offsetX_ = x;
 		offsetY_ = y;
+		shapes_.SetOffset(x, y);
 	}
 
 	/**
@@ -145,7 +161,7 @@ public:
 	 */
 	void Cover(const KCE::Vector4& color, float alpha);
 
-	/** @brief 置いた矩形 → 絵 → 文字 → 幕の順に描く */
+	/** @brief 置いた矩形 → 斜めの形 → 絵 → 文字 → 幕の順に描く */
 	void Draw();
 
 	/**
@@ -196,6 +212,7 @@ private:
 	std::array<std::unique_ptr<TextSlot>, kMaxTexts> texts_{};
 	std::array<RectCommand, kMaxRects> rects_{};
 	size_t rectCount_ = 0;
+	HudShapeBatch shapes_;
 	std::array<IconSlot, kMaxIcons> iconSlots_{};
 	std::array<IconCommand, kMaxIcons> icons_{};
 	size_t iconCount_ = 0;

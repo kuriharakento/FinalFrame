@@ -891,6 +891,10 @@ void BossEncounter::FillHudState(HudBossState& out) const
 	out.downElapsed = boss_.GetDownElapsed();
 	out.downRemain01 = std::clamp(1.0f - boss_.GetDownElapsed() / (std::max)(tuning_.downSec, kMinDuration), 0.0f, 1.0f);
 	out.riseWarning = boss_.IsRiseWarning();
+	out.bound = boss_.IsBound();
+	out.bindRemainingSec = boss_.GetBindRemainingSec();
+	out.bindRemain01 = std::clamp(out.bindRemainingSec / (std::max)(tuning_.bindSec, kMinDuration), 0.0f, 1.0f);
+	out.core01 = boss_.GetCoreRatio();
 }
 
 void BossEncounter::DrawImGui()

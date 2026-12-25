@@ -206,6 +206,8 @@ public:
 	int GetChargeMax() const { return tuning_ ? tuning_->assistChargeMax : 0; }
 	/** @brief 今呼べば、ボスを縛れるか */
 	bool IsBindReady() const;
+	/** @brief 縛れる時間の残り（秒。実時間）。縛れなければ 0 */
+	float GetBindWindowRemaining() const;
 	/** @brief 支援を発動した回数。音を鳴らすきっかけに使う */
 	int GetAssistCount() const { return assistCount_; }
 

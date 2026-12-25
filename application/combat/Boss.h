@@ -212,6 +212,8 @@ public:
 	bool IsBound() const { return state_ == State::Bound; }
 	/** @brief 縛りが解けるまでの秒（敵の時計）。縛られていなければ 0 */
 	float GetBindRemainingSec() const;
+	/** @brief 核の残り（1 → 0）。砕けた後は、次に縛るまで 0 のまま */
+	float GetCoreRatio() const;
 	/** @brief 核の位置（ワールド）。縛られている間だけ意味がある */
 	KCE::Vector3 GetCorePosition() const;
 	/** @brief 赤い技の溜めで体が硬いか。普通の攻撃は弾かれる。もう避けられた技なら硬くない */

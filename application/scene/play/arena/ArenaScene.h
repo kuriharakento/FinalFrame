@@ -106,8 +106,6 @@ private:
 	DefendCue defendCue_ = DefendCue::None;
 	// 赤い攻撃の意味を教えたか
 	bool taughtRed_ = false;
-	// ボス戦でお供を呼べると教えたか
-	bool taughtBind_ = false;
 	bool assistSlowing_ = false;
 	/**
 	 * @brief 球の中の敵（ボスも）にダメージを与える。

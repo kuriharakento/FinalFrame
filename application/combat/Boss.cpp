@@ -694,6 +694,11 @@ float Boss::GetBindRemainingSec() const
 	return state_ == State::Bound && tuning_ ? (std::max)(tuning_->bindSec - timer_, 0.0f) : 0.0f;
 }
 
+float Boss::GetCoreRatio() const
+{
+	return tuning_ ? std::clamp(static_cast<float>(coreHp_) / static_cast<float>((std::max)(tuning_->coreHp, 1)), 0.0f, 1.0f) : 0.0f;
+}
+
 Vector3 Boss::GetCorePosition() const
 {
 	const Vector3 pos = GetPosition();
@@ -1983,7 +1988,7 @@ void Boss::UpdateCore()
 		return;
 	}
 	const float pop = MotionTempo::EaseOut(timer_ / kCorePopSec);
-	const float rest = std::clamp(static_cast<float>(coreHp_) / static_cast<float>((std::max)(tuning_->coreHp, 1)), 0.0f, 1.0f);
+	const float rest = GetCoreRatio();
 	const float pulse = 1.0f + kCorePulse * std::sin(glitchClock_ * kCorePulseHz * kTwoPi);
 	core_->SetScale(kCoreScale * (pop * pulse * (1.0f - kCoreShrink * (1.0f - rest))));
 	core_->SetRotation({ 0.0f, glitchClock_ * kCoreSpin, 0.0f });

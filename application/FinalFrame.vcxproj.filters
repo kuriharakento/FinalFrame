@@ -245,6 +245,18 @@
     <ClCompile Include="ui\GameHud.cpp">
       <Filter>ui</Filter>
     </ClCompile>
+    <ClCompile Include="ui\BondHud.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\HudGauges.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\HudParts.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\HudShapes.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
     <ClCompile Include="ui\HudCanvas.cpp">
       <Filter>ui</Filter>
     </ClCompile>
@@ -489,6 +501,18 @@
       <Filter>scene\play\arena</Filter>
     </ClInclude>
     <ClInclude Include="ui\GameHud.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\BondHud.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\HudGauges.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\HudParts.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\HudShapes.h">
       <Filter>ui</Filter>
     </ClInclude>
     <ClInclude Include="ui\HudCanvas.h">

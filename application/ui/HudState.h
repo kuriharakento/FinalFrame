@@ -35,6 +35,15 @@ struct HudBossState
 	float downElapsed = 0.0f;
 	// 復帰の予兆の間
 	bool riseWarning = false;
+	// お供に縛られているか、解けるまでの秒と割合（1 → 0）
+	bool bound = false;
+	float bindRemainingSec = 0.0f;
+	float bindRemain01 = 0.0f;
+	// 核の残り（1 → 0）。砕けた後は、次に縛るまで 0 のまま
+	float core01 = 1.0f;
+	// 画面のどこにいるか（仮想画面の px）。画面の外なら、近い方の端の外
+	float screenX = 0.0f;
+	float screenY = 0.0f;
 };
 
 /** @brief お供の支援スキル */
@@ -48,8 +57,10 @@ struct HudAssistState
 	// 成功の回数でためる場面なら、必要な数（1以上）と今の数。0 なら時間で回復する
 	int chargeMax = 0;
 	int charge = 0;
-	// 今呼べばボスを縛れる
+	// 今呼べばボスを縛れる。その残りの秒と割合（1 → 0）
 	bool bindReady = false;
+	float windowSec = 0.0f;
+	float window01 = 0.0f;
 };
 
 /** @brief プレイヤーのスキルゲージ */

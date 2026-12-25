@@ -361,8 +361,8 @@ float WrapAngle(float angle)
 
 // 旧 ImGui の支援表示を出すか。新しい HUD（GameHud）に置き換えたので既定は出さない
 constexpr bool kUseLegacyAssistHud = false;
-// 初めてお供を呼べるようになったときの案内を出す秒
-constexpr float kBindCalloutSec = 1.6f;
+// お供を呼ぶ合図を寄せる、ボスの体の高さ（m）
+constexpr float kBossHudHeight = 1.8f;
 
 void ArenaScene::Initialize()
 {
@@ -1992,11 +1992,6 @@ void ArenaScene::NotifyCompanionSuccess()
 	{
 		companion_.Cheer(success_.GetSemitones());
 	}
-	if (filled && !taughtBind_)
-	{
-		taughtBind_ = true;
-		hud_.ShowCallout(hud_.IsUsingGamepad() ? "今 Y でお供がボスを縛る" : "今 Q でお供がボスを縛る", kBindCalloutSec);
-	}
 }
 
 bool ArenaScene::IsCounterActive() const
@@ -3567,6 +3562,10 @@ void ArenaScene::UpdateHud()
 		frame.player.maxHp = (std::max)(playerStatus_->GetMaxHp(), 1);
 	}
 	boss_.FillHudState(frame.boss);
+	if (camera_ && frame.boss.active)
+	{
+		GameHud::PlaceOnScreen(camera_->GetViewProjectionMatrix(), boss_.GetBoss().GetPosition() + Vector3{ 0.0f, kBossHudHeight, 0.0f }, frame.boss);
+	}
 	frame.cinematic = boss_.GetCinematicOverlay();
 	frame.assist.visible = true;
 	frame.assist.remainingSec = companion_.GetCooldownRemaining();
@@ -3574,6 +3573,8 @@ void ArenaScene::UpdateHud()
 	frame.assist.chargeMax = companion_.UsesCharge() ? companion_.GetChargeMax() : 0;
 	frame.assist.charge = companion_.GetCharge();
 	frame.assist.bindReady = companion_.IsBindReady();
+	frame.assist.windowSec = companion_.GetBindWindowRemaining();
+	frame.assist.window01 = companionTuning_.bindWindowSec > 0.0f ? frame.assist.windowSec / companionTuning_.bindWindowSec : 0.0f;
 	// 「ふつう」は敵の動きと光を見て決めてもらう。何度も続けて受けたときだけ助け舟を出す
 	const bool needHelp = hitsSinceDefend_ >= kDefendCueHelpHits;
 	frame.defendCue = easyMode_ || needHelp ? defendCue_ : DefendCue::None;

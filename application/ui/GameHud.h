@@ -1,7 +1,9 @@
 #pragma once
 #include <string>
 
+#include "BondHud.h"
 #include "HudCanvas.h"
+#include "HudGauges.h"
 #include "HudState.h"
 #include "HudTuning.h"
 
@@ -11,9 +13,9 @@ class SceneManager;
 }
 
 /**
- * @brief アリーナとチュートリアルで共通の HUD（white1x1 の矩形と TextSprite で描く）。
+ * @brief アリーナとチュートリアルで共通の HUD（矩形と文字は HudCanvas、斜めの形は HudShapes で描く）。
  *
- * - 出すもの: プレイヤーの体力バー / ボスの体力と崩しゲージ / お供の支援のクールダウン /
+ * - 出すもの: プレイヤーの体力バー / ボスの体力と崩しゲージ / 必殺技のたまり / お供との合わせ技（BondHud） /
  *   コンボのヒット数 / チュートリアルの指示パネルとスキップのゲージ
  * - 戦闘やチュートリアルの中身は知らない。シーンが毎フレーム HudFrame を埋めて Update に渡す
  * - 使い方（シーン側）:
@@ -75,6 +77,13 @@ public:
 
 	const HudTuning& GetTuning() const { return tuning_; }
 
+	/**
+	 * @brief ワールドの点が画面のどこかを出して、ボスの状態に入れる。
+	 * @param viewProjection いま使っているカメラの行列
+	 * @param world 合図を寄せたい点（ボスの体の真ん中）
+	 */
+	static void PlaceOnScreen(const KCE::Matrix4x4& viewProjection, const KCE::Vector3& world, HudBossState& out);
+
 private:
 	// 遅れて減る白い残りつきのゲージの状態
 	struct DelayBar
@@ -86,12 +95,11 @@ private:
 	};
 
 	void UpdateDelayBar(DelayBar& bar, float target, float dt) const;
-	void SubmitPlayer(const HudPlayerState& player, float dt);
+	/** @param origin 体力バーの左上 */
+	void SubmitPlayer(const HudPlayerState& player, const KCE::Vector2& origin, float dt);
 	void SubmitBoss(const HudBossState& boss, float dt);
-	/** @brief お供の拘束。スキル欄の右端に並べる */
-	void SubmitAssist(const HudAssistState& assist, float x, float iconY);
-	/** @brief 画面下中央のスキルゲージ */
-	void SubmitSkill(const HudSkillState& skill, const HudAssistState& assist);
+	/** @brief 右下の、剣の形のたまりと突進の案内 */
+	void SubmitSkill(const HudSkillState& skill);
 	/** @brief 回避・パリィを押すタイミングの合図 */
 	void SubmitDefendPrompt(const HudFrame& frame);
 	// 最後に触ったのがパッドか（アイコンの切り替え用）
@@ -113,6 +121,10 @@ private:
 
 	HudCanvas canvas_;
 	HudTuning tuning_;
+	// 体力と必殺技の形
+	HudGauges gauges_;
+	// お供との合わせ技
+	BondHud bond_;
 
 	// HUD の中の時計（点滅用。UI の時計で進む）
 	float time_ = 0.0f;
@@ -130,9 +142,10 @@ private:
 	float success_ = 1000.0f;
 
 	// プレイヤー
-	DelayBar playerBar_;
 	int prevPlayerHp_ = -1;
 	float playerFlash_ = 0.0f;
+	// チュートリアルの帯をよけている量（px）
+	float playerLift_ = 0.0f;
 
 	// ボス
 	DelayBar bossBar_;

@@ -189,6 +189,10 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="scene\play\arena\WorldCorruption.cpp" />
     <ClCompile Include="scene\play\title\TitleScene.cpp" />
     <ClCompile Include="ui\GameHud.cpp" />
+    <ClCompile Include="ui\BondHud.cpp" />
+    <ClCompile Include="ui\HudGauges.cpp" />
+    <ClCompile Include="ui\HudParts.cpp" />
+    <ClCompile Include="ui\HudShapes.cpp" />
     <ClCompile Include="ui\HudCanvas.cpp" />
     <ClCompile Include="ui\HudTuning.cpp" />
     <ClCompile Include="scene\play\tutorial\TutorialDirector.cpp" />
@@ -273,6 +277,10 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="scene\play\arena\WorldCorruption.h" />
     <ClInclude Include="scene\play\title\TitleScene.h" />
     <ClInclude Include="ui\GameHud.h" />
+    <ClInclude Include="ui\BondHud.h" />
+    <ClInclude Include="ui\HudGauges.h" />
+    <ClInclude Include="ui\HudParts.h" />
+    <ClInclude Include="ui\HudShapes.h" />
     <ClInclude Include="ui\HudCanvas.h" />
     <ClInclude Include="ui\HudState.h" />
     <ClInclude Include="ui\HudTuning.h" />
