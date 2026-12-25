@@ -78,10 +78,37 @@ void Button(HudShapeBatch& shapes, const KCE::Vector2& center, float radius, con
  */
 void Ticks(HudShapeBatch& shapes, const KCE::Vector2& center, float radius, float scale, float remain01, const KCE::Vector4& from, const KCE::Vector4& to);
 
+/** @brief つるの大きさと開き具合 */
+struct VineStyle
+{
+	float scale = 1.0f;
+	// 葉の開き。0 なら、先まで水色の回路のまま
+	float leaf01 = 1.0f;
+	// 葉と回路の間隔（scale を掛ける前の px）
+	float step = 32.0f;
+	// 回路の暗さ。1 で完全に消えた色
+	float dim01 = 0.0f;
+};
+
 /**
  * @brief 回路から葉に変わっていくつる。
  * @param points 折れ線の角
  * @param grow01 どこまで伸びたか
  */
-void Vine(HudShapeBatch& shapes, const KCE::Vector2* points, int count, float grow01, float alpha);
+void Vine(HudShapeBatch& shapes, const KCE::Vector2* points, int count, float grow01, float alpha, const VineStyle& style = {});
+
+/** @brief 折れ線の上の点。t は全体の長さに対する割合 */
+KCE::Vector2 PointOnPath(const KCE::Vector2* points, int count, float t);
+
+/** @brief 回路の根元の端子。中が空いた四角 */
+void Terminal(HudShapeBatch& shapes, const KCE::Vector2& center, float size, float alpha = 1.0f);
+
+/**
+ * @brief 小さな花。花びら5枚のうち2枚は、まだ設計図の線だけ。
+ * @param pose 真ん中・開き具合（scale）・向き
+ */
+void Flower(HudShapeBatch& shapes, const Pose& pose, float radius, const KCE::Vector4& light, const KCE::Vector4& dark, float alpha = 1.0f);
+
+/** @brief 四角いデータの粒。真ん中を渡す */
+void Crumb(HudShapeBatch& shapes, const KCE::Vector2& center, float size, const KCE::Vector4& color);
 } // namespace HudParts

@@ -10,6 +10,7 @@
 #include "DirectXTex/d3dx12.h"
 #include "base/DirectXCommon.h"
 #include "base/Logger.h"
+#include "HudGlyphs.h"
 #include "graphics/RenderFormats.h"
 
 namespace
@@ -30,6 +31,8 @@ constexpr float kMinLength = 1e-3f;
 constexpr float kPixelsPerSegment = 9.0f;
 constexpr int kMinSegments = 16;
 constexpr int kMaxSegments = 72;
+// 文字の線の光の濃さ
+constexpr float kWireGlowAlpha = 0.3f;
 
 Vector4 Fade(const Vector4& color, float alpha)
 {
@@ -39,6 +42,28 @@ Vector4 Fade(const Vector4& color, float alpha)
 Vector2 Around(const Vector2& center, float radius, float angle)
 {
 	return { center.x + std::sin(angle) * radius, center.y - std::cos(angle) * radius };
+}
+
+/** @brief 輪郭の i 番目の辺の、外向きの長さ1の向き */
+Vector2 LoopSide(const int16_t* loop, int count, int i)
+{
+	const int16_t* p = loop + (i % count) * 2;
+	const int16_t* q = loop + ((i + 1) % count) * 2;
+	const float x = static_cast<float>(q[0] - p[0]);
+	const float y = static_cast<float>(q[1] - p[1]);
+	const float length = (std::max)(std::sqrt(x * x + y * y), kMinLength);
+	return { y / length, -x / length };
+}
+
+/** @brief 輪郭の i 番目の角を、外へ 1 ずらす量。隣の辺と隙間なくつながる */
+Vector2 LoopCorner(const int16_t* loop, int count, int i)
+{
+	const Vector2 a = LoopSide(loop, count, i + count - 1);
+	const Vector2 b = LoopSide(loop, count, i);
+	const Vector2 sum = { a.x + b.x, a.y + b.y };
+	const float square = (std::max)(sum.x * sum.x + sum.y * sum.y, kMinLength);
+	const float reach = (std::min)(2.0f / square, kMaxMiter / std::sqrt(square));
+	return { sum.x * reach, sum.y * reach };
 }
 } // namespace
 
@@ -275,6 +300,85 @@ void HudShapeBatch::DiscGlow(const Vector2& center, float radius, float width, c
 		return;
 	}
 	Band(center, radius, radius + width, color, Fade(color, 0.0f), 1.0f);
+}
+
+void HudShapeBatch::Glyph(const HudGlyph& glyph, const Vector2& origin, float size, const Vector4& color, float soft)
+{
+	if (!mapped_ || color.w * alpha_ <= 0.0f)
+	{
+		return;
+	}
+	const float scale = size / HudGlyphs::kUnitsPerEm;
+	const auto at = [&](const int16_t* points, int i) { return Vector2{ origin.x + points[i * 2] * scale, origin.y + points[i * 2 + 1] * scale }; };
+	for (int i = 0; i + 2 < glyph.fillCount; i += 3)
+	{
+		Triangle({ at(glyph.fill, i), color }, { at(glyph.fill, i + 1), color }, { at(glyph.fill, i + 2), color });
+	}
+	// 輪郭は進む向きの左が外。外へ向けて薄くする
+	const float feather = soft > 0.0f ? soft : kFeather;
+	const Vector4 clear = Fade(color, 0.0f);
+	const int16_t* loop = glyph.edge;
+	for (int l = 0; l < glyph.loopCount; ++l)
+	{
+		const int count = glyph.loops[l];
+		const auto pushed = [&](int i)
+		{
+			const Vector2 corner = LoopCorner(loop, count, i);
+			const Vector2 p = at(loop, i % count);
+			return Vector2{ p.x + corner.x * feather, p.y + corner.y * feather };
+		};
+		for (int i = 0; i < count; ++i)
+		{
+			const Vertex a = { at(loop, i), color };
+			const Vertex b = { at(loop, (i + 1) % count), color };
+			const Vertex c = { pushed(i), clear };
+			const Vertex d = { pushed(i + 1), clear };
+			Triangle(a, b, c);
+			Triangle(c, b, d);
+		}
+		loop += count * 2;
+	}
+}
+
+void HudShapeBatch::GlyphWire(const HudGlyph& glyph, const Vector2& origin, float size, float width, float glow, const Vector4& color, float trace01)
+{
+	const Vector4 clear = Fade(color, 0.0f);
+	const Vector4 haze = Fade(color, kWireGlowAlpha);
+	// 角が多いので Line は使わない。両側へ薄くなる帯だけで済ませて、頂点を減らす
+	const auto strip = [&](const Vector2& a, const Vector2& b, const Vector2& cornerA, const Vector2& cornerB, float reach, const Vector4& innerColor)
+	{
+		const Vertex c = { { a.x + cornerA.x * reach, a.y + cornerA.y * reach }, clear };
+		const Vertex d = { { b.x + cornerB.x * reach, b.y + cornerB.y * reach }, clear };
+		Triangle({ a, innerColor }, { b, innerColor }, c);
+		Triangle(c, { b, innerColor }, d);
+	};
+	const float scale = size / HudGlyphs::kUnitsPerEm;
+	const int16_t* loop = glyph.edge;
+	for (int l = 0; l < glyph.loopCount; ++l)
+	{
+		const int count = glyph.loops[l];
+		const float end = static_cast<float>(count) * std::clamp(trace01, 0.0f, 1.0f);
+		for (int i = 0; static_cast<float>(i) < end; ++i)
+		{
+			const int j = (i + 1) % count;
+			const float t = (std::min)(end - static_cast<float>(i), 1.0f);
+			const Vector2 a = { origin.x + loop[i * 2] * scale, origin.y + loop[i * 2 + 1] * scale };
+			const Vector2 b = { origin.x + loop[j * 2] * scale, origin.y + loop[j * 2 + 1] * scale };
+			const Vector2 d = { (b.x - a.x) * t, (b.y - a.y) * t };
+			const Vector2 end = { a.x + d.x, a.y + d.y };
+			const Vector2 cornerA = LoopCorner(loop, count, i);
+			const Vector2 cornerB = LoopCorner(loop, count, i + 1);
+			const float half = width * kHalf + kFeather;
+			if (glow > 0.0f)
+			{
+				strip(a, end, cornerA, cornerB, glow, haze);
+				strip(a, end, cornerA, cornerB, -glow, haze);
+			}
+			strip(a, end, cornerA, cornerB, half, color);
+			strip(a, end, cornerA, cornerB, -half, color);
+		}
+		loop += count * 2;
+	}
 }
 
 void HudShapeBatch::Draw()

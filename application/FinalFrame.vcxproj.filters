@@ -254,6 +254,9 @@
     <ClCompile Include="ui\HudParts.cpp">
       <Filter>ui</Filter>
     </ClCompile>
+    <ClCompile Include="ui\HudGlyphs.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
     <ClCompile Include="ui\HudShapes.cpp">
       <Filter>ui</Filter>
     </ClCompile>
@@ -510,6 +513,9 @@
       <Filter>ui</Filter>
     </ClInclude>
     <ClInclude Include="ui\HudParts.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\HudGlyphs.h">
       <Filter>ui</Filter>
     </ClInclude>
     <ClInclude Include="ui\HudShapes.h">

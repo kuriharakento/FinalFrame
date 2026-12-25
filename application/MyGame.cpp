@@ -193,7 +193,7 @@ void MyGame::Initialize()
 GameConfig MyGame::CreateGameConfig() const
 {
 	GameConfig config;
-	config.windowTitle = L"FinalFrame";
+	config.windowTitle = L"電脳蝕界";
 	config.startSceneName = "TitleScene";
 	return config;
 }

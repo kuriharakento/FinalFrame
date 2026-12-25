@@ -21,15 +21,16 @@ struct ResultStats
 /**
  * @brief クリアとゲームオーバーの画面。
  *
- * - クリア: 白い閃光 → 見出しが1文字ずつ落ちてくる → 戦績が数え上がる → 評価の文字が叩きつけられる
- * - 敗北: 画面が赤黒く沈み、走るノイズの中に見出しが点滅して出る
+ * - 左に、右端が粒に崩れたデータの板を出す。右には世界と主人公が見える
+ * - クリア: 回路が板のふちを走る → 戦績が数え上がる → 評価が叩きつけられて、葉と花が一斉に開く
+ * - 敗北: 同じ板が大きく欠けていて、回路は途中で消えかけ、花は咲かない
  * - 時間は実時間。ゲームの時計を止めていても動く
  */
 class ResultScreen
 {
 public:
 	/** @brief 描画の入れ物を作る。シーンの Initialize で1回 */
-	bool Initialize(KCE::SceneManager* sceneManager) { open_ = false; return canvas_.Initialize(sceneManager); }
+	bool Initialize(KCE::SceneManager* sceneManager) { open_ = false; return canvas_.Initialize(sceneManager) && canvas_.EnableShapes(); }
 	void Open(const ResultStats& stats);
 	void Close() { open_ = false; }
 	bool IsOpen() const { return open_; }
@@ -42,12 +43,20 @@ public:
 private:
 	void SubmitClear();
 	void SubmitDefeat();
-	void SubmitChoices(float appear, const KCE::Vector4& accent);
-	/** @brief 見出しを1文字ずつ置く。delay 秒から始めて、順に落ちてくる */
-	void SubmitHeadline(const char* text, float y, float size, const KCE::Vector4& color, float delay);
+	/**
+	 * @brief 右端が粒に崩れたデータの板と、本来の形の点線。
+	 * @param burst01 粒が飛び散って止まるまでの進み
+	 * @param broken 大きく欠けた板にする（敗北）
+	 */
+	void SubmitBoard(float burst01, bool broken);
+	void SubmitChoices(float appear);
+	/** @brief 評価の文字と、次の評価まであと何%か */
+	void SubmitRank();
 	/** @brief 攻撃を防いだ割合（0〜1）。パリィとジャスト回避が成功で、被弾が失敗。どちらも無ければ 0 */
 	float DefenseRate() const;
-	char Rank() const;
+	/** @brief 評価の点（0〜100）。内訳は、防御・速さ・被ダメージの順に parts へ入る（それぞれ 0〜1） */
+	float Score(float (&parts)[3]) const;
+	char Rank(float score) const;
 
 	HudCanvas canvas_;
 	MenuCursor menuCursor_;

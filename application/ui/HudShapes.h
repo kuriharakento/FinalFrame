@@ -6,6 +6,7 @@
 
 #include "base/GraphicsTypes.h"
 
+struct HudGlyph;
 namespace KCE
 {
 class DirectXCommon;
@@ -70,6 +71,21 @@ public:
 
 	/** @brief 円の外側へ、薄くなる光をにじませる */
 	void DiscGlow(const KCE::Vector2& center, float radius, float width, const KCE::Vector4& color);
+
+	/**
+	 * @brief 自前の形の文字を塗る。
+	 * @param origin 文字の左端とベースラインの交点
+	 * @param size 1em の大きさ（px）
+	 * @param soft 縁のぼかしの幅（px）。0 以下なら普段の縁。影を敷く時は大きくする
+	 */
+	void Glyph(const HudGlyph& glyph, const KCE::Vector2& origin, float size, const KCE::Vector4& color, float soft = 0.0f);
+
+	/**
+	 * @brief 自前の形の文字の輪郭を線で描く。
+	 * @param glow 線の両側へにじませる光の幅（px）。0 なら光らせない
+	 * @param trace01 どこまで線が走ったか。輪ごとに同時に走る
+	 */
+	void GlyphWire(const HudGlyph& glyph, const KCE::Vector2& origin, float size, float width, float glow, const KCE::Vector4& color, float trace01 = 1.0f);
 
 	/** @brief 置いた順に描く。描画の設定は変えたままにする */
 	void Draw();

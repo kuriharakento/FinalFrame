@@ -38,13 +38,20 @@ constexpr float kTickBaseAlpha = 0.88f;
 // つるの太さ、葉と回路の間隔、回路から葉に変わる所
 constexpr float kVineWidth = 5.0f;
 constexpr float kVineShade = 5.0f;
-constexpr float kVineStep = 32.0f;
 constexpr float kVinePiece = 14.0f;
 constexpr float kVineTurn = 0.4f;
 constexpr float kVineBlend = 0.18f;
 constexpr float kVineLeaf = 28.0f;
 constexpr float kVineLeafAngle = 0.8f;
 constexpr float kNodeSize = 7.0f;
+// 花びらの幅（長さに対する割合）、線だけの花びらの数と濃さ、真ん中の四角
+constexpr int kFlowerPetals = 5;
+constexpr int kFlowerWirePetals = 2;
+constexpr float kFlowerPetalWidth = 0.42f;
+constexpr float kFlowerWireFill = 0.22f;
+constexpr float kFlowerWireWidth = 2.2f;
+constexpr float kFlowerCore = 0.4f;
+constexpr float kTerminalLine = 0.24f;
 } // namespace
 
 Vector4 Mix(const Vector4& a, const Vector4& b, float t)
@@ -154,8 +161,11 @@ void Ticks(HudShapeBatch& shapes, const Vector2& center, float radius, float sca
 	}
 }
 
-void Vine(HudShapeBatch& shapes, const Vector2* points, int count, float grow01, float alpha)
+void Vine(HudShapeBatch& shapes, const Vector2* points, int count, float grow01, float alpha, const VineStyle& style)
 {
+	const float step = style.step * style.scale;
+	const float stem = kVineWidth * style.scale;
+	const float nodeSize = kNodeSize * style.scale;
 	float total = 0.0f;
 	for (int i = 1; i < count; ++i)
 	{
@@ -165,12 +175,13 @@ void Vine(HudShapeBatch& shapes, const Vector2* points, int count, float grow01,
 	{
 		return;
 	}
-	const auto colorAt = [](float t) { return Mix(kCyan, kVine, Progress(t, kVineTurn - kVineBlend, kVineTurn + kVineBlend)); };
+	const Vector4 circuit = Mix(kCyan, kInk, style.dim01);
+	const auto colorAt = [&](float t) { return Mix(circuit, kVine, Progress(t, kVineTurn - kVineBlend, kVineTurn + kVineBlend) * std::clamp(style.leaf01, 0.0f, 1.0f)); };
 	// 影 → 茎 → 葉の順に重ねる
 	for (int pass = 0; pass < 3; ++pass)
 	{
 		float walked = 0.0f;
-		float nextNode = kVineStep * kHalf;
+		float nextNode = step * kHalf;
 		int node = 0;
 		for (int i = 1; i < count; ++i)
 		{
@@ -189,20 +200,20 @@ void Vine(HudShapeBatch& shapes, const Vector2* points, int count, float grow01,
 			const auto at = [&](float s) { return Vector2{ points[i - 1].x + along.x * s, points[i - 1].y + along.y * s }; };
 			if (pass == 0)
 			{
-				shapes.Line(at(0.0f), at(reach), kVineWidth + kVineShade, WithAlpha(kInk, alpha));
+				shapes.Line(at(0.0f), at(reach), stem + kVineShade, WithAlpha(kInk, alpha));
 			}
 			else if (pass == 1)
 			{
 				for (float s = 0.0f; s < reach; s += kVinePiece)
 				{
 					// つなぎ目が切れないように、少し重ねる
-					shapes.Line(at(s), at((std::min)(s + kVinePiece + 1.0f, reach)), kVineWidth, WithAlpha(colorAt((walked + s) / total), alpha));
+					shapes.Line(at(s), at((std::min)(s + kVinePiece + 1.0f, reach)), stem, WithAlpha(colorAt((walked + s) / total), alpha));
 				}
 			}
 			else
 			{
 				const float heading = std::atan2(along.y, along.x);
-				for (; nextNode < walked + reach; nextNode += kVineStep, ++node)
+				for (; nextNode < walked + reach; nextNode += step, ++node)
 				{
 					const Vector2 p = at(nextNode - walked);
 					const float side = node % 2 == 0 ? 1.0f : -1.0f;
@@ -210,22 +221,79 @@ void Vine(HudShapeBatch& shapes, const Vector2* points, int count, float grow01,
 					{
 						// 根元は回路。端子の四角だけ付ける
 						const Pose pose = { p, 1.0f, heading };
-						const Vector2 end = pose.At(kNodeSize, side * kNodeSize * 2.0f);
-						shapes.Line(p, end, kVineWidth * kHalf, WithAlpha(kCyan, alpha));
-						const Vector2 box[] = { { end.x - kNodeSize * kHalf, end.y - kNodeSize * kHalf }, { end.x + kNodeSize * kHalf, end.y - kNodeSize * kHalf },
-							{ end.x + kNodeSize * kHalf, end.y + kNodeSize * kHalf }, { end.x - kNodeSize * kHalf, end.y + kNodeSize * kHalf } };
-						shapes.Polygon(box, 4, WithAlpha(kCyan, alpha));
+						const Vector2 end = pose.At(nodeSize, side * nodeSize * 2.0f);
+						shapes.Line(p, end, stem * kHalf, WithAlpha(circuit, alpha));
+						Crumb(shapes, end, nodeSize, WithAlpha(circuit, alpha));
 					}
 					else
 					{
 						// 伸びた所から順に開く
-						const float open = EaseBack(Progress(total * grow01 - nextNode, 0.0f, kVineStep * 2.0f));
-						Leaf(shapes, { p, open, heading + side * kVineLeafAngle }, kVineLeaf, alpha);
+						const float open = EaseBack(Progress(total * grow01 - nextNode, 0.0f, step * 2.0f)) * style.leaf01;
+						Leaf(shapes, { p, open, heading + side * kVineLeafAngle }, kVineLeaf * style.scale, alpha);
 					}
 				}
 			}
 			walked += length;
 		}
 	}
+}
+
+Vector2 PointOnPath(const Vector2* points, int count, float t)
+{
+	float total = 0.0f;
+	for (int i = 1; i < count; ++i)
+	{
+		total += (points[i] - points[i - 1]).Length();
+	}
+	float rest = total * std::clamp(t, 0.0f, 1.0f);
+	for (int i = 1; i < count; ++i)
+	{
+		const Vector2 d = points[i] - points[i - 1];
+		const float length = d.Length();
+		if (rest <= length && length > 0.0f)
+		{
+			return { points[i - 1].x + d.x * rest / length, points[i - 1].y + d.y * rest / length };
+		}
+		rest -= length;
+	}
+	return points[count - 1];
+}
+
+void Terminal(HudShapeBatch& shapes, const Vector2& center, float size, float alpha)
+{
+	Crumb(shapes, center, size, WithAlpha(kCyan, alpha));
+	Crumb(shapes, center, size * (1.0f - kTerminalLine * 2.0f), WithAlpha(kInk, alpha));
+}
+
+void Flower(HudShapeBatch& shapes, const Pose& pose, float radius, const Vector4& light, const Vector4& dark, float alpha)
+{
+	if (pose.scale <= 0.0f)
+	{
+		return;
+	}
+	for (int i = 0; i < kFlowerPetals; ++i)
+	{
+		const Pose petal = { pose.center, pose.scale, pose.rotation + kTwoPi * static_cast<float>(i) / static_cast<float>(kFlowerPetals) };
+		const float width = radius * kFlowerPetalWidth;
+		if (i >= kFlowerWirePetals)
+		{
+			Petal(shapes, petal, radius, width, light, dark, alpha);
+			continue;
+		}
+		const Vector2 outline[] = { petal.At(0.0f, 0.0f), petal.At(radius * kPetalBelly, -width), petal.At(radius, 0.0f), petal.At(radius * kPetalBelly, width) };
+		shapes.Polygon(outline, 4, WithAlpha(kCyan, alpha * kFlowerWireFill));
+		for (int k = 0; k < 4; ++k)
+		{
+			shapes.Line(outline[k], outline[(k + 1) % 4], kFlowerWireWidth, WithAlpha(kCyan, alpha));
+		}
+	}
+	Crumb(shapes, pose.center, radius * pose.scale * kFlowerCore, WithAlpha(kWhite, alpha));
+}
+
+void Crumb(HudShapeBatch& shapes, const Vector2& center, float size, const Vector4& color)
+{
+	const float half = size * kHalf;
+	const Vector2 box[] = { { center.x - half, center.y - half }, { center.x + half, center.y - half }, { center.x + half, center.y + half }, { center.x - half, center.y + half } };
+	shapes.Polygon(box, 4, color);
 }
 } // namespace HudParts
