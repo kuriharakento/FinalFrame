@@ -428,8 +428,8 @@ void GameHud::SubmitFinal(const HudFinalState& state)
 	// 自機は左、敵は中央より右に映るので、空いている右下に置く
 	canvas_.SetAlpha(state.titleAlpha);
 	// 自機の色の影をずらして重ねて、信号がぶれたように見せる
-	canvas_.Text("FINAL FRAME", kFinalTitleRight - kFinalGhostShift, kFinalTitleY, kFinalTitleFontSize, kFinalCyan, TextAlign::Right, false, 0.0f, GlyphRole::Number);
-	canvas_.Text("FINAL FRAME", kFinalTitleRight, kFinalTitleY, kFinalTitleFontSize, ColorOf(tuning_.bone), TextAlign::Right, false, 0.0f, GlyphRole::Number, tuning_.comboOutline);
+	canvas_.Text(kUltimateName, kFinalTitleRight - kFinalGhostShift, kFinalTitleY, kFinalTitleFontSize, kFinalCyan, TextAlign::Right, false, 0.0f, GlyphRole::Heading);
+	canvas_.Text(kUltimateName, kFinalTitleRight, kFinalTitleY, kFinalTitleFontSize, ColorOf(tuning_.bone), TextAlign::Right, false, 0.0f, GlyphRole::Heading, tuning_.comboOutline);
 	// 下線は、右へ行くほど短く途切れるデータの帯
 	float x = kFinalTitleRight - kFinalLineWidth;
 	for (const float width : kFinalLineParts)

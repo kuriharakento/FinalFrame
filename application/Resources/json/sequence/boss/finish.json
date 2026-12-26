@@ -1113,7 +1113,7 @@
       "fov": [
         {
           "time": 0,
-          "value": 0.8029,
+          "value": 0.94,
           "interp": "bezier",
           "bezier": [
             0.42,
@@ -1124,7 +1124,7 @@
         },
         {
           "time": 2.0,
-          "value": 0.5934,
+          "value": 0.82,
           "interp": "bezier",
           "bezier": [
             0.42,
@@ -1135,7 +1135,7 @@
         },
         {
           "time": 2.3,
-          "value": 0.9076,
+          "value": 1.02,
           "interp": "bezier",
           "bezier": [
             0.42,
@@ -1146,7 +1146,7 @@
         },
         {
           "time": 3.45,
-          "value": 0.8378,
+          "value": 0.94,
           "interp": "bezier",
           "bezier": [
             0.42,

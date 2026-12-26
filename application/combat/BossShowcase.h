@@ -35,7 +35,7 @@ public:
 };
 
 /**
- * @brief ボス戦の見せ場（登場・フェーズ2・とどめ）の進行。カメラはシーケンサ（CutsceneManager）に任せて、画面の飾り、衝撃波とひび、光の色の重みを持つ。
+ * @brief ボス戦の見せ場（登場・フェーズ2・とどめ）の進行。カメラはシーケンサ（CutsceneManager）に任せて、画面の飾り、衝撃波と斬り跡、光の色の重みを持つ。
  *
  * - 戦闘の状態は持たない。BossEncounter が「始まった」「砕けた」を知らせる
  * - 時計の倍率は自分では触らない。GetTimeScale で欲しい値を返して、BossEncounter が掛ける
@@ -59,7 +59,7 @@ public:
 	void StartPhaseShift(const KCE::Vector3& boss, const KCE::Vector3& player);
 	/**
 	 * @brief とどめを始める。
-	 * @param untilShatterSec 砕けるまでの秒（ひびが伸びきる時間）
+	 * @param untilShatterSec 砕けるまでの秒（斬った傷が開ききる時間）
 	 */
 	void StartFinish(const KCE::Vector3& boss, const KCE::Vector3& player, float untilShatterSec);
 	/** @brief 砕けた瞬間。閃光・衝撃波・見出しを出す */
@@ -82,7 +82,7 @@ public:
 	 */
 	bool GetTimeScale(float& outScale) const;
 
-	/** @brief 衝撃波とひびの線を積む（Draw3D で呼ぶ） */
+	/** @brief 衝撃波の線を積む（Draw3D で呼ぶ） */
 	void DrawLines() const;
 
 	/** @brief HUD に出す帯・見出し・閃光 */
@@ -115,6 +115,10 @@ private:
 	// カメラが戻りに入ったか、と、その時刻
 	bool ending_ = false;
 	float endTime_ = 0.0f;
+	// とどめの斬り跡を出している途中か
+	bool killCut_ = false;
+	// とどめを刺した時の自機の足元。斬り跡の間も暗くしない
+	KCE::Vector3 killPlayer_{};
 	// 砕けるまでの秒
 	float untilShatter_ = 0.0f;
 	// 始めたときのボスの足元と、そこからプレイヤーへの向き

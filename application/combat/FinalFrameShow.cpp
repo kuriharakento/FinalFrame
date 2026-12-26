@@ -8,7 +8,6 @@
 #include "base/Camera.h"
 #include "combat/PlayerSkills.h"
 #include "feedback/FrameCut.h"
-#include "manager/graphics/LineManager.h"
 
 using KCE::Vector3;
 using KCE::Vector4;
@@ -16,86 +15,179 @@ using KCE::Vector4;
 namespace
 {
 constexpr float kDegToRad = 3.14159265f / 180.0f;
-constexpr float kTwoPi = 6.2831853f;
 constexpr float kMinDuration = 1e-4f;
-// カメラが床にめり込まない高さ
-constexpr float kMinCameraHeight = 0.35f;
-// 相手が近すぎても遠すぎても、画の中心が極端にならないように見る距離（m）
-constexpr float kFocusMin = 2.5f;
-constexpr float kFocusMax = 7.0f;
-// 体の中心から見た、寄りの注視点の高さと、引きの注視点の高さ（m）
-constexpr float kCloseLookHeight = 0.55f;
-constexpr float kWideLookHeight = 0.75f;
-// 引きの画で、相手のほうへ寄せて見る割合
-constexpr float kWideLookRatio = 0.62f;
-// 群れが相手のときは、手前の敵がかぶらないように引きのカメラを上げる（m）
-constexpr float kCrowdLift = 1.8f;
-// 上げた分に合わせて、見る所を下げる割合。自機が画面の下に寄りすぎないように
-constexpr float kCrowdLookDrop = 0.7f;
-// 寄りのカメラが、構えの間に近づく割合
-constexpr float kPushIn = 0.22f;
-// 題字。3回目の斬撃と同時に出す
+constexpr float kAspect = 16.0f / 9.0f;
+// 相手の体の大きさ（m）。ボスと雑魚
+constexpr float kBossHeight = 4.4f;
+constexpr float kBossRadius = 1.8f;
+constexpr float kCrowdHeight = 2.2f;
+constexpr float kCrowdRadius = 1.8f;
+// 自機の背の高さと横の半径（m）
+constexpr float kPlayerHeight = 2.0f;
+constexpr float kPlayerRadius = 0.6f;
+// カメラの画角（度）と、足りない時に広げる上限
+constexpr float kFovDegrees = 48.0f;
+constexpr float kMaxFovDegrees = 82.0f;
+// 画面の端からどれだけ内側に収めるか
+constexpr float kFrameMargin = 0.86f;
+constexpr float kMinDistance = 3.6f;
+constexpr float kMinCameraHeight = 0.5f;
+// 壁より内側に置く（m）
+constexpr float kWallInset = 0.6f;
+// 試す向き。自機の後ろから横へ何度回すかと、見下ろす角度
+constexpr float kYawDegrees[] = { 34.0f, 55.0f, 80.0f, 115.0f };
+// 相手がすぐ前にいると重なるので、真横に近い向きから試す（m はその距離の境目）
+constexpr float kCloseYawDegrees[] = { 80.0f, 100.0f, 55.0f, 115.0f };
+constexpr float kCloseMeters = 4.5f;
+constexpr float kPitchDegrees[] = { 12.0f, 28.0f, 45.0f };
+// 斬っている間と、縦の一太刀で寄る割合
+constexpr float kRushPush = 0.06f;
+constexpr float kVerticalPush = 0.09f;
+// 暗転しきるまで
+constexpr float kDimInSec = 0.14f;
+// 戻りで、暗転と斬り跡が消える速さ
+constexpr float kReturnDimRate = 2.2f;
+// 連続の斬りの本数（FrameCutSlash.PS.hlsl と合わせる）と、音を鳴らす間隔（本）
+constexpr int kRushCount = 11;
+constexpr int kRushSoundEvery = 2;
+constexpr float kRushVolume = 0.55f;
+// 縦の一太刀の振り下ろしの秒
+constexpr float kVerticalSwingSec = 0.1f;
+// 題字。縦の一太刀の後に出す
+constexpr float kTitleDelaySec = 0.06f;
 constexpr float kTitleInSec = 0.06f;
-// 升目が浮き出るのは、砕ける直前のこの秒
-constexpr float kCellSec = 0.18f;
-// 斬れた直後の明るさと、静かな間の明るさ
-constexpr float kCutExposure = 1.2f;
-constexpr float kExposureDecay = 14.0f;
-constexpr float kHushExposure = 0.95f;
-// 線だけの世界へ変わるまでの秒。最初の斬撃が来る前に終わらせる
-constexpr float kWireSec = 0.12f;
-// 静けさの間も、斬れた所がじわっと離れ続ける
-constexpr float kDriftScale = 0.35f;
-// 音。斬撃は回ごとに強くする
-constexpr float kCutVolumeStart = 0.6f;
-constexpr float kCutVolumeStep = 0.2f;
-
-// 集まる光: 本数、始まりの半径（m）、長さ（m）、流れる回数
-constexpr int kGatherLines = 90;
-constexpr float kGatherRadius = 3.2f;
-constexpr float kGatherLength = 1.1f;
-constexpr float kGatherCycles = 2.0f;
-constexpr float kGoldenAngle = 2.3999632f;
-constexpr Vector4 kGatherColor = { 1.5f, 7.0f, 9.0f, 1.0f };
 
 float Smooth(float t)
 {
 	const float x = std::clamp(t, 0.0f, 1.0f);
 	return x * x * (3.0f - 2.0f * x);
 }
+
+float Dot(const Vector3& a, const Vector3& b)
+{
+	return a.x * b.x + a.y * b.y + a.z * b.z;
+}
 } // namespace
 
 void FinalFrameShow::Start(const Vector3& player, const Vector3& focus, float side, float cameraLimit, bool crowd)
 {
+	Stop();
 	stage_ = Stage::Ready;
 	time_ = 0.0f;
 	cutsPlayed_ = 0;
-	player_ = player;
-	side_ = side;
-	cameraLimit_ = cameraLimit;
-	wideLift_ = crowd ? kCrowdLift : 0.0f;
-	const Vector3 to = { focus.x - player.x, 0.0f, focus.z - player.z };
-	distance_ = to.Length();
-	if (distance_ > kMinDuration)
+	lethal_ = false;
+	player_ = { player.x, 0.0f, player.z };
+	target_ = { focus.x, 0.0f, focus.z };
+	targetHeight_ = crowd ? kCrowdHeight : kBossHeight;
+	targetRadius_ = crowd ? kCrowdRadius : kBossRadius;
+	const Vector3 to = target_ - player_;
+	if (to.Length() > kMinDuration)
 	{
-		forward_ = to / distance_;
+		forward_ = to / to.Length();
 	}
+	FitCamera(side, cameraLimit);
+	SoundBoard::GetInstance().SetBgmDuck(tuning_->finalBgmDuck);
 	SoundBoard::GetInstance().Play("boss_phase");
 }
 
-void FinalFrameShow::Shatter()
+void FinalFrameShow::FitCamera(float side, float cameraLimit)
+{
+	const Vector3 right = { forward_.z, 0.0f, -forward_.x };
+	const Vector3 targetSide = right * targetRadius_;
+	const Vector3 playerSide = right * kPlayerRadius;
+	const Vector3 up = { 0.0f, 1.0f, 0.0f };
+	// 画面に必ず入れる点。2人の足元から頭まで
+	const Vector3 points[] = {
+		player_ - playerSide, player_ + playerSide, player_ + up * kPlayerHeight,
+		target_ - targetSide, target_ + targetSide, target_ + up * targetHeight_,
+		target_ - targetSide + up * targetHeight_, target_ + targetSide + up * targetHeight_,
+		target_ - forward_ * targetRadius_, target_ + forward_ * targetRadius_,
+	};
+	const float tanY = std::tan(kFovDegrees * kDegToRad * 0.5f);
+	const float tanX = tanY * kAspect;
+	const float limit = cameraLimit - kWallInset;
+	float bestOutside = -1.0f;
+	const bool close = (target_ - player_).Length() < kCloseMeters;
+	for (const float pitch : kPitchDegrees)
+	{
+		for (const float yaw : close ? kCloseYawDegrees : kYawDegrees)
+		{
+			for (const float way : { side, -side })
+			{
+				const float cosYaw = std::cos(yaw * kDegToRad);
+				const float sinYaw = std::sin(yaw * kDegToRad);
+				const float cosPitch = std::cos(pitch * kDegToRad);
+				const Vector3 flat = forward_ * cosYaw - right * (way * sinYaw);
+				const Vector3 f = { flat.x * cosPitch, -std::sin(pitch * kDegToRad), flat.z * cosPitch };
+				const Vector3 r = { flat.z, 0.0f, -flat.x };
+				const Vector3 u = { f.y * r.z - f.z * r.y, f.z * r.x - f.x * r.z, f.x * r.y - f.y * r.x };
+				Vector3 low{ 1e9f, 1e9f, 1e9f };
+				Vector3 high{ -1e9f, -1e9f, -1e9f };
+				for (const Vector3& q : points)
+				{
+					const Vector3 v = { Dot(q - player_, r), Dot(q - player_, u), Dot(q - player_, f) };
+					low = { (std::min)(low.x, v.x), (std::min)(low.y, v.y), (std::min)(low.z, v.z) };
+					high = { (std::max)(high.x, v.x), (std::max)(high.y, v.y), (std::max)(high.z, v.z) };
+				}
+				const Vector3 center = player_ + r * ((low.x + high.x) * 0.5f) + u * ((low.y + high.y) * 0.5f) + f * ((low.z + high.z) * 0.5f);
+				float distance = kMinDistance;
+				for (const Vector3& q : points)
+				{
+					const Vector3 v = q - center;
+					const float depth = Dot(v, f);
+					distance = (std::max)(distance, std::fabs(Dot(v, r)) / (tanX * kFrameMargin) - depth);
+					distance = (std::max)(distance, std::fabs(Dot(v, u)) / (tanY * kFrameMargin) - depth);
+				}
+				const Vector3 position = center - f * distance;
+				const float outside = (std::max)({ std::fabs(position.x) - limit, std::fabs(position.z) - limit, kMinCameraHeight - position.y, 0.0f });
+				if (bestOutside < 0.0f || outside < bestOutside)
+				{
+					bestOutside = outside;
+					cameraCenter_ = center;
+					cameraForward_ = f;
+					cameraDistance_ = distance;
+				}
+				if (outside <= 0.0f)
+				{
+					cameraFovDegrees_ = kFovDegrees;
+					return;
+				}
+			}
+		}
+	}
+	// どれも壁の外なら、壁の内側へ寄せて、入り切るまで画角を広げる
+	Vector3 position = cameraCenter_ - cameraForward_ * cameraDistance_;
+	position.x = std::clamp(position.x, -limit, limit);
+	position.z = std::clamp(position.z, -limit, limit);
+	position.y = (std::max)(position.y, kMinCameraHeight);
+	const Vector3 to = cameraCenter_ - position;
+	cameraDistance_ = (std::max)(to.Length(), kMinDuration);
+	cameraForward_ = to / cameraDistance_;
+	const float flat = (std::max)(std::sqrt(cameraForward_.x * cameraForward_.x + cameraForward_.z * cameraForward_.z), kMinDuration);
+	const Vector3 r = { cameraForward_.z / flat, 0.0f, -cameraForward_.x / flat };
+	const Vector3 f = cameraForward_;
+	const Vector3 u = { f.y * r.z - f.z * r.y, f.z * r.x - f.x * r.z, f.x * r.y - f.y * r.x };
+	float need = tanY;
+	for (const Vector3& q : points)
+	{
+		const Vector3 v = q - position;
+		const float depth = (std::max)(Dot(v, f), 0.5f);
+		need = (std::max)({ need, std::fabs(Dot(v, u)) / (depth * kFrameMargin), std::fabs(Dot(v, r)) / (depth * kFrameMargin * kAspect) });
+	}
+	cameraFovDegrees_ = (std::min)(2.0f * std::atan(need) / kDegToRad, kMaxFovDegrees);
+}
+
+void FinalFrameShow::Shatter(bool lethal)
 {
 	stage_ = Stage::Return;
 	time_ = 0.0f;
+	lethal_ = lethal;
 	SoundBoard::GetInstance().SetBgmDuck(1.0f);
-	SoundBoard::GetInstance().Play("boss_shatter");
-	SoundBoard::GetInstance().Play("hit_strong");
-	FrameCut::Look look;
-	look.wire = 1.0f;
-	look.split = tuning_->finalSplit * (1.0f + kDriftScale);
-	look.shatterSec = 0.0f;
-	look.cellLifeSec = tuning_->finalReturnSec;
-	FrameCut::GetInstance().SetLook(look);
+	if (lethal_)
+	{
+		FrameCut::GetInstance().Shatter(tuning_->finalReturnSec);
+		SoundBoard::GetInstance().Play("boss_shatter");
+	}
 }
 
 void FinalFrameShow::Stop()
@@ -116,22 +208,36 @@ void FinalFrameShow::Update(float realDt)
 		return;
 	}
 	time_ += realDt;
+	// 区切りの秒は、skills.json の finalReady（暗転）→ finalCut（連続の斬り）→ finalSwing（ひと呼吸）→ finalHush（縦の一太刀）
 	if (stage_ == Stage::Ready && time_ >= tuning_->finalReadySec)
 	{
-		stage_ = Stage::Swing;
+		stage_ = Stage::Rush;
 		time_ -= tuning_->finalReadySec;
-		SoundBoard::GetInstance().Play(SoundNames::kSwingHeavy);
 	}
-	if (stage_ == Stage::Swing && time_ >= tuning_->finalSwingSec)
+	if (stage_ == Stage::Rush)
 	{
-		stage_ = Stage::Frozen;
+		const float interval = tuning_->finalCutSec / static_cast<float>(kRushCount);
+		while (cutsPlayed_ < kRushCount && time_ >= interval * static_cast<float>(cutsPlayed_))
+		{
+			if (cutsPlayed_ % kRushSoundEvery == 0)
+			{
+				SoundBoard::GetInstance().Play(SoundNames::kSwingHeavy, kRushVolume);
+				SoundBoard::GetInstance().Play("hit_strong", kRushVolume);
+			}
+			++cutsPlayed_;
+		}
+		if (time_ >= tuning_->finalCutSec)
+		{
+			stage_ = Stage::Pause;
+			time_ -= tuning_->finalCutSec;
+		}
+	}
+	if (stage_ == Stage::Pause && time_ >= tuning_->finalSwingSec)
+	{
+		stage_ = Stage::Vertical;
 		time_ -= tuning_->finalSwingSec;
-		FrameCut::GetInstance().Capture();
-		SoundBoard::GetInstance().SetBgmDuck(tuning_->finalBgmDuck);
-	}
-	if (stage_ == Stage::Frozen)
-	{
-		UpdateFrozen();
+		SoundBoard::GetInstance().Play("parry");
+		SoundBoard::GetInstance().Play("hit_strong");
 	}
 	if (stage_ == Stage::Return)
 	{
@@ -140,71 +246,55 @@ void FinalFrameShow::Update(float realDt)
 			Stop();
 			return;
 		}
-		FrameCut::Look look;
-		look.wire = 1.0f;
-		look.split = tuning_->finalSplit * (1.0f + kDriftScale);
-		look.shatterSec = time_;
-		look.cellLifeSec = tuning_->finalReturnSec;
-		FrameCut::GetInstance().SetLook(look);
+		if (lethal_)
+		{
+			FrameCut::GetInstance().SetShatterSec(time_);
+			return;
+		}
 	}
+	SendLook();
 }
 
-void FinalFrameShow::UpdateFrozen()
+void FinalFrameShow::SendLook() const
 {
 	FrameCut::Look look;
-	look.wire = std::clamp(time_ / kWireSec, 0.0f, 1.0f);
-	const float interval = tuning_->finalCutSec / static_cast<float>(FrameCut::kCutCount);
-	// 止まった一拍のあと、等間隔で斬る
-	float sinceCut = -1.0f;
-	for (size_t i = 0; i < FrameCut::kCutCount; ++i)
+	look.player = player_;
+	look.target = target_;
+	look.targetHeight = targetHeight_;
+	look.targetRadius = targetRadius_;
+	look.rushLength = tuning_->finalCutSec;
+	look.split = tuning_->finalSplit;
+	look.dim = 1.0f;
+	// 今の区切りより前の分も足して、各演出の始まりからの秒にする
+	switch (stage_)
 	{
-		look.cutSec[i] = time_ - interval * static_cast<float>(i + 1);
-		if (look.cutSec[i] < 0.0f)
-		{
-			continue;
-		}
-		sinceCut = look.cutSec[i];
-		if (cutsPlayed_ <= static_cast<int>(i))
-		{
-			SoundBoard::GetInstance().Play("parry", kCutVolumeStart + kCutVolumeStep * static_cast<float>(cutsPlayed_));
-			++cutsPlayed_;
-		}
-	}
-	const float hush = time_ - tuning_->finalCutSec;
-	const float hush01 = std::clamp(hush / (std::max)(tuning_->finalHushSec, kMinDuration), 0.0f, 1.0f);
-	if (sinceCut >= 0.0f)
+	case Stage::Ready:
+		look.dim = Smooth(time_ / kDimInSec);
+		look.gatherSec = time_;
+		break;
+	case Stage::Rush:
+		look.rushSec = time_;
+		break;
+	case Stage::Pause:
+		look.rushSec = tuning_->finalCutSec + time_;
+		break;
+	case Stage::Vertical:
+		look.rushSec = tuning_->finalCutSec + tuning_->finalSwingSec + time_;
+		look.verticalSec = time_;
+		break;
+	case Stage::Return:
 	{
-		look.exposure = kHushExposure + (kCutExposure - kHushExposure) * std::exp(-kExposureDecay * sinceCut);
-		look.split = tuning_->finalSplit * (1.0f + kDriftScale * hush01);
+		const float gone = std::clamp(GetReturn01() * kReturnDimRate, 0.0f, 1.0f);
+		look.dim = 1.0f - gone;
+		look.fade = 1.0f - gone;
+		look.rushSec = tuning_->finalCutSec + tuning_->finalSwingSec + tuning_->finalHushSec + time_;
+		look.verticalSec = tuning_->finalHushSec + time_;
+		break;
 	}
-	look.cells = std::clamp((hush - (tuning_->finalHushSec - kCellSec)) / kCellSec, 0.0f, 1.0f);
+	case Stage::None:
+		return;
+	}
 	FrameCut::GetInstance().SetLook(look);
-}
-
-Vector3 FinalFrameShow::Place(float forward, float side, float height) const
-{
-	const Vector3 right = { forward_.z, 0.0f, -forward_.x };
-	Vector3 position = player_ + forward_ * forward + right * (side * side_);
-	position.x = std::clamp(position.x, -cameraLimit_, cameraLimit_);
-	position.z = std::clamp(position.z, -cameraLimit_, cameraLimit_);
-	position.y = (std::max)(player_.y + height, kMinCameraHeight);
-	return position;
-}
-
-FinalFrameShow::Pose FinalFrameShow::MakeClosePose() const
-{
-	const float t = std::clamp(time_ / (std::max)(tuning_->finalReadySec, kMinDuration), 0.0f, 1.0f);
-	const float scale = 1.0f - kPushIn * Smooth(t);
-	return { Place(tuning_->finalCloseForward * scale, tuning_->finalCloseSide * scale, tuning_->finalCloseHeight),
-		player_ + Vector3{ 0.0f, kCloseLookHeight, 0.0f }, tuning_->finalCloseFov };
-}
-
-FinalFrameShow::Pose FinalFrameShow::MakeWidePose() const
-{
-	const float focus = std::clamp(distance_, kFocusMin, kFocusMax) * kWideLookRatio;
-	// 題字を右下に出すので、自機がいつも左に来る側から撮る
-	return { Place(-tuning_->finalWideBack, tuning_->finalWideSide * side_, tuning_->finalWideHeight + wideLift_),
-		player_ + forward_ * focus + Vector3{ 0.0f, kWideLookHeight - wideLift_ * kCrowdLookDrop, 0.0f }, tuning_->finalWideFov };
 }
 
 void FinalFrameShow::ApplyCamera(KCE::Camera* camera) const
@@ -213,53 +303,37 @@ void FinalFrameShow::ApplyCamera(KCE::Camera* camera) const
 	{
 		return;
 	}
-	// 寄りへは滑らかに入る。引きへはカット。最後は引きから追従へ滑らかに戻す
-	const Pose pose = stage_ == Stage::Ready ? MakeClosePose() : MakeWidePose();
 	float weight = 1.0f;
+	float push = 0.0f;
 	if (stage_ == Stage::Ready)
 	{
 		weight = Smooth(time_ / (std::max)(tuning_->finalBlendInSec, kMinDuration));
 	}
+	else if (stage_ == Stage::Rush)
+	{
+		push = kRushPush * std::clamp(time_ / (std::max)(tuning_->finalCutSec, kMinDuration), 0.0f, 1.0f);
+	}
+	else if (stage_ == Stage::Pause)
+	{
+		push = kRushPush;
+	}
+	else if (stage_ == Stage::Vertical)
+	{
+		push = kRushPush + (kVerticalPush - kRushPush) * Smooth(time_ / kVerticalSwingSec);
+	}
 	else if (stage_ == Stage::Return)
 	{
 		weight = 1.0f - Smooth(GetReturn01());
+		push = kVerticalPush;
 	}
+	const Vector3 wanted = cameraCenter_ - cameraForward_ * (cameraDistance_ * (1.0f - push));
 	const Vector3 from = camera->GetTranslate();
-	const Vector3 position = from + (pose.position - from) * weight;
-	const Vector3 look = pose.target - pose.position;
-	const float flat = std::sqrt(look.x * look.x + look.z * look.z);
-	const KCE::Quaternion rotation = KCE::Quaternion::FromEuler({ std::atan2(-look.y, flat), std::atan2(look.x, look.z), 0.0f });
+	const Vector3 position = from + (wanted - from) * weight;
+	const float flat = std::sqrt(cameraForward_.x * cameraForward_.x + cameraForward_.z * cameraForward_.z);
+	const KCE::Quaternion rotation = KCE::Quaternion::FromEuler({ std::atan2(-cameraForward_.y, flat), std::atan2(cameraForward_.x, cameraForward_.z), 0.0f });
 	camera->SetRotateQuaternion(KCE::Quaternion::Slerp(camera->GetRotateQuaternion(), rotation, weight));
 	camera->SetTranslate(position);
-	camera->SetFovY(camera->GetFovY() + (pose.fovDegrees * kDegToRad - camera->GetFovY()) * weight);
-}
-
-void FinalFrameShow::DrawLines() const
-{
-	if (stage_ != Stage::Ready)
-	{
-		return;
-	}
-	KCE::LineManager* lines = KCE::LineManager::GetInstance();
-	const float progress = time_ / (std::max)(tuning_->finalReadySec, kMinDuration);
-	for (int i = 0; i < kGatherLines; ++i)
-	{
-		// 球の面に散らした所から、体の中心へ吸い込む
-		const float n = static_cast<float>(i);
-		const float up = 1.0f - 2.0f * (n + 0.5f) / static_cast<float>(kGatherLines);
-		const float flat = std::sqrt(1.0f - up * up);
-		const float angle = std::fmod(n * kGoldenAngle, kTwoPi);
-		const Vector3 direction = { std::cos(angle) * flat, up, std::sin(angle) * flat };
-		const float cycle = progress * kGatherCycles + n / static_cast<float>(kGatherLines);
-		const float phase = cycle - std::floor(cycle);
-		const float radius = kGatherRadius * (1.0f - phase) * (1.0f - phase);
-		const float bright = phase * std::clamp(progress * 2.0f, 0.0f, 1.0f);
-		const Vector3 from = player_ + direction * radius;
-		if (from.y > 0.0f)
-		{
-			lines->DrawLine(from, from + direction * (kGatherLength * (1.0f - phase)), { kGatherColor.x * bright, kGatherColor.y * bright, kGatherColor.z * bright, 1.0f });
-		}
-	}
+	camera->SetFovY(camera->GetFovY() + (cameraFovDegrees_ * kDegToRad - camera->GetFovY()) * weight);
 }
 
 float FinalFrameShow::GetReturn01() const
@@ -269,17 +343,25 @@ float FinalFrameShow::GetReturn01() const
 
 float FinalFrameShow::GetMotion() const
 {
+	const auto ratio = [this](float length) { return std::clamp(time_ / (std::max)(length, kMinDuration), 0.0f, 1.0f); };
 	switch (stage_)
 	{
-	case Stage::Ready: return std::clamp(time_ / (std::max)(tuning_->finalReadySec, kMinDuration), 0.0f, 1.0f);
-	case Stage::Swing: return 1.0f + std::clamp(time_ / (std::max)(tuning_->finalSwingSec, kMinDuration), 0.0f, 1.0f);
+	case Stage::Ready: return ratio(tuning_->finalReadySec);
+	case Stage::Rush:
+	{
+		// 1本ごとに振り抜き直す
+		const float swing = time_ / (std::max)(tuning_->finalCutSec, kMinDuration) * static_cast<float>(kRushCount);
+		return 1.0f + (swing - std::floor(swing));
+	}
+	case Stage::Pause: return 0.9f * ratio(tuning_->finalSwingSec);
+	case Stage::Vertical: return 1.0f + ratio(kVerticalSwingSec);
 	default: return 2.0f;
 	}
 }
 
 float FinalFrameShow::GetTitleAlpha() const
 {
-	return stage_ == Stage::Frozen ? std::clamp((time_ - tuning_->finalCutSec) / kTitleInSec, 0.0f, 1.0f) : 0.0f;
+	return stage_ == Stage::Vertical ? std::clamp((time_ - kTitleDelaySec) / kTitleInSec, 0.0f, 1.0f) : 0.0f;
 }
 
 bool FinalFrameShow::IsHudHidden() const

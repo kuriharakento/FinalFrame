@@ -1,6 +1,9 @@
 #include "GameFonts.h"
 
+#include <string>
+
 #include "base/PathManager.h"
+#include "combat/PlayerSkills.h"
 
 namespace
 {
@@ -50,9 +53,12 @@ std::vector<KCE::GlyphFontDesc> GameFonts::Create()
 {
 	using KCE::GlyphRole;
 	const auto resolve = [](const char* path) { return KCE::PathManager::ResolveApplicationResource(path); };
+	// 必殺技の名前は、定数を直すだけで済むようにここで足す
+	const std::string body = std::string(kBodyText) + kUltimateName;
+	const std::string heading = std::string(kHeadingText) + kUltimateName;
 	return {
-		{ GlyphRole::Body, resolve("fonts/ZenKakuGothicNew/ZenKakuGothicNew-Bold.ttf"), kBodySizes, kBodyScale, kBodyAscent, kLineHeight, kBodyText },
-		{ GlyphRole::Heading, resolve("fonts/KaiseiTokumin/KaiseiTokumin-ExtraBold.ttf"), kHeadingSizes, kHeadingScale, kHeadingAscent, kLineHeight, kHeadingText },
+		{ GlyphRole::Body, resolve("fonts/ZenKakuGothicNew/ZenKakuGothicNew-Bold.ttf"), kBodySizes, kBodyScale, kBodyAscent, kLineHeight, body },
+		{ GlyphRole::Heading, resolve("fonts/KaiseiTokumin/KaiseiTokumin-ExtraBold.ttf"), kHeadingSizes, kHeadingScale, kHeadingAscent, kLineHeight, heading },
 		{ GlyphRole::Number, resolve("fonts/SairaCondensed/SairaCondensed-ExtraBold.ttf"), kNumberSizes, kNumberScale, kNumberAscent, kLineHeight, kNumberText },
 	};
 }

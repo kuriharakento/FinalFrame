@@ -2477,10 +2477,11 @@ void ArenaScene::UpdatePlayerSkills(float dt)
 	}
 	if (skills_.Update(dt, realDt))
 	{
-		// 止めた世界が崩れて、斬撃がまとめて当たる
+		// 斬り終えて、ダメージがまとめて当たる
 		KCE::TimeManager::GetInstance().SetTimeScale(GameClockNames::kEnemy, 1.0f);
-		finalShow_.Shatter();
+		const bool bossAlive = boss_.CanBeHit();
 		DamageSphere(player_->GetPosition(), skillTuning_.finalRadius, skillTuning_.finalDamage, false);
+		finalShow_.Shatter(bossAlive && boss_.GetBoss().IsDefeated());
 		TriggerShake(shakeProfiles_.size() - 1);
 		return;
 	}
@@ -2586,9 +2587,9 @@ bool ArenaScene::StartFinalFrame()
 	}
 	Vector3 focus = sum / static_cast<float>(count);
 	Vector3 direction = { focus.x - p.x, 0.0f, focus.z - p.z };
-	if (direction.Length() < kFinalCrowdedMeters)
+	if (crowd || direction.Length() < kFinalCrowdedMeters)
 	{
-		// 囲まれていると真ん中は自分の足元になる。いちばん近い敵を見る
+		// 群れの真ん中は誰もいない所になる（囲まれていると自分の足元）。いちばん近い敵を見る
 		FindNearestEnemy(focus);
 		direction = { focus.x - p.x, 0.0f, focus.z - p.z };
 	}
@@ -3168,7 +3169,6 @@ void ArenaScene::Draw3D()
 	}
 	soldiers_.DrawShields();
 	skills_.DrawLines();
-	finalShow_.DrawLines();
 	playerModel_.DrawSlashTrail();
 	hitPlayer_.Draw3D();
 }
@@ -3415,7 +3415,7 @@ void ArenaScene::DrawDebugImGui()
 			ImGui::PopID();
 			ImGui::TreePop();
 		}
-		if (ImGui::TreeNode("スキルの調整値（ゲージ・抜刀突進・FINAL FRAME）"))
+		if (ImGui::TreeNode("スキルの調整値（ゲージ・抜刀突進・必殺技）"))
 		{
 			skillTuning_.DrawTuningImGui();
 			ImGui::TreePop();
