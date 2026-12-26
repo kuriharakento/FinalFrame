@@ -179,6 +179,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="camera\FollowCameraController.cpp" />
     <ClCompile Include="scene\play\arena\ArenaTuning.cpp" />
     <ClCompile Include="scene\play\arena\ArenaFlow.cpp" />
+    <ClCompile Include="scene\play\arena\WaveTelegraph.cpp" />
     <ClCompile Include="scene\play\arena\ArenaEntrance.cpp" />
     <ClCompile Include="ui\MenuOverlay.cpp" />
     <ClCompile Include="ui\SettingsPanel.cpp" />
@@ -196,6 +197,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="ui\HudGlyphs.cpp" />
     <ClCompile Include="ui\HudShapes.cpp" />
     <ClCompile Include="ui\HudCanvas.cpp" />
+    <ClCompile Include="ui\RiftPassage.cpp" />
     <ClCompile Include="ui\GameFonts.cpp" />
     <ClCompile Include="ui\HudTuning.cpp" />
     <ClCompile Include="scene\play\tutorial\TutorialDirector.cpp" />
@@ -264,6 +266,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="camera\FollowCameraController.h" />
     <ClInclude Include="scene\play\arena\ArenaTuning.h" />
     <ClInclude Include="scene\play\arena\ArenaFlow.h" />
+    <ClInclude Include="scene\play\arena\WaveTelegraph.h" />
     <ClInclude Include="scene\play\arena\ArenaEntrance.h" />
     <ClInclude Include="scene\play\PlaySettings.h" />
     <ClInclude Include="ui\MenuOverlay.h" />
@@ -288,6 +291,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="ui\HudShapes.h" />
     <None Include="ui\HudGlyphData.inl" />
     <ClInclude Include="ui\HudCanvas.h" />
+    <ClInclude Include="ui\RiftPassage.h" />
     <ClInclude Include="ui\GameFonts.h" />
     <ClInclude Include="ui\HudState.h" />
     <ClInclude Include="ui\HudTuning.h" />
