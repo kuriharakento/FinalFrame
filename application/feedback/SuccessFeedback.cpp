@@ -441,6 +441,7 @@ void SuccessFeedback::PlayJustDodge(const Target& target, const Vector3& from, f
 	contact_ = target.position;
 	contactOffset_ = {};
 	parryAge_ = kFinished;
+	parryPerfect_ = false;
 	marked_ = false;
 	cyberActive_ = true;
 	quit_ = false;

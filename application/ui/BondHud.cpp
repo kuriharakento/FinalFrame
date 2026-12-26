@@ -198,7 +198,7 @@ void BondHud::UpdatePhase(const HudTuning& tuning, const HudAssistState& assist,
 	switch (phase_)
 	{
 	case Phase::Core:
-		ChangePhase(boss.core01 <= 0.0f ? Phase::Break : Phase::Idle);
+		ChangePhase(boss.core01 <= 0.0f && !boss.breakInWorld ? Phase::Break : Phase::Idle);
 		break;
 	case Phase::Call:
 		if (!assist.bindReady)

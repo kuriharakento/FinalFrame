@@ -253,6 +253,7 @@ void BossEncounter::Despawn()
 	RestoreTimeScale();
 	defeatPhase_ = DefeatPhase::None;
 	cinematicStarted_ = false;
+	coreBroken_ = false;
 	bodyHidden_ = false;
 	showcase_.Reset();
 	for (Debris& d : debris_)
@@ -297,12 +298,32 @@ void BossEncounter::FlushEvents()
 	}
 	if (boss_.ConsumeCoreBreak())
 	{
-		PlayEventProfile(kProfileCoreBreak, tuning_.eventFeedbackIntensity);
-		feedback_->Burst(boss_.GetCorePosition(), kCoreBurstSize, CyberBurst::Tone::Bind);
+		coreBroken_ = true;
+		// 合体攻撃があるときは、斬った瞬間に出す
+		if (!tuning_.unionEnabled)
+		{
+			PlayCoreBreak();
+		}
 	}
 	if (boss_.ConsumeDown())
 	{
 		PlayEventProfile(kProfileDown, tuning_.eventFeedbackIntensity);
+	}
+}
+
+bool BossEncounter::ConsumeCoreBreak()
+{
+	const bool value = coreBroken_;
+	coreBroken_ = false;
+	return value;
+}
+
+void BossEncounter::PlayCoreBreak()
+{
+	PlayEventProfile(kProfileCoreBreak, tuning_.eventFeedbackIntensity);
+	if (feedback_)
+	{
+		feedback_->Burst(boss_.GetCorePosition(), kCoreBurstSize, CyberBurst::Tone::Bind);
 	}
 }
 
@@ -900,6 +921,7 @@ void BossEncounter::FillHudState(HudBossState& out) const
 	out.bindRemainingSec = boss_.GetBindRemainingSec();
 	out.bindRemain01 = std::clamp(out.bindRemainingSec / (std::max)(tuning_.bindSec, kMinDuration), 0.0f, 1.0f);
 	out.core01 = boss_.GetCoreRatio();
+	out.breakInWorld = tuning_.unionEnabled;
 }
 
 void BossEncounter::DrawImGui()

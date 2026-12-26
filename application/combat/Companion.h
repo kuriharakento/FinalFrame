@@ -25,6 +25,7 @@ enum class CompanionState
 	Strike, // 攻撃した直後。その場で光って止まる
 	Return, // 主人公のそばへ戻る
 	Bind,   // ボスを縛って、口をこじ開けている
+	Union,  // 自機との合体攻撃。場所と大きさはシーンが決める
 };
 
 /**
@@ -74,6 +75,8 @@ struct CompanionContext
 	// ボスを今縛れるか・もう縛っているか・縛りの残り秒
 	bool bossCanBind = false;
 	bool bossBound = false;
+	// 縛りを待たせるか（パリィの演出か、ボスの連続攻撃の途中）。待った分は、縛れる時間を減らさない
+	bool bindHold = false;
 	float bindRemainingSec = 0.0f;
 	// ボスの足元の位置と向き（Y 回転、ラジアン）
 	KCE::Vector3 bossPosition = { 0.0f, 0.0f, 0.0f };
@@ -151,7 +154,8 @@ public:
 
 	/**
 	 * @brief 支援スキルを呼ぶ。
-	 * @details 返した直後にボスを縛るときだけは、反撃の途中でも割り込める
+	 * @details 返した直後にボスを縛るときだけは、反撃の途中でも割り込める。
+	 *          縛りを待たせている間の早押しは覚えておいて、縛れるようになったら発動する
 	 * @return 発動したら true。まだ呼べないときや、ほかの動きの最中は false（何も消費しない）
 	 */
 	bool RequestAssist();
@@ -167,6 +171,16 @@ public:
 	 * @param bound ボスを縛れたか
 	 */
 	void ResolveBind(bool bound);
+
+	/**
+	 * @brief 合体攻撃の形にする。何をしていても打ち切る。演出の間は毎フレーム、UpdateRealTime の前に呼ぶ。
+	 * @param yaw 向き（Y 回転、ラジアン）
+	 * @param scale ふだんを 1 とした大きさ
+	 * @param charge 構えの進み（0〜1）。負なら斬っている
+	 */
+	void PoseUnion(const KCE::Vector3& position, float yaw, float scale, float charge);
+	/** @brief 合体攻撃が終わった。喜んで主人公のそばへ戻る */
+	void EndUnion();
 
 	/**
 	 * @brief 攻撃の知らせを1つ受け取る。1回読んだら消える。
@@ -206,6 +220,8 @@ public:
 	int GetChargeMax() const { return tuning_ ? tuning_->assistChargeMax : 0; }
 	/** @brief 今呼べば、ボスを縛れるか */
 	bool IsBindReady() const;
+	/** @brief 待たせているだけで、もうすぐ縛れるか。この間に呼ぶと、縛れるようになった瞬間に飛ぶ */
+	bool IsBindWaiting() const;
 	/** @brief 縛れる時間の残り（秒。実時間）。縛れなければ 0 */
 	float GetBindWindowRemaining() const;
 	/** @brief 支援を発動した回数。音を鳴らすきっかけに使う */
@@ -329,12 +345,18 @@ private:
 	// ボス戦でためた成功の回数と、最後に成功してからの秒（実時間）
 	int charge_ = 0;
 	float sinceDefend_ = 1000.0f;
+	// 縛りを待たせている間に、早押しされたか
+	bool bindQueued_ = false;
 	// たまっている間の輝き（0〜1）
 	float chargeGlow_ = 0.0f;
 	int assistCount_ = 0;
 	// 縛ってからの秒（実時間）と、限界の合図をもう出したか
 	float bindSec_ = 0.0f;
 	bool bindWarned_ = false;
+	// 合体攻撃の間の、向き・大きさの倍率・構えの進み
+	float unionYaw_ = 0.0f;
+	float unionScale_ = 1.0f;
+	float unionCharge_ = 0.0f;
 	// Strike で止まっている残り秒（実時間）
 	float strikeRemaining_ = 0.0f;
 

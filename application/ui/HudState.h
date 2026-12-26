@@ -43,6 +43,8 @@ struct HudBossState
 	float bindRemain01 = 0.0f;
 	// 核の残り（1 → 0）。砕けた後は、次に縛るまで 0 のまま
 	float core01 = 1.0f;
+	// 核が砕けたのを合体攻撃で見せる。画面の花と文字は重ねない
+	bool breakInWorld = false;
 	// 画面のどこにいるか（仮想画面の px）。画面の外なら、近い方の端の外
 	float screenX = 0.0f;
 	float screenY = 0.0f;
@@ -175,6 +177,8 @@ struct HudFrame
 	bool defendCueWaiting = false;
 	// 演出中で HUD を隠している。明けたら滑り込みからやり直す
 	bool hidden = false;
+	// ボスが崩れている。斬り始めるまでに途切れないように、連撃の残り時間を止める
+	bool keepCombo = false;
 	// 決着がついた。見せ場の飾りだけ残して、もう出さない
 	bool finished = false;
 	HudCounterState counter;

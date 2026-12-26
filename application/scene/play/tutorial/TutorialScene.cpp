@@ -491,6 +491,7 @@ void TutorialScene::Initialize()
 			bossAttack_ = static_cast<int>(i);
 		}
 	}
+	union_.Initialize(manager, player_->GetObject3dCommon(), sceneManager_->GetLightManager(), &boss_.GetTuning());
 	attackFx_.Initialize(player_->GetObject3dCommon(), camera_, { &soldiers_, &rushers_, nullptr, &boss_.GetBoss() });
 
 	// 練習の部屋なので、曲は流さず環境音だけ
@@ -513,6 +514,7 @@ void TutorialScene::OnFinalize()
 	finalShow_.Stop();
 	skills_.Reset();
 	attackFx_.Finalize();
+	union_.Finalize();
 	hitPlayer_.Reset();
 	room_.Finalize();
 	rift_.Finalize();
@@ -566,7 +568,7 @@ void TutorialScene::CommonUpdate()
 	room_.Update(realDt, camera_ ? camera_->GetTranslate() : player_->GetPosition(), player_->GetPosition(), enemyPosition);
 	rift_.Update(realDt);
 	// 吸い込まれている間は操作を受け付けない
-	if (!IsSucked())
+	if (!IsSucked() && !union_.IsLocking())
 	{
 		UpdatePlayerSkills(dt);
 		// スキル中は、ほかの操作を受け付けない
@@ -587,7 +589,7 @@ void TutorialScene::CommonUpdate()
 	separation_.Add(soldiers_);
 	separation_.Add(rushers_);
 	separation_.Add(boss_);
-	separation_.Solve(player_, dodge_.IsBusy() || skills_.IsBusy() || IsSucked(), tuning_.roomHalfSize - kPlayerRadius, dt);
+	separation_.Solve(player_, dodge_.IsBusy() || skills_.IsBusy() || union_.IsLocking() || IsSucked(), tuning_.roomHalfSize - kPlayerRadius, dt);
 
 	// 敵の攻撃が当たる前に、パリィとジャスト回避を判定する（成立したら、その攻撃は無かったことになる）
 	ProcessParry();
@@ -598,6 +600,7 @@ void TutorialScene::CommonUpdate()
 	attackFx_.Update(success_.GetHushSec());
 	UpdateCompanion(dt);
 	UpdateBossLesson(realDt);
+	UpdateUnion(realDt);
 	HealPlayer();
 	ApplyPlayerPose();
 	const KCE::Vector3 moveVelocity = physics_->GetMovementVelocity();
@@ -988,6 +991,7 @@ void TutorialScene::UpdateFollowCamera(float dt)
 	cameraController_.Update(cameraTuning_, camera_, player_->GetPosition(), playerYaw_, dt, KCE::RealClock().GetDeltaTime(),
 		KCE::GameInput::GetInstance()->GetMoveVector());
 	success_.ApplyCamera(camera_);
+	union_.ApplyCamera(camera_);
 	finalShow_.ApplyCamera(camera_);
 }
 
@@ -1240,7 +1244,7 @@ void TutorialScene::ProcessEnemyAttackHits()
 	const auto applyHit = [this](KCE::GameObject* attacker, const Vector3& direction, int damage, const std::string& profileName, float intensity, bool red)
 	{
 		// 回避の無敵中は当たらない（ジャスト回避の判定は ProcessJustDodge が先に済ませている）
-		if (dodge_.IsInvincible() || skills_.IsBusy() || finalShow_.IsActive())
+		if (dodge_.IsInvincible() || skills_.IsBusy() || finalShow_.IsActive() || union_.IsActive())
 		{
 			return;
 		}
@@ -1779,6 +1783,7 @@ void TutorialScene::StartFinal()
 	combat_.SetStartBlocked(false);
 	justDodge_.Reset();
 	success_.Reset();
+	union_.Stop();
 	skills_.StartFinal();
 	playerModel_.PoseFinal(0.0f, true);
 	finalShow_.Start(p, focus, side, tuning_.roomHalfSize, false);
@@ -1835,7 +1840,7 @@ void TutorialScene::UpdateCompanion(float dt)
 		return;
 	}
 	const Boss& boss = boss_.GetBoss();
-	if (boss.IsAlive() && KCE::GameInput::GetInstance()->IsTriggered(KCE::GameAction::Assist) && companion_.IsBindReady())
+	if (boss.IsAlive() && KCE::GameInput::GetInstance()->IsTriggered(KCE::GameAction::Assist) && (companion_.IsBindReady() || companion_.IsBindWaiting()))
 	{
 		companion_.RequestAssist();
 	}
@@ -1861,6 +1866,7 @@ void TutorialScene::UpdateCompanion(float dt)
 	context.bossFight = boss.IsAlive();
 	context.bossCanBind = boss.CanBeBound();
 	context.bossBound = boss.IsBound();
+	context.bindHold = success_.IsParryShowing() || boss.IsMidChain();
 	context.bindRemainingSec = boss.GetBindRemainingSec();
 	context.bossPosition = boss.GetPosition();
 	context.bossYaw = std::atan2(boss.GetFacing().x, boss.GetFacing().z);
@@ -1887,6 +1893,42 @@ void TutorialScene::UpdateCompanion(float dt)
 			boss_.ApplyOtherHit(strike.damage, context, hitProfiles_[0]);
 		}
 	}
+}
+
+void TutorialScene::UpdateUnion(float realDt)
+{
+	Boss& boss = boss_.GetBoss();
+	const bool wasLocking = union_.IsLocking();
+	union_.Update(realDt, boss.GetPosition());
+	if (boss_.ConsumeCoreBreak() && boss_.GetTuning().unionEnabled && !boss_.IsCinematicPlaying())
+	{
+		combat_.Reset();
+		dodge_.Reset();
+		parry_.Cancel();
+		combat_.SetStartBlocked(false);
+		playerModel_.PoseFinal(0.0f, true);
+		union_.Start(player_->GetPosition(), companion_.GetPosition(), boss.GetPosition(), cameraController_.GetYawRadians(cameraTuning_), tuning_.roomHalfSize);
+	}
+	if (union_.ConsumeImpact())
+	{
+		// ここで初めてボスが飛ぶ。斬り抜けた自機の目の前に落とす
+		boss_.PlayCoreBreak();
+		boss.AimCollapse(union_.GetPlayerEnd());
+	}
+	if (!union_.IsLocking())
+	{
+		if (wasLocking)
+		{
+			companion_.EndUnion();
+		}
+		return;
+	}
+	playerYaw_ = union_.GetPlayerYaw();
+	player_->SetPosition(union_.GetPlayerPosition());
+	player_->SetRotation({ 0.0f, playerYaw_, 0.0f });
+	physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+	playerModel_.PoseFinal(union_.GetPlayerMotion(), false);
+	companion_.PoseUnion(union_.GetCompanionPosition(), union_.GetCompanionYaw(), union_.GetCompanionScale(), union_.GetCompanionCharge());
 }
 
 void TutorialScene::UpdateBossLesson(float realDt)
@@ -1986,7 +2028,7 @@ void TutorialScene::UpdateDefendCue()
 	// 敵の時計。必殺技は止める、砕けた直後はゆっくり。ほかのスローの更新より後で掛ける
 	float scale = 1.0f;
 	bool control = true;
-	if (waiting_ || skills_.GetPhase() == PlayerSkills::Phase::Final)
+	if (waiting_ || skills_.GetPhase() == PlayerSkills::Phase::Final || union_.IsFreezing())
 	{
 		scale = 0.0f;
 	}
@@ -2278,6 +2320,7 @@ void TutorialScene::DrawTransparent(KCE::CameraManager* camera)
 {
 	// 床の範囲と合図の光。半透明の設定が済んでいる最初に描く
 	attackFx_.DrawSurfaces();
+	union_.DrawSurfaces();
 	attackCue_.DrawSurfaces();
 	rift_.DrawSurfaces();
 	BaseScene::DrawTransparent(camera);
@@ -2288,6 +2331,7 @@ void TutorialScene::Draw3D()
 	room_.DrawLines();
 	rift_.DrawLines();
 	attackFx_.BuildSurfaces();
+	union_.BuildSurfaces();
 	// 必殺技の間は、道しるべも体力も合図も出さない
 	const bool finalPhase = skills_.GetPhase() == PlayerSkills::Phase::Final;
 	if (!finalPhase)
@@ -2825,5 +2869,6 @@ void TutorialScene::UpdateHud()
 		frame.guide = { true, onScreen.screenX, onScreen.screenY, "出口" };
 	}
 	frame.counter = { IsCounterActive(), GetCounterMultiplier(), GetCounterRemainingSec() };
+	frame.keepCombo = boss_.GetBoss().IsCollapsed();
 	hud_.Update(frame);
 }
