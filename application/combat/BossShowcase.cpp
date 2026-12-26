@@ -308,18 +308,18 @@ HudCinematicState BossShowcase::GetOverlay() const
 	{
 	case Shot::Intro:
 		state.title = "コマ喰い";
-		state.subTitle = "WARNING";
+		state.subTitle = "警告";
 		state.showSkipHint = IsIntroPlaying();
 		break;
 	case Shot::PhaseShift:
 		state.title = "暴走";
-		state.subTitle = "PHASE 2";
+		state.subTitle = "第二形態";
 		break;
 	case Shot::Finish:
 		// 見出しは砕けてから
 		titleTime = shattered_ ? time_ - shatterTime_ - kTitleDelaySec : 0.0f;
 		state.title = "撃破";
-		state.subTitle = "DEBUG COMPLETE";
+		state.subTitle = "修復完了";
 		break;
 	case Shot::None:
 		break;

@@ -914,7 +914,7 @@ bool ArenaScene::UpdateMenu()
 void ArenaScene::OpenPause()
 {
 	menuKind_ = MenuKind::Pause;
-	menu_.Open("PAUSE", { "つづける", "やり直す", "タイトルへ" }, kPauseColor);
+	menu_.Open("ポーズ", { "つづける", "やり直す", "タイトルへ" }, kPauseColor);
 	menu_.ShowControls();
 	menu_.ShowSettings();
 	KCE::TimeManager::GetInstance().Pause(KCE::TimeManager::GetInstance().GameClock());
@@ -1985,7 +1985,7 @@ void ArenaScene::TriggerJustDodge(const SuccessFeedback::Target& target)
 	++justDodgeCount_;
 	hitsSinceDefend_ = 0;
 	skills_.AddGauge(skillTuning_.gainJustDodge);
-	hud_.ShowSuccess("JUST DODGE");
+	hud_.ShowSuccess("見切った");
 	success_.PlayJustDodge(target, dodgeFrom_, dodgeFromYaw_);
 
 	// 画面: FOV を一瞬寄せる（戻りは Camera 側）。ポストエフェクトは触らない
@@ -2218,7 +2218,7 @@ void ArenaScene::TriggerParrySuccess(const SuccessFeedback::Target& target, cons
 	++parryCount_;
 	hitsSinceDefend_ = 0;
 	skills_.AddGauge(skillTuning_.gainParry * (perfect ? 1.0f : parryTuning_.earlyGaugeScale));
-	hud_.ShowSuccess(perfect ? "PERFECT PARRY" : "PARRY");
+	hud_.ShowSuccess(perfect ? "完璧" : "弾いた");
 	const Vector3 contact = contactPosition ? *contactPosition : SuccessFeedback::GetContactPoint(target, direction);
 
 	// 強いヒットストップ・白いフラッシュ・シェイク・振動。攻撃側はプレイヤー、被弾側は受け止めた敵
