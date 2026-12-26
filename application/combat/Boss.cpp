@@ -885,6 +885,17 @@ void Boss::EnterBroken()
 	StartCollapseSlide(tuning_->coreBreakSlide, GetCollapseLandSec());
 }
 
+void Boss::AimCollapse(const Vector3& playerPosition)
+{
+	if (state_ != State::Broken)
+	{
+		return;
+	}
+	const Vector3 position = GetPosition();
+	toPlayer_ = { playerPosition.x - position.x, 0.0f, playerPosition.z - position.z };
+	StartCollapseSlide(tuning_->coreBreakSlide, GetCollapseLandSec());
+}
+
 bool Boss::CanBeBound() const
 {
 	return IsAlive() && state_ != State::PhaseShift && state_ != State::Bound && state_ != State::Broken;

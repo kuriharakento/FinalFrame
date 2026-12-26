@@ -135,6 +135,11 @@ public:
 	bool StartBind();
 	/** @brief 核が砕けた合図。1回読んだら消える */
 	bool ConsumeCoreBreak();
+	/**
+	 * @brief 核を砕かれて飛ぶ先を、今の立ち位置で決め直す。砕けている間だけ効く。
+	 * @param playerPosition 自機の位置
+	 */
+	void AimCollapse(const KCE::Vector3& playerPosition);
 
 	/** @brief 崩しゲージを足す。ダウン・縛り・移行・撃破の最中は無視。満タンになったらダウンへ入る */
 	void AddStagger(float amount);

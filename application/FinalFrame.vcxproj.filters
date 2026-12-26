@@ -178,6 +178,9 @@
     <ClCompile Include="combat\FinalFrameShow.cpp">
       <Filter>combat</Filter>
     </ClCompile>
+    <ClCompile Include="combat\UnionStrike.cpp">
+      <Filter>combat</Filter>
+    </ClCompile>
     <ClCompile Include="feedback\CyberBurst.cpp">
       <Filter>feedback</Filter>
     </ClCompile>
@@ -420,6 +423,9 @@
       <Filter>feedback</Filter>
     </ClInclude>
     <ClInclude Include="combat\FinalFrameShow.h">
+      <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="combat\UnionStrike.h">
       <Filter>combat</Filter>
     </ClInclude>
     <ClInclude Include="feedback\CyberBurst.h">

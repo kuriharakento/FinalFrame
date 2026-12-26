@@ -32,6 +32,15 @@ BossTuning::BossTuning()
 	Register("coreBreakSec", &coreBreakSec);
 	Register("coreBreakSlide", &coreBreakSlide);
 	Register("collapseDistance", &collapseDistance);
+	Register("unionEnabled", &unionEnabled);
+	Register("unionReadySec", &unionReadySec);
+	Register("unionCutSec", &unionCutSec);
+	Register("unionReturnSec", &unionReturnSec);
+	Register("unionCameraDistance", &unionCameraDistance);
+	Register("unionCameraHeight", &unionCameraHeight);
+	Register("unionCameraFov", &unionCameraFov);
+	Register("unionCompanionScale", &unionCompanionScale);
+	Register("unionFlowerSec", &unionFlowerSec);
 	Register("parryKnockDistance", &parryKnockDistance);
 	Register("parryKnockMidDistance", &parryKnockMidDistance);
 	Register("parryKnockSec", &parryKnockSec);

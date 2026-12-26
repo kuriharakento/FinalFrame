@@ -15,6 +15,7 @@
 #include "camera/FollowCameraController.h"
 #include "cinematic/CinematicDirector.h"
 #include "combat/FinalFrameShow.h"
+#include "combat/UnionStrike.h"
 #include "combat/PlayerSkills.h"
 #include "combat/BodySeparation.h"
 #include "combat/BossEncounter.h"
@@ -118,6 +119,10 @@ private:
 	PlayerSkills skills_;
 	// 必殺の見せ場（カメラ・斬れる画面・音）
 	FinalFrameShow finalShow_;
+	// 核を砕いた瞬間の合体攻撃
+	UnionStrike union_;
+	/** @brief 合体攻撃を進める。核が砕けていたら始める。ボスとお供を更新した後、見た目を決める前に呼ぶ */
+	void UpdateUnion(float realDt);
 	/**
 	 * @brief 必殺を始める。向きとカメラの側を決めて、見せ場を出す。
 	 * @return 届く所に敵がいなければ false（ゲージは減らない）

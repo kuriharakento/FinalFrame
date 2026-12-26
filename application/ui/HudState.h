@@ -43,6 +43,8 @@ struct HudBossState
 	float bindRemain01 = 0.0f;
 	// 核の残り（1 → 0）。砕けた後は、次に縛るまで 0 のまま
 	float core01 = 1.0f;
+	// 核が砕けたのを合体攻撃で見せる。画面の花と文字は重ねない
+	bool breakInWorld = false;
 	// 画面のどこにいるか（仮想画面の px）。画面の外なら、近い方の端の外
 	float screenX = 0.0f;
 	float screenY = 0.0f;

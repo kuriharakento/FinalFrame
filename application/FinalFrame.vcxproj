@@ -171,6 +171,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="feedback\SuccessLook.cpp" />
     <ClCompile Include="feedback\SuccessFeedback.cpp" />
     <ClCompile Include="combat\FinalFrameShow.cpp" />
+    <ClCompile Include="combat\UnionStrike.cpp" />
     <ClCompile Include="feedback\HitFeedbackPlayer.cpp" />
     <ClCompile Include="feedback\CyberBurst.cpp" />
     <ClCompile Include="feedback\HitFeedbackProfile.cpp" />
@@ -256,6 +257,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="feedback\SuccessLook.h" />
     <ClInclude Include="feedback\SuccessFeedback.h" />
     <ClInclude Include="combat\FinalFrameShow.h" />
+    <ClInclude Include="combat\UnionStrike.h" />
     <ClInclude Include="feedback\HitFeedbackPlayer.h" />
     <ClInclude Include="feedback\CyberBurst.h" />
     <ClInclude Include="feedback\HitFeedbackProfile.h" />

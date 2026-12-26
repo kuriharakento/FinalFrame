@@ -76,6 +76,21 @@ public:
 	// 核が砕けたときとパリィで崩れたときに、自機からこれだけ離れた所へ落とす（中心から中心。m）。歩かずに斬れる距離にする
 	float collapseDistance = 2.9f;
 
+	// --- 核を砕いた瞬間の合体攻撃（時間は実時間） ---
+	// 出すかどうか。切ると、核が砕けてそのまま崩れる
+	bool unionEnabled = true;
+	// 左右に分かれて構える秒、交差して斬って振り切った形を見せる秒、操作を返してカメラを戻す秒
+	float unionReadySec = 0.42f;
+	float unionCutSec = 0.45f;
+	float unionReturnSec = 0.4f;
+	// カメラ。ボスからの距離（m）・床からの高さ（m）・画角（度）
+	float unionCameraDistance = 7.6f;
+	float unionCameraHeight = 0.8f;
+	float unionCameraFov = 50.0f;
+	// お供の大きさ（ふだんの何倍か）と、花が咲いている秒
+	float unionCompanionScale = 3.2f;
+	float unionFlowerSec = 0.75f;
+
 	// --- パリィで弾かれる ---
 	// 後ろへ滑る距離（m）。技を止めたとき（つなぎ技が無ければ collapseDistance まで）と、連続攻撃の途中の打撃
 	float parryKnockDistance = 3.0f;

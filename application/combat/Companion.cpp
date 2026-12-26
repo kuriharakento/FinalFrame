@@ -145,6 +145,9 @@ constexpr float kBindWarnSemitones = 9.0f;
 constexpr float kBindEndSemitones = 5.0f;
 // 弾けて戻るときの輪の大きさ（m）
 constexpr float kBindBurstRadius = 3.0f;
+// 合体攻撃で大きくなった体の色。大きいので、白飛びしない明るさにする
+constexpr float kUnionHaloRatio = 0.55f; // 輪まで大きくすると、画面からはみ出す
+constexpr Vector4 kUnionColor = { 1.3f, 1.5f, 1.2f, 1.0f };
 // デバッグ表示
 constexpr Vector4 kDebugTargetColor = { 1.8f, 0.6f, 2.4f, 1.0f };
 constexpr Vector4 kDebugLineColor = { 2.4f, 1.2f, 0.4f, 1.0f };
@@ -421,6 +424,9 @@ void Companion::Update(float dt, const CompanionContext& context)
 	case CompanionState::Bind:
 		UpdateBind(dt, context);
 		break;
+	case CompanionState::Union:
+		// 場所は PoseUnion が決める
+		break;
 	}
 
 	ClampToArena();
@@ -682,6 +688,24 @@ void Companion::ResolveBind(bool bound)
 	bindSec_ = 0.0f;
 	bindWarned_ = false;
 	sinceStrike_ = 0.0f;
+}
+
+void Companion::PoseUnion(const Vector3& position, float yaw, float scale, float charge)
+{
+	state_ = CompanionState::Union;
+	position_ = position;
+	unionYaw_ = yaw;
+	unionScale_ = scale;
+	unionCharge_ = charge;
+}
+
+void Companion::EndUnion()
+{
+	if (state_ == CompanionState::Union)
+	{
+		state_ = CompanionState::Return;
+		body_.PlayEmote(CompanionEmote::Joy);
+	}
 }
 
 void Companion::UpdateBind(float dt, const CompanionContext& context)
@@ -992,6 +1016,8 @@ CompanionMotion Companion::SelectMotion() const
 		return assist ? CompanionMotion::AssistStrike : CompanionMotion::CounterStrike;
 	case CompanionState::Bind:
 		return CompanionMotion::Brace;
+	case CompanionState::Union:
+		return unionCharge_ >= 0.0f ? CompanionMotion::UnionReady : CompanionMotion::UnionSlash;
 	case CompanionState::Follow:
 	case CompanionState::Return:
 		break;
@@ -1026,10 +1052,14 @@ void Companion::ApplyVisual(float realDt)
 		color = GetBindColor(bindWarned_, bindSec_);
 		scale = kBindBodyScale;
 		break;
+	case CompanionState::Union:
+		color = kUnionColor;
+		scale = unionScale_;
+		break;
 	}
 
 	// 戦闘中は抑える。飛び込みと攻撃の瞬間だけはそのまま光らせる
-	if (state_ != CompanionState::Dash && state_ != CompanionState::Strike && state_ != CompanionState::Bind)
+	if (state_ != CompanionState::Dash && state_ != CompanionState::Strike && state_ != CompanionState::Bind && state_ != CompanionState::Union)
 	{
 		color = Scaled(color, bodyScale_);
 	}
@@ -1077,6 +1107,11 @@ void Companion::ApplyVisual(float realDt)
 		// 踏ん張る顔が見えるように、ボスを背にする
 		body.yaw = lastContext_.bossYaw;
 	}
+	else if (state_ == CompanionState::Union)
+	{
+		body.yaw = unionYaw_;
+		body.charge = (std::max)(unionCharge_, 0.0f);
+	}
 	else if (lastContext_.hasEnemy && (body.motion == CompanionMotion::BoltCharge || boltFlying_))
 	{
 		const Vector3 toEnemy = lastContext_.enemyPosition - position_;
@@ -1088,9 +1123,10 @@ void Companion::ApplyVisual(float realDt)
 	{
 		halo_->SetPosition(position_ + body_.GetOffset() - Vector3{ 0.0f, size * kHaloDrop, 0.0f });
 		halo_->SetRotation({ std::sin(bobPhase_) * kHaloTilt, haloAngle_, 0.0f });
-		const float haloSize = size * kHaloScale;
+		const float haloSize = size * kHaloScale * (state_ == CompanionState::Union ? kUnionHaloRatio : 1.0f);
 		halo_->SetScale({ haloSize, haloSize, haloSize });
-		halo_->SetColor(color);
+		// 大きいと金色が目立って、パリィの輪に見える。縛りの輪と同じ色にする
+		halo_->SetColor(state_ == CompanionState::Union ? Vector4{ kBindColor.x * kBindRingTint.x, kBindColor.y * kBindRingTint.y, kBindColor.z * kBindRingTint.z, 1.0f } : color);
 	}
 }
 

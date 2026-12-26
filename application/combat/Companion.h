@@ -25,6 +25,7 @@ enum class CompanionState
 	Strike, // 攻撃した直後。その場で光って止まる
 	Return, // 主人公のそばへ戻る
 	Bind,   // ボスを縛って、口をこじ開けている
+	Union,  // 自機との合体攻撃。場所と大きさはシーンが決める
 };
 
 /**
@@ -170,6 +171,16 @@ public:
 	 * @param bound ボスを縛れたか
 	 */
 	void ResolveBind(bool bound);
+
+	/**
+	 * @brief 合体攻撃の形にする。何をしていても打ち切る。演出の間は毎フレーム、UpdateRealTime の前に呼ぶ。
+	 * @param yaw 向き（Y 回転、ラジアン）
+	 * @param scale ふだんを 1 とした大きさ
+	 * @param charge 構えの進み（0〜1）。負なら斬っている
+	 */
+	void PoseUnion(const KCE::Vector3& position, float yaw, float scale, float charge);
+	/** @brief 合体攻撃が終わった。喜んで主人公のそばへ戻る */
+	void EndUnion();
 
 	/**
 	 * @brief 攻撃の知らせを1つ受け取る。1回読んだら消える。
@@ -342,6 +353,10 @@ private:
 	// 縛ってからの秒（実時間）と、限界の合図をもう出したか
 	float bindSec_ = 0.0f;
 	bool bindWarned_ = false;
+	// 合体攻撃の間の、向き・大きさの倍率・構えの進み
+	float unionYaw_ = 0.0f;
+	float unionScale_ = 1.0f;
+	float unionCharge_ = 0.0f;
 	// Strike で止まっている残り秒（実時間）
 	float strikeRemaining_ = 0.0f;
 
