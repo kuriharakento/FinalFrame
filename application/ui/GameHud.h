@@ -104,7 +104,7 @@ private:
 	void SubmitDefendPrompt(const HudFrame& frame);
 	// 最後に触ったのがパッドか（アイコンの切り替え用）
 	bool usingGamepad_ = false;
-	void SubmitCombo(float dt);
+	void SubmitCombo(float dt, bool keep);
 	void SubmitTutorial(const HudFrame& frame, float dt);
 	/** @brief 行き先の目印。画面の外なら端の矢印にする */
 	void SubmitGuide(const HudGuideState& guide);

@@ -317,6 +317,8 @@ public:
 
 	/** @brief 予告の光を隠す間か */
 	bool HidesCues() const { return sinceSuccess_ < tuning_.cueHideSec; }
+	/** @brief 完璧なパリィの大きい演出（暗転・魔法陣・結晶）を、まだ見せている途中か。すぐ反撃しても、結晶が散るまでは途中とみなす */
+	bool IsParryShowing() const { return parryPerfect_ && parryFinale_ && sinceSuccess_ < tuning_.nightSec + tuning_.circleSec; }
 	/** @brief 今の成功の音を、どれだけ高くするか（半音） */
 	float GetSemitones() const;
 
