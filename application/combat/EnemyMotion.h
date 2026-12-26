@@ -250,6 +250,8 @@ inline constexpr float kRecoilRiseSec = 0.035f;
 inline constexpr float kRecoilSwing = 4.2f;
 // つぶれた分を横へ広げる割合
 inline constexpr float kRecoilWiden = 0.6f;
+// 斬られた側へ体をひねる角度（ラジアン）。強さの倍率を掛ける
+inline constexpr float kRecoilTwist = 0.38f;
 
 /**
  * @brief 斬られた向きへ体を傾けて、少しつぶして戻す。見た目だけで、位置と状態には触らない。
@@ -342,7 +344,8 @@ private:
 	{
 		realAge_ += KCE::RealClock().GetDeltaTime();
 		age_ += object.GetDeltaTime();
-		const float t = age_ / (std::max)(tuning.sec, kMinLength);
+		// 重い斬りほど、長くのけぞる
+		const float t = age_ / (std::max)(tuning.sec * (std::max)(strength_, 1.0f), kMinLength);
 		if (t >= 1.0f)
 		{
 			active_ = false;
@@ -351,6 +354,11 @@ private:
 		const float amount = (std::min)(realAge_ / kRecoilRiseSec, 1.0f) * strength_ * (guarded ? tuning.guardedRatio : 1.0f);
 		const float fade = (1.0f - t) * (1.0f - t);
 		constexpr float kDegToRad = 3.14159265f / 180.0f;
+		// 刃が抜けた側へ、肩から持っていかれる
+		KCE::Vector3 rotation = object.GetRotation();
+		const float across = direction_.x * std::cos(rotation.y) - direction_.z * std::sin(rotation.y);
+		rotation.y += kRecoilTwist * across * amount * fade;
+		object.SetRotation(rotation);
 		Tilt(object, direction_, tuning.degrees * kDegToRad * amount * fade * std::cos(t * kRecoilSwing));
 
 		const float squash = tuning.squash * amount * fade;

@@ -301,6 +301,8 @@ constexpr float kMaxSlashMarkHeight = 2.0f;
 constexpr float kSlashMarkDepth = 0.6f;
 // のけぞる向きに混ぜる、押した向きの割合（刃の向きを 1 とする）
 constexpr float kRecoilPushRatio = 0.8f;
+// ボスののけぞりの上限。大きく動かさず、反応は斬り跡と光で見せる
+constexpr float kBossMaxRecoil = 0.9f;
 
 /**
  * @brief XZ 平面で、点から線分までの距離。
@@ -1528,6 +1530,8 @@ void ArenaScene::ProcessPlayerAttackHits()
 		context.direction = combat_.GetDirection();
 		context.intensity = intensity;
 		context.hitStopSec = step.hitStopSec;
+		context.targetHoldSec = step.targetHoldSec;
+		context.flashSecScale = step.flashScale;
 		context.impactScale = step.impactScale;
 		context.slashDirection = slashDirection;
 		context.slashLength = step.slashLength;
@@ -1664,10 +1668,10 @@ void ArenaScene::ProcessPlayerAttackHits()
 			context.position.y = (std::min)(bossPosition.y, kMaxSlashMarkHeight);
 			context.hasPosition = true;
 			context.shakesCamera = combat_.ConsumeCameraImpact();
-			boss_.PlayDeflect(context, recoilDirection(bossPosition), step.recoilScale);
+			boss_.PlayDeflect(context, recoilDirection(bossPosition), (std::min)(step.recoilScale, kBossMaxRecoil));
 			return;
 		}
-		boss_.GetBoss().StartRecoil(recoilDirection(bossPosition), step.recoilScale * success_.GetRecoilScale());
+		boss_.GetBoss().StartRecoil(recoilDirection(bossPosition), (std::min)(step.recoilScale, kBossMaxRecoil) * success_.GetRecoilScale());
 		const HitContext context = makeContext(boss_.GetBoss().GetGameObject(), bossPosition, boss_.GetTuning().bodyRadius);
 		reel(boss_.GetBoss());
 		boss_.ApplyPlayerHit(step.damage, GetCounterMultiplier(), IsCounterActive(), context, hitProfiles_[ResolveHitProfile(step.hitProfile)]);

@@ -193,7 +193,7 @@ void HitFeedbackPlayer::PlayParticles(const HitFeedbackProfile& profile, const H
 		BurstStyle(profile.particleName, size, tone);
 		burst_.Emit(position, context.direction, size * context.impactScale, tone);
 	}
-	burst_.EmitSlash(position, context.slashDirection, context.slashLength, context.slashSec);
+	burst_.EmitSlash(position, context.slashDirection, context.slashLength, context.slashSec, context.target);
 
 	KCE::ParticleManager& particles = *KCE::ParticleManager::GetInstance();
 	if (!profile.particleName.empty() && EnsureParticleDefinition(particles, profile.particleName))
@@ -217,7 +217,7 @@ void HitFeedbackPlayer::PlayHitStop(const HitFeedbackProfile& profile, const Hit
 	auto& time = KCE::TimeManager::GetInstance();
 	const KCE::GameObject* objects[2] = { context.attacker, context.target };
 	const bool fixed = context.hitStopSec >= 0.0f;
-	const float seconds[2] = { fixed ? context.hitStopSec : profile.hitStopAttackerSec * scale, fixed ? context.hitStopSec : profile.hitStopTargetSec * scale };
+	const float seconds[2] = { fixed ? context.hitStopSec : profile.hitStopAttackerSec * scale, fixed ? context.hitStopSec + context.targetHoldSec : profile.hitStopTargetSec * scale };
 	for (int i = 0; i < 2; ++i)
 	{
 		if (!objects[i] || seconds[i] <= 0.0f)
@@ -273,7 +273,8 @@ void HitFeedbackPlayer::PlayShake(const HitFeedbackProfile& profile, const HitCo
 
 void HitFeedbackPlayer::PlayFlash(const HitFeedbackProfile& profile, const HitContext& context, float scale)
 {
-	if (!context.target || profile.flashDurationSec <= 0.0f)
+	const float flashSec = profile.flashDurationSec * context.flashSecScale;
+	if (!context.target || flashSec <= 0.0f)
 	{
 		return;
 	}
@@ -335,8 +336,8 @@ void HitFeedbackPlayer::PlayFlash(const HitFeedbackProfile& profile, const HitCo
 	slot->target = context.target;
 	slot->flashRgb = { profile.flashColor[0] * context.flashTint.x, profile.flashColor[1] * context.flashTint.y, profile.flashColor[2] * context.flashTint.z };
 	slot->peak = std::clamp(scale, 0.0f, 1.0f);
-	slot->duration = profile.flashDurationSec;
-	slot->remaining = profile.flashDurationSec;
+	slot->duration = flashSec;
+	slot->remaining = flashSec;
 	slot->fade = profile.flashFade;
 	slot->useRealClock = profile.flashUsesRealClock;
 
@@ -529,6 +530,7 @@ void HitFeedbackPlayer::CancelTarget(const KCE::GameObject* target)
 	{
 		return;
 	}
+	burst_.Detach(target);
 	for (FlashSlot& slot : flashes_)
 	{
 		if (slot.active && slot.target == target)

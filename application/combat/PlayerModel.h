@@ -136,6 +136,12 @@ public:
 	/** @brief 攻撃中なら、剣の通った跡を光の線で描く。軌跡のデータが無ければ何もしない */
 	void DrawSlashTrail() const;
 
+private:
+	/** @brief 締めの振りの溜め。剣に光が集まる。progress は構えの進み（0〜1） */
+	void DrawCharge(float progress) const;
+
+public:
+
 	/**
 	 * @brief 今の攻撃の動きで、刃が画面の上を通る向き（ワールド。奥行きは見ない）。
 	 * @return 長さ1の向き。軌跡のデータが無ければ、自機から見て右

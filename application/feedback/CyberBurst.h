@@ -7,6 +7,7 @@
 namespace KCE
 {
 class Camera;
+class GameObject;
 } // namespace KCE
 
 /**
@@ -44,8 +45,13 @@ public:
 	 * @param direction 刃が通った向き。ほぼゼロなら出さない
 	 * @param length 線の長さ（m）。0 なら出さない
 	 * @param sec 消えるまでの秒。0 なら出さない
+	 * @param target 斬り跡を追わせる相手。所有しない。消す・隠す前に Detach を呼ぶ
+	 * @details 線が消えたあと、相手の体に切れ目が少し残る。長い線ほど太く、切れ目も長く残る
 	 */
-	void EmitSlash(const KCE::Vector3& position, const KCE::Vector3& direction, float length, float sec);
+	void EmitSlash(const KCE::Vector3& position, const KCE::Vector3& direction, float length, float sec, const KCE::GameObject* target = nullptr);
+
+	/** @brief target を追うのをやめる。切れ目はその場に残る */
+	void Detach(const KCE::GameObject* target);
 
 	/** @brief 経過を進める。毎フレーム1回 */
 	void Update(float realDt);
@@ -79,6 +85,11 @@ private:
 		float length = 0.0f;
 		float age = 0.0f;
 		float duration = 0.0f;
+		// 線が消えたあと、切れ目が残る秒
+		float markSec = 0.0f;
+		// 追う相手と、出したときの相手の位置。target は所有しない（GameObjectManager が持つ。Detach で外れる）
+		const KCE::GameObject* target = nullptr;
+		KCE::Vector3 targetOrigin{};
 	};
 
 	/** @brief 斬った向きの線を積む */

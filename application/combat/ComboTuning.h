@@ -35,6 +35,10 @@ struct ComboStepTuning
 	int motionStep = 1;
 	// 当てたときに、自機と敵が止まる時間（秒。実時間）。強さの影響は受けない
 	float hitStopSec = 0.05f;
+	// 当てた相手だけ、さらに止める秒
+	float targetHoldSec = 0.0f;
+	// 当てた相手が光る長さに掛ける倍率
+	float flashScale = 1.0f;
 	// 火花とカメラの揺れに掛ける倍率
 	float impactScale = 1.0f;
 	// 敵ののけぞりに掛ける倍率

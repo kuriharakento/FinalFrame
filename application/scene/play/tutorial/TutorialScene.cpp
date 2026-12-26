@@ -142,6 +142,8 @@ constexpr float kCompanionNeverSwitch = 1000.0f;
 constexpr float kCompanionBossSideScale = 1.35f;
 // 斬撃の跡を、ボスの表面からどれだけ沈めるか（半径の割合）と、高さの上限（m）
 constexpr float kSlashMarkDepth = 0.6f;
+// ボスののけぞりの上限（本編と同じ）
+constexpr float kBossMaxRecoil = 0.9f;
 constexpr float kMaxSlashMarkHeight = 1.5f;
 // 出口の目印の高さ（m）
 constexpr float kRiftGuideHeight = 4.6f;
@@ -1156,6 +1158,8 @@ void TutorialScene::ProcessPlayerAttackHits()
 		context.intensity = intensity;
 		// 本編と同じ手ごたえにする
 		context.hitStopSec = step.hitStopSec;
+		context.targetHoldSec = step.targetHoldSec;
+		context.flashSecScale = step.flashScale;
 		context.impactScale = step.impactScale;
 		context.slashDirection = slashDirection;
 		context.slashLength = step.slashLength;
@@ -1241,7 +1245,7 @@ void TutorialScene::ProcessPlayerAttackHits()
 		combat_.MarkHit(kBossHitIndex);
 		Boss& boss = boss_.GetBoss();
 		const Vector3 bossPosition = boss.GetPosition();
-		boss.StartRecoil(recoilDirection, step.recoilScale * success_.GetRecoilScale());
+		boss.StartRecoil(recoilDirection, (std::min)(step.recoilScale, kBossMaxRecoil) * success_.GetRecoilScale());
 		HitContext context;
 		context.attacker = player_;
 		context.target = boss.GetGameObject();
@@ -1251,6 +1255,8 @@ void TutorialScene::ProcessPlayerAttackHits()
 		context.hasPosition = true;
 		context.intensity = intensity;
 		context.hitStopSec = step.hitStopSec;
+		context.targetHoldSec = step.targetHoldSec;
+		context.flashSecScale = step.flashScale;
 		context.impactScale = step.impactScale;
 		context.slashDirection = slashDirection;
 		context.slashLength = step.slashLength;
