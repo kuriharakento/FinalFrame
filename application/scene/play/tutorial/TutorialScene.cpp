@@ -1835,7 +1835,7 @@ void TutorialScene::UpdateCompanion(float dt)
 		return;
 	}
 	const Boss& boss = boss_.GetBoss();
-	if (boss.IsAlive() && KCE::GameInput::GetInstance()->IsTriggered(KCE::GameAction::Assist) && companion_.IsBindReady())
+	if (boss.IsAlive() && KCE::GameInput::GetInstance()->IsTriggered(KCE::GameAction::Assist) && (companion_.IsBindReady() || companion_.IsBindWaiting()))
 	{
 		companion_.RequestAssist();
 	}
@@ -1861,6 +1861,7 @@ void TutorialScene::UpdateCompanion(float dt)
 	context.bossFight = boss.IsAlive();
 	context.bossCanBind = boss.CanBeBound();
 	context.bossBound = boss.IsBound();
+	context.bindHold = success_.IsParryShowing() || boss.IsMidChain();
 	context.bindRemainingSec = boss.GetBindRemainingSec();
 	context.bossPosition = boss.GetPosition();
 	context.bossYaw = std::atan2(boss.GetFacing().x, boss.GetFacing().z);
@@ -2825,5 +2826,6 @@ void TutorialScene::UpdateHud()
 		frame.guide = { true, onScreen.screenX, onScreen.screenY, "出口" };
 	}
 	frame.counter = { IsCounterActive(), GetCounterMultiplier(), GetCounterRemainingSec() };
+	frame.keepCombo = boss_.GetBoss().IsCollapsed();
 	hud_.Update(frame);
 }

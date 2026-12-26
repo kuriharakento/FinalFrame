@@ -70,12 +70,14 @@ public:
 	// 核がこれだけのダメージで砕ける。砕けた瞬間に足すダメージ
 	int coreHp = 500;
 	int coreBreakDamage = 150;
-	// 核が砕けたあとの大崩れの長さ（秒）と、後ろへ滑る距離（m）
-	float coreBreakSec = 4.4f;
+	// 核が砕けたあとの大崩れの長さ（秒）と、滑る距離の上限（m）
+	float coreBreakSec = 5.0f;
 	float coreBreakSlide = 3.4f;
+	// 核が砕けたときとパリィで崩れたときに、自機からこれだけ離れた所へ落とす（中心から中心。m）。歩かずに斬れる距離にする
+	float collapseDistance = 2.9f;
 
 	// --- パリィで弾かれる ---
-	// 後ろへ滑る距離（m）。技を止めたときと、連続攻撃の途中の打撃
+	// 後ろへ滑る距離（m）。技を止めたとき（つなぎ技が無ければ collapseDistance まで）と、連続攻撃の途中の打撃
 	float parryKnockDistance = 3.0f;
 	float parryKnockMidDistance = 0.9f;
 	// 滑り終わるまで（秒）

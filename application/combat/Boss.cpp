@@ -708,6 +708,20 @@ void Boss::StartSlide(const Vector3& direction, float distance, float sec)
 	slideTimer_ = 0.0f;
 }
 
+void Boss::StartCollapseSlide(float maxDistance, float sec)
+{
+	const float distance = toPlayer_.Length();
+	const Vector3 away = distance > kDirectionEpsilon ? toPlayer_ * (-1.0f / distance) : facing_ * -1.0f;
+	const float gap = tuning_->collapseDistance - distance;
+	if (gap < 0.0f)
+	{
+		StartSlide(away * -1.0f, (std::min)(-gap, maxDistance), sec);
+		return;
+	}
+	const float slide = (std::min)(gap, maxDistance);
+	StartSlide(PickSlideDirection(away, slide, limit_, kKnockMaxAngle), slide, sec);
+}
+
 void Boss::Land(float power)
 {
 	++landCount_;
@@ -868,8 +882,7 @@ void Boss::EnterBroken()
 	state_ = State::Broken;
 	timer_ = 0.0f;
 	stagger_ = 0.0f;
-	// 縛りで正面を向いているので、そのまま後ろへ飛ぶ
-	StartSlide(PickSlideDirection(facing_ * -1.0f, tuning_->coreBreakSlide, limit_, kKnockMaxAngle), tuning_->coreBreakSlide, GetCollapseLandSec());
+	StartCollapseSlide(tuning_->coreBreakSlide, GetCollapseLandSec());
 }
 
 bool Boss::CanBeBound() const
@@ -1060,7 +1073,8 @@ Boss::HitResult Boss::TakeHit(int damage, float attackMultiplier)
 	if (!phaseShiftDone_)
 	{
 		const int border = (std::max)(static_cast<int>(std::lround(static_cast<float>(tuning_->maxHp) * tuning_->phase2HpRatio)), 1);
-		if (hp_ - applied <= border && (coreBroken || IsCollapsed() || state_ == State::Bound))
+		const bool parryOpen = state_ == State::Recover && parryBroken_ && chainNext_ < 0;
+		if (hp_ - applied <= border && (coreBroken || IsCollapsed() || state_ == State::Bound || parryOpen))
 		{
 			// 核を斬り切るところと、崩れを見せきってから移る。その間に削りすぎて、第2形態が短くならないようにする
 			const int lowest = (std::max)(static_cast<int>(std::lround(static_cast<float>(border) * kQueuedShiftHpFloor)), 1);
@@ -1378,7 +1392,15 @@ bool Boss::ApplyParryBreak()
 	EnterRecover(recover, true);
 	chainNext_ = next;
 	chainFirstReturned_ = true;
-	StartSlide(PickSlideDirection(away, tuning_->parryKnockDistance, limit_, kKnockMaxAngle), tuning_->parryKnockDistance, tuning_->parryKnockSec);
+	if (next >= 0)
+	{
+		// まだ続きが来る。間合いを空けて、次の溜めを見せる
+		StartSlide(PickSlideDirection(away, tuning_->parryKnockDistance, limit_, kKnockMaxAngle), tuning_->parryKnockDistance, tuning_->parryKnockSec);
+	}
+	else
+	{
+		StartCollapseSlide(tuning_->parryKnockDistance, tuning_->parryKnockSec);
+	}
 	if (physics_)
 	{
 		physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
@@ -1512,6 +1534,16 @@ bool Boss::GetWaveArrival(float& outSec) const
 		found = true;
 	}
 	return found;
+}
+
+bool Boss::IsMidChain() const
+{
+	if (chainNext_ >= 0 || chaining_)
+	{
+		return true;
+	}
+	const BossAttackDef* def = GetCurrentAttack();
+	return state_ == State::Attack && def && GetStrikeCount(*def) > 1;
 }
 
 size_t Boss::GetPassedStrikeCount() const
@@ -1657,10 +1689,11 @@ void Boss::Update(const Vector3& playerPosition, float arenaLimit)
 		return;
 	}
 
-	// フェーズ2は移動・攻撃・隙が速い。ダウンと縛りと移行は表の秒どおり
+	// フェーズ2は移動・攻撃・隙が速い。ダウンと縛りと移行と、パリィで崩れた隙は表の秒どおり
 	const float sm = phase2_ ? (std::max)(tuning_->phase2SpeedScale, kMinScale) : 1.0f;
 	const float dt = rawDt * sm;
-	const bool realTimed = IsCollapsed() || state_ == State::Bound || state_ == State::PhaseShift;
+	const bool parryOpen = state_ == State::Recover && parryBroken_ && chainNext_ < 0;
+	const bool realTimed = IsCollapsed() || state_ == State::Bound || state_ == State::PhaseShift || parryOpen;
 	timer_ += realTimed ? rawDt : dt;
 
 	// アリーナの外へ出ていたら戻す

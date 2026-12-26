@@ -31,6 +31,7 @@ BossTuning::BossTuning()
 	Register("coreBreakDamage", &coreBreakDamage);
 	Register("coreBreakSec", &coreBreakSec);
 	Register("coreBreakSlide", &coreBreakSlide);
+	Register("collapseDistance", &collapseDistance);
 	Register("parryKnockDistance", &parryKnockDistance);
 	Register("parryKnockMidDistance", &parryKnockMidDistance);
 	Register("parryKnockSec", &parryKnockSec);

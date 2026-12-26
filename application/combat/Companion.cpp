@@ -298,6 +298,7 @@ void Companion::Reset(const Vector3& playerPosition)
 	charge_ = 0;
 	chargeGlow_ = 0.0f;
 	sinceDefend_ = 1000.0f;
+	bindQueued_ = false;
 	bindWarned_ = false;
 	boltFlying_ = false;
 	boltWait_ = tuning_ ? tuning_->boltIntervalSec : 0.0f;
@@ -335,6 +336,15 @@ void Companion::Update(float dt, const CompanionContext& context)
 	}
 	lastContext_ = context;
 	facingYaw_ = context.playerYaw;
+	if (!context.bindHold && bindQueued_)
+	{
+		// 待っている間の早押しを、ここで効かせる。たまらなかったら忘れる
+		bindQueued_ = false;
+		if (IsBindReady())
+		{
+			RequestAssist();
+		}
+	}
 	// 揺れは常に進める（止まっているときもふわふわさせる）
 	bobPhase_ = std::fmod(bobPhase_ + tuning_->bobSpeed * dt, kTwoPi);
 	UpdateCombatSide(dt, context);
@@ -511,7 +521,10 @@ void Companion::UpdateRealTime(float realDt)
 	{
 		sinceReady_ = 0.0f;
 	}
-	sinceDefend_ += realDt;
+	if (!lastContext_.bindHold)
+	{
+		sinceDefend_ += realDt;
+	}
 	bindSec_ += realDt;
 	const bool charged = UsesCharge() && charge_ >= GetChargeMax();
 	chargeGlow_ += ((charged ? 1.0f : 0.0f) - chargeGlow_) * (1.0f - std::exp(-kChargeGlowSharpness * realDt));
@@ -594,6 +607,12 @@ bool Companion::RequestAssist()
 	{
 		return false;
 	}
+	if (UsesCharge() && lastContext_.bindHold)
+	{
+		// 連続攻撃を返している途中に、ためた分を普通の支援で使わない
+		bindQueued_ = true;
+		return false;
+	}
 	if (IsBindReady())
 	{
 		charge_ = 0;
@@ -625,6 +644,8 @@ bool Companion::AddCharge()
 		return false;
 	}
 	sinceDefend_ = 0.0f;
+	// 演出が始まったかは次の Update で分かる。それまでの一瞬だけ縛れてしまうのを防ぐ
+	lastContext_.bindHold = true;
 	if (charge_ >= GetChargeMax())
 	{
 		return false;
@@ -635,7 +656,12 @@ bool Companion::AddCharge()
 
 bool Companion::IsBindReady() const
 {
-	return tuning_ && UsesCharge() && charge_ >= GetChargeMax() && sinceDefend_ <= tuning_->bindWindowSec && lastContext_.bossCanBind;
+	return tuning_ && UsesCharge() && !lastContext_.bindHold && charge_ >= GetChargeMax() && sinceDefend_ <= tuning_->bindWindowSec && lastContext_.bossCanBind;
+}
+
+bool Companion::IsBindWaiting() const
+{
+	return tuning_ && UsesCharge() && lastContext_.bindHold && charge_ >= GetChargeMax() && sinceDefend_ <= tuning_->bindWindowSec;
 }
 
 float Companion::GetBindWindowRemaining() const

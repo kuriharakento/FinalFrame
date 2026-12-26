@@ -2687,6 +2687,7 @@ void ArenaScene::UpdateCompanion(float dt)
 	context.bossFight = boss.IsAlive();
 	context.bossCanBind = boss.CanBeBound();
 	context.bossBound = boss.IsBound();
+	context.bindHold = success_.IsParryShowing() || boss.IsMidChain();
 	context.bindRemainingSec = boss.GetBindRemainingSec();
 	context.bossPosition = boss.GetPosition();
 	context.bossYaw = std::atan2(boss.GetFacing().x, boss.GetFacing().z);
@@ -3648,6 +3649,7 @@ void ArenaScene::UpdateHud()
 	frame.defendCue = easyMode_ || needHelp ? defendCue_ : DefendCue::None;
 	frame.defendCueCompact = !needHelp && parryCount_ + justDodgeCount_ >= kDefendCueLearnedCount;
 	frame.hidden = cinematics_.IsBusy();
+	frame.keepCombo = boss_.GetBoss().IsCollapsed();
 	// とどめから結果画面までは、合間にも出さない
 	bossDefeated_ = !sandbox_ && (bossDefeated_ || boss_.GetBoss().IsDefeated());
 	frame.finished = bossDefeated_;
