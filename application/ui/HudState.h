@@ -1,4 +1,5 @@
 #pragma once
+#include "combat/PlayerSkills.h"
 
 /**
  * @brief HUD に渡す「いまの状態」。シーンが毎フレーム埋める。
@@ -74,7 +75,7 @@ struct HudSkillState
 	bool dashReady = false;
 	bool finalReady = false;
 	// 使えるようになったときに出す、必殺技の名前
-	const char* finalName = "ファイナルフレーム";
+	const char* finalName = kUltimateName;
 };
 
 /** @brief 必殺の見せ場の飾り。出ている間は、普段の HUD を全部隠す */

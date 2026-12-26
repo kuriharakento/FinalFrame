@@ -1691,9 +1691,10 @@ void TutorialScene::UpdatePlayerSkills(float dt)
 	finalShow_.Update(realDt);
 	if (skills_.Update(dt, realDt))
 	{
-		// 止めた世界が崩れて、斬撃がまとめて当たる
-		finalShow_.Shatter();
+		// 斬り終えて、ダメージがまとめて当たる
+		const bool bossAlive = boss_.CanBeHit();
 		DamageBySkill(skillTuning_.finalRadius, skillTuning_.finalDamage, false);
+		finalShow_.Shatter(bossAlive && boss_.GetBoss().IsDefeated());
 		return;
 	}
 	if (finalPhase)
@@ -2311,7 +2312,6 @@ void TutorialScene::Draw3D()
 		companion_.DrawLines();
 	}
 	skills_.DrawLines();
-	finalShow_.DrawLines();
 	DrawJustDodgeLines();
 	DrawParryLines();
 	playerModel_.DrawSlashTrail();

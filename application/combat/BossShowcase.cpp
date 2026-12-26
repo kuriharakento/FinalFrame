@@ -4,6 +4,7 @@
 #include <cmath>
 #include <numbers>
 
+#include "feedback/FrameCut.h"
 #include "manager/graphics/LineManager.h"
 #include "math/Vector4.h"
 #include "sequencer/runtime/CutsceneManager.h"
@@ -39,19 +40,8 @@ constexpr float kRingHeightStep = 0.45f;
 constexpr Vector3 kRingColor = { 6.0f, 0.6f, 1.6f };
 constexpr Vector3 kShatterRingColor = { 6.0f, 6.0f, 7.0f };
 
-// ひび: 本数、節の数、届く長さ、折れ幅、体の中心の高さ
-constexpr int kCrackCount = 14;
-constexpr int kCrackSegments = 5;
-constexpr float kCrackLength = 3.6f;
-constexpr float kCrackJitter = 0.5f;
-constexpr float kCrackCenterHeight = 1.8f;
-constexpr Vector3 kCrackColor = { 6.0f, 6.5f, 7.5f };
-
-float Hash01(int seed)
-{
-	const float value = std::sin(static_cast<float>(seed) * 12.9898f) * 43758.5453f;
-	return value - std::floor(value);
-}
+// とどめの斬り跡が、砕けた後に消えるまで
+constexpr float kKillCutFadeSec = 0.12f;
 
 void Line(const Vector3& from, const Vector3& to, const Vector3& color, float fade)
 {
@@ -90,6 +80,8 @@ void BossShowcase::Reset()
 	shot_ = Shot::None;
 	time_ = 0.0f;
 	ending_ = false;
+	killCut_ = false;
+	FrameCut::GetInstance().ClearKillCut();
 	impact_ = 1000.0f;
 	shattered_ = false;
 	phase2_ = false;
@@ -171,6 +163,8 @@ void BossShowcase::StartFinish(const Vector3& boss, const Vector3& player, float
 	untilShatter_ = untilShatterSec;
 	// 倒したら、光は元へ戻していく
 	phase2_ = false;
+	// 必殺技の絵が出ている間に倒れたら、そっちが見せ場。斬り跡は重ねない
+	killCut_ = !FrameCut::GetInstance().IsSlashing();
 }
 
 void BossShowcase::Shatter()
@@ -186,11 +180,27 @@ void BossShowcase::Update(float realDt)
 	impact_ += dt;
 	const float step = dt / (std::max)(tuning_.moodSec, kMinDuration);
 	mood_ = std::clamp(mood_ + (phase2_ ? step : -step), 0.0f, 1.0f);
+	if (shot_ != Shot::None)
+	{
+		time_ += dt;
+	}
+	if (killCut_)
+	{
+		const float fade = shattered_ ? 1.0f - (time_ - shatterTime_) / kKillCutFadeSec : 1.0f;
+		if (shot_ == Shot::Finish && fade > 0.0f)
+		{
+			FrameCut::GetInstance().SetKillCut(focus_, time_, untilShatter_, fade);
+		}
+		else
+		{
+			killCut_ = false;
+			FrameCut::GetInstance().ClearKillCut();
+		}
+	}
 	if (shot_ == Shot::None)
 	{
 		return;
 	}
-	time_ += dt;
 	if (KCE::CutsceneManager::GetInstance()->GetState() == KCE::CutsceneManager::State::BlendingOut)
 	{
 		BeginEnding();
@@ -244,30 +254,6 @@ float BossShowcase::Weight() const
 
 void BossShowcase::DrawLines() const
 {
-	// 砕ける前: 体の中心からひびが伸びる
-	if (shot_ == Shot::Finish && !shattered_)
-	{
-		const float grow = std::clamp(time_ / (std::max)(untilShatter_, kMinDuration), 0.0f, 1.0f);
-		const Vector3 center = { focus_.x, kCrackCenterHeight, focus_.z };
-		const Vector3 right = { toPlayer_.z, 0.0f, -toPlayer_.x };
-		// ひびは時間とともに本数も増える
-		const int count = 1 + static_cast<int>(grow * (kCrackCount - 1));
-		for (int i = 0; i < count; ++i)
-		{
-			const float angle = kTwoPi * Hash01(i * 7 + 1);
-			const Vector3 axis = right * std::cos(angle) + Vector3{ 0.0f, std::sin(angle), 0.0f };
-			Vector3 from = center + toPlayer_ * 1.0f;
-			for (int s = 1; s <= kCrackSegments; ++s)
-			{
-				const float reach = kCrackLength * grow * static_cast<float>(s) / kCrackSegments;
-				const float bend = (Hash01(i * 31 + s * 5) - 0.5f) * 2.0f * kCrackJitter;
-				const Vector3 to = center + toPlayer_ * 1.0f + axis * reach + Vector3{ right.x * bend, bend, right.z * bend };
-				Line(from, to, kCrackColor, 1.0f);
-				from = to;
-			}
-		}
-	}
-
 	if (impact_ >= tuning_.shockwaveSec)
 	{
 		return;

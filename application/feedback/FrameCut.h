@@ -1,5 +1,4 @@
 #pragma once
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <d3d12.h>
@@ -8,6 +7,7 @@
 
 #include "graphics/pipeline/IRenderPass.h"
 #include "math/Vector2.h"
+#include "math/Vector3.h"
 
 namespace KCE
 {
@@ -16,77 +16,79 @@ class RenderTexture;
 } // namespace KCE
 
 /**
- * @brief 世界を止めて線だけの格子に変え、斬って、データの粒に崩す演出の状態。
+ * @brief 必殺技と、ボスのとどめの斬り跡を画面に描くための状態。
  *
- * - Capture で次に描いた画面を取り込む。あとは見せたい段階を毎フレーム SetLook で渡す
+ * - 必殺技: 暗転 → 連続の斬り → 縦の一太刀。とどめになった時だけ、画面がデータの粒に砕ける
+ * - とどめ: 体を通る1本の斬り線。斬った所がゆっくりずれていく
  * - 時間は持たない。進めるのは呼ぶ側なので、ポーズ中は絵も止まる
  * - 画面の座標は、横が 0〜16/9、縦が 0〜1（下が正）
- * - 欠片と粒の数は固定。毎フレームの確保はしない。メインスレッドからだけ使う
+ * - 粒の数は固定。毎フレームの確保はしない。メインスレッドからだけ使う
  */
 class FrameCut
 {
 public:
-	// 大きく斬る本数
-	static constexpr size_t kCutCount = 3;
-
-	/** @brief 1フレーム分の見せ方 */
+	/** @brief 必殺技の1フレーム分の見せ方。秒は、負ならまだ */
 	struct Look
 	{
-		// 線だけの世界に変わった割合（0〜1）
-		float wire = 0.0f;
-		float exposure = 1.0f;
-		// 各斬撃が走り始めてからの秒。負ならまだ
-		std::array<float, kCutCount> cutSec = { -1.0f, -1.0f, -1.0f };
-		// 斬れた所がずれる量（画面の高さに対する割合）
-		float split = 0.0f;
-		// 砕ける直前に、升目が浮き出る割合（0〜1）
-		float cells = 0.0f;
-		// 砕けてからの秒（負ならまだ）と、粒が消えるまでの秒
-		float shatterSec = -1.0f;
-		float cellLifeSec = 0.6f;
+		// 周りを暗くする割合（0〜1）
+		float dim = 0.0f;
+		// 構えに入ってからの秒。データ片が自機へ集まる
+		float gatherSec = -1.0f;
+		// 連続の斬りを始めてからの秒と、全部斬り終える長さ
+		float rushSec = -1.0f;
+		float rushLength = 0.75f;
+		// 縦の一太刀からの秒
+		float verticalSec = -1.0f;
+		// 斬り跡の濃さ（戻りで消える）
+		float fade = 1.0f;
+		// 縦に斬れた体のずれ（画面の高さに対する割合）
+		float split = 0.03f;
+		// 暗くしない2人。足元の位置
+		KCE::Vector3 player{};
+		KCE::Vector3 target{};
+		// 相手の体の高さと、横の半径（m）
+		float targetHeight = 2.0f;
+		float targetRadius = 1.5f;
 	};
 
 	static FrameCut& GetInstance();
 
-	/** @brief 次に描いた画面を取り込んで、出し始める */
-	void Capture();
-	void SetLook(const Look& look) { look_ = look; }
-	/** @brief すぐ消す。シーンの終了時にも呼ぶ */
+	/** @brief 必殺技の絵を出す（毎フレーム呼ぶ） */
+	void SetLook(const Look& look);
+	/** @brief 今の絵を取り込んで、データの粒に砕き始める。世界が割れるのは、とどめの時だけ */
+	void Shatter(float cellLifeSec);
+	/** @brief 砕けてからの秒を進める */
+	void SetShatterSec(float sec) { shatterSec_ = sec; }
+	/** @brief 必殺技の絵をすぐ消す。シーンの終了時にも呼ぶ */
 	void Stop();
+	/** @brief 必殺技の絵が出ているか */
 	bool IsActive() const { return active_; }
+	/** @brief 必殺技の斬りの最中か（戻りで消えている間は含まない） */
+	bool IsSlashing() const { return active_ && look_.fade >= 1.0f; }
+
+	/**
+	 * @brief ボスのとどめの斬り跡（毎フレーム呼ぶ）。
+	 * @param foot ボスの足元
+	 * @param sec とどめからの秒
+	 * @param untilShatterSec 砕けるまでの秒。そこへ向けて傷が開く
+	 * @param fade 濃さ（砕けた後に消す）
+	 */
+	void SetKillCut(const KCE::Vector3& foot, float sec, float untilShatterSec, float fade);
+	void ClearKillCut() { killSec_ = -1.0f; }
 
 private:
 	friend class FrameCutPass;
 
-	static constexpr size_t kMaxCorners = 4 + kCutCount;
-	// 直線 n 本で分かれる数の上限は 1 + n + n(n-1)/2
-	static constexpr size_t kMaxPieces = 1 + kCutCount + kCutCount * (kCutCount - 1) / 2;
-
-	struct Line
-	{
-		KCE::Vector2 point{};
-		KCE::Vector2 direction{};
-	};
-	/** @brief 欠片1つ。凸多角形で、辺 i は corners[i] から次の角まで */
-	struct Piece
-	{
-		std::array<KCE::Vector2, kMaxCorners> corners{};
-		// 辺を作った線の番号 + 1。画面の端なら 0
-		std::array<size_t, kMaxCorners> cutEdge{};
-		size_t count = 0;
-		KCE::Vector2 center{};
-	};
-
-	FrameCut();
-	/** @brief 画面全体を、斬撃の線で切り分ける */
-	void Build();
-
-	std::array<Line, kCutCount> lines_{};
-	std::array<Piece, kMaxPieces> pieces_{};
-	size_t pieceCount_ = 0;
 	Look look_;
 	bool active_ = false;
 	bool captureRequested_ = false;
+	// 砕けてからの秒（負ならまだ）と、粒が消えるまでの秒
+	float shatterSec_ = -1.0f;
+	float cellLifeSec_ = 0.45f;
+	KCE::Vector3 killFoot_{};
+	float killSec_ = -1.0f;
+	float killUntil_ = 2.0f;
+	float killFade_ = 1.0f;
 };
 
 /**
@@ -116,37 +118,31 @@ private:
 	static constexpr size_t kCellColumns = 48;
 	static constexpr size_t kVerticesPerCell = 12;
 	static constexpr size_t kMaxVertices = kCellRows * kCellColumns * kVerticesPerCell;
-	// 線だけの世界を描く三角形の置き場所。粒の分の後ろに取る
-	static constexpr size_t kWireVertexStart = kMaxVertices;
+	// 全画面の三角形は、粒の分の後ろに置く
+	static constexpr size_t kScreenVertexStart = kMaxVertices;
 	static constexpr size_t kBufferVertices = kMaxVertices + 3;
 
 	/** @brief シェーダーとバッファを作る。最初の1回だけ */
 	bool Create(const KCE::RenderPassContext& ctx);
-	void BuildVertices(const FrameCut& cut);
-	void PushPieces(const FrameCut& cut);
+	/** @brief 今の画面を写して、暗転と斬り跡を重ねる */
+	void DrawSlash(const KCE::RenderPassContext& ctx);
 	/** @brief 砕けた後の粒。四角いまま散って、小さくなって消える */
-	void PushCells(const FrameCut& cut);
-	/** @brief 取り込んだ画面と奥行きから、線だけの世界を1回だけ描く */
-	void DrawWireFrame(const KCE::RenderPassContext& ctx);
-	/** @brief 斬れた線のどちら側にあるかで決まる、ずれる量 */
-	static KCE::Vector2 GetSplitOffset(const FrameCut& cut, const KCE::Vector2& center);
-	void PushBlade(const FrameCut::Line& line, float sec);
+	void DrawCells(const KCE::RenderPassContext& ctx);
 	void PushTriangle(const Vertex& a, const Vertex& b, const Vertex& c);
 
 	// 所有しない（Framework が持つ。パイプラインより長く生きる）
 	KCE::DirectXCommon* dxCommon_ = nullptr;
 	std::unique_ptr<KCE::RenderTexture> frame_;
-	// 線だけの世界に描き直した絵
-	std::unique_ptr<KCE::RenderTexture> wireFrame_;
 	uint32_t width_ = 0;
 	uint32_t height_ = 0;
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature_;
-	Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline_;
-	Microsoft::WRL::ComPtr<ID3D12PipelineState> wirePipeline_;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> cellPipeline_;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> slashPipeline_;
 	// GPU は毎フレーム待ってから次へ進むので、1つを使い回せる
 	Microsoft::WRL::ComPtr<ID3D12Resource> vertexBuffer_;
 	Vertex* vertices_ = nullptr;
 	size_t vertexCount_ = 0;
 	bool created_ = false;
+	// 砕く絵を取り込めたか
 	bool captured_ = false;
 };

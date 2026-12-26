@@ -10,6 +10,9 @@ namespace KCE
 class GameObject;
 } // namespace KCE
 
+// 画面に出す必殺技の名前（仮）。ここを直せば全部変わる
+inline constexpr const char* kUltimateName = "還界一閃";
+
 /** @brief スキルの調整値。JSON は Resources/json/arena/skills.json。 */
 class SkillTuning : public ArenaTuningBase
 {
@@ -28,7 +31,7 @@ public:
 	float dashRadius = 1.8f;
 	int dashDamage = 30;
 	float dashAimRange = 12.0f;
-	// ファイナルフレーム: 消費、届く半径（m）、ダメージ
+	// 必殺技: 消費、届く半径（m）、ダメージ
 	float finalCost = 100.0f;
 	float finalRadius = 16.0f;
 	int finalDamage = 300;
@@ -64,7 +67,7 @@ public:
 };
 
 /**
- * @brief プレイヤーのスキル（抜刀突進・ファイナルフレーム）のゲージと進行。お供の拘束の印も持つ。
+ * @brief プレイヤーのスキル（抜刀突進・必殺技）のゲージと進行。お供の拘束の印も持つ。
  *
  * - 当たり判定と演出はシーンが出す。ここは状態と線の描画だけ
  * - 時間停止中（Final）の秒は実時間で進める。見た目は FinalFrameShow が持つ
