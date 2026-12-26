@@ -26,6 +26,18 @@ constexpr const char* kFallbackModelName = "player_dummy";
 constexpr float kTrailLengthSec = 0.22f;
 constexpr float kTrailInnerRatio = 0.3f;
 constexpr float kTrailOuterRatio = 1.08f;
+// 段ごとの、弧の広がり（slashScale で足す分への倍率）と明るさ
+constexpr float kTrailStepSpread[] = { 0.45f, 1.0f, 2.1f };
+constexpr float kTrailStepGlow[] = { 0.65f, 0.9f, 1.25f };
+// 締めの溜め: 剣へ集まる線の本数、届く距離（m）、線の長さ（距離に対する比）、集まり直す回数
+constexpr int kChargeLines = 40;
+constexpr float kChargeReach = 1.5f;
+constexpr float kChargeStreak = 0.4f;
+constexpr float kChargePulses = 2.0f;
+// 刃にまとう光: 本数と、広がる幅（m）
+constexpr int kChargeBladeLanes = 17;
+constexpr float kChargeBladeWidth = 0.13f;
+constexpr KCE::Vector3 kChargeColor = { 1.2f, 4.5f, 6.5f };
 // 線を詰めて面に見せる本数と、記録点の間を割る数
 constexpr int kTrailLaneCount = 110;
 constexpr int kTrailSubdivisions = 3;
@@ -261,6 +273,17 @@ void PlayerModel::DrawSlashTrail() const
 	{
 		return;
 	}
+	if (clipTime_ <= tuning_.attackAnticipationEnd)
+	{
+		if (variant_ + 1 == ComboTuning::kStepCount)
+		{
+			DrawCharge(clipTime_ / (std::max)(tuning_.attackAnticipationEnd, kMinDivisor));
+		}
+		return;
+	}
+	const size_t weight = (std::min)(variant_, std::size(kTrailStepSpread) - 1);
+	const float stepScale = 1.0f + (tuning_.slashScale - 1.0f) * kTrailStepSpread[weight];
+	const float glow = kTrailStepGlow[weight];
 	// 振り始めから、消えきるまでの間だけ出す
 	const float start = tuning_.attackAnticipationEnd;
 	if (clipTime_ <= start || clipTime_ >= tuning_.attackActiveEnd + kTrailLengthSec)
@@ -280,7 +303,7 @@ void PlayerModel::DrawSlashTrail() const
 	{
 		const std::array<float, 6>& s = samples[index];
 		// 根元は剣に付けたまま、刃先へ向かって外へ広げる
-		const float spread = tuning_.modelScale * Lerp(1.0f, tuning_.slashScale, ratio);
+		const float spread = tuning_.modelScale * Lerp(1.0f, stepScale, ratio);
 		const float x = Lerp(s[0], s[3], ratio) * spread;
 		const float y = kTrailPivotHeight + (Lerp(s[1], s[4], ratio) - kTrailPivotHeight) * spread;
 		const float z = Lerp(s[2], s[5], ratio) * spread;
@@ -335,7 +358,7 @@ void PlayerModel::DrawSlashTrail() const
 			{
 				continue;
 			}
-			const float fade = std::clamp((along1 - tail) / (std::max)(1.0f - tail, kMinDivisor), 0.0f, 1.0f) * strength;
+			const float fade = std::clamp((along1 - tail) / (std::max)(1.0f - tail, kMinDivisor), 0.0f, 1.0f) * strength * glow;
 			lines->DrawLine(arcAt(along0, ratio), arcAt(along1, ratio), { base.x * fade, base.y * fade, base.z * fade, 1.0f });
 		}
 	}
@@ -367,6 +390,38 @@ void PlayerModel::DrawSlashTrail() const
 		const Vector3 color = mix(kTrailMidColor, kTrailCoreColor, Hash01(shard));
 		lines->DrawLine(arcAt(along, ratio), arcAt((std::max)(0.0f, along - length), ratio + drift * 0.2f),
 			{ color.x * fade, color.y * fade, color.z * fade, 1.0f });
+	}
+}
+
+void PlayerModel::DrawCharge(float progress) const
+{
+	Vector3 root;
+	Vector3 tip;
+	if (!GetSwordPoint(0.2f, root) || !GetSwordPoint(1.0f, tip))
+	{
+		return;
+	}
+	KCE::LineManager* lines = KCE::LineManager::GetInstance();
+	const float power = std::clamp(progress, 0.0f, 1.0f);
+	// 刃を包む光。溜まるほど太く明るく
+	for (int lane = 0; lane < kChargeBladeLanes; ++lane)
+	{
+		const float across = 2.0f * static_cast<float>(lane) / static_cast<float>(kChargeBladeLanes - 1) - 1.0f;
+		const Vector3 offset = { 0.0f, across * kChargeBladeWidth * power, 0.0f };
+		const float fade = power * (1.0f - std::abs(across) * 0.5f);
+		lines->DrawLine(root + offset, tip + offset * 0.3f, { kChargeColor.x * fade, kChargeColor.y * fade, kChargeColor.z * fade, 1.0f });
+	}
+	// まわりから刃へ吸い込まれる線
+	const Vector3 blade = tip - root;
+	for (int i = 0; i < kChargeLines; ++i)
+	{
+		const float phase = power * kChargePulses + Hash01(i * 5 + 1);
+		const float rest = 1.0f - (phase - std::floor(phase));
+		const Vector3 goal = root + blade * Hash01(i * 5 + 2);
+		const Vector3 way = Vector3{ Hash01(i * 5 + 3) - 0.5f, Hash01(i * 5 + 4) - 0.5f, Hash01(i * 5 + 5) - 0.5f }.Normalize();
+		const float reach = kChargeReach * rest;
+		const float fade = power * (1.0f - rest * 0.6f);
+		lines->DrawLine(goal + way * reach, goal + way * (reach * (1.0f - kChargeStreak)), { kChargeColor.x * fade, kChargeColor.y * fade, kChargeColor.z * fade, 1.0f });
 	}
 }
 

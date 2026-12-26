@@ -52,6 +52,8 @@ ComboTuning::ComboTuning()
 		Register(prefix + "intensity", &s.intensity);
 		Register(prefix + "hitProfile", &s.hitProfile);
 		Register(prefix + "hitStopSec", &s.hitStopSec);
+		Register(prefix + "targetHoldSec", &s.targetHoldSec);
+		Register(prefix + "flashScale", &s.flashScale);
 		Register(prefix + "impactScale", &s.impactScale);
 		Register(prefix + "recoilScale", &s.recoilScale);
 		Register(prefix + "slashLength", &s.slashLength);
