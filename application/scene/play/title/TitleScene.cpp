@@ -72,8 +72,6 @@ constexpr float kCreditsLineWidth = 5.0f;
 constexpr float kCreditsLineY = 366.0f;
 constexpr float kCreditsLineLength = 420.0f;
 
-// 決定してから切り替えるまでの秒（暗転の時間）
-constexpr float kLeaveSec = 0.35f;
 // 登場の秒と遅れ
 constexpr float kAppearSec = 0.5f;
 constexpr float kMenuDelaySec = 0.95f;
@@ -208,6 +206,7 @@ void TitleScene::Initialize()
 {
 	canvas_.Initialize(GetSceneManager());
 	canvas_.EnableShapes();
+	passage_.Initialize(GetSceneManager());
 	cursor_ = PlaySettings::titleCursor;
 	time_ = 0.0f;
 	decided_ = -1.0f;
@@ -289,17 +288,12 @@ void TitleScene::CommonUpdate()
 	time_ += dt;
 	selected_ += dt;
 	UpdateBackdrop(dt);
+	passage_.Update(dt);
 
 	if (decided_ >= 0.0f)
 	{
-		// 暗くなりきってから切り替える
-		const bool wasLeaving = decided_ < kLeaveSec;
+		// 切り替えは passage_ が覆いきってからする
 		decided_ += dt;
-		if (wasLeaving && decided_ >= kLeaveSec)
-		{
-			PlaySettings::arenaSandbox = cursor_ == kMenuArenaSandbox;
-			sceneManager_->ChangeScene(cursor_ == kMenuTutorial ? kTutorialSceneName : kArenaSceneName);
-		}
 	}
 	else if (settings_.IsOpen())
 	{
@@ -346,6 +340,8 @@ void TitleScene::CommonUpdate()
 			else
 			{
 				decided_ = 0.0f;
+				PlaySettings::arenaSandbox = cursor_ == kMenuArenaSandbox;
+				passage_.Leave(cursor_ == kMenuTutorial ? kTutorialSceneName : kArenaSceneName);
 			}
 		}
 	}
@@ -542,12 +538,7 @@ void TitleScene::Submit()
 		canvas_.SetAlpha(1.0f - decided_ / kFlashSec);
 		canvas_.Rect(0.0f, 0.0f, width, height, { 0.7f, 0.95f, 1.0f, 0.8f });
 	}
-	if (decided_ >= 0.0f)
-	{
-		// 文字ごと暗転して、読み込みで止まる間は真っ暗な1コマを残す
-		canvas_.Cover(UiTheme::kInk, decided_ / kLeaveSec);
-	}
-	else
+	if (decided_ < 0.0f && !passage_.IsArriving())
 	{
 		canvas_.Cover(UiTheme::kInk, 1.0f - Ease(time_, 0.0f));
 	}
@@ -580,4 +571,5 @@ void TitleScene::Draw3D()
 void TitleScene::Draw2D()
 {
 	canvas_.Draw();
+	passage_.Draw();
 }

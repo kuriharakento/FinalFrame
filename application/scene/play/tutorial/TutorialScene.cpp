@@ -215,8 +215,7 @@ constexpr float kSuctionRunSpeed = 6.0f;
 constexpr float kSuctionCameraDelay = 0.1f;
 constexpr float kSuctionCameraFront = 0.7f;
 constexpr float kSuctionFovAdd = 0.35f;
-constexpr float kSuctionFadeSec = 0.16f;
-constexpr Vector4 kCurtainColor = { 0.0f, 0.0f, 0.0f, 1.0f };
+constexpr float kSuctionFadeSec = 0.35f;
 constexpr float kGoalFlashSec = 0.6f;
 
 // 成功の演出
@@ -382,7 +381,7 @@ void TutorialScene::Initialize()
 	}
 	room_.Initialize(sceneManager_->GetLightManager(), half);
 	rift_.Initialize(sceneManager_->GetObject3dCommon(), sceneManager_->GetLightManager(), PlaySettings::forestField ? RiftView::Forest : RiftView::Ruins);
-	curtain_.Initialize(sceneManager_);
+	passage_.Initialize(sceneManager_);
 
 	// プレイヤー。光る輪が少し先に見える所から始める
 	const Vector3 startPosition = { 0.0f, kPlayerScale.y, -kPlayerStartBack };
@@ -548,6 +547,12 @@ void TutorialScene::OnFinalize()
 void TutorialScene::CommonUpdate()
 {
 	if (!player_ || !physics_)
+	{
+		return;
+	}
+	passage_.Update(KCE::RealClock().GetDeltaTime());
+	// 出ていく絵の間は、何も進めない
+	if (passage_.IsLeaving())
 	{
 		return;
 	}
@@ -2261,7 +2266,7 @@ void TutorialScene::UpdateProgress(float realDt)
 		leaving_ = true;
 		// チュートリアルから来たら、必ず本編
 		PlaySettings::arenaSandbox = false;
-		sceneManager_->ChangeScene(kNextSceneName);
+		passage_.Go(kNextSceneName);
 	}
 }
 
@@ -2291,16 +2296,16 @@ bool TutorialScene::UpdateMenu()
 	}
 	else if (decided == 1)
 	{
-		sceneManager_->ChangeScene(kRetrySceneName);
+		passage_.Leave(kRetrySceneName);
 	}
 	else if (decided == 2)
 	{
 		PlaySettings::arenaSandbox = false;
-		sceneManager_->ChangeScene(kNextSceneName);
+		passage_.Leave(kNextSceneName);
 	}
 	else if (decided == 3)
 	{
-		sceneManager_->ChangeScene(kTitleSceneName);
+		passage_.Leave(kTitleSceneName);
 	}
 	return true;
 }
@@ -2553,20 +2558,20 @@ void TutorialScene::Draw2D()
 	if (menu_.IsOpen())
 	{
 		menu_.Draw();
+		passage_.Draw();
 		return;
 	}
 	if (IsSucked())
 	{
-		const float dark = (suctionAge_ - (kSuctionSec - kSuctionFadeSec)) / kSuctionFadeSec;
-		curtain_.Begin();
-		curtain_.Cover(kCurtainColor, std::clamp(dark, 0.0f, 1.0f));
-		curtain_.Draw();
+		passage_.SetCover((suctionAge_ - (kSuctionSec - kSuctionFadeSec)) / kSuctionFadeSec);
+		passage_.Draw();
 		return;
 	}
 	hud_.Draw();
 	DrawTutorialHud();
 	// 閉じた直後は、消えていくメニューがまだ残っている
 	menu_.Draw();
+	passage_.Draw();
 }
 
 void TutorialScene::DrawTutorialHud() const

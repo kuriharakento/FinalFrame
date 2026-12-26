@@ -12,6 +12,7 @@
 #include "scene/play/arena/WorldCorruption.h"
 #include "ui/HudCanvas.h"
 #include "ui/MenuOverlay.h"
+#include "ui/RiftPassage.h"
 
 /**
  * @brief 最初に表示されるタイトルシーン。
@@ -56,6 +57,8 @@ private:
 	void SubmitCredits();
 
 	HudCanvas canvas_;
+	// 場面の切り替えの絵
+	RiftPassage passage_;
 	// 背景の3D。GameObject の所有は GameObjectManager（シーンの切り替えで片付く）
 	StageField stageField_;
 	// 壊れた世界の見た目（ひび・欠け・暗さ）

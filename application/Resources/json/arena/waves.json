@@ -1,6 +1,6 @@
 {
-  "introSec": 1.5,
-  "intervalSec": 2.0,
+  "introSec": 1.2,
+  "intervalSec": 1.4,
   "clearDelaySec": 1.0,
   "defeatDelaySec": 1.2,
   "healBetweenWaves": 25,

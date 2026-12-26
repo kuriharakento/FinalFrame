@@ -42,6 +42,9 @@ public:
 	 */
 	void Initialize(KCE::SceneManager* sceneManager);
 
+	/** @brief 開始の暗い幕を使わない。前の場面からの絵でつなぐとき用。Initialize の後に呼ぶ */
+	void DisableOpeningCover() { cover_ = 0.0f; }
+
 	/** @brief 次の Update で再生する。読めなければログを出して、何もなかったことになる */
 	void Request(const CinematicShot& shot);
 

@@ -471,6 +471,12 @@ void ArenaScene::Initialize()
 	flowTuning_.Load(kWavesPath);
 	flow_.Start(&flowTuning_);
 	cinematics_.Initialize(sceneManager_);
+	passage_.Initialize(sceneManager_);
+	if (passage_.IsArriving())
+	{
+		cinematics_.DisableOpeningCover();
+	}
+	telegraph_.Initialize(sceneManager_->GetObject3dCommon(), sceneManager_);
 	clearResultPending_ = false;
 	entrance_.Initialize(sceneManager_->GetObject3dCommon(), sceneManager_->GetLightManager());
 	bossDefeated_ = false;
@@ -640,6 +646,12 @@ void ArenaScene::OnFinalize()
 void ArenaScene::CommonUpdate()
 {
 	if (!player_ || !physics_)
+	{
+		return;
+	}
+	passage_.Update(KCE::RealClock().GetDeltaTime());
+	// 出ていく絵の間は、何も進めない
+	if (passage_.IsLeaving())
 	{
 		return;
 	}
@@ -898,7 +910,7 @@ bool ArenaScene::UpdateMenu()
 		if (choice >= 0)
 		{
 			PlaySettings::quickEntrance = choice == 0;
-			sceneManager_->ChangeScene(choice == 0 ? kArenaSceneName : kTitleSceneName);
+			passage_.Leave(choice == 0 ? kArenaSceneName : kTitleSceneName);
 		}
 		return true;
 	}
@@ -916,7 +928,7 @@ bool ArenaScene::UpdateMenu()
 		// ポーズは 1: やり直す / 2: タイトル
 		const int retry = 1;
 		PlaySettings::quickEntrance = decided == retry;
-		sceneManager_->ChangeScene(decided == retry ? kArenaSceneName : kTitleSceneName);
+		passage_.Leave(decided == retry ? kArenaSceneName : kTitleSceneName);
 	}
 	return true;
 }
@@ -1001,6 +1013,12 @@ void ArenaScene::UpdateFlow(float dt)
 	const bool down = playerStatus_ && playerStatus_->GetHp() <= 0;
 	const size_t alive = soldiers_.GetAliveCount() + rushers_.GetAliveCount() + shooters_.GetAliveCount();
 	const ArenaFlowEvent event = flow_.Update(dt, alive, down, boss_.GetBoss().IsDefeated());
+	const int coming = flow_.GetComingWave();
+	if (coming >= 0 && !telegraph_.IsPlanned())
+	{
+		PlanWave(flowTuning_.GetWave(static_cast<size_t>(coming)));
+	}
+	telegraph_.Update(dt, camera_);
 	switch (event.type)
 	{
 	case ArenaFlowEvent::Type::SpawnWave:
@@ -1027,13 +1045,14 @@ void ArenaScene::UpdateFlow(float dt)
 	case ArenaFlowEvent::Type::WaveCleared:
 		companion_.PlayEmote(CompanionEmote::Victory);
 		success_.QuitCyber();
-		// 次が最後のウェーブなら、ボスが近いと伝える
-		cinematics_.Request({ event.number + 1 >= static_cast<int>(ArenaFlowTuning::kWaveCount) ? "arena_wave_last.json" : "arena_wave.json", true, { player_->GetPosition().x, 0.0f, player_->GetPosition().z }, cameraController_.GetYawRadians(cameraTuning_) });
+		// 次が最後のウェーブなら、ボスが近いと伝える。操作は止めずに、台詞だけ流す
+		telegraph_.Say(event.number + 1 >= static_cast<int>(ArenaFlowTuning::kWaveCount) ? "次で最後の群れだ。元のバグは、もう近い。" : "まだいる。元のバグは、この奥だ。");
 		break;
 	case ArenaFlowEvent::Type::Cleared:
 		endingPending_ = true;
 		break;
 	case ArenaFlowEvent::Type::Defeated:
+		telegraph_.Clear();
 		OpenResult(false);
 		break;
 	case ArenaFlowEvent::Type::None:
@@ -2938,14 +2957,40 @@ void ArenaScene::UpdateEnemyDebug()
 	}
 }
 
-void ArenaScene::SpawnSoldiers(int count)
+void ArenaScene::PlanWave(const ArenaWave& wave)
+{
+	// 順番は SpawnWave で出す順（雑魚 → 突進型 → 射撃型）にそろえる
+	telegraph_.BeginPlan();
+	const Vector3 center = player_ ? player_->GetPosition() : Vector3{ 0.0f, 0.0f, 0.0f };
+	constexpr float kLimit = kArenaHalfSize - kPlayerRadius;
+	size_t order = spawnCounter_;
+	const auto add = [&](int count, float radius)
+	{
+		for (int i = 0; i < count; ++i)
+		{
+			const float angle = kGoldenAngle * static_cast<float>(order++);
+			telegraph_.Add({ std::clamp(center.x + std::sin(angle) * radius, -kLimit, kLimit), 0.0f, std::clamp(center.z + std::cos(angle) * radius, -kLimit, kLimit) });
+		}
+	};
+	add(wave.soldiers, kSpawnRingRadius);
+	add(wave.rushers, kRusherSpawnRadius);
+	add(wave.shooters, kShooterSpawnRadius);
+}
+
+Vector3 ArenaScene::NextSpawnPosition(float radius)
 {
 	const Vector3 center = player_ ? player_->GetPosition() : Vector3{ 0.0f, 0.0f, 0.0f };
+	const float angle = kGoldenAngle * static_cast<float>(spawnCounter_++);
+	Vector3 position = { center.x + std::sin(angle) * radius, 0.0f, center.z + std::cos(angle) * radius };
+	telegraph_.TakePosition(position);
+	return position;
+}
+
+void ArenaScene::SpawnSoldiers(int count)
+{
 	for (int i = 0; i < count; ++i)
 	{
-		const float angle = kGoldenAngle * static_cast<float>(spawnCounter_++);
-		const Vector3 position = { center.x + std::sin(angle) * kSpawnRingRadius, 0.0f, center.z + std::cos(angle) * kSpawnRingRadius };
-		if (!soldiers_.Spawn(position))
+		if (!soldiers_.Spawn(NextSpawnPosition(kSpawnRingRadius)))
 		{
 			break;
 		}
@@ -2954,16 +2999,12 @@ void ArenaScene::SpawnSoldiers(int count)
 
 void ArenaScene::SpawnRusher()
 {
-	const Vector3 center = player_ ? player_->GetPosition() : Vector3{ 0.0f, 0.0f, 0.0f };
-	const float angle = kGoldenAngle * static_cast<float>(spawnCounter_++);
-	rushers_.Spawn({ center.x + std::sin(angle) * kRusherSpawnRadius, 0.0f, center.z + std::cos(angle) * kRusherSpawnRadius });
+	rushers_.Spawn(NextSpawnPosition(kRusherSpawnRadius));
 }
 
 void ArenaScene::SpawnShooter()
 {
-	const Vector3 center = player_ ? player_->GetPosition() : Vector3{ 0.0f, 0.0f, 0.0f };
-	const float angle = kGoldenAngle * static_cast<float>(spawnCounter_++);
-	shooters_.Spawn({ center.x + std::sin(angle) * kShooterSpawnRadius, 0.0f, center.z + std::cos(angle) * kShooterSpawnRadius });
+	shooters_.Spawn(NextSpawnPosition(kShooterSpawnRadius));
 }
 
 size_t ArenaScene::ResolveHitProfile(const std::string& name) const
@@ -3143,6 +3184,7 @@ void ArenaScene::DrawTransparent(KCE::CameraManager* camera)
 	union_.DrawSurfaces();
 	attackCue_.DrawSurfaces();
 	entrance_.DrawSurfaces();
+	telegraph_.DrawSurfaces();
 	BaseScene::DrawTransparent(camera);
 }
 
@@ -3154,6 +3196,7 @@ void ArenaScene::Draw3D()
 	union_.BuildSurfaces();
 	DrawArenaLines();
 	entrance_.DrawLines();
+	telegraph_.DrawLines();
 	// 必殺の間は、敵の体力バーと予兆も出さない
 	if (skills_.GetPhase() != PlayerSkills::Phase::Final)
 	{
@@ -3180,9 +3223,11 @@ void ArenaScene::Draw2D()
 	if (!cinematics_.Draw() && menuKind_ == MenuKind::None)
 	{
 		hud_.Draw();
+		telegraph_.Draw2D();
 	}
 	menu_.Draw();
 	resultScreen_.Draw();
+	passage_.Draw();
 
 #ifdef USE_IMGUI
 	// 支援スキルの状態（Q / Y）。旧表示。新しい HUD に置き換えたので既定は出さない
