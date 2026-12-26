@@ -1200,6 +1200,26 @@ void ArenaScene::UpdateFollowCamera(float dt)
 		return;
 	}
 	UpdateCameraFocus();
+	cameraController_.ClearThreats();
+	const auto threat = [&](const auto& enemy)
+	{
+		if (enemy.IsAlive())
+		{
+			cameraController_.AddThreat(enemy.GetPosition());
+		}
+	};
+	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	{
+		threat(soldiers_.GetSoldier(i));
+	}
+	for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
+	{
+		threat(rushers_.GetRusher(i));
+	}
+	for (size_t i = 0; i < shooters_.GetShooterCount(); ++i)
+	{
+		threat(shooters_.GetShooter(i));
+	}
 	// 回転の入力は実時間、プレイヤーへの追従の遅れはゲームの dt（ヒットストップ中は 0）で進める
 	cameraController_.Update(cameraTuning_, camera_, player_->GetPosition(), playerYaw_, dt, KCE::RealClock().GetDeltaTime(),
 		KCE::GameInput::GetInstance()->GetMoveVector());

@@ -119,6 +119,18 @@ public:
 	// 注視点を敵へ寄せる割合と、上限（m）
 	float focusShiftRatio = 0.25f;
 	float focusShiftMax = 1.8f;
+	// 敵が少ない時に距離へ掛ける倍率（寄り）と、近くの敵が切れている時の倍率（引き）
+	float nearDistanceScale = 0.8f;
+	float farDistanceScale = 1.12f;
+	// この距離（m）に crowdCount 体以上いたら寄らない
+	float crowdRange = 8.0f;
+	int crowdCount = 3;
+	// 寄った後も、敵を画面の中心からこの割合より内側に残す（1 が端）
+	float threatScreenEdge = 0.8f;
+	// 寄る速さと引く速さ、倍率が1秒に変わる量の上限
+	float zoomInSharpness = 1.2f;
+	float zoomOutSharpness = 6.0f;
+	float zoomMaxPerSec = 0.5f;
 	// ボス戦で、カメラの距離に掛ける倍率
 	float bossDistanceScale = 1.3f;
 	// 寄せと引きの、なめらかさ

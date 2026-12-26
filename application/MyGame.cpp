@@ -99,6 +99,12 @@ void MyGame::Initialize()
 		UnhookWindowsHookEx(launchHook);
 	}
 
+	// 輪郭線は敵の雑魚だけに引く（EnemyModel.h）。暗い床から体を離す色で、予兆の金と赤には寄せない
+	constexpr float kEnemyOutlineWidth = 2.5f;
+	constexpr Vector3 kEnemyOutlineColor = { 0.55f, 0.72f, 1.0f };
+	outlineRenderer_->GetSettings().width = kEnemyOutlineWidth;
+	outlineRenderer_->GetSettings().color = kEnemyOutlineColor;
+
 	// ゲーム固有の時計。攻撃側と被弾側を別々にヒットストップするため、起動時に作っておく（どのシーンからも名前で使える）
 	TimeManager::GetInstance().CreateClock(std::string(GameClockNames::kPlayer));
 	TimeManager::GetInstance().CreateClock(std::string(GameClockNames::kEnemy));

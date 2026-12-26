@@ -59,7 +59,7 @@ public:
 	float staggerNearRatio = 0.8f;
 
 	// ---- コンボ（左寄り） ----
-	float comboMarginX = 90.0f;
+	float comboMarginX = 84.0f;
 	float comboYRatio = 0.4f;
 	int comboMinShow = 2;
 	float comboTimeoutSec = 2.0f;
@@ -130,7 +130,7 @@ public:
 	// ---- 必殺技（右下） ----
 	// 画面の右下からの距離と大きさ
 	float bladeRight = 300.0f;
-	float bladeBottom = 108.0f;
+	float bladeBottom = 156.0f;
 	float bladeScale = 1.0f;
-	float skillFontSize = 24.0f;
+	float skillFontSize = 36.0f;
 };
