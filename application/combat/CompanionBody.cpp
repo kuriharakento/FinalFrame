@@ -198,7 +198,7 @@ void CompanionBody::Update(float realDt, const CompanionBodyInput& input)
 	motion_ = input.motion;
 	sinceStrike_ += realDt;
 	sinceShot_ += realDt;
-	if (motion_ == CompanionMotion::CounterStrike || motion_ == CompanionMotion::AssistStrike)
+	if (motion_ == CompanionMotion::CounterStrike || motion_ == CompanionMotion::AssistStrike || motion_ == CompanionMotion::UnionSlash)
 	{
 		if (motionSec_ <= 0.0f)
 		{
@@ -317,8 +317,19 @@ void CompanionBody::AddMotionPose(Pose& pose, const CompanionBodyInput& input) c
 		add(kFinSweep, -25.0f);
 		add(kFinLift, 15.0f);
 		break;
+	case CompanionMotion::UnionReady:
+		add(kUp, 0.18f * input.charge);
+		add(kPitch, -20.0f * input.charge);
+		add(kRoll, -28.0f * input.charge);
+		add(kEarPitch, -30.0f * input.charge);
+		add(kEarSplay, 25.0f * input.charge);
+		add(kFinSweep, 35.0f * input.charge);
+		add(kFinLift, 85.0f * input.charge);
+		add(kTailRoll, 50.0f * input.charge);
+		break;
 	case CompanionMotion::CounterStrike:
 	case CompanionMotion::AssistStrike:
+	case CompanionMotion::UnionSlash:
 		// 下の、ぶつかった後の形で動かす
 		break;
 	}
@@ -332,6 +343,17 @@ void CompanionBody::AddMotionPose(Pose& pose, const CompanionBodyInput& input) c
 			add(kPitch, 40.0f * rest);
 			add(kEarPitch, 70.0f * rest);
 			add(kTailPitch, 60.0f * rest);
+		}
+		else if (strikeMotion_ == CompanionMotion::UnionSlash)
+		{
+			// 前へ倒れ込みながら、振りかぶったひれを一気に下ろす
+			add(kForward, 0.35f * rest);
+			add(kPitch, 38.0f * rest);
+			add(kRoll, 42.0f * rest);
+			add(kEarPitch, 55.0f * rest);
+			add(kFinSweep, -75.0f * rest);
+			add(kFinLift, -70.0f * rest);
+			add(kTailRoll, -70.0f * rest);
 		}
 		else
 		{
@@ -437,6 +459,11 @@ void CompanionBody::UpdateEmote(Pose& pose, float realDt)
 		|| motion_ == CompanionMotion::AssistStrike)
 	{
 		spinYaw_ = Smooth(sinceStrike_ / kStrikePoseSec) * kTwoPi;
+	}
+	else if (motion_ == CompanionMotion::UnionSlash)
+	{
+		// 右から左へ抜ける向きに回る
+		spinYaw_ = -Smooth(sinceStrike_ / kStrikePoseSec) * kTwoPi;
 	}
 	// 途中で技に切り替わっても、位置が飛ばないようになめらかに戻す
 	offset_.y += (height - offset_.y) * (1.0f - std::exp(-kOffsetSharpness * realDt));

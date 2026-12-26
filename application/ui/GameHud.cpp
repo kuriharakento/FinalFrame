@@ -328,7 +328,7 @@ void GameHud::Update(const HudFrame& frame)
 	SubmitBoss(frame.boss, dt);
 	const KCE::Vector2 dock = { playerOrigin.x - slide + tuning_.playerBarWidth + tuning_.playerBarSlant + tuning_.dockGap, playerOrigin.y + tuning_.playerBarHeight * kHalf };
 	bond_.Update(canvas_, tuning_, frame.assist, frame.boss, dock, usingGamepad_, dt);
-	SubmitCombo(dt);
+	SubmitCombo(dt, frame.keepCombo);
 	// 文字は矩形より手前に出るので、ワイプが抜けるまでは指示を出さない
 	if (time_ >= kWipeSec)
 	{
@@ -763,9 +763,9 @@ void GameHud::SubmitBoss(const HudBossState& boss, float dt)
 // ------------------------------------------------------------
 // コンボ（左寄り）
 // ------------------------------------------------------------
-void GameHud::SubmitCombo(float dt)
+void GameHud::SubmitCombo(float dt, bool keep)
 {
-	if (comboTimer_ > 0.0f)
+	if (comboTimer_ > 0.0f && !keep)
 	{
 		comboTimer_ -= dt;
 		if (comboTimer_ <= 0.0f)

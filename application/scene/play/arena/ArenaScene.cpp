@@ -569,6 +569,7 @@ void ArenaScene::Initialize()
 	attackCue_.SetCamera(camera_);
 	hitPlayer_.SetPostProcess(sceneManager_->GetPostProcessManager());
 	boss_.Initialize(manager, &hitPlayer_, camera_, player_, kArenaHalfSize - kPlayerRadius);
+	union_.Initialize(manager, player_->GetObject3dCommon(), sceneManager_->GetLightManager(), &boss_.GetTuning());
 	attackFx_.Initialize(player_->GetObject3dCommon(), camera_, { &soldiers_, &rushers_, &shooters_, &boss_.GetBoss() });
 	playerYaw_ = cameraTuning_.yawDegrees * kDegToRad;
 	cameraController_.Initialize(cameraTuning_, kPlayerStartPosition, kArenaHalfSize);
@@ -598,6 +599,7 @@ void ArenaScene::OnFinalize()
 	stageField_.Finalize();
 	cinematics_.Stop();
 	attackFx_.Finalize();
+	union_.Finalize();
 	entrance_.Finalize();
 	// 必殺の途中で抜けても、敵の時計が止まったままにならないように
 	KCE::TimeManager::GetInstance().SetTimeScale(GameClockNames::kEnemy, 1.0f);
@@ -656,15 +658,19 @@ void ArenaScene::CommonUpdate()
 	{
 		UpdateFlow(dt);
 	}
-	UpdatePlayerSkills(dt);
-	// スキル中は、ほかの操作を受け付けない
-	if (!skills_.IsBusy())
+	// 合体攻撃で斬っている間は、自機をそちらが動かす
+	if (!union_.IsLocking())
 	{
-		UpdatePlayerDodge(dt);
-		UpdatePlayerParry(dt);
-		UpdatePlayerCombat(dt);
+		UpdatePlayerSkills(dt);
+		// スキル中は、ほかの操作を受け付けない
+		if (!skills_.IsBusy())
+		{
+			UpdatePlayerDodge(dt);
+			UpdatePlayerParry(dt);
+			UpdatePlayerCombat(dt);
+		}
+		UpdatePlayerMove(dt);
 	}
-	UpdatePlayerMove(dt);
 	UpdateFollowCamera(dt);
 	if (endingSec_ >= 0.0f)
 	{
@@ -691,7 +697,7 @@ void ArenaScene::CommonUpdate()
 	separation_.Add(rushers_);
 	separation_.Add(shooters_);
 	separation_.Add(boss_);
-	separation_.Solve(player_, dodge_.IsBusy() || skills_.IsBusy(), kArenaHalfSize - kPlayerRadius, dt);
+	separation_.Solve(player_, dodge_.IsBusy() || skills_.IsBusy() || union_.IsLocking(), kArenaHalfSize - kPlayerRadius, dt);
 	// 敵の攻撃が当たる前に、ジャスト回避を判定する（成立したら、その攻撃は無かったことになる）
 	ProcessParry();
 	ProcessJustDodge();
@@ -705,12 +711,14 @@ void ArenaScene::CommonUpdate()
 	{
 		UpdateCompanion(dt);
 	}
+	UpdateUnion(KCE::RealClock().GetDeltaTime());
 	UpdateEntrance();
 	// ボスの撃破が始まったら、ジャスト回避のスローは止める（撃破演出が時計の倍率を持つ）
 	if (boss_.ConsumeCinematicStart())
 	{
 		justDodge_.Reset();
 		success_.Reset();
+		union_.Stop();
 	}
 	ApplyPlayerPose();
 	// スローと反撃の窓は実時間で進める
@@ -726,8 +734,8 @@ void ArenaScene::CommonUpdate()
 	companion_.UpdateRealTime(KCE::RealClock().GetDeltaTime());
 	parry_.UpdateRealTime(KCE::RealClock().GetDeltaTime());
 	UpdateDefendAssist();
-	// 必殺の時間停止は、ほかのスローより後で掛ける
-	if (skills_.GetPhase() == PlayerSkills::Phase::Final)
+	// 必殺と合体攻撃の時間停止は、ほかのスローより後で掛ける
+	if (skills_.GetPhase() == PlayerSkills::Phase::Final || union_.IsFreezing())
 	{
 		KCE::TimeManager::GetInstance().SetTimeScale(GameClockNames::kEnemy, 0.0f);
 	}
@@ -914,7 +922,7 @@ bool ArenaScene::UpdateMenu()
 void ArenaScene::OpenPause()
 {
 	menuKind_ = MenuKind::Pause;
-	menu_.Open("PAUSE", { "つづける", "やり直す", "タイトルへ" }, kPauseColor);
+	menu_.Open("ポーズ", { "つづける", "やり直す", "タイトルへ" }, kPauseColor);
 	menu_.ShowControls();
 	menu_.ShowSettings();
 	KCE::TimeManager::GetInstance().Pause(KCE::TimeManager::GetInstance().GameClock());
@@ -1204,6 +1212,7 @@ void ArenaScene::UpdateFollowCamera(float dt)
 	cameraController_.Update(cameraTuning_, camera_, player_->GetPosition(), playerYaw_, dt, KCE::RealClock().GetDeltaTime(),
 		KCE::GameInput::GetInstance()->GetMoveVector());
 	success_.ApplyCamera(camera_);
+	union_.ApplyCamera(camera_);
 	finalShow_.ApplyCamera(camera_);
 }
 
@@ -1652,7 +1661,7 @@ void ArenaScene::ProcessEnemyAttackHits()
 	// 1件ぶんの被弾。回避の無敵中は当たらない（ジャスト回避の判定は ProcessJustDodge が先に済ませている）
 	const auto applyHit = [this](KCE::GameObject* attacker, const Vector3& direction, int damage, const std::string& profileName, float intensity)
 	{
-		if (dodge_.IsInvincible() || skills_.IsBusy() || finalShow_.IsActive())
+		if (dodge_.IsInvincible() || skills_.IsBusy() || finalShow_.IsActive() || union_.IsActive())
 		{
 			return;
 		}
@@ -1985,7 +1994,7 @@ void ArenaScene::TriggerJustDodge(const SuccessFeedback::Target& target)
 	++justDodgeCount_;
 	hitsSinceDefend_ = 0;
 	skills_.AddGauge(skillTuning_.gainJustDodge);
-	hud_.ShowSuccess("JUST DODGE");
+	hud_.ShowSuccess("見切った");
 	success_.PlayJustDodge(target, dodgeFrom_, dodgeFromYaw_);
 
 	// 画面: FOV を一瞬寄せる（戻りは Camera 側）。ポストエフェクトは触らない
@@ -2218,7 +2227,7 @@ void ArenaScene::TriggerParrySuccess(const SuccessFeedback::Target& target, cons
 	++parryCount_;
 	hitsSinceDefend_ = 0;
 	skills_.AddGauge(skillTuning_.gainParry * (perfect ? 1.0f : parryTuning_.earlyGaugeScale));
-	hud_.ShowSuccess(perfect ? "PERFECT PARRY" : "PARRY");
+	hud_.ShowSuccess(perfect ? "完璧" : "弾いた");
 	const Vector3 contact = contactPosition ? *contactPosition : SuccessFeedback::GetContactPoint(target, direction);
 
 	// 強いヒットストップ・白いフラッシュ・シェイク・振動。攻撃側はプレイヤー、被弾側は受け止めた敵
@@ -2591,6 +2600,7 @@ bool ArenaScene::StartFinalFrame()
 	success_.Reset();
 	skills_.StartFinal();
 	playerModel_.PoseFinal(0.0f, true);
+	union_.Stop();
 	finalShow_.Start(p, focus, side, kArenaHalfSize, crowd);
 	return true;
 }
@@ -2688,6 +2698,7 @@ void ArenaScene::UpdateCompanion(float dt)
 	context.bossFight = boss.IsAlive();
 	context.bossCanBind = boss.CanBeBound();
 	context.bossBound = boss.IsBound();
+	context.bindHold = success_.IsParryShowing() || boss.IsMidChain();
 	context.bindRemainingSec = boss.GetBindRemainingSec();
 	context.bossPosition = boss.GetPosition();
 	context.bossYaw = std::atan2(boss.GetFacing().x, boss.GetFacing().z);
@@ -2699,6 +2710,43 @@ void ArenaScene::UpdateCompanion(float dt)
 	{
 		ProcessCompanionStrike(strike);
 	}
+}
+
+void ArenaScene::UpdateUnion(float realDt)
+{
+	Boss& boss = boss_.GetBoss();
+	const bool wasLocking = union_.IsLocking();
+	union_.Update(realDt, boss.GetPosition());
+	if (boss_.ConsumeCoreBreak() && boss_.GetTuning().unionEnabled && !boss_.IsCinematicPlaying())
+	{
+		combat_.Reset();
+		dodge_.Reset();
+		parry_.Cancel();
+		combat_.SetStartBlocked(false);
+		playerModel_.PoseFinal(0.0f, true);
+		union_.Start(player_->GetPosition(), companion_.GetPosition(), boss.GetPosition(), cameraController_.GetYawRadians(cameraTuning_), kArenaHalfSize);
+	}
+	if (union_.ConsumeImpact())
+	{
+		// ここで初めてボスが飛ぶ。斬り抜けた自機の目の前に落とす
+		KCE::TimeManager::GetInstance().SetTimeScale(GameClockNames::kEnemy, 1.0f);
+		boss_.PlayCoreBreak();
+		boss.AimCollapse(union_.GetPlayerEnd());
+	}
+	if (!union_.IsLocking())
+	{
+		if (wasLocking)
+		{
+			companion_.EndUnion();
+		}
+		return;
+	}
+	playerYaw_ = union_.GetPlayerYaw();
+	player_->SetPosition(union_.GetPlayerPosition());
+	player_->SetRotation({ 0.0f, playerYaw_, 0.0f });
+	physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+	playerModel_.PoseFinal(union_.GetPlayerMotion(), false);
+	companion_.PoseUnion(union_.GetCompanionPosition(), union_.GetCompanionYaw(), union_.GetCompanionScale(), union_.GetCompanionCharge());
 }
 
 void ArenaScene::ProcessCompanionStrike(const CompanionStrike& strike)
@@ -3068,6 +3116,7 @@ void ArenaScene::DrawTransparent(KCE::CameraManager* camera)
 	// 床の範囲と合図の光。半透明の設定が済んでいる最初に描く
 	// 攻撃のエフェクトを先に描いて、合図を必ず上に重ねる
 	attackFx_.DrawSurfaces();
+	union_.DrawSurfaces();
 	attackCue_.DrawSurfaces();
 	entrance_.DrawSurfaces();
 	BaseScene::DrawTransparent(camera);
@@ -3078,6 +3127,7 @@ void ArenaScene::Draw3D()
 	// 攻撃エディタのプレビューも面を並べるので、いちばん先に空にする
 	attackCue_.BeginDraw();
 	attackFx_.BuildSurfaces();
+	union_.BuildSurfaces();
 	DrawArenaLines();
 	entrance_.DrawLines();
 	// 必殺の間は、敵の体力バーと予兆も出さない
@@ -3648,6 +3698,7 @@ void ArenaScene::UpdateHud()
 	frame.defendCue = easyMode_ || needHelp ? defendCue_ : DefendCue::None;
 	frame.defendCueCompact = !needHelp && parryCount_ + justDodgeCount_ >= kDefendCueLearnedCount;
 	frame.hidden = cinematics_.IsBusy();
+	frame.keepCombo = boss_.GetBoss().IsCollapsed();
 	// とどめから結果画面までは、合間にも出さない
 	bossDefeated_ = !sandbox_ && (bossDefeated_ || boss_.GetBoss().IsDefeated());
 	frame.finished = bossDefeated_;
