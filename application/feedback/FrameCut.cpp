@@ -121,7 +121,6 @@ void FrameCut::SetLook(const Look& look)
 
 void FrameCut::Shatter(float cellLifeSec)
 {
-	captureRequested_ = true;
 	shatterSec_ = 0.0f;
 	cellLifeSec_ = cellLifeSec;
 }
@@ -129,13 +128,13 @@ void FrameCut::Shatter(float cellLifeSec)
 void FrameCut::Stop()
 {
 	active_ = false;
-	captureRequested_ = false;
 	shatterSec_ = -1.0f;
 }
 
-void FrameCut::SetKillCut(const KCE::Vector3& foot, float sec, float untilShatterSec, float fade)
+void FrameCut::SetKillCut(const KCE::Vector3& foot, const KCE::Vector3& player, float sec, float untilShatterSec, float fade)
 {
 	killFoot_ = foot;
+	killPlayer_ = player;
 	killSec_ = sec;
 	killUntil_ = untilShatterSec;
 	killFade_ = fade;
@@ -254,24 +253,20 @@ void FrameCutPass::Execute(const KCE::RenderPassContext& ctx)
 		frame_->Resize(width_, height_);
 		captured_ = false;
 	}
-	const bool shattered = cut.active_ && cut.shatterSec_ >= 0.0f;
-	if (!shattered)
+	if (cut.active_ && cut.shatterSec_ >= 0.0f)
 	{
-		captured_ = false;
-		DrawSlash(ctx);
+		// 直前に写しておいた、斬り終えた絵を砕く（ダメージのフレームは撃破のカメラが割り込むので、描き直さない）
+		if (captured_)
+		{
+			DrawCells(ctx);
+		}
 		return;
 	}
-	if (cut.captureRequested_)
-	{
-		// 斬り終えた絵をそのまま取り込んで、それを砕く
-		DrawSlash(ctx);
-		frame_->CopyFrom(*ctx.view->GetSceneColor());
-		cut.captureRequested_ = false;
-		captured_ = true;
-	}
+	DrawSlash(ctx);
+	captured_ = cut.active_;
 	if (captured_)
 	{
-		DrawCells(ctx);
+		frame_->CopyFrom(*ctx.view->GetSceneColor());
 	}
 }
 
@@ -292,7 +287,7 @@ void FrameCutPass::DrawSlash(const KCE::RenderPassContext& ctx)
 
 	SlashConstants constants{};
 	constants.invViewProjection = KCE::Inverse(viewProjection);
-	constants.player = look.player;
+	constants.player = ultimate ? look.player : cut.killPlayer_;
 	constants.target = foot;
 	constants.targetRadius = ultimate ? look.targetRadius : kBossRadius;
 	constants.playerScreen = ToScreen(look.player + Vector3{ 0.0f, 1.0f, 0.0f }, viewProjection);

@@ -117,6 +117,8 @@ private:
 	float endTime_ = 0.0f;
 	// とどめの斬り跡を出している途中か
 	bool killCut_ = false;
+	// とどめを刺した時の自機の足元。斬り跡の間も暗くしない
+	KCE::Vector3 killPlayer_{};
 	// 砕けるまでの秒
 	float untilShatter_ = 0.0f;
 	// 始めたときのボスの足元と、そこからプレイヤーへの向き

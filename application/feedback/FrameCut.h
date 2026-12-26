@@ -55,7 +55,7 @@ public:
 
 	/** @brief 必殺技の絵を出す（毎フレーム呼ぶ） */
 	void SetLook(const Look& look);
-	/** @brief 今の絵を取り込んで、データの粒に砕き始める。世界が割れるのは、とどめの時だけ */
+	/** @brief 直前に出した絵を、データの粒に砕き始める。世界が割れるのは、とどめの時だけ */
 	void Shatter(float cellLifeSec);
 	/** @brief 砕けてからの秒を進める */
 	void SetShatterSec(float sec) { shatterSec_ = sec; }
@@ -69,11 +69,12 @@ public:
 	/**
 	 * @brief ボスのとどめの斬り跡（毎フレーム呼ぶ）。
 	 * @param foot ボスの足元
+	 * @param player 自機の足元（暗くしない）
 	 * @param sec とどめからの秒
 	 * @param untilShatterSec 砕けるまでの秒。そこへ向けて傷が開く
 	 * @param fade 濃さ（砕けた後に消す）
 	 */
-	void SetKillCut(const KCE::Vector3& foot, float sec, float untilShatterSec, float fade);
+	void SetKillCut(const KCE::Vector3& foot, const KCE::Vector3& player, float sec, float untilShatterSec, float fade);
 	void ClearKillCut() { killSec_ = -1.0f; }
 
 private:
@@ -81,11 +82,11 @@ private:
 
 	Look look_;
 	bool active_ = false;
-	bool captureRequested_ = false;
 	// 砕けてからの秒（負ならまだ）と、粒が消えるまでの秒
 	float shatterSec_ = -1.0f;
 	float cellLifeSec_ = 0.45f;
 	KCE::Vector3 killFoot_{};
+	KCE::Vector3 killPlayer_{};
 	float killSec_ = -1.0f;
 	float killUntil_ = 2.0f;
 	float killFade_ = 1.0f;
@@ -143,6 +144,6 @@ private:
 	Vertex* vertices_ = nullptr;
 	size_t vertexCount_ = 0;
 	bool created_ = false;
-	// 砕く絵を取り込めたか
+	// 砕くための、直前の絵があるか
 	bool captured_ = false;
 };

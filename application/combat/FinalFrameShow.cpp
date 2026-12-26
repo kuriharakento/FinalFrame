@@ -179,10 +179,6 @@ void FinalFrameShow::FitCamera(float side, float cameraLimit)
 
 void FinalFrameShow::Shatter(bool lethal)
 {
-	// 斬り終えた絵を出してから、とどめならそれを砕く
-	stage_ = Stage::Vertical;
-	time_ = tuning_->finalHushSec;
-	SendLook();
 	stage_ = Stage::Return;
 	time_ = 0.0f;
 	lethal_ = lethal;

@@ -165,6 +165,7 @@ void BossShowcase::StartFinish(const Vector3& boss, const Vector3& player, float
 	phase2_ = false;
 	// 必殺技の絵が出ている間に倒れたら、そっちが見せ場。斬り跡は重ねない
 	killCut_ = !FrameCut::GetInstance().IsSlashing();
+	killPlayer_ = { player.x, 0.0f, player.z };
 }
 
 void BossShowcase::Shatter()
@@ -189,7 +190,7 @@ void BossShowcase::Update(float realDt)
 		const float fade = shattered_ ? 1.0f - (time_ - shatterTime_) / kKillCutFadeSec : 1.0f;
 		if (shot_ == Shot::Finish && fade > 0.0f)
 		{
-			FrameCut::GetInstance().SetKillCut(focus_, time_, untilShatter_, fade);
+			FrameCut::GetInstance().SetKillCut(focus_, killPlayer_, time_, untilShatter_, fade);
 		}
 		else
 		{

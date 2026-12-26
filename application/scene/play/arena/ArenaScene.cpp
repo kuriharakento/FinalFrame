@@ -2563,9 +2563,9 @@ bool ArenaScene::StartFinalFrame()
 	}
 	Vector3 focus = sum / static_cast<float>(count);
 	Vector3 direction = { focus.x - p.x, 0.0f, focus.z - p.z };
-	if (direction.Length() < kFinalCrowdedMeters)
+	if (crowd || direction.Length() < kFinalCrowdedMeters)
 	{
-		// 囲まれていると真ん中は自分の足元になる。いちばん近い敵を見る
+		// 群れの真ん中は誰もいない所になる（囲まれていると自分の足元）。いちばん近い敵を見る
 		FindNearestEnemy(focus);
 		direction = { focus.x - p.x, 0.0f, focus.z - p.z };
 	}

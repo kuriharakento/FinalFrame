@@ -100,7 +100,9 @@ float3 Blade(float2 p, float2 center, float2 direction, float halfLength, float 
     const float width = (scar + thick * exp(-16.0f * age)) * sqrt(taper);
     const float core = smoothstep(width, width * 0.35f, abs(away));
     const float halo = exp(-abs(away) / max(width * 2.6f, 1.0e-4f)) * taper;
-    return core * lerp(kCyan, kCore, saturate(exp(-9.0f * age) + 0.15f)) + kDeep * halo * (0.35f + 1.2f * exp(-10.0f * age));
+    // 走っている先端は、ぼかして切り口を見せない
+    const float tip = saturate((head - along) / 0.08f + step(halfLength - 0.001f, head));
+    return (core * lerp(kCyan, kCore, saturate(exp(-9.0f * age) + 0.15f)) + kDeep * halo * (0.35f + 1.2f * exp(-10.0f * age))) * tip;
 }
 
 // 斬り口から飛ぶ、四角いデータ片
@@ -147,12 +149,14 @@ float4 main(PixelInput input) : SV_TARGET
         cutDirection = normalize(float2(0.86f, -0.5f));
         // すぐ少しだけずれて、砕ける時へ向けてじわじわ開く
         const float grow = saturate((gKillSec - 0.1f) / gKillUntil);
-        open = (0.008f * saturate((gKillSec - 0.3f) * 8.0f) + 0.036f * grow * grow) * gFade;
+        open = (0.04f * saturate((gKillSec - 0.3f) * 8.0f) + 0.07f * grow * grow) * gFade;
     }
     const float2 cutNormal = float2(-cutDirection.y, cutDirection.x);
     const float signedAway = dot(fromTarget, cutNormal);
     const float side = signedAway >= 0.0f ? 1.0f : -1.0f;
-    q -= (cutDirection * side + cutNormal * side * 0.35f) * open * near;
+    // とどめは切り口に沿って大きく滑らせて、体が2つになったと分かるようにする
+    const float slide = gKill > 0.5f ? 1.3f : 0.7f;
+    q -= (cutDirection * side * slide + cutNormal * side * 0.6f) * open * near;
     const float2 sampleUv = float2(q.x / kAspect, q.y);
 
     float3 color = min(gFrame.SampleLevel(gSampler, sampleUv, 0).rgb, 8.0f);
@@ -162,7 +166,7 @@ float4 main(PixelInput input) : SV_TARGET
 
     // ---- 暗転。自機と相手だけ残す ----
     const float dim = gKill > 0.5f ? saturate(gKillSec / 0.05f) * 0.75f * gFade : gDim;
-    const float playerMask = gKill > 0.5f ? 0.0f : (sky ? 0.0f : BodyMask(world, gPlayer, 1.0f));
+    const float playerMask = sky ? 0.0f : BodyMask(world, gPlayer, 1.0f);
     const float targetMask = sky ? 0.0f : BodyMask(world, gTarget, gTargetRadius);
     const float keep = max(playerMask, targetMask);
     color *= lerp(float3(1.0f, 1.0f, 1.0f), kShade, dim * (1.0f - keep));
@@ -189,6 +193,18 @@ float4 main(PixelInput input) : SV_TARGET
             behind = max(behind, length(WorldAt(other, DepthAt(other)) - world));
         }
         color += kCyan * keep * step(0.6f, behind) * dim * 0.55f;
+    }
+
+    // ---- 開いた傷の中は、何も無い暗がり。縁を水色に光らせる ----
+    const float gapWidth = gKill > 0.5f ? 0.32f : 0.55f;
+    const float gap = open * gapWidth * saturate((radius * 1.9f - length(fromTarget)) / (radius * 0.6f));
+    if (gap > 0.0005f)
+    {
+        // とどめの隙間は体の上だけ。外まで伸びると貼り物に見える
+        const float onBody = gKill > 0.5f ? targetMask : 1.0f;
+        const float inside = smoothstep(gap, gap * 0.7f, abs(signedAway)) * onBody;
+        color = lerp(color, float3(0.002f, 0.012f, 0.03f), inside);
+        color += kCyan * exp(-abs(abs(signedAway) - gap) / 0.0022f) * (gKill > 0.5f ? 0.3f : 0.6f) * saturate(gap / 0.006f) * onBody;
     }
 
     float3 light = 0.0f;
@@ -262,11 +278,13 @@ float4 main(PixelInput input) : SV_TARGET
     {
         const float age = gKillSec - 0.1f;
         const float2 direction = cutDirection;
-        light += Blade(p, gTargetScreen, direction, radius * 3.4f, age, 0.03f, 0.0028f);
+        // 割れたあとは芯を消して、隙間をちゃんと空ける
+        const float closed = 1.0f - saturate((gKillSec - 0.3f) * 8.0f);
+        light += Blade(p, gTargetScreen, direction, radius * 3.4f, age, 0.03f, 0.0028f * closed);
         // ずれが開くほど、傷の中の光が漏れる
         const float along = dot(fromTarget, direction);
         const float taper = saturate(1.0f - abs(along) / (radius * 1.5f));
-        light += kCyan * smoothstep(open * 0.45f, 0.0f, abs(signedAway)) * taper * step(0.001f, open) * 0.55f;
+        light += kCyan * smoothstep(open * 0.45f, 0.0f, abs(signedAway)) * taper * step(0.001f, open) * 0.55f * closed;
         light += Shards(p, gTargetScreen, direction, radius * 2.0f, age, 90.0f, 24);
         // 傷から、間をあけてデータ片がこぼれる
         for (int i = 0; i < 18; ++i)
