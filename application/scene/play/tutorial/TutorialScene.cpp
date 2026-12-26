@@ -2205,7 +2205,7 @@ bool TutorialScene::UpdateMenu()
 		{
 			return false;
 		}
-		menu_.Open("PAUSE", { "つづける", "最初から", "チュートリアルを飛ばす", "タイトルへ" }, kPauseColor);
+		menu_.Open("ポーズ", { "つづける", "最初から", "チュートリアルを飛ばす", "タイトルへ" }, kPauseColor);
 		menu_.ShowControls();
 		menu_.ShowSettings();
 		time.Pause(time.GameClock());
