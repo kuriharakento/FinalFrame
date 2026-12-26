@@ -37,6 +37,8 @@ enum class CompanionMotion
 	AssistDash,    // きりもみで飛び込む
 	CounterStrike, // 頭からぶつかる
 	AssistStrike,  // ひれを広げて回る
+	UnionReady,    // 体をひねって、ひれを振りかぶる
+	UnionSlash,    // 回りながら、ひれで斬り下ろす
 };
 
 /**

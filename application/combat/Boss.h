@@ -135,6 +135,11 @@ public:
 	bool StartBind();
 	/** @brief 核が砕けた合図。1回読んだら消える */
 	bool ConsumeCoreBreak();
+	/**
+	 * @brief 核を砕かれて飛ぶ先を、今の立ち位置で決め直す。砕けている間だけ効く。
+	 * @param playerPosition 自機の位置
+	 */
+	void AimCollapse(const KCE::Vector3& playerPosition);
 
 	/** @brief 崩しゲージを足す。ダウン・縛り・移行・撃破の最中は無視。満タンになったらダウンへ入る */
 	void AddStagger(float amount);
@@ -222,6 +227,8 @@ public:
 	bool IsBound() const { return state_ == State::Bound; }
 	/** @brief 体が崩れて、床に倒れているか（ダウンか、核が砕けたあと） */
 	bool IsCollapsed() const { return state_ == State::Down || state_ == State::Broken; }
+	/** @brief 連続攻撃か、つなぎ技の途中か（最後の一撃がまだ残っている）。最初の予兆は含まない */
+	bool IsMidChain() const;
 	/** @brief つなぎ技の2つ目を出している最中か */
 	bool IsChaining() const { return chaining_; }
 	/** @brief 重い体が床に落ちた回数。増えたら土ぼこりを出す（EnemyAttackFx が見る） */
@@ -331,6 +338,12 @@ private:
 	int FindFollowUp(const BossAttackDef& def) const;
 	/** @brief 後ろなどへ滑らせる。壁の手前で止まる */
 	void StartSlide(const KCE::Vector3& direction, float distance, float sec);
+	/**
+	 * @brief 崩れた体を、自機のすぐ前へ落とす。近ければ押し離して、離れていれば引き寄せる。
+	 * @param maxDistance 滑る距離の上限（m）
+	 * @param sec 滑り終わるまでの秒
+	 */
+	void StartCollapseSlide(float maxDistance, float sec);
 	/** @brief 次の技の間合いへ歩く。取れたら溜めに入る */
 	void UpdateIdle(float distance, const KCE::Vector3& direction, float dt, float speedScale, KCE::Vector3& outMove);
 	/**

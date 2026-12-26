@@ -18,6 +18,7 @@
 #include "combat/CompanionTuning.h"
 #include "combat/DodgeTuning.h"
 #include "combat/FinalFrameShow.h"
+#include "combat/UnionStrike.h"
 #include "combat/JustDodgeEffect.h"
 #include "combat/NoiseSoldier.h"
 #include "combat/ParryTuning.h"
@@ -238,6 +239,10 @@ private:
 	SkillTuning skillTuning_;
 	PlayerSkills skills_;
 	FinalFrameShow finalShow_;
+	// 核を砕いた瞬間の合体攻撃
+	UnionStrike union_;
+	/** @brief 合体攻撃を進める。核が砕けていたら始める。ボスとお供を更新した後、見た目を決める前に呼ぶ */
+	void UpdateUnion(float realDt);
 	// 敵の攻撃に付くエフェクト（アリーナと共通の部品）
 	EnemyAttackFx attackFx_;
 	// 前フレームに縛れたか・縛っていたか。間に合わなかったかを見る

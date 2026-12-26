@@ -182,6 +182,11 @@ public:
 	/** @brief ImGui「戦闘」の中に出すボスの項目 */
 	void DrawImGui();
 
+	/** @brief 核が砕けた合図。1回読んだら消える */
+	bool ConsumeCoreBreak();
+	/** @brief 核が弾ける光と手応えを出す。合体攻撃があるときは、斬った瞬間にシーンが呼ぶ */
+	void PlayCoreBreak();
+
 	/** @brief ボスの見せ場（登場・フェーズ移行・撃破）の最中か。時計とカメラはその間ボス側が持つ */
 	bool IsCinematicPlaying() const { return defeatPhase_ != DefeatPhase::None || showcase_.IsPlaying(); }
 	Boss& GetBoss() { return boss_; }
@@ -264,6 +269,7 @@ private:
 	// 今の段階に入ってからの実時間の秒
 	float defeatTimer_ = 0.0f;
 	bool cinematicStarted_ = false;
+	bool coreBroken_ = false;
 	BossShowcase showcase_;
 	// 砕けたあと、体を隠した（HUD も消す）
 	bool bodyHidden_ = false;
