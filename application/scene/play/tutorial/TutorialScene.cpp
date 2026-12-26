@@ -982,6 +982,27 @@ void TutorialScene::UpdateFollowCamera(float dt)
 		focus = { true, roomCenter, false };
 	}
 	cameraController_.SetFocus(focus);
+	cameraController_.ClearThreats();
+	const auto threat = [&](const auto& enemy)
+	{
+		if (enemy.IsAlive())
+		{
+			cameraController_.AddThreat(enemy.GetPosition());
+		}
+	};
+	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	{
+		threat(soldiers_.GetSoldier(i));
+	}
+	for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
+	{
+		threat(rushers_.GetRusher(i));
+	}
+	// 出口は背が高いので、寄らない
+	if (rift_.IsVisible())
+	{
+		cameraController_.HoldZoom();
+	}
 	// 出口は背が高いので、低い所から見上げて、上の指示の文に重ねない
 	const float realDt = KCE::RealClock().GetDeltaTime();
 	riftView_ += ((rift_.IsVisible() ? 1.0f : 0.0f) - riftView_) * (1.0f - std::exp(-kRiftViewSharpness * realDt));

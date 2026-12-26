@@ -116,5 +116,13 @@ FollowCameraTuning::FollowCameraTuning()
 	Register("focusShiftRatio", &focusShiftRatio);
 	Register("focusShiftMax", &focusShiftMax);
 	Register("bossDistanceScale", &bossDistanceScale);
+	Register("nearDistanceScale", &nearDistanceScale);
+	Register("farDistanceScale", &farDistanceScale);
+	Register("crowdRange", &crowdRange);
+	Register("crowdCount", &crowdCount);
+	Register("threatScreenEdge", &threatScreenEdge);
+	Register("zoomInSharpness", &zoomInSharpness);
+	Register("zoomOutSharpness", &zoomOutSharpness);
+	Register("zoomMaxPerSec", &zoomMaxPerSec);
 	Register("focusBlendSharpness", &focusBlendSharpness);
 }

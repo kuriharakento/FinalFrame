@@ -4,6 +4,9 @@
 #include "gameobject/base/GameObject.h"
 #include "manager/graphics/ModelManager.h"
 
+// 敵の体の輪郭線。暗い床に体が溶けないように引く。色と太さは MyGame で決める
+inline constexpr float kEnemyOutlineStrength = 1.0f;
+
 /**
  * @brief 立方体を Resources/models/<path> のモデルに差し替える。読めなければ立方体のまま。
  * @param object 差し替える相手
@@ -35,6 +38,15 @@ inline constexpr EnemyPoses kShooterEnemyPoses = { "enemy/noise_shooter", "enemy
 /** @brief ボスの技ごとのポーズ。体は enemy/boss_<名前>、口は enemy/boss_maw_<名前>、固まった体は enemy/boss_<名前>_hard */
 inline constexpr const char* kBossPoseNames[] = { "rush", "slam", "combo", "wave", "strike" };
 
+/** @brief 明るい輪郭線を付ける。モデルを差し替えると素材が作り直されるので、そのたびに呼ぶ */
+inline void ApplyEnemyOutline(KCE::GameObject& object)
+{
+	if (auto* renderable = object.GetRenderable3d())
+	{
+		renderable->SetOutlineStrength(kEnemyOutlineStrength);
+	}
+}
+
 /**
  * @brief 違うモデルのときだけ差し替える。色はモデル側が持つので引き継ぐ。
  * @param object 差し替える相手
@@ -56,6 +68,11 @@ inline void SwapEnemyPose(KCE::GameObject& object, const char* path)
 	const auto color = object.GetColor();
 	object.SetModel(name);
 	object.SetColor(color);
+	// ボスは見た目を別に作ってあるので、雑魚だけ
+	if (name.rfind("enemy/boss", 0) != 0)
+	{
+		ApplyEnemyOutline(object);
+	}
 }
 
 /**
@@ -69,6 +86,10 @@ inline void SwapEnemyPose(KCE::GameObject& object, const char* path)
 inline void ApplyEnemyModel(KCE::GameObject& object, const std::string& name)
 {
 	ApplyModel(object, "enemy/" + name);
+	if (name != "boss" && name != "boss_maw")
+	{
+		ApplyEnemyOutline(object);
+	}
 	// 戦闘中に読み込みが走らないよう、ポーズも先に読んでおく
 	if (name == "boss" || name == "boss_maw")
 	{
