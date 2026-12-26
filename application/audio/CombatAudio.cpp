@@ -8,7 +8,6 @@
 
 namespace
 {
-/** @brief 当たるまでの秒が、合図の区間（窓の始まり〜当たる瞬間）に入っているか */
 /** @brief 振りの音の大きさと高さ（半音） */
 struct SwingVoice
 {
@@ -20,6 +19,7 @@ constexpr SwingVoice kFirstSwing = { 0.7f, 2.5f };
 constexpr SwingVoice kSecondSwing = { 1.0f, -1.0f };
 constexpr SwingVoice kHeavySwing = { 1.0f, -2.5f };
 
+/** @brief 当たるまでの秒が、合図の区間（窓の始まり〜当たる瞬間）に入っているか */
 bool IsInCueWindow(float timeToHit, float cueLeadSec)
 {
 	return timeToHit > 0.0f && timeToHit <= cueLeadSec;
