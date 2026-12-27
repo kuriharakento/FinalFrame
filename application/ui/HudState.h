@@ -178,6 +178,9 @@ struct HudFrame
 	bool defendCueWaiting = false;
 	// 演出中で HUD を隠している。明けたら滑り込みからやり直す
 	bool hidden = false;
+	// 体力が尽きた。指示や技の表示は消して、暗くする
+	bool defeated = false;
+	float defeat01 = 0.0f;
 	// ボスが崩れている。斬り始めるまでに途切れないように、連撃の残り時間を止める
 	bool keepCombo = false;
 	// 決着がついた。見せ場の飾りだけ残して、もう出さない

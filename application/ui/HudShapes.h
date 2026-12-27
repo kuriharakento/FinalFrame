@@ -53,6 +53,13 @@ public:
 	/** @brief 多角形の外側へ、薄くなる光をにじませる */
 	void Glow(const KCE::Vector2* points, int count, const KCE::Vector4& color, float width);
 
+	/**
+	 * @brief 画面全体を、中央から端へなめらかに色が変わる幕で覆う。被弾の赤い縁と暗転に使う。
+	 * @param center 中央の色（透明度も）
+	 * @param edge 端の色
+	 */
+	void Shade(const KCE::Vector4& center, const KCE::Vector4& edge);
+
 	/** @brief 太さのある線 */
 	void Line(const KCE::Vector2& a, const KCE::Vector2& b, float width, const KCE::Vector4& color);
 

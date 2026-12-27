@@ -236,6 +236,18 @@ constexpr char kParryEasyPath[] = "json/arena/parry_easy.json";
 constexpr char kPlayerModelPath[] = "json/arena/player_model.json";
 constexpr char kParryHitPath[] = "json/arena/hit/parry.json";
 constexpr char kParryEarlyHitPath[] = "json/arena/hit/parry_early.json";
+// 負けの演出。膝をつく光を出す秒、光の大きさ、お供が駆け寄る速さ（m/s）と自機の横に空ける距離（m）
+constexpr float kDefeatKneelSec = 0.85f;
+constexpr float kDefeatBurstSize = 1.3f;
+constexpr float kDefeatCompanionSpeed = 4.0f;
+constexpr float kDefeatCompanionGap = 1.5f;
+// 倒れる所を見るカメラ: 寄る秒、自機からの後ろと上の距離（m）
+constexpr float kDefeatCameraSec = 0.9f;
+constexpr float kDefeatCameraBack = 2.8f;
+constexpr float kDefeatCameraHeight = 4.4f;
+// 手前の敵をよけるカメラ: この距離（m）より近い敵がいたら、この角度（ラジアン）だけ回る
+constexpr float kDefeatOccluderRange = 3.0f;
+constexpr float kDefeatOrbit = 1.1f;
 // 敵の攻撃の合図の調整値
 constexpr char kAttackCuePath[] = "json/arena/attack_cue.json";
 // 戦闘中の床の線の明るさ。攻撃の範囲と混ざらないように下げる
@@ -475,6 +487,7 @@ void ArenaScene::Initialize()
 	}
 	flowTuning_.Load(kWavesPath);
 	flow_.Start(&flowTuning_);
+	defeat_.Reset();
 	cinematics_.Initialize(sceneManager_);
 	passage_.Initialize(sceneManager_);
 	if (passage_.IsArriving())
@@ -674,6 +687,12 @@ void ArenaScene::CommonUpdate()
 		UpdateBossIntro();
 		return;
 	}
+	// 負けが決まったら、戦闘と操作は止めて、倒れる所だけ進める
+	if (defeat_.IsActive())
+	{
+		UpdateDefeat();
+		return;
+	}
 	const float dt = player_->GetDeltaTime();
 	cinematics_.Update();
 	if (!sandbox_)
@@ -725,11 +744,15 @@ void ArenaScene::CommonUpdate()
 	ProcessJustDodge();
 	ProcessPlayerAttackHits();
 	ProcessEnemyAttackHits();
-	ProcessReflectedBolts();
+	// 体力が尽きた後は、跳ね返した弾やお供で敵を倒さない
+	if (!defeat_.IsActive())
+	{
+		ProcessReflectedBolts();
+	}
 	// パリィで崩れた攻撃を途切れさせるので、判定が全部済んでから見る
 	attackFx_.Update(success_.GetHushSec());
 	// 必殺で止まっている間は、お供も止める
-	if (skills_.GetPhase() != PlayerSkills::Phase::Final)
+	if (skills_.GetPhase() != PlayerSkills::Phase::Final && !defeat_.IsActive())
 	{
 		UpdateCompanion(dt);
 	}
@@ -1065,6 +1088,126 @@ void ArenaScene::UpdateFlow(float dt)
 		break;
 	case ArenaFlowEvent::Type::None:
 		break;
+	}
+}
+
+void ArenaScene::StartDefeat()
+{
+	if (defeat_.IsActive())
+	{
+		return;
+	}
+	defeat_.Start();
+	justDodge_.Reset();
+	success_.Reset();
+	union_.Stop();
+	finalShow_.Stop();
+	telegraph_.Clear();
+	defendCue_ = DefendCue::None;
+	assistSlowing_ = false;
+	KCE::TimeManager::GetInstance().SetTimeScale(GameClockNames::kEnemy, 0.0f);
+	companion_.PlayEmote(CompanionEmote::Surprise);
+
+	// 手前にいるいちばん近い敵が自機を隠すので、その敵が横へ逃げる向きにカメラを回す
+	defeatOrbit_ = 0.0f;
+	if (!camera_ || !player_)
+	{
+		return;
+	}
+	const Vector3 position = player_->GetPosition();
+	const float viewYaw = camera_->GetRotate().y;
+	float nearest = kDefeatOccluderRange;
+	const auto check = [&](const auto& enemy)
+	{
+		const Vector3 to = enemy.GetPosition() - position;
+		const float distance = std::sqrt(to.x * to.x + to.z * to.z);
+		const float angle = std::remainder(std::atan2(to.x, to.z) - viewYaw, kTwoPi);
+		if (enemy.IsAlive() && distance < nearest && std::abs(angle) > kTwoPi * 0.25f)
+		{
+			nearest = distance;
+			defeatOrbit_ = angle > 0.0f ? kDefeatOrbit : -kDefeatOrbit;
+		}
+	};
+	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	{
+		check(soldiers_.GetSoldier(i));
+	}
+	for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
+	{
+		check(rushers_.GetRusher(i));
+	}
+}
+
+void ArenaScene::UpdateDefeat()
+{
+	KCE::GameInput* input = KCE::GameInput::GetInstance();
+	const float realDt = KCE::RealClock().GetDeltaTime();
+	const float before = defeat_.GetElapsed();
+	const bool skip = input->IsTriggered(KCE::GameAction::Primary) || input->IsTriggered(KCE::GameAction::Attack) || input->IsTriggered(KCE::GameAction::Dodge);
+	const bool done = defeat_.Update(realDt, flowTuning_.defeatDelaySec, skip);
+	const float elapsed = defeat_.GetElapsed();
+	// 相打ちで敵が全部倒れていたら、倒れる動きだけは最後まで見せる。生きている敵がいれば全部止める
+	const bool allDown = soldiers_.GetAliveCount() + rushers_.GetAliveCount() + shooters_.GetAliveCount() == 0 && !boss_.GetBoss().IsAlive();
+	KCE::TimeManager::GetInstance().SetTimeScale(GameClockNames::kEnemy, allDown && elapsed >= DefeatShow::kStopSec ? 1.0f : 0.0f);
+	if (allDown)
+	{
+		soldiers_.Update(player_->GetPosition());
+		rushers_.Update(player_->GetPosition());
+		shooters_.Update(player_->GetPosition());
+	}
+
+	// 止めの間は押されたまま固まって、そのあと足を止める
+	Vector3 position = player_->GetPosition();
+	physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+	if (elapsed >= DefeatShow::kStopSec)
+	{
+		physics_->SetExternalVelocity({ 0.0f, 0.0f, 0.0f });
+	}
+	// 信号が切れる光は、崩れ始めと、膝をつく所で出す
+	const Vector3 chest = { position.x, position.y, position.z };
+	if ((before < DefeatShow::kStopSec && elapsed >= DefeatShow::kStopSec) || (before < kDefeatKneelSec && elapsed >= kDefeatKneelSec))
+	{
+		hitPlayer_.Burst(chest, kDefeatBurstSize, CyberBurst::Tone::Hit);
+	}
+	// お供は駆け寄る。倒れた自機に重ならないように、画面で見て横に付く
+	const Vector3 companion = companion_.GetPosition();
+	const float viewYaw = (camera_ ? camera_->GetRotate().y : playerYaw_);
+	const Vector3 right = { std::cos(viewYaw), 0.0f, -std::sin(viewYaw) };
+	const float side = (companion.x - position.x) * right.x + (companion.z - position.z) * right.z < 0.0f ? -1.0f : 1.0f;
+	const Vector3 to = { position.x + right.x * side * kDefeatCompanionGap - companion.x, 0.0f, position.z + right.z * side * kDefeatCompanionGap - companion.z };
+	const float distance = to.Length();
+	if (elapsed >= DefeatShow::kStopSec && distance > kInputEpsilon)
+	{
+		const float step = (std::min)(kDefeatCompanionSpeed * realDt, distance);
+		companion_.SetPosition(companion + to * (step / distance));
+	}
+	companion_.UpdateRealTime(realDt);
+
+	UpdateFollowCamera(realDt);
+	// 敵の体に隠れないように、倒れる自機へ寄って上から見下ろす
+	if (camera_)
+	{
+		const float t = std::clamp((elapsed - DefeatShow::kStopSec) / kDefeatCameraSec, 0.0f, 1.0f);
+		const float w = t * t * (3.0f - 2.0f * t);
+		const Vector3 rotate = camera_->GetRotate();
+		const Vector3 from = camera_->GetTranslate();
+		const float yaw = rotate.y + defeatOrbit_ * w;
+		const Vector3 to = { position.x - std::sin(yaw) * kDefeatCameraBack, position.y + kDefeatCameraHeight, position.z - std::cos(yaw) * kDefeatCameraBack };
+		const float pitch = std::atan2(kDefeatCameraHeight, kDefeatCameraBack);
+		camera_->SetTranslate(from + (to - from) * w);
+		camera_->SetRotate({ rotate.x + (pitch - rotate.x) * w, yaw, rotate.z });
+	}
+	UpdateWorldLook();
+	hitPlayer_.Update();
+	// 止めの間は、当たった姿勢のまま
+	if (elapsed >= DefeatShow::kStopSec)
+	{
+		playerModel_.PoseDefeat(elapsed - DefeatShow::kStopSec);
+	}
+	UpdateHud();
+	if (done)
+	{
+		OpenResult(false);
 	}
 }
 
@@ -1713,7 +1856,8 @@ void ArenaScene::ProcessEnemyAttackHits()
 	// 1件ぶんの被弾。回避の無敵中は当たらない（ジャスト回避の判定は ProcessJustDodge が先に済ませている）
 	const auto applyHit = [this](KCE::GameObject* attacker, const Vector3& direction, int damage, const std::string& profileName, float intensity)
 	{
-		if (dodge_.IsInvincible() || skills_.IsBusy() || finalShow_.IsActive() || union_.IsActive())
+		// ボスを倒した後は当たらない（相打ちは勝ちにする）
+		if (dodge_.IsInvincible() || skills_.IsBusy() || finalShow_.IsActive() || union_.IsActive() || (!sandbox_ && boss_.GetBoss().IsDefeated()))
 		{
 			return;
 		}
@@ -1759,9 +1903,13 @@ void ArenaScene::ProcessEnemyAttackHits()
 
 		if (playerStatus_->GetHp() <= 0 && !playerDownLogged_)
 		{
-			// 今回は倒れる処理は作らない。ログと画面（ImGui・頭上のバー）で分かるようにするだけ
 			playerDownLogged_ = true;
 			KCE::Logger::Log("ArenaScene: プレイヤーの HP が 0 になった（H キーで全回復）\n", KCE::Logger::LogLevel::Warning);
+		}
+		// 確認用のアリーナは倒れない（H で戻せる）
+		if (playerStatus_->GetHp() <= 0 && !sandbox_)
+		{
+			StartDefeat();
 		}
 	};
 
@@ -2485,6 +2633,12 @@ void ArenaScene::UpdateDefendAssist()
 		consider(parryable, boss_.GetBoss().GetTimeToPlayer(timeToActive), reachable ? p : a, reachable ? p : b, radius);
 	}
 	const bool canAct = !dodge_.IsBusy() && !parry_.IsBusy() && !skills_.IsBusy();
+	// 負けた後は、指示もスローの切り替えもしない
+	if (defeat_.IsActive())
+	{
+		defendCue_ = DefendCue::None;
+		return;
+	}
 	defendCue_ = !canAct ? DefendCue::None : red ? DefendCue::Dodge : gold ? DefendCue::Parry : DefendCue::None;
 	// 初めて赤が来たときに、意味を一度だけ教える
 	if (red && !taughtRed_)
@@ -3223,7 +3377,11 @@ void ArenaScene::Draw3D()
 {
 	// 攻撃エディタのプレビューも面を並べるので、いちばん先に空にする
 	attackCue_.BeginDraw();
-	attackFx_.BuildSurfaces();
+	// 負けた後は、敵の予告も攻撃の形も出さない
+	if (!defeat_.IsActive())
+	{
+		attackFx_.BuildSurfaces();
+	}
 	union_.BuildSurfaces();
 	DrawArenaLines();
 	entrance_.DrawLines();
@@ -3233,10 +3391,13 @@ void ArenaScene::Draw3D()
 	{
 		DrawCombatLines();
 	}
-	DrawAttackCues();
-	DrawComboBranchLines();
-	DrawJustDodgeLines();
-	DrawParryLines();
+	if (!defeat_.IsActive())
+	{
+		DrawAttackCues();
+		DrawComboBranchLines();
+		DrawJustDodgeLines();
+		DrawParryLines();
+	}
 	if (!finalShow_.IsHudHidden())
 	{
 		companion_.DrawLines();
@@ -3244,6 +3405,7 @@ void ArenaScene::Draw3D()
 	soldiers_.DrawShields();
 	skills_.DrawLines();
 	playerModel_.DrawSlashTrail();
+	playerModel_.DrawDamageLines();
 	hitPlayer_.Draw3D();
 }
 
@@ -3803,6 +3965,8 @@ void ArenaScene::UpdateHud()
 	frame.defendCue = easyMode_ || needHelp ? defendCue_ : DefendCue::None;
 	frame.defendCueCompact = !needHelp && parryCount_ + justDodgeCount_ >= kDefendCueLearnedCount;
 	frame.hidden = cinematics_.IsBusy();
+	frame.defeat01 = defeat_.GetDark01();
+	frame.defeated = defeat_.IsActive();
 	frame.keepCombo = boss_.GetBoss().IsCollapsed();
 	// とどめから結果画面までは、合間にも出さない
 	bossDefeated_ = !sandbox_ && (bossDefeated_ || boss_.GetBoss().IsDefeated());

@@ -33,6 +33,42 @@ constexpr float kTrailStepSpread[] = { 0.45f, 1.0f, 2.1f };
 constexpr float kTrailStepGlow[] = { 0.65f, 0.9f, 1.25f };
 // 締めの溜め: 剣へ集まる線の本数、届く距離（m）、線の長さ（距離に対する比）、集まり直す回数
 constexpr int kChargeLines = 40;
+// 横からの当たりとみなす割合。これより正面寄りは、ひねる向きを交互にする
+constexpr float kSideHit = 0.35f;
+// のけぞりの角度に対する、ひねりと肩落ちの割合。ひざの沈み（高さの割合）
+constexpr float kTwistRatio = 1.1f;
+constexpr float kShoulderRatio = 0.65f;
+constexpr float kKneeDip = 0.2f;
+// 足の滑った跡: 本数、幅、長さ、床からの高さ（m）
+constexpr int kSkidLines = 7;
+constexpr float kSkidWidth = 0.7f;
+constexpr float kSkidLength = 1.5f;
+constexpr float kSkidHeight = 0.05f;
+// 負けの動き: クリップ名、流す速さ、止める秒、切り替え秒
+constexpr const char* kDeathClip = "death";
+constexpr float kDeathSpeed = 1.7f;
+constexpr float kDeathEndSec = 2.35f;
+constexpr float kDeathFadeSec = 0.12f;
+// 乱れ: 1秒の回数、起きる割合、横のずれ（m）、光り方
+constexpr float kGlitchHz = 18.0f;
+constexpr float kGlitchChance = 0.3f;
+constexpr float kGlitchShift = 0.35f;
+constexpr float kGlitchBright = 2.6f;
+// 力が抜けて暗くなる秒と、残る明るさ、青みの倍率
+constexpr float kPowerDownSec = 1.3f;
+constexpr float kDeadBrightness = 0.2f;
+constexpr float kDeadBlue = 1.3f;
+// 切れ端: 数、1秒の回数、散る幅・体の高さ・上がる高さ・半分の長さ（m）、薄れ始める秒
+constexpr int kShreds = 70;
+constexpr float kShredRate = 1.6f;
+constexpr float kShredSpread = 0.8f;
+constexpr float kShredBody = 1.2f;
+constexpr float kShredRise = 0.9f;
+constexpr float kShredLength = 0.28f;
+// 1本を太く見せるために重ねる本数と間隔（m）
+constexpr int kShredLayers = 3;
+constexpr float kShredThickness = 0.012f;
+constexpr float kShredFadeSec = 1.0f;
 constexpr float kChargeReach = 1.5f;
 constexpr float kChargeStreak = 0.4f;
 constexpr float kChargePulses = 2.0f;
@@ -553,6 +589,13 @@ void PlayerModel::PlayHit(const KCE::Vector3& pushDirection, float playerYaw, co
 	const float right = pushDirection.x * std::cos(playerYaw) - pushDirection.z * std::sin(playerYaw);
 	leanPitch_ = hurt.lean * forward;
 	leanRoll_ = -hurt.lean * right;
+	// 前後の傾きは後ろのカメラからは奥行きになって見えないので、肩を落として体をねじる
+	const float facing = std::abs(forward);
+	const float side = std::abs(right) > kSideHit ? (right > 0.0f ? 1.0f : -1.0f) : twistSide_;
+	twistSide_ = -twistSide_;
+	leanYaw_ = side * hurt.lean * kTwistRatio * facing;
+	leanRoll_ -= side * hurt.lean * kShoulderRatio * facing;
+	slideDirection_ = pushDirection;
 }
 
 void PlayerModel::PlaySkill(float sec)
@@ -741,13 +784,90 @@ void PlayerModel::ApplyLean()
 	// 出だしは一気に傾いて、なめらかに戻る
 	const float rest = leanSec_ > 0.0f ? leanRemaining_ / leanSec_ : 0.0f;
 	const float k = rest * rest * (3.0f - 2.0f * rest);
-	model_->SetRotation({ leanPitch_ * k, 0.0f, leanRoll_ * k });
+	model_->SetRotation({ leanPitch_ * k, leanYaw_ * k, leanRoll_ * k });
 	if (k > 0.0f)
 	{
 		// 親の縦横比が違うまま子を傾けると体が歪むので、傾けている間は親を等倍にする
 		player_->SetScale({ 1.0f, 1.0f, 1.0f });
 		model_->SetPosition({ 0.0f, -feetOffset_, 0.0f });
-		model_->SetScale({ tuning_.modelScale, tuning_.modelScale, tuning_.modelScale });
+		// 当たった衝撃で、一瞬ひざが沈む
+		const float dip = 1.0f - kKneeDip * k * k;
+		model_->SetScale({ tuning_.modelScale, tuning_.modelScale * dip, tuning_.modelScale });
+	}
+}
+
+void PlayerModel::PoseDefeat(float elapsedSec)
+{
+	if (!renderer_)
+	{
+		return;
+	}
+	defeatSec_ = elapsedSec;
+	hitRemaining_ = 0.0f;
+	leanRemaining_ = 0.0f;
+	player_->SetScale({ 1.0f, 1.0f, 1.0f });
+	ApplyVisibility();
+	ApplyTransform();
+	model_->SetRotation({ 0.0f, 0.0f, 0.0f });
+	UpdatePhased(Motion::Defeat, kDeathClip, 0, 0, (std::min)(elapsedSec * kDeathSpeed, kDeathEndSec), kDeathFadeSec);
+
+	// 信号が切れる: ときどき横にずれて、ちらつきながら暗くなる
+	const int tick = static_cast<int>(elapsedSec * kGlitchHz);
+	const bool glitch = Hash01(tick * 7 + 3) < kGlitchChance;
+	const float shift = glitch ? (Hash01(tick * 7 + 4) - 0.5f) * kGlitchShift : 0.0f;
+	model_->SetPosition({ shift, -feetOffset_, 0.0f });
+	const float power = 1.0f - (1.0f - kDeadBrightness) * std::clamp(elapsedSec / kPowerDownSec, 0.0f, 1.0f);
+	const float light = power * (glitch ? kGlitchBright : 1.0f);
+	const KCE::Vector4 color = { light, light, light * kDeadBlue, 1.0f };
+	renderer_->SetColor(color);
+	if (gear_)
+	{
+		gear_->SetColor(color);
+	}
+}
+
+void PlayerModel::DrawDamageLines() const
+{
+	if (!renderer_)
+	{
+		return;
+	}
+	KCE::LineManager* lines = KCE::LineManager::GetInstance();
+	const Vector3 center = player_->GetPosition();
+	const float floor = center.y - feetOffset_ + kSkidHeight;
+	if (leanRemaining_ > 0.0f)
+	{
+		// 足元に、滑ってきた跡を引く
+		const float rest = leanRemaining_ / leanSec_;
+		const Vector3 across = { slideDirection_.z, 0.0f, -slideDirection_.x };
+		for (int i = 0; i < kSkidLines; ++i)
+		{
+			const float offset = (static_cast<float>(i) / static_cast<float>(kSkidLines - 1) - 0.5f) * kSkidWidth;
+			const float length = kSkidLength * rest * (0.5f + Hash01(i * 3 + 1));
+			const Vector3 start = { center.x + across.x * offset, floor, center.z + across.z * offset };
+			lines->DrawLine(start, start - slideDirection_ * length, { kChargeColor.x * rest, kChargeColor.y * rest, kChargeColor.z * rest, 1.0f });
+		}
+	}
+	if (defeatSec_ < 0.0f)
+	{
+		return;
+	}
+	// 欠けた体が、横長の切れ端になって上へ抜けていく
+	const float fade = 1.0f - std::clamp((defeatSec_ - kShredFadeSec) / kShredFadeSec, 0.0f, 0.7f);
+	for (int i = 0; i < kShreds; ++i)
+	{
+		const float life = defeatSec_ * kShredRate + Hash01(i * 5 + 1);
+		const float phase = life - std::floor(life);
+		const int seed = i * 5 + static_cast<int>(life) * 97;
+		const Vector3 at = { center.x + (Hash01(seed + 2) - 0.5f) * kShredSpread, floor + Hash01(seed + 3) * kShredBody + phase * kShredRise, center.z + (Hash01(seed + 4) - 0.5f) * kShredSpread };
+		const float half = kShredLength * (1.0f - phase) * (0.3f + Hash01(seed + 5));
+		const KCE::Vector3& base = i % 4 == 0 ? kTrailSplitColor : kChargeColor;
+		const float light = fade * (1.0f - phase);
+		for (int layer = 0; layer < kShredLayers; ++layer)
+		{
+			const float y = at.y + static_cast<float>(layer) * kShredThickness;
+			lines->DrawLine({ at.x - half, y, at.z }, { at.x + half, y, at.z }, { base.x * light, base.y * light, base.z * light, 1.0f });
+		}
 	}
 }
 

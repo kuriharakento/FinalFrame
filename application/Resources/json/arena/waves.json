@@ -2,7 +2,7 @@
   "introSec": 1.2,
   "intervalSec": 1.4,
   "clearDelaySec": 1.0,
-  "defeatDelaySec": 1.2,
+  "defeatDelaySec": 1.8,
   "healBetweenWaves": 25,
   "wave1Soldiers": 3,
   "wave1Rushers": 0,

@@ -29,7 +29,7 @@ public:
 	float intervalSec = 1.4f;
 	// ボス撃破 / 体力0 から結果を出すまで
 	float clearDelaySec = 3.0f;
-	float defeatDelaySec = 1.2f;
+	float defeatDelaySec = 1.8f;
 	// ウェーブの合間に戻る体力
 	int healBetweenWaves = 25;
 	// 雑魚の何体に1体が盾を持つか（0 で無し）

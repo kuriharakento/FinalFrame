@@ -81,9 +81,10 @@ constexpr float kSlideInDistance = 520.0f;
 // 被弾の揺れ幅（px）と速さ、画面端の赤みの太さと濃さ
 constexpr float kShakePixels = 14.0f;
 constexpr float kShakeHz = 28.0f;
-constexpr float kEdgeWidth = 36.0f;
-constexpr float kEdgeAlpha = 0.45f;
-constexpr int kEdgeSteps = 4;
+constexpr float kEdgeAlpha = 0.6f;
+// 負けの暗さ: 中央と端の濃さ
+constexpr float kDefeatCenterAlpha = 0.3f;
+constexpr float kDefeatEdgeAlpha = 0.92f;
 // ボスの見せ場: 上下の帯の高さ、見出しの帯の位置と大きさ
 constexpr float kLetterboxHeight = 120.0f;
 constexpr float kTitleBandY = 700.0f;
@@ -308,6 +309,12 @@ void GameHud::Update(const HudFrame& frame)
 		SubmitFinal(frame.finalShow);
 		return;
 	}
+	if (frame.defeated)
+	{
+		bond_.Reset();
+		SubmitDefeat(frame);
+		return;
+	}
 	SubmitDamageEdge();
 	// 開始直後は、体力まわりを左から滑り込ませる。被弾したら揺らす
 	const float enter = EaseOut(enterTime_ / kSlideInSec);
@@ -361,6 +368,14 @@ void GameHud::SubmitWipe()
 	canvas_.Rect(0.0f, 0.0f, HudCanvas::kScreenWidth, HudCanvas::kScreenHeight, ColorOf(tuning_.ink, 1.0f - EaseOut(time_ / kWipeSec)));
 }
 
+void GameHud::SubmitDefeat(const HudFrame& frame)
+{
+	canvas_.SetOffset(0.0f, 0.0f);
+	const float dark = frame.defeat01;
+	canvas_.Shapes().Shade(ColorOf(tuning_.ink, kDefeatCenterAlpha * dark), ColorOf(tuning_.ink, kDefeatEdgeAlpha * dark));
+	SubmitDamageEdge();
+}
+
 void GameHud::SubmitDamageEdge()
 {
 	const float hurt = tuning_.hitFlashSec > 0.0f ? playerFlash_ / tuning_.hitFlashSec : 0.0f;
@@ -368,16 +383,8 @@ void GameHud::SubmitDamageEdge()
 	{
 		return;
 	}
-	// 内側ほど薄い帯を重ねて、ぼかしたように見せる
-	for (int i = 1; i <= kEdgeSteps; ++i)
-	{
-		const float width = kEdgeWidth * static_cast<float>(i);
-		const Vector4 color = ColorOf(tuning_.danger, kEdgeAlpha * hurt / static_cast<float>(kEdgeSteps));
-		canvas_.Rect(0.0f, 0.0f, HudCanvas::kScreenWidth, width, color);
-		canvas_.Rect(0.0f, HudCanvas::kScreenHeight - width, HudCanvas::kScreenWidth, width, color);
-		canvas_.Rect(0.0f, width, width, HudCanvas::kScreenHeight - width * 2.0f, color);
-		canvas_.Rect(HudCanvas::kScreenWidth - width, width, width, HudCanvas::kScreenHeight - width * 2.0f, color);
-	}
+	// 中央は空けて、端へ行くほど濃くする
+	canvas_.Shapes().Shade(ColorOf(tuning_.danger, 0.0f), ColorOf(tuning_.danger, kEdgeAlpha * hurt));
 }
 
 void GameHud::SubmitCinematic(const HudCinematicState& cinematic)

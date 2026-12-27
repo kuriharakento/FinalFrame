@@ -10,6 +10,7 @@
 #include "DirectXTex/d3dx12.h"
 #include "base/DirectXCommon.h"
 #include "base/Logger.h"
+#include "graphics/2d/Sprite.h"
 #include "HudGlyphs.h"
 #include "graphics/RenderFormats.h"
 
@@ -24,6 +25,11 @@ constexpr float kHalf = 0.5f;
 constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
 // 縁のぼかし（px）。画面が仮想画面より小さくても1画素ぶんは残る
 constexpr float kFeather = 1.6f;
+// 画面全体の幕: 升目の数と、色が変わり始める・終わる距離（中央 0、左右の端の真ん中が 1）
+constexpr int kShadeColumns = 32;
+constexpr int kShadeRows = 18;
+constexpr float kShadeInner = 0.55f;
+constexpr float kShadeOuter = 1.35f;
 // とがった角で、縁が遠くまで伸びすぎないようにする
 constexpr float kMaxMiter = 2.5f;
 constexpr float kMinLength = 1e-3f;
@@ -275,6 +281,34 @@ void HudShapeBatch::Band(const Vector2& center, float innerRadius, float outerRa
 		const Vertex b1 = { Around(center, outerRadius, b), outerColor };
 		Triangle(a0, b0, a1);
 		Triangle(a1, b0, b1);
+	}
+}
+
+void HudShapeBatch::Shade(const Vector4& center, const Vector4& edge)
+{
+	if (!mapped_ || (center.w <= 0.0f && edge.w <= 0.0f))
+	{
+		return;
+	}
+	// 升目の角ごとに濃さを出すので、段や角の筋が出ない
+	const auto at = [&](int column, int row)
+	{
+		const float u = static_cast<float>(column) / static_cast<float>(kShadeColumns);
+		const float v = static_cast<float>(row) / static_cast<float>(kShadeRows);
+		const float x = u * 2.0f - 1.0f;
+		const float y = v * 2.0f - 1.0f;
+		const float t = std::clamp((std::sqrt(x * x + y * y) - kShadeInner) / (kShadeOuter - kShadeInner), 0.0f, 1.0f);
+		const float k = t * t * (3.0f - 2.0f * t);
+		const Vector4 color = { center.x + (edge.x - center.x) * k, center.y + (edge.y - center.y) * k, center.z + (edge.z - center.z) * k, center.w + (edge.w - center.w) * k };
+		return Vertex{ { u * KCE::Sprite::kCoordinateWidth, v * KCE::Sprite::kCoordinateHeight }, color };
+	};
+	for (int row = 0; row < kShadeRows; ++row)
+	{
+		for (int column = 0; column < kShadeColumns; ++column)
+		{
+			Triangle(at(column, row), at(column + 1, row), at(column, row + 1));
+			Triangle(at(column, row + 1), at(column + 1, row), at(column + 1, row + 1));
+		}
 	}
 }
 
