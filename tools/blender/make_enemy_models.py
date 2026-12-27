@@ -54,6 +54,110 @@ def spike(parts, start, end, radius, color, sides=4):
     parts.append((bm, color))
 
 
+# 色を面ごとに持つ部品の印。面の material_index をそのまま色にする
+PER_FACE = -1
+# 断面の角を落とす割合
+CHAMFER = 0.42
+
+
+def closed(parts, rings, color):
+    """輪をつないで閉じた立体にする。点が1つだけの輪は尖った先。"""
+    bm = bmesh.new()
+    loops = [[bm.verts.new(p) for p in ring] for ring in rings]
+    for a, b in zip(loops, loops[1:]):
+        count = max(len(a), len(b))
+        for i in range(count):
+            corners = [a[i % len(a)], a[(i + 1) % len(a)], b[(i + 1) % len(b)], b[i % len(b)]]
+            bm.faces.new(list(dict.fromkeys(corners)))
+    for loop in (loops[0], loops[-1]):
+        if len(loop) > 2:
+            bm.faces.new(loop)
+    bm.normal_update()
+    parts.append((bm, color))
+
+
+def loft(parts, stations, color, axis="Z"):
+    """角を落とした八角の断面を、軸に沿って積む。くびれや斜めの面はこれで作る。
+
+    stations は (軸の位置, 横の半幅, もう一方の半幅, 横のずれ, もう一方のずれ)。
+    axis が Z なら断面は XY、Y なら XZ。
+    """
+    rings = []
+    for at, hu, hv, du, dv in stations:
+        cu, cv = hu * (1 - CHAMFER), hv * (1 - CHAMFER)
+        ring = ((-cu, -hv), (cu, -hv), (hu, -cv), (hu, cv), (cu, hv), (-cu, hv), (-hu, cv), (-hu, -cv))
+        rings.append([(du + u, dv + v, at) if axis == "Z" else (du + u, at, dv + v) for u, v in ring])
+    closed(parts, rings, color)
+
+
+def horn(parts, points, radii, color, sides=5):
+    """折れ線に沿って細くなる角。半径 0 の端は尖る。"""
+    points = [Vector(p) for p in points]
+    turn = Vector((0, 0, 1)).rotation_difference(points[-1] - points[0])
+    rings = []
+    for point, radius in zip(points, radii):
+        if radius <= 0:
+            rings.append([point])
+            continue
+        angles = [math.tau * i / sides for i in range(sides)]
+        rings.append([point + turn @ Vector((math.cos(a) * radius, math.sin(a) * radius, 0)) for a in angles])
+    closed(parts, rings, color)
+
+
+def plate(parts, outline, thickness, face, edge, matrix=None, inset=0.62):
+    """YZ 平面の形を厚みのある板にする。縁は斜めに落として、別の色にできる。"""
+    middle = Vector((0, sum(y for y, _ in outline) / len(outline), sum(z for _, z in outline) / len(outline)))
+    rim = [Vector((0, y, z)) for y, z in outline]
+    sides = [[Vector((side * thickness / 2, 0, 0)) + middle + (v - middle) * inset for v in rim] for side in (-1, 1)]
+    bm = bmesh.new()
+    loops = [[bm.verts.new(v) for v in ring] for ring in (sides[0], rim, sides[1])]
+    for a, b in zip(loops, loops[1:]):
+        for i in range(len(rim)):
+            j = (i + 1) % len(rim)
+            bm.faces.new((a[i], a[j], b[j], b[i])).material_index = edge
+    for loop in (loops[0], loops[2]):
+        bm.faces.new(loop).material_index = face
+    if matrix:
+        bm.transform(matrix)
+    bm.normal_update()
+    parts.append((bm, PER_FACE))
+
+
+def unite(parts):
+    """部品を1つの立体にまとめる。重なりの中の面を消して、輪郭線が部品ごとに出ないようにする。"""
+    materials = [bpy.data.materials.new("c%d" % i) for i in range(len(PALETTE))]
+    objects = []
+    for bm, color in parts:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        if color != PER_FACE:
+            for f in bm.faces:
+                f.material_index = color
+        mesh = bpy.data.meshes.new("part")
+        for material in materials:
+            mesh.materials.append(material)
+        bm.to_mesh(mesh)
+        obj = bpy.data.objects.new("part", mesh)
+        bpy.context.scene.collection.objects.link(obj)
+        objects.append(obj)
+    others = bpy.data.collections.new("others")
+    for obj in objects[1:]:
+        others.objects.link(obj)
+    modifier = objects[0].modifiers.new("union", "BOOLEAN")
+    modifier.operation = "UNION"
+    modifier.solver = "EXACT"
+    modifier.operand_type = "COLLECTION"
+    modifier.collection = others
+    modifier.use_self = True
+    result = bmesh.new()
+    result.from_object(objects[0], bpy.context.evaluated_depsgraph_get())
+    for obj in objects:
+        bpy.data.objects.remove(obj)
+    bpy.data.collections.remove(others)
+    for material in materials:
+        bpy.data.materials.remove(material)
+    return result
+
+
 def bend(parts, start, pivot=(0, 0, 0), angle=0.0, offset=(0, 0, 0), axis="X"):
     """start 番目より後の部品をまとめて、pivot 中心に回してずらす。X の正が前倒し。"""
     pivot = Vector(pivot)
@@ -67,39 +171,58 @@ SOLDIER_POSES = {
     None: (0, (0, 0, 0), 0, 0, (0, 0)),
     "windup": (-18, (0, 0.30, -0.08), -150, -35, (-24, 22)),
     "strike": (30, (0, -0.48, -0.10), -32, 40, (36, -42)),
-    "recover": (38, (0, -0.30, -0.16), 12, 14, (26, -26)),
+    "recover": (38, (0, -0.30, -0.16), -52, 14, (26, -26)),
 }
 
 
+# 大鉈の大きさ。大きすぎると板に見える
+BLADE_SCALE = 0.88
+
+
 def noise_soldier(pose=None):
-    """ずれた板を積んだ、壊れた映像のような兵士。右腕が刃。"""
+    """逆三角の胴と、身の丈ほどの大鉈を持つ兵士。右腕が刃。"""
     lean, shift_body, blade_swing, arm_swing, legs = SOLDIER_POSES[pose]
     p = []
     for side, swing in zip((-1, 1), legs):
         start = len(p)
-        box(p, (side * 0.19, 0, -0.62), (0.18, 0.24, 0.56), DARK, taper=1.25)
-        box(p, (side * 0.20, -0.06, -0.84), (0.24, 0.38, 0.12), ARMOR)
+        x = side * 0.20
+        # 太ももから膝でくびれて、すねから足首へ広がる
+        loft(p, ((-0.60, 0.065, 0.08, x, 0.0), (-0.44, 0.10, 0.12, x * 0.95, 0.02), (-0.30, 0.12, 0.13, x * 0.8, 0.02)), DARK)
+        loft(p, ((-0.84, 0.13, 0.15, x * 1.15, -0.02), (-0.70, 0.11, 0.12, x * 1.08, -0.01), (-0.54, 0.075, 0.085, x, -0.02)), ARMOR)
+        # くさび形の足。つま先が前へ出る
+        plate(p, ((-0.34, -0.90), (-0.30, -0.84), (-0.02, -0.74), (0.16, -0.80), (0.18, -0.90)), 0.26, ARMOR, DARK,
+              Matrix.Translation((x * 1.15, 0, 0)), inset=0.80)
         # 脚は腰を支点に前後へ開く。胴のずれに半分だけ付いていく
         bend(p, start, (0, 0, -0.34), -swing, (0, shift_body[1] * 0.5, shift_body[2] * 0.3))
     torso = len(p)
-    for side in (-1, 1):
-        box(p, (side * 0.45, 0.02, 0.36), (0.22, 0.30, 0.20), ARMOR, rotate=(0, side * 18, 0))
-    # 胴。段ごとに左右へずらして、ノイズに見せる
-    for i, (shift, width) in enumerate(((0.00, 0.40), (0.08, 0.50), (-0.06, 0.60), (0.04, 0.66))):
-        z = -0.24 + i * 0.17
-        box(p, (shift, 0, z), (width, 0.34, 0.13), DARK if i % 2 == 0 else ARMOR)
-        box(p, (shift, 0, z + 0.085), (width * 0.55, 0.28, 0.035), GLOW)
-    box(p, (0.02, -0.02, 0.62), (0.34, 0.32, 0.28), DARK, taper=0.82)
-    box(p, (0.02, -0.19, 0.64), (0.28, 0.04, 0.06), GLOW)
-    spike(p, (0.14, 0.04, 0.72), (0.26, 0.14, 0.90), 0.06, ARMOR)
-    # 左腕と、右の刃
+    # 腰は細く、胸は大きく張る
+    loft(p, ((-0.40, 0.17, 0.12, 0, 0.02), (-0.28, 0.23, 0.15, 0, 0.02), (-0.14, 0.13, 0.11, 0, 0.03)), ARMOR)
+    loft(p, ((-0.18, 0.12, 0.11, 0, 0.03), (0.14, 0.34, 0.21, 0, -0.01), (0.34, 0.40, 0.19, 0, 0.02), (0.44, 0.22, 0.13, 0, 0.04)), DARK)
+    loft(p, ((0.02, 0.05, 0.04, 0, -0.17), (0.22, 0.12, 0.06, 0, -0.19), (0.30, 0.07, 0.04, 0, -0.18)), GLOW)
+    # 頭。前が低い兜と、後ろへ流れるとさか
+    loft(p, ((0.40, 0.08, 0.09, 0, 0.0), (0.52, 0.17, 0.18, 0, -0.04), (0.66, 0.15, 0.17, 0, -0.02), (0.74, 0.07, 0.09, 0, 0.02)), DARK)
+    loft(p, ((0.555, 0.14, 0.06, 0, -0.175), (0.60, 0.18, 0.07, 0, -0.185), (0.625, 0.13, 0.05, 0, -0.17)), GLOW)
+    plate(p, ((-0.14, 0.70), (0.02, 0.88), (0.42, 0.90), (0.18, 0.74), (0.12, 0.62)), 0.07, ARMOR, ARMOR)
+    # 左肩だけ大きく張り出す。右は刃の邪魔にならない小ぶり
+    loft(p, ((0.20, 0.09, 0.15, -0.46, 0.02), (0.36, 0.20, 0.23, -0.50, 0.02), (0.50, 0.15, 0.17, -0.54, 0.03), (0.66, 0.02, 0.03, -0.68, 0.04)), ARMOR)
+    loft(p, ((0.22, 0.08, 0.11, 0.44, 0.02), (0.34, 0.14, 0.17, 0.46, 0.02), (0.46, 0.06, 0.09, 0.48, 0.02)), ARMOR)
+    # 左腕。前腕が太い
     start = len(p)
-    box(p, (-0.47, -0.02, 0.06), (0.13, 0.16, 0.44), DARK, taper=1.3)
-    box(p, (-0.49, -0.04, -0.24), (0.17, 0.20, 0.17), ARMOR)
+    loft(p, ((-0.02, 0.055, 0.065, -0.52, -0.01), (0.16, 0.085, 0.095, -0.50, 0.0), (0.28, 0.07, 0.08, -0.46, 0.01)), DARK)
+    loft(p, ((-0.34, 0.08, 0.10, -0.54, -0.07), (-0.24, 0.125, 0.15, -0.54, -0.06), (0.02, 0.06, 0.07, -0.52, -0.01)), ARMOR)
     bend(p, start, (-0.47, 0, 0.30), arm_swing)
+    # 右腕と大鉈。刃は少し外へ開いて、正面からも幅が見えるようにする
     start = len(p)
-    box(p, (0.47, -0.04, 0.08), (0.14, 0.18, 0.36), DARK)
-    spike(p, (0.50, -0.06, -0.06), (0.54, -0.58, -0.46), 0.11, GLOW)
+    loft(p, ((0.0, 0.06, 0.07, 0.50, -0.03), (0.16, 0.09, 0.10, 0.48, 0.0), (0.30, 0.07, 0.08, 0.45, 0.01)), DARK)
+    loft(p, ((-0.22, 0.08, 0.09, 0.53, -0.08), (-0.08, 0.11, 0.12, 0.52, -0.06), (0.04, 0.06, 0.07, 0.50, -0.03)), ARMOR)
+    hand = Vector((0.55, -0.09, -0.18))
+    turn = Matrix.Translation(hand) @ Matrix.Rotation(math.radians(42), 4, "Z") @ Matrix.Rotation(math.radians(14), 4, "Y") @ Matrix.Translation(-hand)
+    grip = Matrix.Translation((hand.x, 0, 0))
+    # 握りの位置を中心に縮める
+    pivot = Vector((0, -0.09, -0.18))
+    shrink = Matrix.Translation(pivot) @ Matrix.Scale(BLADE_SCALE, 4) @ Matrix.Translation(-pivot)
+    plate(p, ((0.06, -0.08), (-0.14, -0.04), (-0.46, -0.04), (-0.92, -0.08), (-0.90, -0.30), (-1.06, -0.66), (-0.80, -0.84), (-0.36, -0.66), (-0.14, -0.40), (0.04, -0.28)),
+          0.13, DARK, GLOW, turn @ grip @ shrink, inset=0.68)
     bend(p, start, (0.47, 0, 0.30), blade_swing)
     bend(p, torso, (0, 0, -0.34), lean, shift_body)
     return p, (0.6, 0.9, 0.6)
@@ -115,36 +238,38 @@ RUSHER_POSES = {
 
 
 def rush_enemy(pose=None):
-    """前のめりの四つ脚。頭が楔で、背中の噴射口が光る。"""
+    """肩が盛り上がり、頭を下げた四つ脚。前へ突き出た2本の大角。"""
     lean, shift_body, tilt, front, rear = RUSHER_POSES[pose]
     p = []
-    box(p, (0, 0.06, -0.06), (0.62, 0.86, 0.42), DARK, rotate=(10, 0, 0))
-    box(p, (0, 0.12, 0.18), (0.44, 0.66, 0.14), ARMOR, rotate=(10, 0, 0))
-    spike(p, (0, -0.28, -0.08), (0, -0.70, -0.26), 0.38, ARMOR)
+    # 肩は高く大きく、尻は低く細い。横から見て前のめりのくさびになる
+    loft(p, ((-0.40, 0.22, 0.20, 0, -0.04), (-0.18, 0.40, 0.36, 0, 0.08), (0.06, 0.30, 0.28, 0, 0.06),
+             (0.26, 0.15, 0.14, 0, -0.04), (0.44, 0.24, 0.18, 0, -0.08), (0.62, 0.10, 0.08, 0, -0.08)), DARK, axis="Y")
+    plate(p, ((-0.34, 0.30), (-0.12, 0.62), (0.16, 0.74), (0.10, 0.46), (0.34, 0.40), (0.14, 0.20)), 0.12, ARMOR, GLOW)
+    # 頭は低く下げる。額から鼻先へ1枚の斜面
+    loft(p, ((-0.76, 0.07, 0.05, 0, -0.30), (-0.62, 0.17, 0.12, 0, -0.22), (-0.42, 0.25, 0.19, 0, -0.10), (-0.26, 0.18, 0.16, 0, -0.04)), ARMOR, axis="Y")
     for side in (-1, 1):
-        box(p, (side * 0.15, -0.38, 0.06), (0.14, 0.06, 0.07), GLOW)
-        spike(p, (side * 0.20, -0.30, 0.10), (side * 0.52, -0.66, 0.40), 0.09, GLOW)
-        spike(p, (side * 0.30, 0.14, 0.14), (side * 0.66, 0.60, 0.52), 0.12, ARMOR)
-        box(p, (side * 0.22, 0.50, 0.04), (0.22, 0.14, 0.22), ARMOR)
-        box(p, (side * 0.22, 0.585, 0.04), (0.14, 0.03, 0.14), GLOW)
-    box(p, (0, 0.06, 0.28), (0.07, 0.60, 0.04), GLOW, rotate=(10, 0, 0))
+        plate(p, ((-0.66, -0.17), (-0.60, -0.09), (-0.44, -0.01), (-0.50, -0.11)), 0.05, GLOW, GLOW,
+              Matrix.Translation((side * 0.195, 0, 0)))
+        horn(p, ((side * 0.16, -0.34, -0.04), (side * 0.66, -0.42, -0.04), (side * 0.92, -0.66, 0.24), (side * 0.82, -0.96, 0.78)),
+             (0.15, 0.13, 0.09, 0.0), ARMOR)
+        horn(p, ((side * 0.875, -0.80, 0.48), (side * 0.82, -0.965, 0.79)), (0.068, 0.0), GLOW)
+        # 肩の装甲と、尻の噴射口
+        loft(p, ((-0.34, 0.06, 0.08, side * 0.34, 0.12), (-0.16, 0.14, 0.18, side * 0.38, 0.14), (0.14, 0.03, 0.05, side * 0.34, 0.28)), ARMOR, axis="Y")
+        horn(p, ((side * 0.14, 0.44, -0.02), (side * 0.24, 0.72, 0.06)), (0.11, 0.07), ARMOR, sides=6)
+        horn(p, ((side * 0.235, 0.70, 0.056), (side * 0.25, 0.745, 0.065)), (0.055, 0.045), GLOW, sides=6)
     bend(p, 0, (0, 0.20, -0.10), tilt, axis="Y")
     bend(p, 0, (0, 0.30, -0.20), lean, shift_body)
     for side in (-1, 1):
-        for y, swing in ((-0.24, front), (0.36, rear)):
+        for y, swing, thick in ((-0.24, front, 1.25), (0.36, rear, 0.90)):
             start = len(p)
-            box(p, (side * 0.42, y, -0.36), (0.20, 0.20, 0.34), ARMOR, rotate=(0, -side * 30, 0))
-            spike(p, (side * 0.50, y, -0.44), (side * 0.56, y - 0.12, -0.80), 0.10, DARK)
+            x = side * 0.46
+            # 太い付け根から細いすねへ。先は爪の形
+            loft(p, ((-0.54, 0.05 * thick, 0.06 * thick, x * 1.10, y + 0.04), (-0.36, 0.12 * thick, 0.14 * thick, x, y + 0.02),
+                     (-0.16, 0.09 * thick, 0.11 * thick, x * 0.72, y), (-0.06, 0.08, 0.10, x * 0.28, y - 0.02)), ARMOR)
+            plate(p, ((y - 0.20, -0.80), (y - 0.06, -0.62), (y + 0.06, -0.50), (y + 0.12, -0.54), (y + 0.06, -0.80)), 0.13 * thick, DARK, DARK,
+                  Matrix.Translation((x * 1.12, 0, 0)), inset=0.70)
             bend(p, start, (side * 0.36, y, -0.24), swing, (0, shift_body[1] * 0.5, 0))
     return p, (0.7, 0.8, 0.7)
-
-
-def quad_loop(parts, center, half, bar, depth, color):
-    """中が抜けた四角い枠。"""
-    x, y, z = center
-    for side in (-1, 1):
-        box(parts, (x + side * (half[0] - bar / 2), y, z), (bar, depth, half[1] * 2), color)
-        box(parts, (x, y, z + side * (half[1] - bar / 2)), (half[0] * 2 - bar * 2, depth, bar), color)
 
 
 # 胴の前倒し、胴のずれ、砲身の前後、羽の開き
@@ -157,26 +282,28 @@ SHOOTER_POSES = {
 
 
 def noise_shooter(pose=None):
-    """脚のない浮いた砲台。縦長の胴の真ん中に大きな目と砲身、左右に開く羽。"""
+    """脚のない浮いた砲。太い砲身と、体から離れて浮く2枚の三日月。"""
     lean, shift_body, recoil, spread = SHOOTER_POSES[pose]
     p = []
-    box(p, (0, 0.04, 0.06), (0.36, 0.40, 0.56), DARK, taper=0.7)
-    box(p, (0, 0.06, 0.40), (0.30, 0.34, 0.10), ARMOR, taper=0.6)
-    spike(p, (0, 0.10, 0.42), (0, 0.26, 0.88), 0.09, ARMOR)
+    # 砲の尻。後ろへすぼめる
+    loft(p, ((-0.16, 0.24, 0.24, 0, 0.12), (0.04, 0.29, 0.29, 0, 0.12), (0.28, 0.17, 0.17, 0, 0.14), (0.52, 0.04, 0.05, 0, 0.18)), DARK, axis="Y")
     # 下は細く尖らせて、浮いているのが分かるようにする
-    spike(p, (0, 0.04, -0.20), (0, 0.04, -0.86), 0.20, ARMOR)
-    box(p, (0, 0.04, -0.24), (0.42, 0.42, 0.05), GLOW)
-    # 目と砲身
+    horn(p, ((0, 0.08, -0.08), (0, 0.08, -0.34), (0, 0.10, -0.86)), (0.17, 0.07, 0.0), ARMOR)
+    horn(p, ((0, 0.09, -0.46), (0, 0.09, -0.54)), (0.14, 0.02), GLOW, sides=6)
+    plate(p, ((-0.02, 0.36), (0.14, 0.56), (0.50, 0.86), (0.36, 0.46), (0.30, 0.28)), 0.08, ARMOR, ARMOR)
+    # 砲身。根元が太く、途中でくびれて、口がラッパに開く
     start = len(p)
-    box(p, (0, -0.24, 0.10), (0.26, 0.16, 0.26), ARMOR, rotate=(0, 45, 0))
-    box(p, (0, -0.42, 0.10), (0.13, 0.34, 0.13), DARK, rotate=(0, 45, 0))
-    box(p, (0, -0.60, 0.10), (0.17, 0.05, 0.17), GLOW, rotate=(0, 45, 0))
+    loft(p, ((-0.72, 0.23, 0.23, 0, 0.12), (-0.60, 0.24, 0.24, 0, 0.12), (-0.46, 0.12, 0.12, 0, 0.12),
+             (-0.30, 0.14, 0.14, 0, 0.12), (-0.12, 0.22, 0.22, 0, 0.12)), ARMOR, axis="Y")
+    loft(p, ((-0.755, 0.10, 0.10, 0, 0.12), (-0.74, 0.16, 0.16, 0, 0.12), (-0.70, 0.12, 0.12, 0, 0.12)), GLOW, axis="Y")
     bend(p, start, offset=(0, recoil, 0))
     for side in (-1, 1):
         start = len(p)
-        box(p, (side * 0.34, 0.06, 0.16), (0.08, 0.30, 0.44), ARMOR, rotate=(0, side * 12, 0))
-        box(p, (side * 0.39, 0.06, 0.16), (0.03, 0.20, 0.30), GLOW, rotate=(0, side * 12, 0))
-        spike(p, (side * 0.36, 0.08, 0.36), (side * 0.52, 0.22, 0.74), 0.08, DARK)
+        # 三日月。胴との間を空けて、浮いて見せる
+        outline = ((0.44, -0.30), (0.62, -0.06), (0.66, 0.22), (0.58, 0.48), (0.40, 0.74), (0.46, 0.40), (0.45, 0.16), (0.40, -0.08))
+        # 板は XZ 平面に立てたいので、YZ で描いて90度回す
+        matrix = Matrix.Translation((0, 0.08, 0)) @ Matrix.Rotation(math.radians(-90 * side), 4, "Z")
+        plate(p, [(u, v) for u, v in outline], 0.16, ARMOR, GLOW if pose in ("windup", "strike") else DARK, matrix, inset=0.60)
         bend(p, start, (side * 0.24, 0.10, -0.06), side * spread, axis="Y")
     bend(p, 0, (0, 0.04, -0.20), lean, shift_body)
     return p, (0.6, 0.8, 0.6)
@@ -321,21 +448,25 @@ def boss_fragment(shape):
     return p, (1.0, 1.0, 1.0)
 
 
-def write(name, parts, half, colors=PALETTE, palette="../palette.png"):
+def write(name, parts, half, colors=PALETTE, palette="../palette.png", merge=False):
     folder = os.path.join(OUT, name)
     os.makedirs(folder, exist_ok=True)
     pos, nrm, faces = {}, {}, []
     index = lambda table, key: table.setdefault(key, len(table) + 1)
+    if merge:
+        parts = [(unite(parts), PER_FACE)]
     for bm, color in parts:
         # 立方体と同じ枠へ縮める
         bm.transform(Matrix.Diagonal((1 / half[0], 1 / half[2], 1 / half[1], 1)))
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        if not merge:
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bmesh.ops.triangulate(bm, faces=bm.faces)
         bm.normal_update()
         for f in bm.faces:
             n = f.normal
             ni = index(nrm, "%.4f %.4f %.4f" % (n.x, n.z, -n.y))
-            face = ["%d/%d/%d" % (index(pos, "%.5f %.5f %.5f" % (v.co.x, v.co.z, -v.co.y)), color + 1, ni) for v in f.verts]
+            shade = f.material_index if color == PER_FACE else color
+            face = ["%d/%d/%d" % (index(pos, "%.5f %.5f %.5f" % (v.co.x, v.co.z, -v.co.y)), shade + 1, ni) for v in f.verts]
             faces.append("f " + " ".join(face))
     with open(os.path.join(folder, name + ".obj"), "w", newline="\n") as f:
         f.write("# tools/blender/make_enemy_models.py\nmtllib %s.mtl\no %s\n" % (name, name))
@@ -362,7 +493,7 @@ def save_palette(path, colors):
 
 save_palette(os.path.join(OUT, "palette.png"), PALETTE)
 for name, build in (("noise_soldier", noise_soldier), ("rush_enemy", rush_enemy), ("noise_shooter", noise_shooter), ("noise_bolt", noise_bolt)):
-    write(name, *build())
+    write(name, *build(), merge=name != "noise_bolt")
 for name, build in (("boss", boss), ("boss_maw", boss_maw)):
     write(name, *build(), BOSS_PALETTE, "../boss/palette.png")
 for name, build in (("boss", boss), ("boss_maw", boss_maw)):
@@ -374,7 +505,7 @@ save_palette(os.path.join(OUT, "boss", "palette.png"), BOSS_PALETTE)
 # ポーズ違い。ゲーム側が状態で差し替える（EnemyModel.h）
 for name, build in (("noise_soldier", noise_soldier), ("rush_enemy", rush_enemy), ("noise_shooter", noise_shooter)):
     for pose in ("windup", "strike", "recover"):
-        write(name + "_" + pose, *build(pose))
+        write(name + "_" + pose, *build(pose), merge=True)
 
 if PREVIEW:
     # ゲームと同じ大きさと色で並べて描く
@@ -387,7 +518,7 @@ if PREVIEW:
             mesh = bpy.data.meshes.new("m")
             bm.to_mesh(mesh)
             obj = bpy.data.objects.new("m", mesh)
-            obj.color = (*(BOSS_PALETTE[shade] if build is boss else [c * PALETTE[shade][i] for i, c in enumerate(color)]), 1)
+            obj.color = (*(BOSS_PALETTE[shade] if build is boss else [c * PALETTE[ARMOR if shade == PER_FACE else shade][i] for i, c in enumerate(color)]), 1)
             scene.collection.objects.link(obj)
     camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
     scene.collection.objects.link(camera)
@@ -411,7 +542,7 @@ if PREVIEW:
                 mesh = bpy.data.meshes.new("m")
                 bm.to_mesh(mesh)
                 obj = bpy.data.objects.new("m", mesh)
-                obj.color = (*[0.8 * PALETTE[shade][i] for i in range(3)], 1)
+                obj.color = (*[0.8 * PALETTE[ARMOR if shade == PER_FACE else shade][i] for i in range(3)], 1)
                 scene.collection.objects.link(obj)
     camera.data.type = "ORTHO"
     camera.data.ortho_scale = 14.0
