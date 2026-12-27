@@ -391,6 +391,10 @@ private:
 	float parrySeed_ = 0.0f;
 	// 弾いた相手の大きさと重さで決まる、パリィの大きさ
 	float parryScale_ = 1.0f;
+	// 弾いた相手が大きいか
+	bool parryGrand_ = true;
+	// 直前に描いたカメラの位置。目の前の破片を縮めるのに使う
+	mutable KCE::Vector3 eye_{};
 	// 結晶をまだ飛ばしていないか。暗転が終わってから飛ばす
 	bool crystalsPending_ = false;
 	float slashAge_ = 1000.0f;

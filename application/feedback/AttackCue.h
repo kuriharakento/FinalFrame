@@ -44,6 +44,8 @@ public:
 	float flashPull = 1.1f;
 	// 光を出す高さ（敵の足元から。m）
 	float glowHeight = 1.0f;
+	// ザコの光を、画面の上へさらに逃がす高さ（m）
+	float signalRise = 1.4f;
 	// 光と一緒に散らす火花（Resources/json/arena/effects/<名前>.json）を出すか
 	bool glowEnabled = true;
 	std::string glowParticle = "attack_glow";

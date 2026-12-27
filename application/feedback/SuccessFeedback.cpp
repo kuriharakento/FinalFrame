@@ -102,6 +102,14 @@ constexpr float kShardSizeMax = 0.2f;
 constexpr float kShardThickness = 0.018f;
 constexpr float kShardSpin = 14.0f;
 constexpr Vector3 kHiddenPosition = { 0.0f, -100.0f, 0.0f };
+// カメラの目の前の破片は縮めて、画面をふさがせない（m）
+constexpr float kShardNearIn = 2.5f;
+constexpr float kShardNearOut = 7.0f;
+// 暗転と全身の金の線を使う重さ（ボスが 1、ザコが 0）
+constexpr float kGrandHeavy = 0.6f;
+// ザコでも減らしすぎない結晶の割合と、敵の体に残す跡の濃さ
+constexpr float kSmallCrystals = 0.6f;
+constexpr float kSmallMark = 0.5f;
 
 float Smooth(float t)
 {
@@ -426,6 +434,7 @@ float SuccessFeedback::PlayParry(const Target& target, const Vector3& contact, c
 	// 小さくて軽い相手ほど、弾いた光も小さくする。ボスの大きさならそのまま
 	const float heavy = std::clamp((target.radius - tuning_.parrySmallRadius) / (std::max)(kFullSizeRadius - tuning_.parrySmallRadius, kMinDuration), 0.0f, 1.0f);
 	parryScale_ = tuning_.parrySmallScale + (1.0f - tuning_.parrySmallScale) * heavy;
+	parryGrand_ = heavy >= kGrandHeavy;
 	EffectLayers::GetInstance().Hold(playerFeet, kFocusRadius, EffectLayers::Tier::Success, kParryFocusSec);
 	parryFeet_ = playerFeet;
 	parrySeed_ = std::fmod(parrySeed_ + kSeedStep, kSeedWrap);
@@ -702,11 +711,13 @@ void SuccessFeedback::UpdateWorld(float realDt, float slow01, SuccessLook::Look&
 void SuccessFeedback::UpdateParry(bool counterActive, SuccessLook::Look& look)
 {
 	const bool full = parryPerfect_ && parryFinale_;
-	const float night = full ? tuning_.nightSec : 0.0f;
+	// 世界を落とすのは大きい相手だけ。ザコは当たった所の光と魔法陣で見せる
+	const bool grand = full && parryGrand_;
+	const float night = grand ? tuning_.nightSec : 0.0f;
 	// 途中と早めは元から小さいので、相手で縮める分は半分にする
 	const float size = full ? parryScale_ : (parryPerfect_ ? tuning_.chainSize : tuning_.earlySize) * (0.5f + 0.5f * parryScale_);
 	marked_ = marked_ && counterActive;
-	if (full)
+	if (grand)
 	{
 		look.dark = tuning_.perfectDark * Envelope(parryAge_, 0.02f, tuning_.perfectDarkHoldSec, tuning_.perfectDarkOutSec);
 	}
@@ -719,7 +730,7 @@ void SuccessFeedback::UpdateParry(bool counterActive, SuccessLook::Look& look)
 	{
 		crystalsPending_ = false;
 		// 小さいパリィは、数も減らす
-		ParryCrystals::GetInstance().Play(burst_, size, static_cast<int>(static_cast<float>(tuning_.crystals) * size));
+		ParryCrystals::GetInstance().Play(burst_, size, static_cast<int>(static_cast<float>(tuning_.crystals) * (parryGrand_ ? size : (std::max)(size, kSmallCrystals * parryPerfect_))));
 		if (parryPerfect_)
 		{
 			EffectLayers::GetInstance().PlayParry(burst_, parryFeet_, size);
@@ -734,11 +745,11 @@ void SuccessFeedback::UpdateParry(bool counterActive, SuccessLook::Look& look)
 	parry.reach = tuning_.circleRadius * size;
 	parry.sec = tuning_.circleSec * (kSmallCircleSec + (1.0f - kSmallCircleSec) * size);
 	parry.seed = parrySeed_;
-	parry.outline = parryPerfect_ ? 1.0f - Smooth(age / (std::max)(tuning_.outlineSec * size, kMinDuration)) : 0.0f;
-	parry.body = marked_ ? tuning_.bodyMark : 0.0f;
+	parry.outline = parryPerfect_ && parryGrand_ ? 1.0f - Smooth(age / (std::max)(tuning_.outlineSec * size, kMinDuration)) : 0.0f;
+	parry.body = marked_ ? tuning_.bodyMark * (parryGrand_ ? 1.0f : kSmallMark) : 0.0f;
 	parry.burst = burst_;
 	parry.feet = parryFeet_;
-	if (full)
+	if (grand)
 	{
 		// 暗転の間に寄っていき、はじけた勢いで戻る
 		parry.zoom = tuning_.nightZoom * (age < 0.0f ? 0.8f + 0.2f * parryAge_ / (std::max)(night, kMinDuration) : 1.0f - Smooth(age / kNightZoomOutSec));
@@ -849,7 +860,8 @@ void SuccessFeedback::UpdateShards(float realDt)
 		const float t = s.life / s.lifeMax;
 		s.object->SetPosition(position);
 		s.object->SetRotation(s.rotation);
-		s.object->SetScale(s.scale * (1.0f - t * t));
+		const float nearness = Smooth(((position - eye_).Length() - kShardNearIn) / (kShardNearOut - kShardNearIn));
+		s.object->SetScale(s.scale * ((1.0f - t * t) * nearness));
 	}
 }
 
@@ -866,7 +878,12 @@ void SuccessFeedback::StartShot(Shot shot, const Vector3& focus, const Vector3& 
 
 void SuccessFeedback::ApplyCamera(KCE::Camera* camera) const
 {
-	if (!camera || shot_ == Shot::None)
+	if (!camera)
+	{
+		return;
+	}
+	eye_ = camera->GetTranslate();
+	if (shot_ == Shot::None)
 	{
 		return;
 	}
@@ -919,6 +936,7 @@ void SuccessFeedback::ApplyCamera(KCE::Camera* camera) const
 		break;
 	}
 	next.y = (std::max)(next.y, kMinCameraHeight);
+	eye_ = next;
 	camera->SetTranslate(next);
 	camera->SetRotateQuaternion(turned);
 }

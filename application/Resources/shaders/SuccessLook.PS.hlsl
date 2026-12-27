@@ -83,6 +83,12 @@ static const float3 kCyberNavy = float3(0.0035f, 0.0075f, 0.022f);
 static const float3 kCyberWhite = float3(0.80f, 0.92f, 1.10f);
 static const float3 kCyberLine = float3(0.42f, 0.68f, 1.05f);
 static const float3 kGateColor = float3(1.6f, 3.4f, 4.8f);
+// 広がる輪の太さ（m と、半径に対する割合）、内側の輪の位置と濃さ、体の上で弱める割合
+static const float2 kGateWidth = float2(0.06f, 0.012f);
+static const float2 kGateInner = float2(0.72f, 0.5f);
+static const float kGateClear = 0.85f;
+static const float2 kRingNear = float2(1.5f, 5.0f); // 昇る輪を薄くし始める距離（m）
+static const float kGateGlow = 1.25f; // 細くした分、線は強く
 // 縁取りの太さ（高さ 1080 のときのピクセル）
 static const float kOutlinePixels = 1.6f;
 static const float kBaseHeight = 1080.0f;
@@ -320,15 +326,19 @@ float4 main(PixelInput input) : SV_TARGET
     float silhouette = 0.0f;
     if (gGateRadius >= 0.0f)
     {
-        const float ahead = (length(world - gPlayerPosition) - gGateRadius) / gGateRadius;
+        const float range = length(world - gPlayerPosition);
+        const float ahead = range - gGateRadius;
         cyber = ahead < 0.0f ? cyber : gCyberOutside;
-        front = exp(-abs(ahead) * (ahead > 0.0f ? 22.0f : 7.0f));
+        // 中を抜いた細い輪を2本。面で光らせると、足元の自機と敵が読めなくなる
+        const float width = kGateWidth.x + kGateWidth.y * gGateRadius;
+        front = exp(-abs(ahead) / width) + kGateInner.y * exp(-abs(range - gGateRadius * kGateInner.x) / (width * 0.5f));
+        front *= 1.0f - kGateClear * max(player, BodyMask(world));
     }
     if (cyber > 0.0f)
     {
         color = lerp(color, CyberColor(color, uv, world, depth, player, silhouette), cyber);
     }
-    color += kGateColor * front * (1.0f - 0.8f * player);
+    color += kGateColor * front * kGateGlow;
 
     // 足元から昇って、自機を通り抜ける光の輪。体の後ろは隠す
     if (gRingGlow > 0.0f)
@@ -341,7 +351,8 @@ float4 main(PixelInput input) : SV_TARGET
         {
             const float radius = length(gCameraPosition.xz + ray.xz * reach - gPlayerPosition.xz);
             const float glowLine = exp(-abs(radius - gRingRadius) / 0.035f) * 1.6f + exp(-abs(radius - gRingRadius) / 0.16f) * 0.35f;
-            color += kGateColor * gRingGlow * (glowLine + 0.05f * step(radius, gRingRadius));
+            // カメラの目の前を通る時は薄く。帯になって画面を横切る
+            color += kGateColor * gRingGlow * (glowLine + 0.05f * step(radius, gRingRadius)) * smoothstep(kRingNear.x, kRingNear.y, reach);
         }
         // 輪が通っている高さの体が光る
         color += kGateColor * gRingGlow * player * exp(-abs(height - gRingHeight) / 0.07f) * 0.8f;
