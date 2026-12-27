@@ -237,15 +237,18 @@ constexpr char kPlayerModelPath[] = "json/arena/player_model.json";
 constexpr char kParryHitPath[] = "json/arena/hit/parry.json";
 constexpr char kParryEarlyHitPath[] = "json/arena/hit/parry_early.json";
 // 敵の攻撃の合図の調整値
-// 負けの演出。膝をつく光を出す秒、光の大きさ、お供が駆け寄る速さ（m/s）と止まる距離（m）
+// 負けの演出。膝をつく光を出す秒、光の大きさ、お供が駆け寄る速さ（m/s）と自機の横に空ける距離（m）
 constexpr float kDefeatKneelSec = 0.85f;
 constexpr float kDefeatBurstSize = 1.3f;
 constexpr float kDefeatCompanionSpeed = 4.0f;
-constexpr float kDefeatCompanionGap = 1.1f;
+constexpr float kDefeatCompanionGap = 1.5f;
 // 倒れる所を見るカメラ: 寄る秒、自機からの後ろと上の距離（m）
 constexpr float kDefeatCameraSec = 0.9f;
 constexpr float kDefeatCameraBack = 2.8f;
 constexpr float kDefeatCameraHeight = 4.4f;
+// 手前の敵をよけるカメラ: この距離（m）より近い敵がいたら、この角度（ラジアン）だけ回る
+constexpr float kDefeatOccluderRange = 3.0f;
+constexpr float kDefeatOrbit = 1.1f;
 constexpr char kAttackCuePath[] = "json/arena/attack_cue.json";
 // 戦闘中の床の線の明るさ。攻撃の範囲と混ざらないように下げる
 constexpr float kFightLineBrightness = 0.3f;
@@ -1104,6 +1107,35 @@ void ArenaScene::StartDefeat()
 	assistSlowing_ = false;
 	KCE::TimeManager::GetInstance().SetTimeScale(GameClockNames::kEnemy, 0.0f);
 	companion_.PlayEmote(CompanionEmote::Surprise);
+
+	// 手前にいるいちばん近い敵が自機を隠すので、その敵が横へ逃げる向きにカメラを回す
+	defeatOrbit_ = 0.0f;
+	if (!camera_ || !player_)
+	{
+		return;
+	}
+	const Vector3 position = player_->GetPosition();
+	const float viewYaw = camera_->GetRotate().y;
+	float nearest = kDefeatOccluderRange;
+	const auto check = [&](const auto& enemy)
+	{
+		const Vector3 to = enemy.GetPosition() - position;
+		const float distance = std::sqrt(to.x * to.x + to.z * to.z);
+		const float angle = std::remainder(std::atan2(to.x, to.z) - viewYaw, kTwoPi);
+		if (enemy.IsAlive() && distance < nearest && std::abs(angle) > kTwoPi * 0.25f)
+		{
+			nearest = distance;
+			defeatOrbit_ = angle > 0.0f ? kDefeatOrbit : -kDefeatOrbit;
+		}
+	};
+	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	{
+		check(soldiers_.GetSoldier(i));
+	}
+	for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
+	{
+		check(rushers_.GetRusher(i));
+	}
 }
 
 void ArenaScene::UpdateDefeat()
@@ -1137,13 +1169,16 @@ void ArenaScene::UpdateDefeat()
 	{
 		hitPlayer_.Burst(chest, kDefeatBurstSize, CyberBurst::Tone::Hit);
 	}
-	// お供は駆け寄る
+	// お供は駆け寄る。倒れた自機に重ならないように、画面で見て横に付く
 	const Vector3 companion = companion_.GetPosition();
-	const Vector3 to = { position.x - companion.x, 0.0f, position.z - companion.z };
+	const float viewYaw = (camera_ ? camera_->GetRotate().y : playerYaw_);
+	const Vector3 right = { std::cos(viewYaw), 0.0f, -std::sin(viewYaw) };
+	const float side = (companion.x - position.x) * right.x + (companion.z - position.z) * right.z < 0.0f ? -1.0f : 1.0f;
+	const Vector3 to = { position.x + right.x * side * kDefeatCompanionGap - companion.x, 0.0f, position.z + right.z * side * kDefeatCompanionGap - companion.z };
 	const float distance = to.Length();
-	if (elapsed >= DefeatShow::kStopSec && distance > kDefeatCompanionGap)
+	if (elapsed >= DefeatShow::kStopSec && distance > kInputEpsilon)
 	{
-		const float step = (std::min)(kDefeatCompanionSpeed * realDt, distance - kDefeatCompanionGap);
+		const float step = (std::min)(kDefeatCompanionSpeed * realDt, distance);
 		companion_.SetPosition(companion + to * (step / distance));
 	}
 	companion_.UpdateRealTime(realDt);
@@ -1156,10 +1191,11 @@ void ArenaScene::UpdateDefeat()
 		const float w = t * t * (3.0f - 2.0f * t);
 		const Vector3 rotate = camera_->GetRotate();
 		const Vector3 from = camera_->GetTranslate();
-		const Vector3 to = { position.x - std::sin(rotate.y) * kDefeatCameraBack, position.y + kDefeatCameraHeight, position.z - std::cos(rotate.y) * kDefeatCameraBack };
+		const float yaw = rotate.y + defeatOrbit_ * w;
+		const Vector3 to = { position.x - std::sin(yaw) * kDefeatCameraBack, position.y + kDefeatCameraHeight, position.z - std::cos(yaw) * kDefeatCameraBack };
 		const float pitch = std::atan2(kDefeatCameraHeight, kDefeatCameraBack);
 		camera_->SetTranslate(from + (to - from) * w);
-		camera_->SetRotate({ rotate.x + (pitch - rotate.x) * w, rotate.y, rotate.z });
+		camera_->SetRotate({ rotate.x + (pitch - rotate.x) * w, yaw, rotate.z });
 	}
 	UpdateWorldLook();
 	hitPlayer_.Update();

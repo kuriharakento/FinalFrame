@@ -339,6 +339,8 @@ private:
 	MeleePacer meleePacer_;
 	// 体力が尽きた後の演出
 	DefeatShow defeat_;
+	// 倒れる所を隠さないように、カメラを横へ回す角度（ラジアン）
+	float defeatOrbit_ = 0.0f;
 	// ノイズ兵と破片の置き場
 	NoiseSoldierField soldiers_;
 	// 突進型の置き場
