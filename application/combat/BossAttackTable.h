@@ -40,6 +40,9 @@ struct BossAttackDef
 	float telegraphSec = 1.0f;
 	// 予兆の最後のこの秒数は、向きを固定する（それまではプレイヤーを追って向く）
 	float lockSec = 0.3f;
+	// 予兆中と連撃の間に、自機を追って回る速さ（度/秒）。0 なら boss.json の aimTurnSpeedDegrees。
+	// 遅いほど、横や背中へ回った相手に当たらない
+	float aimTurnDegrees = 0.0f;
 	// 判定の区間の長さ（秒）。Slam は衝撃の見せ時間、Wave は発射の余韻、Combo は最後の打撃の余韻。Rush は range / speed、判定の長さは range / speed で決まる
 	float activeSec = 0.3f;
 	// 隙の長さ（秒）。ここが反撃のチャンス
@@ -91,7 +94,7 @@ struct BossAttackDef
 };
 
 NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE_WITH_DEFAULT(BossAttackDef,
-	name, type, telegraphSec, lockSec, activeSec, recoverySec,
+	name, type, telegraphSec, lockSec, aimTurnDegrees, activeSec, recoverySec,
 	range, width, speed, hitCount, hitIntervalSec, fanAngleDeg,
 	damage, hitProfile, hitIntensity,
 	parryable, justDodgeable, parryRecoverSec, parryReach,
