@@ -60,6 +60,9 @@ constexpr float kLightSharpness = 4.0f;
 constexpr float kHiddenHeight = -50.0f;
 // 左右を移る途中で、足元へ下がる量（m）。自機の体の前を横切らない
 constexpr float kSideSwitchDip = 0.8f;
+// 倒した敵がはじける間は、画面の真ん中を横切らない（秒）
+constexpr float kCombatHoldSec = 1.1f;
+constexpr float kSideSwitchWaitSec = 0.7f;
 // 状態ごとの大きさの倍率
 constexpr float kGuardScale = 1.35f;
 constexpr float kDashScale = 0.8f;
@@ -291,6 +294,8 @@ void Companion::Reset(const Vector3& playerPosition)
 	lastContext_.playerPosition = playerPosition;
 	combatSide_ = 1.0f;
 	combatSideBlend_ = 1.0f;
+	combatHoldSec_ = 0.0f;
+	sideWaitSec_ = 0.0f;
 	lightScale_ = 1.0f;
 	bodyScale_ = 1.0f;
 	position_ = ComputeFollowTarget(lastContext_);
@@ -350,6 +355,7 @@ void Companion::Update(float dt, const CompanionContext& context)
 	}
 	// 揺れは常に進める（止まっているときもふわふわさせる）
 	bobPhase_ = std::fmod(bobPhase_ + tuning_->bobSpeed * dt, kTwoPi);
+	combatHoldSec_ = context.hasEnemy ? kCombatHoldSec : (std::max)(combatHoldSec_ - dt, 0.0f);
 	UpdateCombatSide(dt, context);
 	const bool combat = IsCombat(context);
 	const float lightRate = 1.0f - std::exp(-kLightSharpness * dt);
@@ -905,9 +911,14 @@ void Companion::UpdateCombatSide(float dt, const CompanionContext& context)
 	const Vector3 toEnemy = context.enemyPosition - context.playerPosition;
 	const float lateral = toEnemy.x * viewRight.x + toEnemy.z * viewRight.z;
 	// 敵がはっきり左右に寄ったときだけ移る（真ん中あたりで行ったり来たりしない）
-	if (std::abs(lateral) > tuning_->combatSideSwitchMeters)
+	// 倒した瞬間は狙う相手が替わる。少し待ってから移れば、はじける体の前を横切らない
+	const float wanted = lateral > 0.0f ? -1.0f : 1.0f;
+	const bool wants = context.hasEnemy && std::abs(lateral) > tuning_->combatSideSwitchMeters && wanted != combatSide_;
+	sideWaitSec_ = wants ? sideWaitSec_ + dt : 0.0f;
+	if (sideWaitSec_ >= kSideSwitchWaitSec)
 	{
-		combatSide_ = lateral > 0.0f ? -1.0f : 1.0f;
+		combatSide_ = wanted;
+		sideWaitSec_ = 0.0f;
 	}
 	// 壁際で外にはみ出す側は使わない（壁で押し戻されて、自機に重なる）
 	const auto isInside = [&](float side)

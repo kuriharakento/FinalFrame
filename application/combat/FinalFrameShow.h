@@ -55,6 +55,9 @@ public:
 	float GetMotion() const;
 	/** @brief 題字の濃さ（0〜1） */
 	float GetTitleAlpha() const;
+	/** @brief 斬る相手の足元と、そこへの水平の向き */
+	const KCE::Vector3& GetTarget() const { return target_; }
+	const KCE::Vector3& GetForward() const { return forward_; }
 	/** @brief 普段の HUD を隠すか */
 	bool IsHudHidden() const;
 

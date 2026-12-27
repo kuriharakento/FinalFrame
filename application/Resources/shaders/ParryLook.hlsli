@@ -38,9 +38,11 @@ float ParryMagicCircle(float2 p, float turn)
     const float2 q = float2(p.x * turnCos - p.y * turnSin, p.x * turnSin + p.y * turnCos);
     const float2 back = float2(p.x * turnCos + p.y * turnSin, -p.x * turnSin + p.y * turnCos);
     const float r = length(p);
-    float distance = min(min(abs(r - 1.0f), abs(r - 0.86f)), abs(r - 0.34f));
+    // 線の太さに差を付ける。外の輪は太く、模様は細く。同じ太さだと、線の束に見える
+    const float bold = min(abs(r - 1.0f) / 2.6f, abs(r - 0.34f) / 1.5f);
     // 六芒星。内側の輪に角が付く
-    distance = min(distance, min(ParryTriangle(q, 0.86f), ParryTriangle(-q, 0.86f)));
+    const float star6 = min(ParryTriangle(q, 0.86f), ParryTriangle(-q, 0.86f));
+    float distance = abs(r - 0.86f);
 
     // 外の輪の間。目盛りの所と、直角に段の付く回路の所を交ぜる
     const float around = atan2(back.y, back.x);
@@ -88,7 +90,7 @@ float ParryMagicCircle(float2 p, float turn)
     const float star = atan2(q.y, q.x) - corner * 0.5f;
     const float inCorner = star - corner * floor(star / corner + 0.5f);
     distance = min(distance, abs(length(r * float2(cos(inCorner), sin(inCorner)) - float2(0.86f, 0.0f)) - 0.065f));
-    return distance;
+    return min(min(bold, star6), distance * 2.2f);
 }
 
 /** 距離を線にする。width と pixel は distance と同じ単位 */

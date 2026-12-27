@@ -1,4 +1,5 @@
 ﻿#include "combat/PlayerSkills.h"
+#include "feedback/EffectLayers.h"
 
 #include <algorithm>
 #include <cmath>
@@ -172,7 +173,8 @@ void PlayerSkills::AddBind(const KCE::GameObject* object, float sec)
 void PlayerSkills::DrawLines() const
 {
 	KCE::LineManager* lines = KCE::LineManager::GetInstance();
-	if (trailRemaining_ > 0.0f)
+	// 新しい演出では、EffectLayers::PlayDash が跡を出す
+	if (trailRemaining_ > 0.0f && !EffectLayers::GetInstance().IsEnabled())
 	{
 		const float fade = trailRemaining_ / kTrailSec;
 		const Vector3 side = { dashDirection_.z, 0.0f, -dashDirection_.x };

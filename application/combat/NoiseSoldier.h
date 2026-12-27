@@ -208,6 +208,8 @@ private:
 	void ApplyMotion(const NoiseSoldierTuning& tuning);
 	/** @brief 倒れた体を、上から欠けて沈む形にする。progress は 0〜1 */
 	void ApplyCrumble(float progress);
+	/** @brief 倒れた体を、はじける直前まで溜める（層を重ねた演出のとき） */
+	void ApplyImplode(float progress);
 	// 体の動きに使う通算秒
 	float motionClock_ = 0.0f;
 	// 斬られたときの傾き

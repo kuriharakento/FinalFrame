@@ -5,10 +5,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 #include "CombatDebugDraw.h"
 #include "behavior/BehaviorDebugUi.h"
 #include "feedback/AttackCue.h"
+#include "feedback/EffectLayers.h"
 #include "feedback/GameClockNames.h"
 #include "feedback/HitFeedbackPlayer.h"
 #include "gameobject/base/GameObject.h"
@@ -82,6 +84,11 @@ constexpr int kCrumbleDebrisCount = 2;
 constexpr float kShatterSpreadY = 0.6f;
 // 段ごとのずれ（-1〜1）。横幅・奥行・向きで読む位置をずらして使う
 constexpr float kCrumbleShift[kCrumbleSteps + 1] = { 0.0f, 0.9f, -0.6f, 0.3f, -1.0f, 0.7f, -0.3f, 1.0f };
+// 新しい演出の、はじける前の溜め。ふくらみ終わる進み・ふくらむ割合・縮む割合・最後の色
+constexpr float kImplodeSwellEnd = 0.45f;
+constexpr float kImplodeSwell = 0.14f;
+constexpr float kImplodeShrink = 0.55f;
+constexpr Vector3 kImplodeColor = { 2.6f, 1.6f, 3.2f };
 constexpr float kDebrisMinLife = 0.6f;
 constexpr float kDebrisMaxLife = 1.0f;
 constexpr float kDebrisOutSpeedMin = 2.0f;
@@ -303,6 +310,7 @@ NoiseSoldier::HitResult NoiseSoldier::TakeHit(const NoiseSoldierTuning& tuning, 
 		// グラフには Killed → Die が必ずある（読み込みで確かめている）
 		runner_.RaiseEvent(BehaviorEvent::Killed);
 		EnterState(State::Dead);
+		EffectLayers::GetInstance().PlayGather(object_->GetPosition(), { kBaseColor.x, kBaseColor.y, kBaseColor.z });
 		if (physics_)
 		{
 			physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
@@ -453,7 +461,7 @@ Vector3 NoiseSoldier::GetStepBackVelocity(const NoiseSoldierTuning& tuning, floa
 Vector3 NoiseSoldier::UpdateByGraph(const NoiseSoldierTuning& tuning, const Vector3& playerPosition, float dt, float distance, const Vector3& direction)
 {
 	// 値は毎フレーム渡す。攻撃エディタやチュートリアルが途中で変えても、すぐ効く
-	const std::array<float, kBehaviorParams.size()> params = { tuning.moveSpeed, tuning.detectRange, tuning.attackRange, tuning.hitStunSec, tuning.deathDelaySec };
+	const std::array<float, kBehaviorParams.size()> params = { tuning.moveSpeed, tuning.detectRange, tuning.attackRange, tuning.hitStunSec, EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec) };
 	const std::array<BehaviorAttackTiming, kBehaviorAttacks.size()> attacks = { { { tuning.telegraphSec, tuning.attackActiveSec, tuning.attackRecoverySec } } };
 	const BehaviorStep step = runner_.Update({ distance, params, attacks }, dt);
 
@@ -539,7 +547,15 @@ void NoiseSoldier::ApplyMotion(const NoiseSoldierTuning& tuning)
 	motionClock_ += object_->GetDeltaTime();
 	if (state_ == State::Dead)
 	{
-		ApplyCrumble(std::clamp(timer_ / (std::max)(tuning.deathDelaySec, kMinDuration), 0.0f, 1.0f));
+		const float progress = std::clamp(timer_ / (std::max)(EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec), kMinDuration), 0.0f, 1.0f);
+		if (EffectLayers::GetInstance().IsEnabled())
+		{
+			ApplyImplode(progress);
+		}
+		else
+		{
+			ApplyCrumble(progress);
+		}
 		return;
 	}
 	EnemyMotion::Kind kind = EnemyMotion::Kind::Idle;
@@ -572,6 +588,17 @@ void NoiseSoldier::ApplyMotion(const NoiseSoldierTuning& tuning)
 	EnemyMotion::Apply(*object_, kind, motionClock_, timer_, progress, height, kSoldierScale, std::atan2(facing_.x, facing_.z), kNoiseSoldierPoses);
 	recoil_.Apply(*object_, tuning.recoil, state_ == State::Telegraph || state_ == State::Attack);
 	EnemyMotion::ApplyReactionPose(*object_, recoil_.GetPose(), kNoiseSoldierPoses);
+}
+
+void NoiseSoldier::ApplyImplode(float progress)
+{
+	// 斬られてふくらみ、最後に中心へ縮んで白熱する。はじける前の溜め
+	const float swell = std::sin((std::min)(progress / kImplodeSwellEnd, 1.0f) * std::numbers::pi_v<float>) * kImplodeSwell;
+	const float squeeze = std::clamp((progress - kImplodeSwellEnd) / (1.0f - kImplodeSwellEnd), 0.0f, 1.0f);
+	const float size = (1.0f + swell) * (1.0f - kImplodeShrink * squeeze * squeeze);
+	object_->SetScale(kSoldierScale * size);
+	const Vector4 hot = { kImplodeColor.x, kImplodeColor.y, kImplodeColor.z, 1.0f };
+	object_->SetColor(Lerp(kBaseColor, hot, squeeze * squeeze));
 }
 
 void NoiseSoldier::ApplyCrumble(float progress)
@@ -703,7 +730,7 @@ void NoiseSoldier::UpdateState(const NoiseSoldierTuning& tuning, const Vector3& 
 		break;
 
 	case State::Dead:
-		if (timer_ >= tuning.deathDelaySec && !pendingShatter_)
+		if (timer_ >= EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec) && !pendingShatter_)
 		{
 			pendingShatter_ = true;
 		}
@@ -920,11 +947,23 @@ void NoiseSoldierField::Update(const Vector3& playerPosition)
 		{
 			// 体は床まで縮んでいるので、立っていた高さに戻して散らす
 			shatterPosition.y = kSoldierHeight;
-			SpawnDebris(shatterPosition, tuning_.debrisCount, kShatterSpreadY);
-			PlayEffect("enemy_death", shatterPosition);
+			const bool layered = EffectLayers::GetInstance().IsEnabled();
+			if (layered)
+			{
+				const Vector4 color = NoiseSoldier::GetBaseColor();
+				EffectLayers::GetInstance().PlayDeath(shatterPosition, { color.x, color.y, color.z });
+			}
+			else
+			{
+				SpawnDebris(shatterPosition, tuning_.debrisCount, kShatterSpreadY);
+				PlayEffect("enemy_death", shatterPosition);
+			}
 			if (feedback_)
 			{
-				feedback_->Burst(shatterPosition, kDeathBurstSize);
+				if (!layered)
+				{
+					feedback_->Burst(shatterPosition, kDeathBurstSize);
+				}
 				s.Despawn(*feedback_);
 			}
 		}

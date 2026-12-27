@@ -32,6 +32,7 @@
 #include "time/TimeManager.h"
 #include "feedback/FrameCut.h"
 #include "feedback/GameClockNames.h"
+#include "feedback/EffectLayers.h"
 #include "feedback/ParryCrystals.h"
 #include "feedback/SuccessLook.h"
 
@@ -157,6 +158,8 @@ void MyGame::Initialize()
 	GetRenderPipeline()->InsertPassAfter("DepthOfField", std::make_unique<FrameCutPass>());
 	// パリィと回避の成功の色と魔法陣。FrameCut より前に描く
 	GetRenderPipeline()->InsertPassAfter("DepthOfField", std::make_unique<SuccessLookPass>());
+	// 斬りと撃破の、層を重ねた演出。成功の色より前に描く
+	GetRenderPipeline()->InsertPassAfter("DepthOfField", std::make_unique<EffectLayersPass>());
 	// パリィで飛び散る結晶。剣の光や粒が結晶と正しく重なるように、半透明より前に描く
 	GetRenderPipeline()->InsertPassAfter("Skybox", std::make_unique<ParryCrystalPass>());
 

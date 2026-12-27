@@ -1,4 +1,5 @@
 #include "combat/UnionStrike.h"
+#include "feedback/EffectLayers.h"
 
 #include <algorithm>
 #include <cmath>
@@ -376,6 +377,7 @@ void UnionStrike::EnterCut()
 	sinceCut_ = 0.0f;
 	impact_ = true;
 	bloomCenter_ = boss_;
+	EffectLayers::GetInstance().PlayUnion(boss_, view_);
 	SoundBoard::GetInstance().Play(SoundNames::kSwingHeavy);
 	SoundBoard::GetInstance().Play("hit_strong");
 	SoundBoard::GetInstance().Play("companion_assist", 1.0f);
