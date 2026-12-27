@@ -6,6 +6,7 @@ struct LayerVertex
     float2 uv : TEXCOORD0;
     float3 color : COLOR0;
     float4 data : TEXCOORD1;
+    float fade : TEXCOORD2;
 };
 
 LayerPixel main(LayerVertex input)
@@ -15,6 +16,7 @@ LayerPixel main(LayerVertex input)
     output.uv = input.uv;
     output.color = input.color;
     output.data = input.data;
+    output.fade = input.fade;
     output.range = output.position.w;
     return output;
 }

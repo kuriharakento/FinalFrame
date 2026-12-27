@@ -128,7 +128,12 @@ static const float3 kCutFlashColor = float3(1.5f, 1.65f, 1.8f);
 static const float kCutFlashFade = 5.5f;
 static const float kCutShade = 0.75f; // 白い光の前で、敵を影にする濃さ
 static const float kCutFlashAmount = 0.6f; // 画面が白く飛ばない濃さ
-static const float kCutClear = 0.8f; // 斬った線の光を、敵と自機の上で弱める割合
+static const float kCutClear = 0.92f; // 斬った線の光を、敵と自機のまわりで弱める割合
+// 線の光を避ける範囲。敵は体の半径に対する割合、自機は m（内側は全部引き、外側で元に戻る）
+static const float2 kCutClearEnemy = float2(1.1f, 2.0f);
+static const float2 kCutClearPlayer = float2(0.9f, 1.9f);
+// 割れ口の青いもやは、開き始めたら引く。開いた量がここを超えた分で薄くする
+static const float2 kCutHazeOut = float2(0.08f, 5.0f);
 static const float kCutJag = 0.012f;
 static const float kCutJagCell = 0.045f;
 
@@ -354,20 +359,27 @@ float4 main(PixelInput input) : SV_TARGET
     // 色が戻った一瞬だけ、少し鮮やかにする
     color = max(lerp(dot(color, kLuminance).xxx, color, 1.0f + 0.45f * gPop), 0.0f) * (1.0f + 0.22f * gPop);
 
+    // 画面の上で自機と敵のまわりにいるか。斬った光はここを避ける
+    float viewDepth;
+    const float3 view = normalize(WorldAt(input.texcoord, viewDepth) - gCameraPosition);
+    const float nearEnemy = 1.0f - smoothstep(gEnemyRadius * kCutClearEnemy.x, gEnemyRadius * kCutClearEnemy.y + 1.0e-4f, RayDistance(gEnemyPosition, view));
+    const float nearPlayer = 1.0f - smoothstep(kCutClearPlayer.x, kCutClearPlayer.y, RayDistance(gPlayerPosition + float3(0.0f, 1.0f, 0.0f), view));
+
     // 当たった所から広がる白い光。暗い世界との差を一気につける
     // 敵は光らせずに影にして、形を残す
     const float flash = gCutFlash * exp(-length(p - gContact) * kCutFlashFade);
-    color = lerp(color, kCutFlashColor, flash * kCutFlashAmount * (1.0f - max(silhouette, player)));
+    color = lerp(color, kCutFlashColor, flash * kCutFlashAmount * (1.0f - max(max(silhouette, player), nearPlayer)));
     color *= 1.0f - kCutShade * saturate(flash * 2.0f) * silhouette;
 
     // 世界を斬る線。端から端まで走って、割れたら割れ口の光だけが残る
     if (gCutSweep >= 0.0f)
     {
         color *= 1.0f + gCutReveal * (1.0f - inPiece);
-        // 敵の上では光を弱める。何が斬られたかを見せる
-        const float cutClear = 1.0f - kCutClear * max(silhouette, player);
-        color += cutHaze * lerp(kGapHaze, kEdgeHaze, inPiece) * exp(-cutNear * kEdgeHazeFade) * gCutGlow * saturate(gCutOpen * 60.0f);
-        color += cutRim * inPiece * exp(-cutEdge / kCutRim) * gCutGlow * saturate(gCutOpen * 60.0f);
+        // 敵と自機のまわりでは光を弱める。何が斬られたか、どこへ反撃するかを見せる
+        const float cutClear = 1.0f - kCutClear * max(max(silhouette, player), max(nearEnemy, nearPlayer));
+        const float edgeGlow = gCutGlow * saturate(gCutOpen * 60.0f) * cutClear;
+        color += cutHaze * lerp(kGapHaze, kEdgeHaze, inPiece) * exp(-cutNear * kEdgeHazeFade) * edgeGlow * (1.0f - saturate((gCutOpen - kCutHazeOut.x) * kCutHazeOut.y));
+        color += cutRim * inPiece * exp(-cutEdge / kCutRim) * edgeGlow;
         const float2 local = p - center;
         const float along = dot(local, gCutDirection) / (gAspect * 0.5f);
         const float head = gCutSweep * 2.4f - 1.2f;
@@ -380,7 +392,7 @@ float4 main(PixelInput input) : SV_TARGET
         color += (cutCore * core + cutRim * rim * rim) * reached * gCutGlow * cutClear;
         color += cutHaze * exp(-aside * kLineHazeFade) * reached * lineLeft * gCutGlow * cutClear;
         const float2 toHead = float2((along - head) * gAspect * 0.5f, aside * 1.6f);
-        color += cutCore * kCutHead * exp(-length(toHead) * kCutHeadFade) * step(gCutSweep, 0.999f) * gCutGlow;
+        color += cutCore * kCutHead * exp(-length(toHead) * kCutHeadFade) * step(gCutSweep, 0.999f) * gCutGlow * cutClear;
     }
 
     const float2 offset = p - gContact;
@@ -394,7 +406,7 @@ float4 main(PixelInput input) : SV_TARGET
         const float core = saturate(1.0f - aside / max(body * 0.42f, 1.0e-4f));
         const float rim = saturate(1.0f - aside / max(body, 1.0e-4f));
         // 世界を斬る線と重なるときは、敵の上の光を引く
-        color += (kSlashRim * rim * rim + kSlashCore * core) * (1.0f - kCutClear * silhouette);
+        color += (kSlashRim * rim * rim + kSlashCore * core) * (1.0f - kCutClear * max(silhouette, nearPlayer));
     }
 
     color = ParryColor(color, uv, p, world, depth, enemy);

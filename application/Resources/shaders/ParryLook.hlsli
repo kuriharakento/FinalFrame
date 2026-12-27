@@ -148,7 +148,7 @@ float3 ParryColor(float3 color, float2 uv, float2 p, float3 world, float depth, 
         const float passed = saturate(1.0f + gParryAge / max(gParryLead, 1.0e-4f));
         const float run = 1.0f - pow(1.0f - saturate(passed * 1.9f), 3.0f);
         const float3 outline = ParryOutline(uv, world, depth);
-        const float radius = 1.9f * run + 0.05f;
+        const float radius = 1.9f * run * lerp(0.4f, 1.0f, saturate(gParrySize)) + 0.05f;
         const float circle = ParryMagicCircle(meters / radius, gParryAge * 5.0f) * radius;
         float3 night = lerp(kParryNight + dot(color, kLuminance) * 0.012f, float3(0.012f, 0.010f, 0.008f), figure);
         night += kParryGold * (ParryLine(circle, 0.014f, pixel) * 1.2f + exp(-circle / 0.06f) * 0.10f) * step(r, radius * 1.1f) * (1.0f - 0.7f * figure);
@@ -160,11 +160,13 @@ float3 ParryColor(float3 color, float2 uv, float2 p, float3 world, float depth, 
     const float3 outline = gParryOutline > 0.0f ? ParryOutline(uv, world, depth) : 0.0f;
     // 体の上と、輪郭のすぐ外は光を引く。まわりが眩しいほど、体を濃い色で残す
     const float keep = (1.0f - 0.94f * figure) * (1.0f - 0.70f * saturate(outline.y) * (1.0f - figure));
-    const float glare = exp(-gParryAge * 8.0f) * step(0.9f, gParrySize);
+    // 画面全体の白い金は、大きい相手ほど強い。小さい相手と、連続の途中はほぼ出さない
+    const float heavy = saturate(gParrySize * 2.0f - 0.8f);
+    const float glare = exp(-gParryAge * 8.0f) * heavy;
     const float3 deep = max(lerp(dot(color, kLuminance).xxx, color, 1.7f), 0.0f) * 0.45f;
     color = lerp(color, deep, glare * figure);
     // はじけた瞬間だけ、画面の全部が白い金に近づく
-    color = lerp(color, kParryFlash, saturate(0.55f * exp(-gParryAge * 40.0f - max(abs(meters.x), abs(meters.y)) * 0.10f) * gParrySize) * keep * step(0.9f, gParrySize));
+    color = lerp(color, kParryFlash, saturate(0.55f * exp(-gParryAge * 40.0f - max(abs(meters.x), abs(meters.y)) * 0.10f) * gParrySize) * keep * heavy);
 
     const float hit = exp(-gParryAge * 13.0f);
     color += (kParryWhite * exp(-r * r / (0.16f * gParrySize + 0.03f)) + tint * 0.40f * exp(-r / (0.55f * gParrySize + 0.08f))) * hit * keep;

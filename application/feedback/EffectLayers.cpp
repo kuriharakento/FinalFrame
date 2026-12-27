@@ -102,6 +102,25 @@ constexpr int kDeathSmallShards = 34;
 constexpr int kDeathSmoke = 13;
 constexpr int kDeathMotes = 30;
 
+// --- 重なりの決まり ---
+// 強い演出の下になった時の濃さ。まわりを埋める層は大きく引く
+constexpr float kWeakFiller = 0.22f;
+constexpr float kWeakCore = 0.45f;
+// 範囲の外へ、ここまでの割合で元の濃さに戻す
+constexpr float kFocusEdge = 1.4f;
+// 覚えていた場所が切れる時に、元の濃さへ戻す秒
+constexpr float kFocusReleaseSec = 0.2f;
+constexpr float kCounterHitSec = 0.1f;
+constexpr float kUltimateFocusSec = 1.6f;
+constexpr float kUltimateFocusRadius = 12.0f;
+constexpr float kUnionFocusSec = 0.9f;
+constexpr float kUnionFocusRadius = 7.0f;
+// 床の跡は、この数まで。超えたら古いものから、この秒で消す
+constexpr int kMaxGround = 4;
+constexpr float kGroundQuitSec = 0.3f;
+// 新しい跡がこの割合の距離まで重なった古い跡も消す
+constexpr float kGroundCover = 0.7f;
+
 struct Constants
 {
 	KCE::Matrix4x4 viewProjection;
@@ -180,6 +199,81 @@ void EffectLayers::Clear()
 		item.active = false;
 	}
 	hasArc_ = false;
+	focuses_ = {};
+	counterHit_ = 0.0f;
+}
+
+void EffectLayers::Hold(const Vector3& center, float radius, Tier tier, float sec)
+{
+	if (tier == Tier::Counter)
+	{
+		counterHit_ = kCounterHitSec;
+	}
+	Focus* slot = &focuses_[0];
+	for (Focus& focus : focuses_)
+	{
+		if (focus.left < slot->left)
+		{
+			slot = &focus;
+		}
+	}
+	*slot = { center, radius, tier, sec };
+}
+
+float EffectLayers::GetStrength(const Vector3& position, Tier tier, bool filler) const
+{
+	float strength = 1.0f;
+	for (const Focus& focus : focuses_)
+	{
+		// 芯まで引くのは予告の段（敵の攻撃）だけ。反撃に続けて出す斬りの手応えは残す
+		if (!enabled_ || focus.left <= 0.0f || focus.tier <= tier || (!filler && tier != Tier::Warning))
+		{
+			continue;
+		}
+		const float x = position.x - focus.center.x;
+		const float z = position.z - focus.center.z;
+		const float outside = std::clamp((std::sqrt(x * x + z * z) / focus.radius - 1.0f) / (kFocusEdge - 1.0f), 0.0f, 1.0f);
+		const float inside = (1.0f - outside) * (std::min)(focus.left / kFocusReleaseSec, 1.0f);
+		strength = (std::min)(strength, Lerp(1.0f, filler ? kWeakFiller : kWeakCore, inside));
+	}
+	return strength;
+}
+
+float EffectLayers::GetItemStrength(const Item& item) const
+{
+	const bool filler = item.kind == Kind::Smoke || item.kind == Kind::Shard || item.kind == Kind::Ground || item.kind == Kind::Mote;
+	return (std::min)(item.dim, GetStrength(item.position, item.tier, filler));
+}
+
+void EffectLayers::LimitGround(const Item& latest)
+{
+	int count = 0;
+	Item* oldest = nullptr;
+	for (Item& item : items_)
+	{
+		if (!item.active || item.kind != Kind::Ground || item.quit >= 0.0f || &item == &latest)
+		{
+			continue;
+		}
+		const float x = item.position.x - latest.position.x;
+		const float z = item.position.z - latest.position.z;
+		const float cover = (std::min)(item.sizeTo, latest.sizeTo) * kGroundCover;
+		// 同時に出した跡（十字の裂け目など）は、重なっていても残す
+		if (item.age > kGroundQuitSec && x * x + z * z < cover * cover)
+		{
+			item.quit = 0.0f;
+			continue;
+		}
+		++count;
+		if (!oldest || item.age > oldest->age)
+		{
+			oldest = &item;
+		}
+	}
+	if (count >= kMaxGround && oldest)
+	{
+		oldest->quit = 0.0f;
+	}
 }
 
 void EffectLayers::SetArc(const Arc& arc)
@@ -206,6 +300,11 @@ EffectLayers::Item& EffectLayers::Add(const Item& item)
 	*slot = item;
 	slot->seed = Random(0.0f, 1.0f);
 	slot->active = true;
+	slot->tier = tier_;
+	if (slot->kind == Kind::Ground)
+	{
+		LimitGround(*slot);
+	}
 	return *slot;
 }
 
@@ -222,6 +321,8 @@ Vector3 EffectLayers::RandomDirection()
 
 void EffectLayers::PlayHit(const Vector3& position, const Vector3& push, const Vector3& slash, float weight, float scale)
 {
+	tier_ = counterHit_ > 0.0f ? Tier::Counter : Tier::Hit;
+	counterHit_ = 0.0f;
 	const Vector3 way = Unit(slash);
 	const bool heavy = weight >= kHeavyWeight;
 	// 芯。2〜3コマだけ
@@ -343,6 +444,7 @@ void EffectLayers::PlayHit(const Vector3& position, const Vector3& push, const V
 
 void EffectLayers::PlayGather(const Vector3& position, const Vector3& color)
 {
+	tier_ = Tier::Hit;
 	for (int i = 0; enabled_ && i < kGatherMotes; ++i)
 	{
 		const Vector3 way = RandomDirection();
@@ -361,6 +463,7 @@ void EffectLayers::PlayGather(const Vector3& position, const Vector3& color)
 
 void EffectLayers::PlayDeath(const Vector3& position, const Vector3& color, float scale)
 {
+	tier_ = Tier::Hit;
 	// 大きい体ほど遠くへ飛ばす。重く見えるように、速さは大きさほど上げない
 	const float fast = std::sqrt(scale);
 	Item flash;
@@ -580,6 +683,7 @@ void EffectLayers::PlaySlam(const Vector3& center, float radius, const Vector3& 
 	{
 		return;
 	}
+	tier_ = Tier::Warning;
 	const Vector3 floor = { center.x, 0.2f, center.z };
 	AddShock({ center.x, 0.6f, center.z }, color * 0.4f, radius * 1.2f, 0.32f);
 	AddGround(floor, RandomDirection() + Vector3{ 0.01f, 0.0f, 0.0f }, color * 0.5f, radius, 1.0f, 2.2f);
@@ -591,12 +695,14 @@ void EffectLayers::PlayScar(const Vector3& center, const Vector3& direction, flo
 {
 	if (enabled_)
 	{
+		tier_ = Tier::Warning;
 		AddGround(center, direction, color * 0.6f, length * 0.5f, kScarRatio, 1.8f);
 	}
 }
 
 void EffectLayers::PlaySkid(const Vector3& position, const Vector3& direction, float halfWidth, int count)
 {
+	tier_ = Tier::Warning;
 	const Vector3 side = { direction.z, 0.0f, -direction.x };
 	for (int i = 0; enabled_ && i < count; ++i)
 	{
@@ -622,9 +728,11 @@ void EffectLayers::PlayDash(const Vector3& origin, const Vector3& direction, flo
 		return;
 	}
 	const Vector3 middle = origin + direction * (distance * 0.5f);
+	tier_ = Tier::Hit;
 	// 踏み切り。空気を押して、土を蹴る
 	AddShock(origin, kCyan, 2.0f, 0.24f);
 	PlaySkid(origin, direction * -1.0f, 0.6f, 5);
+	tier_ = Tier::Hit;
 	// 通り道の刃。走り抜けてから欠けて消える
 	Item cut;
 	cut.kind = Kind::Cut;
@@ -680,6 +788,8 @@ void EffectLayers::PlayUltimate(const Vector3& target, const Vector3& forward)
 	const Vector3 way = Unit({ forward.x, 0.0f, forward.z });
 	const Vector3 floor = { target.x, 0.2f, target.z };
 	const Vector3 body = { target.x, (std::max)(target.y, 1.0f), target.z };
+	tier_ = Tier::Final;
+	Hold(floor, kUltimateFocusRadius, Tier::Final, kUltimateFocusSec);
 	// 押し出す圧を2回。遅れて来る方を大きくする
 	AddShock(body, kCyan, kUltimateShock * 0.55f, 0.26f);
 	AddShock(body, kCyan, kUltimateShock, 0.55f);
@@ -708,6 +818,8 @@ void EffectLayers::PlayUnion(const Vector3& center, const Vector3& forward)
 	const Vector3 way = Unit({ forward.x, 0.0f, forward.z });
 	const Vector3 floor = { center.x, 0.2f, center.z };
 	const Vector3 body = { center.x, 1.4f, center.z };
+	tier_ = Tier::Counter;
+	Hold(floor, kUnionFocusRadius, Tier::Counter, kUnionFocusSec);
 	AddShock(body, kLeaf, kUnionShock, 0.42f);
 	// 2人の刃が交差した跡
 	constexpr float kCrossRadians = 0.55f;
@@ -723,6 +835,7 @@ void EffectLayers::PlayParry(const Vector3& contact, const Vector3& feet, float 
 	{
 		return;
 	}
+	tier_ = Tier::Success;
 	AddShock(contact, kGold * 0.8f, kParryShock * size, 0.34f);
 	AddDustRing(feet, 0.6f + 3.4f * size, static_cast<int>(static_cast<float>(kParryDust) * size), kDust);
 	AddRising(contact, 0.6f + 2.8f * size, static_cast<int>(static_cast<float>(kParryMotes) * size), kGold, { 1.6f, 1.5f, 1.2f });
@@ -735,6 +848,7 @@ void EffectLayers::PlayDodge(const Vector3& from, const Vector3& toward)
 		return;
 	}
 	const Vector3 way = Unit({ toward.x, 0.0f, toward.z });
+	tier_ = Tier::Success;
 	AddShock(from, kCyan, 2.8f, 0.3f);
 	// 抜けた体の形に、データがほどけて残る
 	for (int i = 0; i < kDodgeMotes; ++i)
@@ -755,6 +869,11 @@ void EffectLayers::PlayDodge(const Vector3& from, const Vector3& toward)
 
 void EffectLayers::Update(float realDt, float enemyDt)
 {
+	for (Focus& focus : focuses_)
+	{
+		focus.left = (std::max)(focus.left - realDt, 0.0f);
+	}
+	counterHit_ = (std::max)(counterHit_ - realDt, 0.0f);
 	for (Item& item : items_)
 	{
 		if (!item.active)
@@ -764,7 +883,11 @@ void EffectLayers::Update(float realDt, float enemyDt)
 		const bool real = item.kind == Kind::Flash || item.kind == Kind::Cut || item.kind == Kind::Shock;
 		const float dt = real ? realDt : enemyDt;
 		item.age += dt;
-		if (item.age >= item.life)
+		if (item.quit >= 0.0f)
+		{
+			item.quit += realDt;
+		}
+		if (item.age >= item.life || item.quit >= kGroundQuitSec)
 		{
 			item.active = false;
 			continue;
@@ -773,6 +896,7 @@ void EffectLayers::Update(float realDt, float enemyDt)
 		{
 			continue;
 		}
+		item.dim = GetItemStrength(item);
 		item.velocity = item.velocity * std::exp(-item.drag * dt);
 		item.velocity.y -= item.gravity * dt;
 		item.position = item.position + item.velocity * dt;
@@ -843,6 +967,7 @@ bool EffectLayersPass::Create(const KCE::RenderPassContext& ctx)
 		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(Vertex, uv), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 		{ "COLOR", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(Vertex, color), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 		{ "TEXCOORD", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(Vertex, data), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
+		{ "TEXCOORD", 2, DXGI_FORMAT_R32_FLOAT, 0, offsetof(Vertex, fade), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
 	};
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC desc{};
 	desc.pRootSignature = rootSignature_.Get();
@@ -947,7 +1072,7 @@ void EffectLayersPass::PushQuad(const EffectLayers::Item& item, const Vector3& c
 	const float progress = item.age / item.life;
 	const auto corner = [&](float x, float y)
 	{
-		return Vertex{ center + right * x + up * y, { x, y }, item.color, { static_cast<float>(item.kind), progress, item.seed, extra } };
+		return Vertex{ center + right * x + up * y, { x, y }, item.color, { static_cast<float>(item.kind), progress, item.seed, extra }, fade_ };
 	};
 	const Vertex a = corner(-1.0f, -1.0f);
 	const Vertex b = corner(1.0f, -1.0f);
@@ -991,6 +1116,8 @@ void EffectLayersPass::BuildVertices(const EffectLayers& layers, const KCE::Matr
 			{
 				continue;
 			}
+			const float quit = item.quit < 0.0f ? 1.0f : 1.0f - (std::min)(item.quit / kGroundQuitSec, 1.0f);
+			fade_ = layers.GetItemStrength(item) * quit;
 			const float progress = item.age / item.life;
 			// 最初に一気に広がって、あとはゆっくり
 			const float eased = 1.0f - (1.0f - progress) * (1.0f - progress) * (1.0f - progress);
@@ -1042,7 +1169,7 @@ void EffectLayersPass::PushArc(const EffectLayers::Arc& arc)
 	{
 		const Vector3& position = across > 0.5f ? arc.outer[i] : arc.inner[i];
 		return Vertex{ position, { static_cast<float>(i) / static_cast<float>(EffectLayers::kArcSteps), across }, kCyan,
-			{ static_cast<float>(EffectLayers::Kind::Arc), arc.dissolve, 0.37f, arc.weight } };
+			{ static_cast<float>(EffectLayers::Kind::Arc), arc.dissolve, 0.37f, arc.weight }, 1.0f };
 	};
 	for (size_t i = 0; i < EffectLayers::kArcSteps; ++i)
 	{
@@ -1086,7 +1213,7 @@ void EffectLayersPass::PushShard(const EffectLayers::Item& item, const Vector3& 
 		const float light = 0.25f + 0.75f * (std::max)(Dot(normal, Unit({ -0.4f, 0.8f, -0.45f })), 0.0f);
 		const auto vertex = [&](const Vector3& p, float u, float v)
 		{
-			return Vertex{ p, { u, v }, item.color, { static_cast<float>(EffectLayers::Kind::Shard), progress, light, edge } };
+			return Vertex{ p, { u, v }, item.color, { static_cast<float>(EffectLayers::Kind::Shard), progress, light, edge }, fade_ };
 		};
 		PushTriangle(vertex(a, 1.0f, 0.0f), vertex(b, 0.0f, 1.0f), vertex(c, 0.0f, 0.0f));
 	};
