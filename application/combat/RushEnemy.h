@@ -20,6 +20,7 @@ class StatusComponent;
 } // namespace KCE
 class HitFeedbackPlayer;
 class AttackCue;
+class MeleePacer;
 
 /**
  * @brief 突進型の敵の調整値。JSON は Resources/json/arena/rush_enemy.json。
@@ -49,6 +50,8 @@ public:
 	float rushDistance = 11.0f;
 	// 突進の判定の半径（m。体の中心の球）
 	float rushHitRadius = 1.0f;
+	// 順番待ちの間の横歩きの速さ（m/s）
+	float waitStrafeSpeed = 1.3f;
 	// 突進後の隙（秒）。ここが反撃のチャンス
 	float recoverySec = 1.6f;
 	// プレイヤーへのダメージ
@@ -115,6 +118,17 @@ public:
 	void StartRecoil(const KCE::Vector3& direction, float strength) { recoil_.Start(direction, strength); }
 	/** @brief パリィや空振りで、体を大きく崩す（見た目だけ。状態は変えない） */
 	void StartReaction(const EnemyMotion::Reaction& reaction) { recoil_.StartReaction(reaction); }
+
+	/**
+	 * @brief 突進の順番待ちを使う。
+	 * @param pacer 所有しない（シーンのメンバ）。この敵より長く生きる前提。nullptr なら待たない
+	 * @param strafeSign 待つ間に回る向き（1 か -1）
+	 */
+	void SetPacer(MeleePacer* pacer, float strafeSign)
+	{
+		pacer_ = pacer;
+		strafeSign_ = strafeSign;
+	}
 
 	/** @brief 隠して枠を空ける。フラッシュ中なら先に止める */
 	void Despawn(HitFeedbackPlayer& feedback);
@@ -202,6 +216,9 @@ private:
 	// HP。所有は object_
 	KCE::GameObjectComponent::StatusComponent* status_ = nullptr;
 
+	// 順番待ち。持ち主はシーン。シーンの間は生きている
+	MeleePacer* pacer_ = nullptr;
+	float strafeSign_ = 1.0f;
 	State state_ = State::Inactive;
 	// 今の状態に入ってからの経過秒（敵の時計）
 	float timer_ = 0.0f;
@@ -230,6 +247,9 @@ public:
 
 	/** @brief 枠を作る（シーンの初期化で1回）。feedback は所有しない。このクラスより長く生きる前提 */
 	void Initialize(KCE::GameObjectManager* manager, HitFeedbackPlayer* feedback, float arenaLimit);
+
+	/** @brief 順番待ちを配る。pacer は所有しない。このクラスより長く生きる前提。Initialize の後に呼ぶ */
+	void SetPacer(MeleePacer* pacer);
 
 	/** @brief 参照を手放す（シーン終了時）。GameObject はマネージャーが片付ける */
 	void Finalize();

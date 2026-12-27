@@ -21,6 +21,7 @@ class StatusComponent;
 } // namespace KCE
 class HitFeedbackPlayer;
 class AttackCue;
+class MeleePacer;
 
 /**
  * @brief ノイズ兵の調整値。JSON は Resources/json/arena/noise_soldier.json。
@@ -55,6 +56,12 @@ public:
 	// プレイヤーとの間合い（中心の距離。m）。踏み込みはここで止まり、近すぎたら殴ったあとの隙で下がる。
 	// attackReach + attackRadius より短くしておく（長いと殴りが届かない）
 	float standDistance = 1.8f;
+	// 近接ザコ（ノイズ兵と突進型）の振りかぶりを空ける秒と、当たる時刻を空ける秒
+	float meleeStartGapSec = 0.5f;
+	float meleeImpactGapSec = 1.1f;
+	// 順番待ちの間に保つ距離（m）と、横歩きの速さ（m/s）
+	float waitDistance = 2.8f;
+	float waitStrafeSpeed = 1.3f;
 	// プレイヤーへのダメージ
 	int damage = 10;
 	// プレイヤーに当てたときのヒット演出（プロファイル名と強さ）
@@ -123,6 +130,17 @@ public:
 	void StartRecoil(const KCE::Vector3& direction, float strength) { recoil_.Start(direction, strength); }
 	/** @brief パリィや空振りで、体を大きく崩す（見た目だけ。状態は変えない） */
 	void StartReaction(const EnemyMotion::Reaction& reaction) { recoil_.StartReaction(reaction); }
+
+	/**
+	 * @brief 振りかぶりの順番待ちを使う。
+	 * @param pacer 所有しない（シーンのメンバ）。この敵より長く生きる前提。nullptr なら待たない
+	 * @param strafeSign 待つ間に回る向き（1 か -1）
+	 */
+	void SetPacer(MeleePacer* pacer, float strafeSign)
+	{
+		pacer_ = pacer;
+		strafeSign_ = strafeSign;
+	}
 
 	/** @brief 隠して枠を空ける。フラッシュ中なら先に止める */
 	void Despawn(HitFeedbackPlayer& feedback);
@@ -210,6 +228,9 @@ private:
 	void ApplyCrumble(float progress);
 	/** @brief 倒れた体を、はじける直前まで溜める（層を重ねた演出のとき） */
 	void ApplyImplode(float progress);
+	// 順番待ち。持ち主はシーン。シーンの間は生きている
+	MeleePacer* pacer_ = nullptr;
+	float strafeSign_ = 1.0f;
 	// 体の動きに使う通算秒
 	float motionClock_ = 0.0f;
 	// 斬られたときの傾き
@@ -266,6 +287,9 @@ public:
 	static constexpr size_t kMaxSoldiers = 8;
 	// 同時に飛ぶ破片の数
 	static constexpr size_t kMaxDebris = 48;
+
+	/** @brief 近接ザコの順番待ちを配る。pacer は所有しない。このクラスより長く生きる前提。Initialize の後に呼ぶ */
+	void SetPacer(MeleePacer* pacer);
 
 	/** @brief 枠を作る（シーンの初期化で1回）。feedback は所有しない。このクラスより長く生きる前提 */
 	void Initialize(KCE::GameObjectManager* manager, HitFeedbackPlayer* feedback, float arenaLimit);
@@ -344,6 +368,8 @@ private:
 	std::array<NoiseSoldier, kMaxSoldiers> soldiers_{};
 	std::array<Debris, kMaxDebris> debris_{};
 
+	// 順番待ち。所有しない（シーンのメンバ）。ここで毎フレーム進める
+	MeleePacer* pacer_ = nullptr;
 	// ヒット演出の実行側。所有しない（シーンのメンバ）。フラッシュを止めるのに使う
 	HitFeedbackPlayer* feedback_ = nullptr;
 	float arenaLimit_ = 14.0f;

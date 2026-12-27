@@ -514,6 +514,9 @@ void ArenaScene::Initialize()
 	playSec_ = 0.0f;
 	menuKind_ = MenuKind::None;
 	rushers_.Initialize(manager, &hitPlayer_, kArenaHalfSize - kPlayerRadius);
+	// 近接ザコの振りかぶりをずらす
+	soldiers_.SetPacer(&meleePacer_);
+	rushers_.SetPacer(&meleePacer_);
 	shooters_.Initialize(manager, &hitPlayer_, kArenaHalfSize - kPlayerRadius);
 	separation_.Initialize();
 
@@ -1731,7 +1734,6 @@ void ArenaScene::ProcessEnemyAttackHits()
 		dodge_.Reset();
 		// 構えの最中の被弾は通常の被弾（ガードではない）。構えも後隙も打ち切る
 		parry_.Interrupt();
-		playerModel_.PlayHit();
 		companion_.PlayEmote(CompanionEmote::Surprise);
 
 		HitContext context;
@@ -1739,7 +1741,19 @@ void ArenaScene::ProcessEnemyAttackHits()
 		context.target = player_;
 		context.direction = direction;
 		context.intensity = intensity;
+		// 手応えはダメージの大きさで変える。重い一撃ほど、長く止まって大きく下がる
+		const PlayerHurt hurt = playerModel_.GetTuning().GetHurt(damage);
+		context.hitStopSec = hurt.hitStopSec;
+		context.impactScale = hurt.shakeScale;
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(profileName)], context);
+		Vector3 push = { direction.x, 0.0f, direction.z };
+		const float pushLength = push.Length();
+		push = pushLength > kInputEpsilon ? push * (1.0f / pushLength) : Vector3{ -std::sin(playerYaw_), 0.0f, -std::cos(playerYaw_) };
+		if (physics_)
+		{
+			physics_->SetExternalVelocity(push * hurt.slideSpeed);
+		}
+		playerModel_.PlayHit(push, playerYaw_, hurt);
 		attackFx_.EmitPlayerHit(player_->GetPosition(), direction, intensity);
 		SoundBoard::GetInstance().Play(SoundNames::kPlayerHurt);
 
@@ -1843,6 +1857,8 @@ void ArenaScene::UpdatePlayerDodge(float dt)
 		combat_.Reset();
 		parry_.Cancel();
 		dodge_.Start(direction);
+		// 被弾で滑っている途中でも、回避は入力した向きへそのまま出す
+		physics_->SetExternalVelocity({ 0.0f, 0.0f, 0.0f });
 		dodgeFrom_ = player_->GetPosition();
 		dodgeFromYaw_ = playerYaw_;
 		ghostTimer_ = 0.0f;

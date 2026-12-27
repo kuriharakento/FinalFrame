@@ -10,6 +10,7 @@
 #include "feedback/EffectLayers.h"
 #include "feedback/GameClockNames.h"
 #include "feedback/HitFeedbackPlayer.h"
+#include "MeleePacer.h"
 #include "gameobject/base/GameObject.h"
 #include "gameobject/component/action/common/PhysicsComponent.h"
 #include "gameobject/component/action/common/StatusComponent.h"
@@ -68,6 +69,7 @@ RushEnemyTuning::RushEnemyTuning()
 	Register("rushSpeed", &rushSpeed);
 	Register("rushDistance", &rushDistance);
 	Register("rushHitRadius", &rushHitRadius);
+	Register("waitStrafeSpeed", &waitStrafeSpeed);
 	Register("recoverySec", &recoverySec);
 	Register("damage", &damage);
 	Register("parryable", &parryable);
@@ -394,7 +396,21 @@ void RushEnemy::UpdateState(const RushEnemyTuning& tuning, const Vector3& player
 		FaceToward(direction);
 		if (distance <= tuning.telegraphRange)
 		{
-			EnterState(State::Telegraph);
+			// 突進が届くまでの秒。ノイズ兵の殴りと当たる時刻がかぶらないようにする
+			const float impactSec = tuning.telegraphSec + distance / (std::max)(tuning.rushSpeed, kMinDuration);
+			if (pacer_ && !pacer_->CanStart(impactSec))
+			{
+				// 順番待ちは、距離を保って横へ回る
+				move = Vector3{ direction.z * strafeSign_, 0.0f, -direction.x * strafeSign_ } * tuning.waitStrafeSpeed;
+			}
+			else
+			{
+				if (pacer_)
+				{
+					pacer_->Start(impactSec);
+				}
+				EnterState(State::Telegraph);
+			}
 		}
 		else
 		{
@@ -524,6 +540,14 @@ void RushEnemyField::Initialize(KCE::GameObjectManager* manager, HitFeedbackPlay
 	for (size_t i = 0; i < rushers_.size(); ++i)
 	{
 		rushers_[i].Create(manager, i);
+	}
+}
+
+void RushEnemyField::SetPacer(MeleePacer* pacer)
+{
+	for (size_t i = 0; i < rushers_.size(); ++i)
+	{
+		rushers_[i].SetPacer(pacer, i % 2 == 0 ? -1.0f : 1.0f);
 	}
 }
 
