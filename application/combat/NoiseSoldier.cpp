@@ -9,6 +9,7 @@
 
 #include "CombatDebugDraw.h"
 #include "behavior/BehaviorDebugUi.h"
+#include "MeleePacer.h"
 #include "feedback/AttackCue.h"
 #include "feedback/EffectLayers.h"
 #include "feedback/GameClockNames.h"
@@ -142,6 +143,10 @@ NoiseSoldierTuning::NoiseSoldierTuning()
 	Register("attackRadius", &attackRadius);
 	Register("lungeDistance", &lungeDistance);
 	Register("standDistance", &standDistance);
+	Register("meleeStartGapSec", &meleeStartGapSec);
+	Register("meleeImpactGapSec", &meleeImpactGapSec);
+	Register("waitDistance", &waitDistance);
+	Register("waitStrafeSpeed", &waitStrafeSpeed);
 	Register("damage", &damage);
 	Register("hitProfile", &hitProfile);
 	Register("hitIntensity", &hitIntensity);
@@ -664,8 +669,19 @@ void NoiseSoldier::UpdateState(const NoiseSoldierTuning& tuning, const Vector3& 
 
 	case State::Chase:
 		FaceToward(direction);
-		if (distance <= tuning.attackRange)
+		if (pacer_ && distance <= tuning.waitDistance && !pacer_->CanStart(tuning.telegraphSec))
 		{
+			// 順番待ち。間合いを保ちながら横へ回って、棒立ちにしない
+			const Vector3 side = { direction.z * strafeSign_, 0.0f, -direction.x * strafeSign_ };
+			const float pull = std::clamp(distance - tuning.waitDistance, -1.0f, 1.0f);
+			move = side * tuning.waitStrafeSpeed + direction * (pull * tuning.moveSpeed);
+		}
+		else if (distance <= tuning.attackRange)
+		{
+			if (pacer_)
+			{
+				pacer_->Start(tuning.telegraphSec);
+			}
 			// 向きはここで固定する。予兆のあいだに動けば避けられる
 			EnterState(State::Telegraph);
 		}
@@ -827,8 +843,23 @@ void NoiseSoldierField::Initialize(KCE::GameObjectManager* manager, HitFeedbackP
 	}
 }
 
+void NoiseSoldierField::SetPacer(MeleePacer* pacer)
+{
+	pacer_ = pacer;
+	if (pacer_)
+	{
+		pacer_->Reset();
+	}
+	for (size_t i = 0; i < soldiers_.size(); ++i)
+	{
+		// 枠ごとに回る向きを変えて、挟むように散らす
+		soldiers_[i].SetPacer(pacer, i % 2 == 0 ? 1.0f : -1.0f);
+	}
+}
+
 void NoiseSoldierField::Finalize()
 {
+	pacer_ = nullptr;
 	// GameObject はマネージャーが片付ける。枠の中の参照だけ捨てる
 	soldiers_ = {};
 	debris_ = {};
@@ -925,6 +956,11 @@ void NoiseSoldierField::DrawShields() const
 void NoiseSoldierField::Update(const Vector3& playerPosition)
 {
 	playerHitCount_ = 0;
+	// 破片の枠は敵の時計で、ヒットストップで個別に止まらないので、時間を測るのに使う
+	if (pacer_ && debris_[0].object)
+	{
+		pacer_->Update(debris_[0].object->GetDeltaTime(), tuning_.meleeStartGapSec, tuning_.meleeImpactGapSec);
+	}
 	for (size_t i = 0; i < soldiers_.size(); ++i)
 	{
 		NoiseSoldier& s = soldiers_[i];

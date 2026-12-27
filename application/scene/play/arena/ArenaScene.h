@@ -25,6 +25,7 @@
 #include "combat/Companion.h"
 #include "combat/DodgeTuning.h"
 #include "combat/JustDodgeEffect.h"
+#include "combat/MeleePacer.h"
 #include "combat/NoiseSoldier.h"
 #include "combat/ParryTuning.h"
 #include "combat/PlayerCombat.h"
@@ -330,6 +331,8 @@ private:
 	// 色を切り替えるために、前フレームの攻撃段階を覚えておく
 	AttackPhase lastPhase_ = AttackPhase::Idle;
 	// ノイズ兵と破片の置き場
+	// 近接ザコで共有する、振りかぶりの順番待ち
+	MeleePacer meleePacer_;
 	NoiseSoldierField soldiers_;
 	// 突進型の置き場
 	RushEnemyField rushers_;

@@ -19,6 +19,19 @@ class SkinnedModelRendererComponent;
 }
 } // namespace KCE
 
+/** @brief 被弾1回の手応え。ダメージの大きさで決まる */
+struct PlayerHurt
+{
+	// 後ろへ滑る初速（m/s）
+	float slideSpeed = 0.0f;
+	float hitStopSec = 0.0f;
+	// カメラの揺れの倍率
+	float shakeScale = 1.0f;
+	// のけぞる角度（ラジアン）と秒
+	float lean = 0.0f;
+	float sec = 0.0f;
+};
+
 /**
  * @brief プレイヤーの人型モデルの調整値。JSON は Resources/json/arena/player_model.json。
  *
@@ -49,6 +62,27 @@ public:
 	float runStartSpeed = 0.4f;
 	// 被弾の動きを見せる秒数。先に攻撃や回避をしたら、そっちを優先する
 	float hitSec = 0.35f;
+
+	// 被弾の反応。このダメージ以下が軽い、以上が重い。間はなめらかにつなぐ
+	int hurtLightDamage = 8;
+	int hurtHeavyDamage = 30;
+	// のけぞる角度（度）と秒
+	float hurtLeanLight = 16.0f;
+	float hurtLeanHeavy = 40.0f;
+	float hurtSecLight = 0.26f;
+	float hurtSecHeavy = 0.55f;
+	// ヒットストップの秒
+	float hurtStopLight = 0.07f;
+	float hurtStopHeavy = 0.15f;
+	// 後ろへ滑る初速（m/s）
+	float hurtSlideLight = 5.0f;
+	float hurtSlideHeavy = 16.0f;
+	// 揺れの倍率。弱い攻撃はプロファイルの揺れが小さいので大きめに掛ける
+	float hurtShakeLight = 3.0f;
+	float hurtShakeHeavy = 1.5f;
+
+	/** @brief ダメージに合う手応えを返す */
+	PlayerHurt GetHurt(int damage) const;
 
 	// 攻撃のクリップで、構えが終わる秒・判定が終わる秒・全体の長さ
 	float attackAnticipationEnd = 0.2f;
@@ -102,6 +136,13 @@ public:
 
 	/** @brief 被弾の動きを頭から出す。続けて当たっても毎回出し直す */
 	void PlayHit();
+
+	/**
+	 * @brief 被弾の動きに、押された向きへののけぞりを足す。攻撃・回避・パリィを始めたら戻す。
+	 * @param pushDirection 押される向き（ワールド・水平の単位ベクトル）
+	 * @param playerYaw 自機の向き（ラジアン）
+	 */
+	void PlayHit(const KCE::Vector3& pushDirection, float playerYaw, const PlayerHurt& hurt);
 
 	/** @brief 攻撃の動きを、指定の秒で1回振り切る（スキル用。終わるまで移動の動きに戻さない） */
 	void PlaySkill(float sec);
@@ -182,6 +223,9 @@ private:
 	/** @brief プレイヤーの伸び縮みを打ち消して、足元に立たせる。色は合わせる */
 	void ApplyTransform();
 
+	/** @brief 被弾ののけぞりを、人型の傾きに反映する */
+	void ApplyLean();
+
 	/** @brief 待機と走り。移動の速さに合わせて流す */
 	void UpdateLocomotion(float moveSpeed);
 
@@ -218,6 +262,11 @@ private:
 
 	float feetOffset_ = 0.0f;
 	float hitRemaining_ = 0.0f;
+	// のけぞりの残り秒と長さ、いちばん傾いたときの角度（自機から見た前後と左右。ラジアン）
+	float leanRemaining_ = 0.0f;
+	float leanSec_ = 0.0f;
+	float leanPitch_ = 0.0f;
+	float leanRoll_ = 0.0f;
 	// 直前の動き。新しく始まったかを見分ける
 	Motion motion_ = Motion::None;
 	size_t variant_ = 0;

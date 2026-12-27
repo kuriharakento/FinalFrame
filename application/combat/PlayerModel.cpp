@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 #include "math/Vector4.h"
 #include "base/Logger.h"
@@ -123,6 +124,18 @@ PlayerModelTuning::PlayerModelTuning()
 	Register("runReferenceSpeed", &runReferenceSpeed);
 	Register("runStartSpeed", &runStartSpeed);
 	Register("hitSec", &hitSec);
+	Register("hurtLightDamage", &hurtLightDamage);
+	Register("hurtHeavyDamage", &hurtHeavyDamage);
+	Register("hurtLeanLight", &hurtLeanLight);
+	Register("hurtLeanHeavy", &hurtLeanHeavy);
+	Register("hurtSecLight", &hurtSecLight);
+	Register("hurtSecHeavy", &hurtSecHeavy);
+	Register("hurtStopLight", &hurtStopLight);
+	Register("hurtStopHeavy", &hurtStopHeavy);
+	Register("hurtSlideLight", &hurtSlideLight);
+	Register("hurtSlideHeavy", &hurtSlideHeavy);
+	Register("hurtShakeLight", &hurtShakeLight);
+	Register("hurtShakeHeavy", &hurtShakeHeavy);
 
 	Register("attackAnticipationEnd", &attackAnticipationEnd);
 	Register("attackActiveEnd", &attackActiveEnd);
@@ -137,6 +150,20 @@ PlayerModelTuning::PlayerModelTuning()
 	Register("scarfBackPush", &scarf.backPush);
 	Register("scarfDrag", &scarf.drag);
 	Register("scarfSway", &scarf.sway);
+}
+
+PlayerHurt PlayerModelTuning::GetHurt(int damage) const
+{
+	const float span = static_cast<float>((std::max)(hurtHeavyDamage - hurtLightDamage, 1));
+	const float t = std::clamp(static_cast<float>(damage - hurtLightDamage) / span, 0.0f, 1.0f);
+	const auto mix = [t](float light, float heavy) { return light + (heavy - light) * t; };
+	PlayerHurt hurt;
+	hurt.slideSpeed = mix(hurtSlideLight, hurtSlideHeavy);
+	hurt.hitStopSec = mix(hurtStopLight, hurtStopHeavy);
+	hurt.shakeScale = mix(hurtShakeLight, hurtShakeHeavy);
+	hurt.lean = mix(hurtLeanLight, hurtLeanHeavy) * std::numbers::pi_v<float> / 180.0f;
+	hurt.sec = mix(hurtSecLight, hurtSecHeavy);
+	return hurt;
 }
 
 void PlayerModel::Initialize(KCE::GameObjectManager* manager, KCE::GameObject* player, KCE::GameObject* nose, float feetOffset, const std::string& tuningPath)
@@ -512,6 +539,22 @@ void PlayerModel::PlayHit()
 	motion_ = Motion::Hit;
 }
 
+void PlayerModel::PlayHit(const KCE::Vector3& pushDirection, float playerYaw, const PlayerHurt& hurt)
+{
+	if (!renderer_)
+	{
+		return;
+	}
+	PlayHit();
+	// 重いほど、やられの姿勢も長く見せる
+	hitRemaining_ = (std::max)(hurt.sec, tuning_.hitSec);
+	leanSec_ = leanRemaining_ = hurt.sec;
+	const float forward = pushDirection.x * std::sin(playerYaw) + pushDirection.z * std::cos(playerYaw);
+	const float right = pushDirection.x * std::cos(playerYaw) - pushDirection.z * std::sin(playerYaw);
+	leanPitch_ = hurt.lean * forward;
+	leanRoll_ = -hurt.lean * right;
+}
+
 void PlayerModel::PlaySkill(float sec)
 {
 	if (!renderer_ || sec <= 0.0f)
@@ -565,6 +608,13 @@ void PlayerModel::Update(float dt, const PlayerCombat& combat, const PlayerDodge
 	ApplyVisibility();
 	ApplyTransform();
 	hitRemaining_ = (std::max)(0.0f, hitRemaining_ - dt);
+	leanRemaining_ = (std::max)(0.0f, leanRemaining_ - dt);
+	// 次の操作を始めたら、のけぞりは引きずらない
+	if (parry.IsBusy() || dodge.IsBusy() || combat.IsBusy())
+	{
+		leanRemaining_ = 0.0f;
+	}
+	ApplyLean();
 
 	if (parry.IsBusy())
 	{
@@ -637,6 +687,8 @@ void PlayerModel::UpdateVictory(float elapsedSec)
 	ApplyVisibility();
 	ApplyTransform();
 	hitRemaining_ = 0.0f;
+	leanRemaining_ = 0.0f;
+	ApplyLean();
 	if (elapsedSec < kVictoryKeys[0].sec)
 	{
 		UpdateLocomotion(0.0f);
@@ -681,6 +733,21 @@ void PlayerModel::ApplyTransform()
 	{
 		gear_->SetColor(player_->GetColor());
 		gear_->SetScarfTuning(tuning_.scarf);
+	}
+}
+
+void PlayerModel::ApplyLean()
+{
+	// 出だしは一気に傾いて、なめらかに戻る
+	const float rest = leanSec_ > 0.0f ? leanRemaining_ / leanSec_ : 0.0f;
+	const float k = rest * rest * (3.0f - 2.0f * rest);
+	model_->SetRotation({ leanPitch_ * k, 0.0f, leanRoll_ * k });
+	if (k > 0.0f)
+	{
+		// 親の縦横比が違うまま子を傾けると体が歪むので、傾けている間は親を等倍にする
+		player_->SetScale({ 1.0f, 1.0f, 1.0f });
+		model_->SetPosition({ 0.0f, -feetOffset_, 0.0f });
+		model_->SetScale({ tuning_.modelScale, tuning_.modelScale, tuning_.modelScale });
 	}
 }
 

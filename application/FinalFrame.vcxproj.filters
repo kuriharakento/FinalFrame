@@ -353,6 +353,9 @@
     <ClInclude Include="combat\JustDodgeEffect.h">
       <Filter>combat</Filter>
     </ClInclude>
+    <ClInclude Include="combat\MeleePacer.h">
+      <Filter>combat</Filter>
+    </ClInclude>
     <ClInclude Include="combat\NoiseSoldier.h">
       <Filter>combat</Filter>
     </ClInclude>
