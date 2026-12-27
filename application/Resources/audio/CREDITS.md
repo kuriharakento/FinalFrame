@@ -12,4 +12,18 @@
 | bgm/bgm_battle.mp3 | JRPG Epic Rock Battle Theme #1 https://opengameart.org/content/jrpg-epic-rock-battle-theme-1 | HydroGene | CC0 |
 | bgm/bgm_boss.mp3 | Boss Battle (loop) https://opengameart.org/content/boss-battle-loop | Alex McCulloch (Pro Sensory)。作者名をクレジットに入れてほしいとの依頼あり | CC0 |
 
+## 加工と合成で作った音
+
+`tools/audio/make_attack_se.py` が作る。材料は上の表の CC0 の wav と、スクリプト内の合成（サイン波・のこぎり波・矩形波・雑音）だけ。
+
+| ファイル | 使った wav | 作り方 |
+|---|---|---|
+| se/enemy_slam_01 | hit_low_02, hit_medium_03 | 下がる低音に、低くした打撃、割れる雑音と石の粒、こもった地響きを重ねた |
+| se/enemy_slash_01, 02 | swing_heavy_01 | 3本ずらした帯域の雑音を細かく刻み、低くした振りとのこぎり波を足して歪ませた |
+| se/enemy_dash_01 | hit_low_01 | 蹴り出しの低音、上がっていくうなりと風、2歩目の踏み込み |
+| se/ult_ready_01 | parry_tail_01（逆再生） | 駆け上がる矩形波と、吸い込む音 |
+| se/ult_slash_01 | なし | 下がるのこぎり波、掛け合わせた波、短い高い雑音 |
+| se/ult_strike_01 | hit_strong_01, parry_01 | 落ちる低音と下降音に、刻んだ電子の和音を重ねた |
+| se/ult_burst_01 | boss_defeat_01 | 低い衝撃に、矩形波の粒を音階で散らした |
+
 ここに無い wav は `tools/audio/make_placeholder_se.py` で合成した仮の音。

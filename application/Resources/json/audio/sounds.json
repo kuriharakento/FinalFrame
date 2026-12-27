@@ -227,15 +227,12 @@
       "name": "enemy_slam",
       "note": "ボスの叩きつけの着地（当たらなくても鳴る）",
       "files": [
-        "se/boss_down_01.wav"
+        "se/enemy_slam_01.wav"
       ],
-      "layers": [
-        "hit_low",
-        "hit_tail"
-      ],
+      "layers": [],
       "group": "SE",
-      "volume": 0.7,
-      "pitchRange": 1,
+      "volume": 0.5,
+      "pitchRange": 0.5,
       "minIntervalSec": 0.1,
       "voices": 2
     },
@@ -243,12 +240,13 @@
       "name": "enemy_slash",
       "note": "敵の爪・振り下ろし・波の発射",
       "files": [
-        "se/swing_heavy_01.wav"
+        "se/enemy_slash_01.wav",
+        "se/enemy_slash_02.wav"
       ],
       "layers": [],
       "group": "SE",
-      "volume": 0.5,
-      "pitchRange": 1.5,
+      "volume": 0.45,
+      "pitchRange": 1.0,
       "minIntervalSec": 0.05,
       "voices": 3
     },
@@ -256,12 +254,12 @@
       "name": "enemy_dash",
       "note": "敵の突進の走り出し",
       "files": [
-        "se/dodge_01.wav"
+        "se/enemy_dash_01.wav"
       ],
       "layers": [],
       "group": "SE",
-      "volume": 0.6,
-      "pitchRange": 1,
+      "volume": 0.45,
+      "pitchRange": 1.0,
       "minIntervalSec": 0.05,
       "voices": 2
     },
@@ -406,6 +404,58 @@
       "volume": 1.0,
       "pitchRange": 0,
       "minIntervalSec": 0,
+      "voices": 1
+    },
+    {
+      "name": "ult_ready",
+      "note": "必殺技の構え",
+      "files": [
+        "se/ult_ready_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.6,
+      "pitchRange": 0,
+      "minIntervalSec": 0.05,
+      "voices": 1
+    },
+    {
+      "name": "ult_slash",
+      "note": "必殺技の連続の斬り",
+      "files": [
+        "se/ult_slash_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.95,
+      "pitchRange": 0,
+      "minIntervalSec": 0.05,
+      "voices": 3
+    },
+    {
+      "name": "ult_strike",
+      "note": "必殺技の縦の一太刀（還界一閃）",
+      "files": [
+        "se/ult_strike_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.9,
+      "pitchRange": 0,
+      "minIntervalSec": 0.05,
+      "voices": 1
+    },
+    {
+      "name": "ult_burst",
+      "note": "必殺技の戻りの爆発（ダメージが当たる瞬間）",
+      "files": [
+        "se/ult_burst_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.8,
+      "pitchRange": 0,
+      "minIntervalSec": 0.05,
       "voices": 1
     },
     {
