@@ -7,6 +7,7 @@
 
 #include "CombatDebugDraw.h"
 #include "feedback/AttackCue.h"
+#include "feedback/EffectLayers.h"
 #include "feedback/GameClockNames.h"
 #include "feedback/HitFeedbackPlayer.h"
 #include "gameobject/base/GameObject.h"
@@ -226,6 +227,7 @@ RushEnemy::HitResult RushEnemy::TakeHit(const RushEnemyTuning& tuning, int damag
 	if (status_->GetHp() <= 0)
 	{
 		EnterState(State::Dead);
+		EffectLayers::GetInstance().PlayGather(object_->GetPosition(), { kBaseColor.x, kBaseColor.y, kBaseColor.z });
 		if (physics_)
 		{
 			physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
@@ -342,7 +344,7 @@ void RushEnemy::ApplyMotion(const RushEnemyTuning& tuning)
 		break;
 	case State::Dead:
 		kind = EnemyMotion::Kind::Death;
-		progress = std::clamp(timer_ / (std::max)(tuning.deathDelaySec, kMinDuration), 0.0f, 1.0f);
+		progress = std::clamp(timer_ / (std::max)(EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec), kMinDuration), 0.0f, 1.0f);
 		break;
 	default:
 		break;
@@ -458,7 +460,7 @@ void RushEnemy::UpdateState(const RushEnemyTuning& tuning, const Vector3& player
 		break;
 
 	case State::Dead:
-		if (timer_ >= tuning.deathDelaySec && !pendingVanish_)
+		if (timer_ >= EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec) && !pendingVanish_)
 		{
 			pendingVanish_ = true;
 		}
@@ -586,8 +588,15 @@ void RushEnemyField::Update(const Vector3& playerPosition)
 		}
 		if (r.ConsumeVanish() && feedback_)
 		{
-			PlayEffect("enemy_death", r.GetPosition());
-			feedback_->Burst(r.GetPosition(), kDeathBurstSize);
+			if (EffectLayers::GetInstance().IsEnabled())
+			{
+				EffectLayers::GetInstance().PlayDeath(r.GetPosition(), { kBaseColor.x, kBaseColor.y, kBaseColor.z });
+			}
+			else
+			{
+				PlayEffect("enemy_death", r.GetPosition());
+				feedback_->Burst(r.GetPosition(), kDeathBurstSize);
+			}
 			r.Despawn(*feedback_);
 		}
 	}

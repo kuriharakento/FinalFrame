@@ -42,6 +42,8 @@ struct HitContext
 	float flashSecScale = 1.0f;
 	// 火花とシェイクの大きさに掛ける倍率
 	float impactScale = 1.0f;
+	// 重ねる演出の大きさ。相手の体に合わせる（雑魚を 1 とする）
+	float bodyScale = 1.0f;
 	// false ならカメラを揺らさない（1振りで何体も当てたときの、2体目から）
 	bool shakesCamera = true;
 	// 刃が通った向き（ワールド）。当たった所に光の線を残す。長さ（m）か秒が 0 なら出さない

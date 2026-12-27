@@ -1,4 +1,5 @@
 #include "BossEncounter.h"
+#include "feedback/EffectLayers.h"
 #include "EnemyModel.h"
 
 #include <algorithm>
@@ -54,6 +55,9 @@ constexpr float kDegToRad = std::numbers::pi_v<float> / 180.0f;
 constexpr float kTwoPi = std::numbers::pi_v<float> * 2.0f;
 // 体の球の高さ（体の中心。当たり判定は水平に近い球どうしで見る）
 constexpr float kBodyCenterHeight = 1.8f;
+// 砕ける体の色と、重ねる演出の大きさ（雑魚を 1 とする）
+constexpr Vector3 kShatterColor = { 0.55f, 0.10f, 0.85f };
+constexpr float kShatterLayerScale = 2.4f;
 // フェーズ2と砕ける瞬間の閃光の大きさ（CyberBurst の倍率）
 constexpr float kPhaseBurstSize = 2.5f;
 constexpr float kShatterBurstSize = 4.0f;
@@ -431,6 +435,7 @@ void BossEncounter::UpdateRealTime()
 				feedback_->Play(profiles_[kProfileBurst], c);
 				// 砕ける閃光を、高さを変えて重ねる
 				feedback_->Burst({ center.x, kBodyCenterHeight, center.z }, kShatterBurstSize);
+				EffectLayers::GetInstance().PlayDeath({ center.x, kBodyCenterHeight, center.z }, kShatterColor, kShatterLayerScale);
 				feedback_->Burst({ center.x, kBodyCenterHeight * 2.0f, center.z }, kPhaseBurstSize);
 			}
 			defeatPhase_ = DefeatPhase::Shatter;

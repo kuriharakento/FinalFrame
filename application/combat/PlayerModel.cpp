@@ -4,6 +4,7 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include "engine/base/PathManager.h"
+#include "feedback/EffectLayers.h"
 #include "manager/graphics/LineManager.h"
 
 #include <algorithm>
@@ -318,6 +319,33 @@ void PlayerModel::DrawSlashTrail() const
 	// 振り終わったあとは全体を細らせて消す
 	const float after = (std::max)(0.0f, clipTime_ - tuning_.attackActiveEnd) / kTrailLengthSec;
 	const float strength = std::clamp(1.0f - after, 0.0f, 1.0f);
+	if (EffectLayers::GetInstance().IsEnabled())
+	{
+		// 記録点を曲線でつないで、1枚の面にする。後ろほど内側を削って三日月にする
+		const auto curveAt = [&](float along, float ratio)
+		{
+			const float position01 = static_cast<float>(first) + along * static_cast<float>(last - first);
+			const size_t index = (std::min)(static_cast<size_t>(position01), last - 1);
+			const float t = position01 - static_cast<float>(index);
+			const Vector3 p0 = pointAt((std::max)(index, first + 1) - 1, ratio);
+			const Vector3 p1 = pointAt(index, ratio);
+			const Vector3 p2 = pointAt(index + 1, ratio);
+			const Vector3 p3 = pointAt((std::min)(index + 2, last), ratio);
+			// Catmull-Rom 補間の式
+			return (p1 * 2.0f + (p2 - p0) * t + (p0 * 2.0f - p1 * 5.0f + p2 * 4.0f - p3) * (t * t) + (p1 * 3.0f - p0 - p2 * 3.0f + p3) * (t * t * t)) * 0.5f;
+		};
+		EffectLayers::Arc arc;
+		arc.dissolve = 1.0f - strength;
+		arc.weight = static_cast<float>(weight) / static_cast<float>(std::size(kTrailStepSpread) - 1);
+		for (size_t i = 0; i <= EffectLayers::kArcSteps; ++i)
+		{
+			const float along = static_cast<float>(i) / static_cast<float>(EffectLayers::kArcSteps);
+			arc.outer[i] = curveAt(along, kTrailOuterRatio);
+			arc.inner[i] = curveAt(along, Lerp(kTrailOuterRatio, kTrailInnerRatio, std::sqrt(along)));
+		}
+		EffectLayers::GetInstance().SetArc(arc);
+		return;
+	}
 	const int steps = static_cast<int>(last - first) * kTrailSubdivisions;
 	// 記録点の間をつないで、弧の上の点を出す（along は 0 が古い側、1 が今）
 	const auto arcAt = [&](float along, float ratio)

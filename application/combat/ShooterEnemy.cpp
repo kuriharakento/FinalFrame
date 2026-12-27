@@ -7,6 +7,7 @@
 #include "EnemyModel.h"
 #include "EnemyMotion.h"
 #include "feedback/AttackCue.h"
+#include "feedback/EffectLayers.h"
 #include "feedback/GameClockNames.h"
 #include "feedback/HitFeedbackPlayer.h"
 #include "gameobject/base/GameObject.h"
@@ -244,6 +245,7 @@ ShooterEnemy::HitResult ShooterEnemy::TakeHit(const ShooterEnemyTuning& tuning, 
 	if (status_->GetHp() <= 0)
 	{
 		EnterState(State::Dead);
+		EffectLayers::GetInstance().PlayGather(object_->GetPosition(), { kBaseColor.x, kBaseColor.y, kBaseColor.z });
 		StopMoving();
 		// 倒した相手の弾に当たるのは納得しにくいので、一緒に消す
 		HideBolt();
@@ -512,7 +514,7 @@ void ShooterEnemy::UpdateState(const ShooterEnemyTuning& tuning, const Vector3& 
 		break;
 
 	case State::Dead:
-		if (timer_ >= tuning.deathDelaySec)
+		if (timer_ >= EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec))
 		{
 			pendingVanish_ = true;
 		}
@@ -549,7 +551,7 @@ void ShooterEnemy::ApplyMotion(const ShooterEnemyTuning& tuning)
 		break;
 	case State::Dead:
 		kind = EnemyMotion::Kind::Death;
-		progress = ratio(tuning.deathDelaySec);
+		progress = ratio(EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec));
 		break;
 	default:
 		break;
@@ -666,8 +668,15 @@ void ShooterEnemyField::Update(const Vector3& playerPosition)
 		s.Update(tuning_, playerPosition, arenaLimit_);
 		if (s.ConsumeVanish() && feedback_)
 		{
-			PlayEffect("enemy_death", s.GetPosition());
-			feedback_->Burst(s.GetPosition(), kDeathBurstSize);
+			if (EffectLayers::GetInstance().IsEnabled())
+			{
+				EffectLayers::GetInstance().PlayDeath(s.GetPosition(), { kBaseColor.x, kBaseColor.y, kBaseColor.z });
+			}
+			else
+			{
+				PlayEffect("enemy_death", s.GetPosition());
+				feedback_->Burst(s.GetPosition(), kDeathBurstSize);
+			}
 			s.Despawn(*feedback_);
 		}
 	}

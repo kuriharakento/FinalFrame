@@ -1,4 +1,5 @@
 #include "EnemyAttackFx.h"
+#include "EffectLayers.h"
 
 #include <algorithm>
 #include <cmath>
@@ -83,6 +84,14 @@ constexpr float kClawShrink = 0.15f;
 constexpr float kClawStack = 0.32f;
 // 前を下げて、床の範囲へ振り下ろして見せる（m）
 constexpr float kClawDrop = 0.55f;
+// 床に残る爪の傷の間隔（m）と、横へ流れる割合
+constexpr float kClawScarSpacing = 0.42f;
+constexpr float kClawScarSlant = 0.7f;
+constexpr int kClawDust = 4;
+constexpr int kClawFinalDust = 9;
+// 突進の土ぼこり。1歩ごとと、止まった時
+constexpr int kRushDust = 2;
+constexpr int kRushStopDust = 12;
 
 // ノイズ兵の弧
 constexpr float kSoldierTilt = 0.7f;
@@ -102,6 +111,7 @@ constexpr float kShotRingSec = 0.14f;
 
 // プレイヤーに当たった瞬間
 constexpr int kPlayerHitShards = 12;
+constexpr int kPlayerHitDust = 5;
 constexpr float kPlayerHitSlashLength = 1.5f;
 constexpr float kPlayerHitSweepSec = 0.04f;
 constexpr float kPlayerHitFadeSec = 0.16f;
@@ -385,6 +395,7 @@ void EnemyAttackFx::StartSlam(const Vector3& center, const BossAttackDef& def)
 		shake.duration = tuning_.slamShakeSec;
 		camera_->StartShake(shake);
 	}
+	EffectLayers::GetInstance().PlaySlam(center, def.range, color);
 	SoundBoard::GetInstance().Play(SoundNames::kEnemySlam);
 }
 
@@ -410,6 +421,7 @@ void EnemyAttackFx::StartLanding(const Boss& boss)
 		shake.duration = tuning_.slamShakeSec;
 		camera_->StartShake(shake);
 	}
+	EffectLayers::GetInstance().PlaySlam(boss.GetPosition(), radius, color);
 	SoundBoard::GetInstance().Play(SoundNames::kEnemySlam, power);
 }
 
@@ -448,6 +460,13 @@ void EnemyAttackFx::StartClaw(const Boss& boss, const BossAttackDef& def, size_t
 	burst.duration = 0.4f;
 	burst.push = side * (firstHand * 3.0f);
 	EmitShards(hitCenter, burst, color, &boss);
+	// 爪の数だけ、床に傷が残る
+	for (int i = 0; i < kClawCount; ++i)
+	{
+		const Vector3 along = facing + side * (firstHand * kClawScarSlant);
+		EffectLayers::GetInstance().PlayScar(hitCenter + side * (kClawScarSpacing * static_cast<float>(i - kClawCount / 2)), along, def.width * weight, color);
+	}
+	EffectLayers::GetInstance().PlaySkid(hitCenter, side * firstHand, def.width * 0.5f, last ? kClawFinalDust : kClawDust);
 	if (last || boss.IsPhase2())
 	{
 		EmitFloor(Shape::Crack, Motion::Fade, hitCenter, def.width, 1.0f, tuning_.slamCrackSec * 0.5f, color, nullptr);
@@ -497,6 +516,7 @@ void EnemyAttackFx::UpdateRush(RushWatch& watch, const KCE::GameObject& body, co
 			ghost.duration = tuning_.rushGhostSec;
 			ghost.owner = owner;
 
+			EffectLayers::GetInstance().PlaySkid(position, facing * -1.0f, halfWidth, isBoss ? kRushDust * 2 : kRushDust);
 			// 床をこする小さな火花
 			Burst burst;
 			burst.count = isBoss ? 3 : 1;
@@ -513,7 +533,8 @@ void EnemyAttackFx::UpdateRush(RushWatch& watch, const KCE::GameObject& body, co
 	{
 		if (braked)
 		{
-			// 踏ん張って止まる。床の擦り跡は後ろに、火花は前に出る
+			// 踏ん張って止まる。床の擦り跡は後ろに、火花と土ぼこりは前に出る
+			EffectLayers::GetInstance().PlaySkid(position, facing * 2.0f, halfWidth, isBoss ? kRushStopDust : kRushStopDust / 2);
 			const Vector3 side = SideOf(facing);
 			for (float hand : { -1.0f, 1.0f })
 			{
@@ -718,6 +739,7 @@ void EnemyAttackFx::EmitPlayerHit(const Vector3& position, const Vector3& direct
 {
 	const Vector3& color = sources_.boss && sources_.boss->IsActive() ? BossColor(*sources_.boss) : tuning_.mobColor;
 	const Vector3 side = SideOf(direction);
+	EffectLayers::GetInstance().PlaySkid(position, direction, 0.5f, kPlayerHitDust);
 	const float length = kPlayerHitSlashLength * (0.5f + 0.5f * intensity);
 	// 体を裂く短い傷。攻撃の向きに抜ける
 	const Vector3 across = (side - kUp) * (length * 0.7f);

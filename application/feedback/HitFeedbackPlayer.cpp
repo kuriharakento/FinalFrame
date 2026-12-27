@@ -1,4 +1,6 @@
 #include "HitFeedbackPlayer.h"
+#include "EffectLayers.h"
+#include "GameClockNames.h"
 
 #include <algorithm>
 #include <cmath>
@@ -57,6 +59,10 @@ bool EnsureParticleDefinition(KCE::ParticleManager& particles, const std::string
 	particles.Warmup(name, kParticleWarmupCount);
 	return true;
 }
+
+// 斬りの長さ（m）から重さを決める。1段目と締めの長さに合わせてある
+constexpr float kLightSlashLength = 2.0f;
+constexpr float kHeavySlashLength = 4.8f;
 
 /** @brief 強さ（0〜1）にプロファイルの指数を掛けて、全体のスケールにする */
 float ComputeScale(float intensity, float exponent)
@@ -183,6 +189,17 @@ void HitFeedbackPlayer::PlayParticles(const HitFeedbackProfile& profile, const H
 	}
 	else
 	{
+		return;
+	}
+
+	// 斬りが通った時だけ、層を重ねた演出にする。弾かれた時は今までどおり
+	EffectLayers& layers = EffectLayers::GetInstance();
+	const bool deflected = profile.particleName.find("deflect") != std::string::npos;
+	if (layers.IsEnabled() && !deflected && context.slashLength > 0.0f && context.slashDirection.LengthSquared() > kDirectionEpsilon)
+	{
+		KCE::Vector3 push;
+		NormalizeHorizontal(context.direction, push);
+		layers.PlayHit(position, push, context.slashDirection, std::clamp((context.slashLength - kLightSlashLength) / (kHeavySlashLength - kLightSlashLength), 0.0f, 1.0f), context.bodyScale);
 		return;
 	}
 
@@ -470,6 +487,7 @@ void HitFeedbackPlayer::Update()
 	}
 
 	burst_.Update(realDt);
+	EffectLayers::GetInstance().Update(realDt, KCE::TimeManager::GetInstance().GetDeltaTime(GameClockNames::kEnemy));
 
 	// 色収差パルス
 	chroma_.Update(realDt);
@@ -504,6 +522,7 @@ void HitFeedbackPlayer::Reset()
 {
 	chroma_.Reset();
 	burst_.Clear();
+	EffectLayers::GetInstance().Clear();
 	for (FlashSlot& slot : flashes_)
 	{
 		slot = FlashSlot{};

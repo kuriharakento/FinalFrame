@@ -263,8 +263,8 @@ private:
 	/** @brief クリアの演出の間の位置 */
 	KCE::Vector3 ComputeEndingTarget(const CompanionContext& context) const;
 
-	/** @brief 戦闘中か（敵がいて、カメラの向きが分かる） */
-	static bool IsCombat(const CompanionContext& context) { return context.hasEnemy && context.hasView; }
+	/** @brief 戦闘中か（敵がいて、カメラの向きが分かる）。倒した直後は、撃破の演出が終わるまで続ける */
+	bool IsCombat(const CompanionContext& context) const { return (context.hasEnemy || combatHoldSec_ > 0.0f) && context.hasView; }
 	/** @brief 戦闘中に左右どちらへ出るかを決めて、なめらかに寄せる */
 	void UpdateCombatSide(float dt, const CompanionContext& context);
 	/** @brief 戦闘中の待機位置。カメラから見て、狙っている敵の反対側 */
@@ -321,6 +321,10 @@ private:
 	// 戦闘中に出る側（1 で画面の右、-1 で左）と、そこへなめらかに寄せた値
 	float combatSide_ = 1.0f;
 	float combatSideBlend_ = 1.0f;
+	// 敵がいなくなってから、戦闘用の位置に残る秒
+	float combatHoldSec_ = 0.0f;
+	// 反対側へ移りたい状態が続いた秒
+	float sideWaitSec_ = 0.0f;
 	// 光の粒の強さと体の明るさ（1 でふだんどおり。戦闘中は combatLightScale / combatBodyScale へ寄る）
 	float lightScale_ = 1.0f;
 	float bodyScale_ = 1.0f;

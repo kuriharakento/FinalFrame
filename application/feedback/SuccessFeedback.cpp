@@ -1,4 +1,5 @@
 #include "SuccessFeedback.h"
+#include "EffectLayers.h"
 
 #include <algorithm>
 #include <cmath>
@@ -458,6 +459,7 @@ void SuccessFeedback::PlayJustDodge(const Target& target, const Vector3& from, f
 		model_->ShowAfterimage(from, fromYaw, kAfterimageColor);
 	}
 	const Vector3 toEnemy = { target.position.x - from.x, 0.0f, target.position.z - from.z };
+	EffectLayers::GetInstance().PlayDodge(from, toEnemy);
 	StartShot(Shot::Just, target.position, toEnemy);
 }
 
@@ -699,6 +701,10 @@ void SuccessFeedback::UpdateParry(bool counterActive, SuccessLook::Look& look)
 		crystalsPending_ = false;
 		// 小さいパリィは、数も減らす
 		ParryCrystals::GetInstance().Play(burst_, size, static_cast<int>(static_cast<float>(tuning_.crystals) * size));
+		if (parryPerfect_)
+		{
+			EffectLayers::GetInstance().PlayParry(burst_, parryFeet_, size);
+		}
 	}
 	SuccessLook::Parry& parry = look.parry;
 	parry.active = true;

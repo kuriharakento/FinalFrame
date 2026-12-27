@@ -18,6 +18,7 @@
 #include "gameobject/manager/GameObjectManager.h"
 #include "input/GameInput.h"
 #include "input/Input.h"
+#include "feedback/EffectLayers.h"
 #include "feedback/GameClockNames.h"
 #include "graphics/3d/IRenderable3d.h"
 #include <cfloat>
@@ -83,6 +84,10 @@ constexpr float kFocusSameEnemyMeters = 2.5f;
 constexpr float kFocusSwitchMeters = 1.5f;
 // 雑魚の真ん中がこれより近ければ、囲まれているとみなす（m）
 constexpr float kFinalCrowdedMeters = 1.5f;
+// 重ねる演出を、相手の体に合わせて大きくする上限
+constexpr float kMaxLayerScale = 1.7f;
+// 抜刀突進の斬り口の長さ（m）
+constexpr float kDashSlashLength = 4.0f;
 // パリィとジャスト回避をこの回数成功したら、「今！」の文字を出さない
 constexpr int kDefendCueLearnedCount = 5;
 // 「ふつう」では、防げないままこの回数続けて受けたら「今！」の指示を出す
@@ -1555,6 +1560,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 		context.slashDirection = slashDirection;
 		context.slashLength = step.slashLength;
 		context.slashSec = comboTuning_.slashMarkSec;
+		context.bodyScale = std::clamp(bodyRadius / enemyTuning.bodyRadius, 1.0f, kMaxLayerScale);
 		context.position = enemyPosition - GetPushDirection(enemyPosition) * (bodyRadius * kSlashMarkDepth);
 		context.position.y = (std::min)(enemyPosition.y, kMaxSlashMarkHeight);
 		context.hasPosition = true;
@@ -2501,6 +2507,7 @@ void ArenaScene::UpdatePlayerSkills(float dt)
 		const bool bossAlive = boss_.CanBeHit();
 		DamageSphere(player_->GetPosition(), skillTuning_.finalRadius, skillTuning_.finalDamage, false);
 		finalShow_.Shatter(bossAlive && boss_.GetBoss().IsDefeated());
+		EffectLayers::GetInstance().PlayUltimate(finalShow_.GetTarget(), finalShow_.GetForward());
 		TriggerShake(shakeProfiles_.size() - 1);
 		return;
 	}
@@ -2560,6 +2567,7 @@ void ArenaScene::UpdatePlayerSkills(float dt)
 	playerYaw_ = std::atan2(direction.x, direction.z);
 	player_->SetRotation({ 0.0f, playerYaw_, 0.0f });
 	skills_.StartDash(player_->GetPosition(), direction);
+	EffectLayers::GetInstance().PlayDash(player_->GetPosition(), direction, skillTuning_.dashDistance, skillTuning_.dashSec);
 	SoundBoard::GetInstance().Play(SoundNames::kSwingHeavy);
 	playerModel_.PlaySkill(skillTuning_.dashSec);
 }
@@ -2651,7 +2659,7 @@ bool ArenaScene::StartFinalFrame()
 void ArenaScene::DamageSphere(const Vector3& center, float radius, int damage, bool once)
 {
 	const HitFeedbackProfile& profile = hitProfiles_[ResolveHitProfile("strong")];
-	const auto makeContext = [this, &center](KCE::GameObject* target, const Vector3& position)
+	const auto makeContext = [this, &center, once](KCE::GameObject* target, const Vector3& position)
 	{
 		HitContext context;
 		context.attacker = nullptr;
@@ -2660,6 +2668,13 @@ void ArenaScene::DamageSphere(const Vector3& center, float radius, int damage, b
 		const float length = d.Length();
 		context.direction = length > kInputEpsilon ? d / length : Vector3{ std::sin(playerYaw_), 0.0f, std::cos(playerYaw_) };
 		context.intensity = 1.0f;
+		if (once)
+		{
+			// 突進は、駆け抜けた向きに斬る
+			context.slashDirection = { std::sin(playerYaw_), 0.0f, std::cos(playerYaw_) };
+			context.slashLength = kDashSlashLength;
+			context.slashSec = comboTuning_.slashMarkSec;
+		}
 		return context;
 	};
 	const auto inside = [&center](const Vector3& position, float reach)
@@ -3665,6 +3680,11 @@ void ArenaScene::DrawDebugImGui()
 	{
 		ImGui::PushID("attackFx");
 		attackFx_.GetTuning().DrawTuningImGui();
+		bool layered = EffectLayers::GetInstance().IsEnabled();
+		if (ImGui::Checkbox("層を重ねた演出（切ると前の演出）", &layered))
+		{
+			EffectLayers::GetInstance().SetEnabled(layered);
+		}
 		ImGui::PopID();
 	}
 	if (ImGui::CollapsingHeader("HUD（体力・ボス・支援・コンボ）"))
