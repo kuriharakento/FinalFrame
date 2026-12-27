@@ -10,6 +10,7 @@
   "glowParticle": "attack_glow",
   "glowParticleParry": "attack_glow_gold",
   "glowHeight": 1.0,
+  "signalRise": 1.4,
   "ringSec": 0.5,
   "ringStartExtra": 2.5,
   "areaBrightness": 0.3,

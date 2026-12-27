@@ -83,6 +83,7 @@ AttackCueTuning::AttackCueTuning()
 	Register("glowEnabled", &glowEnabled);
 	Register("glowParticle", &glowParticle);
 	Register("glowHeight", &glowHeight);
+	Register("signalRise", &signalRise);
 	Register("markColor", &markColor);
 	Register("dangerColor", &dangerColor);
 	Register("parryColor", &parryColor);
@@ -226,6 +227,12 @@ void AttackCue::DrawSignal(const void* owner, const Vector3& markBase, const Vec
 		{
 			center = center + toCamera * ((std::min)(tuning_.flashPull * bodyScale, distance * 0.5f) / distance);
 		}
+	}
+
+	// ザコの光は頭の上へ逃がす。密着すると、体の芯に出した光が自機に重なる
+	if (bodyScale <= 1.0f)
+	{
+		center = center + up * tuning_.signalRise;
 	}
 
 	// 火花（パーティクル）。窓の始まりに、敵ごとに1回だけ

@@ -6,6 +6,10 @@ static const float3 kParryNight = float3(0.0035f, 0.0045f, 0.0105f);
 // 早めのパリィは、白に寄せて控えめにする
 static const float3 kParryEarly = float3(1.945f, 1.632f, 1.157f);
 static const int kParryRings = 3;
+// ザコを弾いた時の、芯の広さ（m の2乗）と輪の届く半径（m）
+static const float kSnapCore = 0.10f;
+static const float kSnapReach = 2.1f;
+static const float kSnapShrink = 0.35f;
 // 外の輪を分ける升の数と、回路にする区切りの割合
 static const float kParryCells = 60.0f;
 static const float kParryCircuitRatio = 0.5f;
@@ -170,8 +174,18 @@ float3 ParryColor(float3 color, float2 uv, float2 p, float3 world, float depth, 
 
     const float hit = exp(-gParryAge * 13.0f);
     color += (kParryWhite * exp(-r * r / (0.16f * gParrySize + 0.03f)) + tint * 0.40f * exp(-r / (0.55f * gParrySize + 0.08f))) * hit * keep;
+    // ザコは世界を落とさないぶん、当たった所を白く硬く光らせて、細い輪を一気に走らせる
+    const float light = (1.0f - saturate(gParrySize * 2.0f - 0.8f)) * (1.0f - step(0.5f, gParryEarly));
+    if (light > 0.0f)
+    {
+        const float snap = abs(r - kSnapReach * (1.0f - exp(-gParryAge * 18.0f)));
+        color += (kParryWhite * exp(-r * r / kSnapCore) * exp(-gParryAge * 11.0f) * 1.8f * (1.0f - 0.5f * figure)
+            + (kParryWhite * ParryLine(snap, 0.035f, pixel) + tint * exp(-snap / 0.10f) * 0.3f) * exp(-gParryAge * 9.0f) * keep) * light;
+    }
     // 当たった点に立つ魔法陣。開ききって、薄れながら回る
-    const float radius = 0.2f + 4.7f * gParrySize * (1.0f - exp(-gParryAge * 15.0f)) + 0.5f * gParryAge;
+    // ザコは立つ魔法陣と輪を一回り小さく。密着した自機と敵に線が重なる
+    const float tight = 1.0f - kSnapShrink * light;
+    const float radius = (0.2f + 4.7f * gParrySize * (1.0f - exp(-gParryAge * 15.0f)) + 0.5f * gParryAge) * tight;
     const float show = 1.0f - smoothstep(0.22f, 0.62f, life);
     if (show > 0.0f && r < radius * 1.12f)
     {
@@ -185,7 +199,7 @@ float3 ParryColor(float3 color, float2 uv, float2 p, float3 world, float depth, 
         const float started = gParryAge - 0.045f * i;
         if (started > 0.0f)
         {
-            const float ring = (12.5f - 2.5f * i) * gParrySize * (1.0f - exp(-started * 7.0f));
+            const float ring = (12.5f - 2.5f * i) * gParrySize * (1.0f - exp(-started * 7.0f)) * tight;
             const float aside = abs(r - ring);
             const float fade = exp(-started * 8.5f);
             color += (kParryWhite * ParryLine(aside, 0.045f * gParrySize, pixel) + tint * exp(-aside / (0.16f * gParrySize + 0.02f)) * 0.28f) * fade * keep;

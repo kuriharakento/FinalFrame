@@ -43,8 +43,8 @@ constexpr int kCyanEvery = 9;
 constexpr float kRiseMin = -0.1f;
 constexpr float kRiseMax = 1.1f;
 // 小さいパリィでも残す、速さ・太さ・秒の割合
-constexpr float kSmallSpeed = 0.45f;
-constexpr float kSmallWidth = 0.6f;
+constexpr float kSmallSpeed = 0.8f;
+constexpr float kSmallWidth = 0.7f;
 constexpr float kSmallLife = 0.5f;
 // 床に沈まない高さ（m）
 constexpr float kFloorLift = 0.035f;
