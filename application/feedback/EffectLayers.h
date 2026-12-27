@@ -41,7 +41,30 @@ public:
 		float weight = 0.0f;
 	};
 
+	// 重なった時の強さの順。後ろほど強い。予告 < 当たり・撃破 < 成功 < 反撃 < 必殺技
+	enum class Tier : int
+	{
+		Warning = 0,
+		Hit,
+		Success,
+		Counter,
+		Final,
+	};
+
 	static EffectLayers& GetInstance();
+
+	/**
+	 * @brief 強い演出が出ている場所を sec 秒（実時間）だけ覚える。その中の弱い演出は薄くする。
+	 *
+	 * 重なりの決まりはここと GetStrength だけ。同じ段どうしと、単独で出た時は弱めない。
+	 * 下の段はまわりを埋める層を薄くし、芯まで薄くするのは敵の攻撃（予告）だけ。
+	 */
+	void Hold(const KCE::Vector3& center, float radius, Tier tier, float sec);
+	/**
+	 * @brief その場所に、この段の演出を出す時の濃さ（1 がそのまま）。
+	 * @param filler もや・破片・床の跡のような、まわりを埋める層なら true。芯より大きく引く
+	 */
+	float GetStrength(const KCE::Vector3& position, Tier tier, bool filler) const;
 
 	/** @brief 層を重ねた演出を使うか。切ると前の演出に戻る（ImGui で見比べる用） */
 	bool IsEnabled() const { return enabled_; }
@@ -126,8 +149,29 @@ private:
 		float age = 0.0f;
 		float life = 0.0f;
 		bool active = false;
+		Tier tier = Tier::Hit;
+		// 床の跡が上限を超えて、早く消している間の秒。負なら消し始めていない
+		float quit = -1.0f;
+		// 重なって引いた濃さ。一度引いたら戻さない（後から急に濃くならないように）
+		float dim = 1.0f;
 	};
 	static constexpr size_t kMaxItems = 760;
+
+	/** @brief 強い演出が出ている場所 */
+	struct Focus
+	{
+		KCE::Vector3 center{};
+		float radius = 0.0f;
+		Tier tier = Tier::Warning;
+		// 残りの秒。0 以下は空き
+		float left = 0.0f;
+	};
+	static constexpr size_t kMaxFocuses = 6;
+
+	/** @brief 床の跡を上限までにする。超えた分と、新しい跡に埋もれる古い跡を早く消す */
+	void LimitGround(const Item& latest);
+	/** @brief 重なりを引いた、今の濃さ */
+	float GetItemStrength(const Item& item) const;
 
 	/** @brief 空いている枠に入れる。無ければ、いちばん古いもの */
 	Item& Add(const Item& item);
@@ -147,6 +191,11 @@ private:
 	std::array<Item, kMaxItems> items_{};
 	Arc arc_{};
 	bool hasArc_ = false;
+	std::array<Focus, kMaxFocuses> focuses_{};
+	// 今から足す粒の段
+	Tier tier_ = Tier::Hit;
+	// 反撃の直後の当たりは、反撃の強さで出す（残り秒）
+	float counterHit_ = 0.0f;
 	unsigned int seed_ = 1;
 	bool enabled_ = true;
 };
@@ -174,6 +223,8 @@ private:
 		KCE::Vector3 color;
 		// 種類・進み（0〜1）・ばらつきの種・種類ごとの値
 		float data[4];
+		// 重なりで薄くする濃さ（1 がそのまま）
+		float fade = 1.0f;
 	};
 	static constexpr size_t kMaxVertices = 16384;
 
@@ -202,5 +253,7 @@ private:
 	Vertex* vertices_ = nullptr;
 	void* mappedConstants_ = nullptr;
 	size_t vertexCount_ = 0;
+	// 今積んでいる粒の濃さ
+	float fade_ = 1.0f;
 	bool created_ = false;
 };

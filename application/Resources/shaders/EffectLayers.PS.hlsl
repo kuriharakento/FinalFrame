@@ -199,7 +199,7 @@ float4 Flash(LayerPixel input)
     return float4(color, star * fade * 0.6f);
 }
 
-float4 main(LayerPixel input) : SV_TARGET
+float4 Layer(LayerPixel input)
 {
     const int kind = (int)(input.data.x + 0.5f);
     const float behind = SceneRange(input.position.xy) - input.range;
@@ -240,4 +240,10 @@ float4 main(LayerPixel input) : SV_TARGET
     const float across = 1.0f - smoothstep(0.35f, 1.0f, abs(input.uv.y));
     const float3 mote = (input.color * 1.5f + kWhite * 0.5f * exp(-input.data.y * 5.0f)) * across * smoothstep(-1.0f, 0.4f, input.uv.x);
     return float4(mote, across * 0.3f);
+}
+
+float4 main(LayerPixel input) : SV_TARGET
+{
+    // 色は濃さを掛けた形なので、全部に掛けるだけで薄くなる
+    return Layer(input) * input.fade;
 }

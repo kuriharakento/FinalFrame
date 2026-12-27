@@ -63,6 +63,14 @@ constexpr float kSlowFlowRatio = 0.3f;
 // 縦に近い線で割れるときは、横に広いぶん遠くまで離す
 constexpr float kCutFarOpenSide = 1.6f;
 constexpr float kCompanionRadius = 1.0f;
+// 弱い演出を引かせる範囲（m）と秒（実時間）
+constexpr float kFocusRadius = 6.0f;
+// 叩きつけの土ぼこりや床の跡が消えきる頃まで覚えておく
+constexpr float kParryFocusSec = 1.4f;
+constexpr float kDodgeFocusSec = 1.6f;
+constexpr float kCounterFocusSec = 1.6f;
+// 開き始めてから光が引く速さ（開ききる秒に対する倍）
+constexpr float kCutGlowOut = 1.8f;
 // 斬った瞬間の寄りが戻る速さ（1秒あたり）
 constexpr float kCutZoomDecay = 9.0f;
 
@@ -148,6 +156,8 @@ SuccessFeedbackTuning::SuccessFeedbackTuning()
 	Register("nightZoom", &nightZoom);
 	Register("chainSize", &chainSize);
 	Register("earlySize", &earlySize);
+	Register("parrySmallScale", &parrySmallScale);
+	Register("parrySmallRadius", &parrySmallRadius);
 	Register("circleRadius", &circleRadius);
 	Register("circleSec", &circleSec);
 	Register("crystals", &crystals);
@@ -413,6 +423,10 @@ float SuccessFeedback::PlayParry(const Target& target, const Vector3& contact, c
 	const float stop = !perfect ? shortStop : tuning_.perfectStopSec * (finale ? 1.0f : tuning_.chainStopScale);
 	parryFinale_ = finale;
 	burst_ = contact;
+	// 小さくて軽い相手ほど、弾いた光も小さくする。ボスの大きさならそのまま
+	const float heavy = std::clamp((target.radius - tuning_.parrySmallRadius) / (std::max)(kFullSizeRadius - tuning_.parrySmallRadius, kMinDuration), 0.0f, 1.0f);
+	parryScale_ = tuning_.parrySmallScale + (1.0f - tuning_.parrySmallScale) * heavy;
+	EffectLayers::GetInstance().Hold(playerFeet, kFocusRadius, EffectLayers::Tier::Success, kParryFocusSec);
 	parryFeet_ = playerFeet;
 	parrySeed_ = std::fmod(parrySeed_ + kSeedStep, kSeedWrap);
 	crystalsPending_ = true;
@@ -459,6 +473,7 @@ void SuccessFeedback::PlayJustDodge(const Target& target, const Vector3& from, f
 		model_->ShowAfterimage(from, fromYaw, kAfterimageColor);
 	}
 	const Vector3 toEnemy = { target.position.x - from.x, 0.0f, target.position.z - from.z };
+	EffectLayers::GetInstance().Hold(from, kFocusRadius, EffectLayers::Tier::Success, kDodgeFocusSec);
 	EffectLayers::GetInstance().PlayDodge(from, toEnemy);
 	StartShot(Shot::Just, target.position, toEnemy);
 }
@@ -484,6 +499,7 @@ float SuccessFeedback::PlayCounter(const Target& target, const Vector3& contact,
 		cutScale_ = chained_ ? tuning_.chainWorldScale : 1.0f;
 	}
 	cutLife_ = cutLife_ && !cutsWorld;
+	EffectLayers::GetInstance().Hold(contact, kFocusRadius, EffectLayers::Tier::Counter, kCounterFocusSec);
 	const Vector3 spread = { target.radius * 0.6f, target.radius * 0.7f, target.radius * 0.6f };
 	SpawnShards(contact, spread, slashDirection, tuning_.counterShards, cutsWorld ? kCutShardColor : kEnemyShardColor, cutsWorld ? kCutShardAccent : kEnemyShardAccent);
 	StartShot(Shot::Counter, contact, slashDirection);
@@ -503,6 +519,7 @@ void SuccessFeedback::PlayBindCut(const Vector3& core, const Vector3& axis)
 	cutScale_ = tuning_.bindCutScale;
 	cutLife_ = true;
 	cutOrigin_ = core;
+	EffectLayers::GetInstance().Hold(core, kFocusRadius, EffectLayers::Tier::Counter, kCounterFocusSec);
 	const float length = std::sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
 	cutAxis_ = (length > kMinDuration ? axis / length : Vector3{ 1.0f, 0.0f, 0.0f }) + kBindCutLean;
 	KCE::TimeManager& time = KCE::TimeManager::GetInstance();
@@ -643,7 +660,8 @@ void SuccessFeedback::UpdateWorld(float realDt, float slow01, SuccessLook::Look&
 			look.cutOpen = tuning_.cutGap * crack + (cutLife_ ? kCutFarOpenSide : kCutFarOpen) * away;
 			look.cutSlide = tuning_.cutSlide * (crack + 2.0f * away);
 			look.cutTurn = tuning_.cutTurnDegrees * kDegToRad * away;
-			look.cutGlow = tuning_.cutGlow * (1.0f - 0.7f * Smooth(open));
+			// 開き始めたら光はすぐ引く。帯のまま画面を横切らない
+			look.cutGlow = tuning_.cutGlow * (1.0f - 0.85f * Smooth(open * kCutGlowOut));
 			look.cutFlash = tuning_.cutFlash * (1.0f - Smooth(cutAge_ / (std::max)(tuning_.cutFlashSec * cutScale_, kMinDuration) * 2.0f - 1.0f));
 			look.cutReveal = tuning_.cutReveal * (1.0f - Smooth(open));
 			look.zoom = tuning_.cutZoom * std::exp(-cutAge_ * kCutZoomDecay);
@@ -685,7 +703,8 @@ void SuccessFeedback::UpdateParry(bool counterActive, SuccessLook::Look& look)
 {
 	const bool full = parryPerfect_ && parryFinale_;
 	const float night = full ? tuning_.nightSec : 0.0f;
-	const float size = full ? 1.0f : parryPerfect_ ? tuning_.chainSize : tuning_.earlySize;
+	// 途中と早めは元から小さいので、相手で縮める分は半分にする
+	const float size = full ? parryScale_ : (parryPerfect_ ? tuning_.chainSize : tuning_.earlySize) * (0.5f + 0.5f * parryScale_);
 	marked_ = marked_ && counterActive;
 	if (full)
 	{

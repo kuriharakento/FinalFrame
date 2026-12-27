@@ -39,6 +39,9 @@ constexpr float kExpandStart = 0.12f;
 constexpr float kCrackOpenRatio = 0.07f;
 constexpr float kCrackFadeStart = 0.45f;
 constexpr float kCrackStartScale = 0.4f;
+// 床のひびはこの数まで。超えたら古いものを、残りこの秒にする
+constexpr size_t kMaxCracks = 3;
+constexpr float kCrackQuitSec = 0.2f;
 // 斬撃の模様は、画像の左半分だけに描いてある
 constexpr float kSlashTextureSpan = 0.5f;
 // 粒の落ち方と、床での跳ね返り
@@ -764,6 +767,10 @@ void EnemyAttackFx::Emit(const Surface& surface)
 	{
 		return;
 	}
+	if (surface.shape == Shape::Crack)
+	{
+		LimitCracks();
+	}
 	Surface* slot = &surfaces_[0];
 	for (Surface& candidate : surfaces_)
 	{
@@ -773,6 +780,29 @@ void EnemyAttackFx::Emit(const Surface& surface)
 		}
 	}
 	*slot = surface;
+}
+
+void EnemyAttackFx::LimitCracks()
+{
+	size_t count = 0;
+	Surface* oldest = nullptr;
+	for (Surface& crack : surfaces_)
+	{
+		if (crack.shape != Shape::Crack || crack.duration - crack.age <= kCrackQuitSec)
+		{
+			continue;
+		}
+		++count;
+		if (!oldest || crack.age > oldest->age)
+		{
+			oldest = &crack;
+		}
+	}
+	// 急に消さず、消えかけの所まで時間を進める
+	if (count >= kMaxCracks && oldest)
+	{
+		oldest->age = (std::max)(oldest->age, oldest->duration - kCrackQuitSec);
+	}
 }
 
 void EnemyAttackFx::EmitFloor(Shape shape, Motion motion, const Vector3& center, float radius, float height, float duration, const Vector3& color, const void* owner)
@@ -878,6 +908,11 @@ void EnemyAttackFx::Push(Shape shape, const Vector3& position, const Vector3& x,
 	if (pool.used >= pool.objects.size() || alpha <= 0.0f)
 	{
 		return;
+	}
+	// 強い演出の下では薄くする。波の刃（Fin）と尾（Streak）は、見えないと避けられないので引かない
+	if (shape != Shape::Fin && shape != Shape::Streak)
+	{
+		alpha *= EffectLayers::GetInstance().GetStrength(position, EffectLayers::Tier::Warning, shape == Shape::Crack || shape == Shape::Box);
 	}
 	KCE::Object3d& object = *pool.objects[pool.used++];
 	object.UpdateMatrixWithWorld(MakeWorld(x, y, z, position));

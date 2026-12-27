@@ -282,6 +282,8 @@ private:
 
 	/** @brief 面を1枚出す。空きが無ければ、いちばん終わりに近いものを使い回す */
 	void Emit(const Surface& surface);
+	/** @brief 床のひびが上限なら、いちばん古いものを早く消す */
+	void LimitCracks();
 	/** @brief 床に寝かせた円形の面を出す */
 	void EmitFloor(Shape shape, Motion motion, const KCE::Vector3& center, float radius, float height, float duration, const KCE::Vector3& color, const void* owner);
 	/** @brief 斬撃の弧を、刃先の光と重ねて出す */

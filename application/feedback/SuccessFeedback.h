@@ -67,6 +67,9 @@ public:
 	// 完璧を 1 とした大きさ。連続の途中と、早め
 	float chainSize = 0.42f;
 	float earlySize = 0.2f;
+	// 相手が小さい時のパリィの大きさ（ボスを 1）と、その体の半径（m）。間の相手は半径でつなぐ
+	float parrySmallScale = 0.32f;
+	float parrySmallRadius = 0.7f;
 	// 足元の魔法陣の半径（m）と、消えるまでの秒
 	float circleRadius = 10.5f;
 	float circleSec = 0.95f;
@@ -386,6 +389,8 @@ private:
 	KCE::Vector3 parryFeet_{};
 	// 敵の体に残る跡の向きを、毎回変える
 	float parrySeed_ = 0.0f;
+	// 弾いた相手の大きさと重さで決まる、パリィの大きさ
+	float parryScale_ = 1.0f;
 	// 結晶をまだ飛ばしていないか。暗転が終わってから飛ばす
 	bool crystalsPending_ = false;
 	float slashAge_ = 1000.0f;

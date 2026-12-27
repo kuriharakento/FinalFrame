@@ -14,4 +14,5 @@ struct LayerPixel
     float3 color : COLOR0;
     nointerpolation float4 data : TEXCOORD1; // 種類・進み・ばらつきの種・種類ごとの値
     float range : TEXCOORD2;                 // カメラからの奥行き（m）
+    nointerpolation float fade : TEXCOORD3;  // 重なりで薄くする濃さ
 };
