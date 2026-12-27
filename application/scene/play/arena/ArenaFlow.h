@@ -24,9 +24,9 @@ public:
 	ArenaWave GetWave(size_t index) const;
 
 	// 始まってから最初のウェーブまで
-	float introSec = 1.5f;
+	float introSec = 1.2f;
 	// ウェーブを倒しきってから次が出るまで
-	float intervalSec = 2.0f;
+	float intervalSec = 1.4f;
 	// ボス撃破 / 体力0 から結果を出すまで
 	float clearDelaySec = 3.0f;
 	float defeatDelaySec = 1.2f;
@@ -84,6 +84,12 @@ public:
 	 * @param bossDefeated ボスを倒したか
 	 */
 	ArenaFlowEvent Update(float dt, size_t aliveEnemies, bool playerDown, bool bossDefeated);
+
+	/** @brief 次のウェーブを待っている間は、その番号（0始まり）。ほかは -1。出る場所の予告に使う */
+	int GetComingWave() const
+	{
+		return state_ == State::Waiting && nextWave_ < ArenaFlowTuning::kWaveCount ? static_cast<int>(nextWave_) : -1;
+	}
 
 private:
 	enum class State

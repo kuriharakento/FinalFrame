@@ -142,6 +142,8 @@ constexpr float kCompanionNeverSwitch = 1000.0f;
 constexpr float kCompanionBossSideScale = 1.35f;
 // 斬撃の跡を、ボスの表面からどれだけ沈めるか（半径の割合）と、高さの上限（m）
 constexpr float kSlashMarkDepth = 0.6f;
+// ボスののけぞりの上限（本編と同じ）
+constexpr float kBossMaxRecoil = 0.9f;
 constexpr float kMaxSlashMarkHeight = 1.5f;
 // 出口の目印の高さ（m）
 constexpr float kRiftGuideHeight = 4.6f;
@@ -213,8 +215,7 @@ constexpr float kSuctionRunSpeed = 6.0f;
 constexpr float kSuctionCameraDelay = 0.1f;
 constexpr float kSuctionCameraFront = 0.7f;
 constexpr float kSuctionFovAdd = 0.35f;
-constexpr float kSuctionFadeSec = 0.16f;
-constexpr Vector4 kCurtainColor = { 0.0f, 0.0f, 0.0f, 1.0f };
+constexpr float kSuctionFadeSec = 0.35f;
 constexpr float kGoalFlashSec = 0.6f;
 
 // 成功の演出
@@ -380,7 +381,7 @@ void TutorialScene::Initialize()
 	}
 	room_.Initialize(sceneManager_->GetLightManager(), half);
 	rift_.Initialize(sceneManager_->GetObject3dCommon(), sceneManager_->GetLightManager(), PlaySettings::forestField ? RiftView::Forest : RiftView::Ruins);
-	curtain_.Initialize(sceneManager_);
+	passage_.Initialize(sceneManager_);
 
 	// プレイヤー。光る輪が少し先に見える所から始める
 	const Vector3 startPosition = { 0.0f, kPlayerScale.y, -kPlayerStartBack };
@@ -546,6 +547,12 @@ void TutorialScene::OnFinalize()
 void TutorialScene::CommonUpdate()
 {
 	if (!player_ || !physics_)
+	{
+		return;
+	}
+	passage_.Update(KCE::RealClock().GetDeltaTime());
+	// 出ていく絵の間は、何も進めない
+	if (passage_.IsLeaving())
 	{
 		return;
 	}
@@ -982,6 +989,27 @@ void TutorialScene::UpdateFollowCamera(float dt)
 		focus = { true, roomCenter, false };
 	}
 	cameraController_.SetFocus(focus);
+	cameraController_.ClearThreats();
+	const auto threat = [&](const auto& enemy)
+	{
+		if (enemy.IsAlive())
+		{
+			cameraController_.AddThreat(enemy.GetPosition());
+		}
+	};
+	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	{
+		threat(soldiers_.GetSoldier(i));
+	}
+	for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
+	{
+		threat(rushers_.GetRusher(i));
+	}
+	// 出口は背が高いので、寄らない
+	if (rift_.IsVisible())
+	{
+		cameraController_.HoldZoom();
+	}
 	// 出口は背が高いので、低い所から見上げて、上の指示の文に重ねない
 	const float realDt = KCE::RealClock().GetDeltaTime();
 	riftView_ += ((rift_.IsVisible() ? 1.0f : 0.0f) - riftView_) * (1.0f - std::exp(-kRiftViewSharpness * realDt));
@@ -1135,6 +1163,8 @@ void TutorialScene::ProcessPlayerAttackHits()
 		context.intensity = intensity;
 		// 本編と同じ手ごたえにする
 		context.hitStopSec = step.hitStopSec;
+		context.targetHoldSec = step.targetHoldSec;
+		context.flashSecScale = step.flashScale;
 		context.impactScale = step.impactScale;
 		context.slashDirection = slashDirection;
 		context.slashLength = step.slashLength;
@@ -1220,7 +1250,7 @@ void TutorialScene::ProcessPlayerAttackHits()
 		combat_.MarkHit(kBossHitIndex);
 		Boss& boss = boss_.GetBoss();
 		const Vector3 bossPosition = boss.GetPosition();
-		boss.StartRecoil(recoilDirection, step.recoilScale * success_.GetRecoilScale());
+		boss.StartRecoil(recoilDirection, (std::min)(step.recoilScale, kBossMaxRecoil) * success_.GetRecoilScale());
 		HitContext context;
 		context.attacker = player_;
 		context.target = boss.GetGameObject();
@@ -1230,6 +1260,8 @@ void TutorialScene::ProcessPlayerAttackHits()
 		context.hasPosition = true;
 		context.intensity = intensity;
 		context.hitStopSec = step.hitStopSec;
+		context.targetHoldSec = step.targetHoldSec;
+		context.flashSecScale = step.flashScale;
 		context.impactScale = step.impactScale;
 		context.slashDirection = slashDirection;
 		context.slashLength = step.slashLength;
@@ -1695,9 +1727,10 @@ void TutorialScene::UpdatePlayerSkills(float dt)
 	finalShow_.Update(realDt);
 	if (skills_.Update(dt, realDt))
 	{
-		// 止めた世界が崩れて、斬撃がまとめて当たる
-		finalShow_.Shatter();
+		// 斬り終えて、ダメージがまとめて当たる
+		const bool bossAlive = boss_.CanBeHit();
 		DamageBySkill(skillTuning_.finalRadius, skillTuning_.finalDamage, false);
+		finalShow_.Shatter(bossAlive && boss_.GetBoss().IsDefeated());
 		return;
 	}
 	if (finalPhase)
@@ -2233,7 +2266,7 @@ void TutorialScene::UpdateProgress(float realDt)
 		leaving_ = true;
 		// チュートリアルから来たら、必ず本編
 		PlaySettings::arenaSandbox = false;
-		sceneManager_->ChangeScene(kNextSceneName);
+		passage_.Go(kNextSceneName);
 	}
 }
 
@@ -2263,16 +2296,16 @@ bool TutorialScene::UpdateMenu()
 	}
 	else if (decided == 1)
 	{
-		sceneManager_->ChangeScene(kRetrySceneName);
+		passage_.Leave(kRetrySceneName);
 	}
 	else if (decided == 2)
 	{
 		PlaySettings::arenaSandbox = false;
-		sceneManager_->ChangeScene(kNextSceneName);
+		passage_.Leave(kNextSceneName);
 	}
 	else if (decided == 3)
 	{
-		sceneManager_->ChangeScene(kTitleSceneName);
+		passage_.Leave(kTitleSceneName);
 	}
 	return true;
 }
@@ -2355,7 +2388,6 @@ void TutorialScene::Draw3D()
 		companion_.DrawLines();
 	}
 	skills_.DrawLines();
-	finalShow_.DrawLines();
 	DrawJustDodgeLines();
 	DrawParryLines();
 	playerModel_.DrawSlashTrail();
@@ -2526,20 +2558,20 @@ void TutorialScene::Draw2D()
 	if (menu_.IsOpen())
 	{
 		menu_.Draw();
+		passage_.Draw();
 		return;
 	}
 	if (IsSucked())
 	{
-		const float dark = (suctionAge_ - (kSuctionSec - kSuctionFadeSec)) / kSuctionFadeSec;
-		curtain_.Begin();
-		curtain_.Cover(kCurtainColor, std::clamp(dark, 0.0f, 1.0f));
-		curtain_.Draw();
+		passage_.SetCover((suctionAge_ - (kSuctionSec - kSuctionFadeSec)) / kSuctionFadeSec);
+		passage_.Draw();
 		return;
 	}
 	hud_.Draw();
 	DrawTutorialHud();
 	// 閉じた直後は、消えていくメニューがまだ残っている
 	menu_.Draw();
+	passage_.Draw();
 }
 
 void TutorialScene::DrawTutorialHud() const

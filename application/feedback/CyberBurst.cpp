@@ -5,6 +5,7 @@
 #include <numbers>
 
 #include "base/Camera.h"
+#include "gameobject/base/GameObject.h"
 #include "manager/graphics/LineManager.h"
 #include "math/Vector4.h"
 
@@ -39,7 +40,24 @@ constexpr float kColumnHeight = 1.8f;
 
 // 斬った向きの線。真ん中が太く、両端が細い。線を並べて面に見せる
 constexpr int kSlashLanes = 36;
-constexpr float kSlashHalfWidthRatio = 0.045f;
+// 太さ（長さに対する比）。短い線は細く、長い線は太くして、段の重さを分ける
+constexpr float kSlashThinRatio = 0.026f;
+constexpr float kSlashThickRatio = 0.052f;
+constexpr float kSlashThinLength = 2.0f;
+constexpr float kSlashThickLength = 4.8f;
+// 体に残る切れ目: 残る秒（軽い・重い）、長さ（線に対する比）と上限、太さ、本数
+constexpr float kMarkMinSec = 0.16f;
+constexpr float kMarkMaxSec = 0.42f;
+constexpr float kMarkLengthRatio = 0.3f;
+constexpr float kMarkMaxHalf = 0.95f;
+constexpr float kMarkHalfWidth = 0.05f;
+constexpr int kMarkLanes = 9;
+// 切れ目の上下がずれる量（m）と、横へ飛ぶかけら
+constexpr float kMarkShift = 0.16f;
+constexpr int kMarkChips = 8;
+constexpr float kMarkChipReach = 0.45f;
+constexpr Vector3 kMarkCoreColor = { 4.0f, 5.5f, 6.0f };
+constexpr Vector3 kMarkEdgeColor = { 3.8f, 0.25f, 2.8f };
 // ここより内側は白い芯、外側はシアンの縁
 constexpr float kSlashCoreRatio = 0.55f;
 // 伸びきるまでと、細り始めるまで（消えるまでの時間に対する割合）
@@ -104,7 +122,7 @@ void CyberBurst::Emit(const Vector3& position, const Vector3& direction, float s
 	*slot = { position, unit, size, 0.0f, kBaseSec + kSecPerSize * size, nextSeed_, tone };
 }
 
-void CyberBurst::EmitSlash(const Vector3& position, const Vector3& direction, float length, float sec)
+void CyberBurst::EmitSlash(const Vector3& position, const Vector3& direction, float length, float sec, const KCE::GameObject* target)
 {
 	const float size = direction.Length();
 	if (length <= 0.0f || sec <= 0.0f || size <= 0.0001f)
@@ -114,7 +132,7 @@ void CyberBurst::EmitSlash(const Vector3& position, const Vector3& direction, fl
 	Slash* slot = &slashes_[0];
 	for (Slash& slash : slashes_)
 	{
-		if (slash.age >= slash.duration)
+		if (slash.age >= slash.duration + slash.markSec)
 		{
 			slot = &slash;
 			break;
@@ -124,14 +142,28 @@ void CyberBurst::EmitSlash(const Vector3& position, const Vector3& direction, fl
 			slot = &slash;
 		}
 	}
-	*slot = { position, direction * (1.0f / size), length, 0.0f, sec };
+	const float weight = std::clamp((length - kSlashThinLength) / (kSlashThickLength - kSlashThinLength), 0.0f, 1.0f);
+	*slot = { position, direction * (1.0f / size), length, 0.0f, sec, kMarkMinSec + (kMarkMaxSec - kMarkMinSec) * weight,
+		target, target ? target->GetPosition() : Vector3{} };
+}
+
+void CyberBurst::Detach(const KCE::GameObject* target)
+{
+	for (Slash& slash : slashes_)
+	{
+		if (slash.target == target && target)
+		{
+			slash.position = slash.position + (target->GetPosition() - slash.targetOrigin);
+			slash.target = nullptr;
+		}
+	}
 }
 
 void CyberBurst::Update(float realDt)
 {
 	for (Slash& slash : slashes_)
 	{
-		if (slash.age < slash.duration)
+		if (slash.age < slash.duration + slash.markSec)
 		{
 			slash.age += realDt;
 		}
@@ -216,21 +248,50 @@ void CyberBurst::DrawSlashes(const Vector3& cameraPosition) const
 {
 	for (const Slash& slash : slashes_)
 	{
-		if (slash.age >= slash.duration)
+		if (slash.age >= slash.duration + slash.markSec)
 		{
 			continue;
 		}
-		const Vector3 toCamera = (cameraPosition - slash.position).Normalize();
+		const Vector3 position = slash.target ? slash.position + (slash.target->GetPosition() - slash.targetOrigin) : slash.position;
+		const Vector3 toCamera = (cameraPosition - position).Normalize();
 		// 太さは、画面に正対する向きに付ける
 		const Vector3 side = { slash.direction.y * toCamera.z - slash.direction.z * toCamera.y,
 			slash.direction.z * toCamera.x - slash.direction.x * toCamera.z,
 			slash.direction.x * toCamera.y - slash.direction.y * toCamera.x };
+		const Vector3 center = position + toCamera * kSlashLift;
+
+		// 体に残る切れ目。真ん中で2つに割れて、ずれが戻りながら消える
+		const float mark = std::clamp(slash.age / (slash.duration + slash.markSec), 0.0f, 1.0f);
+		const float markFade = 1.0f - mark * mark;
+		const float markHalf = (std::min)(slash.length * kMarkLengthRatio, kMarkMaxHalf);
+		const float shift = kMarkShift * (1.0f - mark) * (slash.length / kSlashThickLength);
+		for (int lane = 0; lane < kMarkLanes; ++lane)
+		{
+			const float across = 2.0f * static_cast<float>(lane) / static_cast<float>(kMarkLanes - 1) - 1.0f;
+			const Vector3 offset = side * (across * kMarkHalfWidth * markFade);
+			const Vector3& color = std::abs(across) < kSlashCoreRatio ? kMarkCoreColor : kMarkEdgeColor;
+			const float reach = markHalf * (1.0f - std::abs(across) * 0.3f);
+			Line(center + offset + side * shift - slash.direction * reach, center + offset + side * shift, color, markFade);
+			Line(center + offset - side * shift, center + offset - side * shift + slash.direction * reach, color, markFade);
+		}
+		for (int i = 0; i < kMarkChips; ++i)
+		{
+			const float along = (2.0f * Hash01(i * 7 + 1) - 1.0f) * markHalf;
+			const float way = i % 2 == 0 ? 1.0f : -1.0f;
+			const Vector3 root = center + slash.direction * along + side * (way * (shift + kMarkChipReach * mark * Hash01(i * 7 + 2)));
+			Line(root, root + slash.direction * (0.18f * Hash01(i * 7 + 3) * markFade), kMarkEdgeColor, markFade);
+		}
+
+		if (slash.age >= slash.duration)
+		{
+			continue;
+		}
 		const float t = slash.age / slash.duration;
 		const float grow = (std::min)(t / kSlashGrowRatio, 1.0f);
 		const float thin = 1.0f - (std::max)(t - kSlashShrinkAt, 0.0f) / (1.0f - kSlashShrinkAt);
 		const float halfLength = slash.length * 0.5f * (kSlashStartLength + (1.0f - kSlashStartLength) * grow);
-		const float halfWidth = slash.length * kSlashHalfWidthRatio * thin;
-		const Vector3 center = slash.position + toCamera * kSlashLift;
+		const float weight = std::clamp((slash.length - kSlashThinLength) / (kSlashThickLength - kSlashThinLength), 0.0f, 1.0f);
+		const float halfWidth = slash.length * (kSlashThinRatio + (kSlashThickRatio - kSlashThinRatio) * weight) * thin;
 		for (int lane = 0; lane < kSlashLanes; ++lane)
 		{
 			const float across = 2.0f * static_cast<float>(lane) / static_cast<float>(kSlashLanes - 1) - 1.0f;

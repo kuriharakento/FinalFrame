@@ -1,4 +1,6 @@
 #pragma once
+#include <array>
+
 #include "math/Vector3.h"
 #include "scene/play/arena/ArenaTuning.h"
 
@@ -65,6 +67,27 @@ public:
 	/** @brief 画面に収めたい相手を渡す。次の Update から効く。渡さなければ今までどおり */
 	void SetFocus(const CameraFocus& focus) { focus_ = focus; }
 
+	/** @brief 寄っても画面の外に出したくない敵を忘れる。毎フレーム、AddThreat の前に呼ぶ */
+	void ClearThreats() { threatCount_ = 0; holdZoom_ = false; }
+
+	/**
+	 * @brief 生きている敵の足元を渡す。今の距離で映っている敵が切れるなら、寄らない。
+	 * @param position 敵の位置（XZ だけ使う）
+	 */
+	void AddThreat(const KCE::Vector3& position)
+	{
+		if (threatCount_ < kMaxThreats)
+		{
+			threats_[threatCount_++] = position;
+		}
+	}
+
+	/** @brief 次の Update は寄らない。背の高い物を見せる時に使う */
+	void HoldZoom() { holdZoom_ = true; }
+
+	/** @brief 今の寄り具合（距離に掛けている倍率）。ImGui の表示用 */
+	float GetZoomScale() const { return zoomScale_; }
+
 	/** @brief カメラをプレイヤーの背後へ戻し始める（なめらかに）。 */
 	void RequestReset();
 
@@ -80,6 +103,17 @@ private:
 
 	/** @brief 相手が正面から外れていたら、はみ出した分だけ向きを寄せる */
 	void UpdateFocus(const FollowCameraTuning& tuning, const KCE::Vector3& playerPosition, float realDt);
+
+	/** @brief 敵の数と位置から、今ほしい距離の倍率を出す */
+	float WantedZoom(const FollowCameraTuning& tuning, const KCE::Vector3& playerPosition) const;
+
+	// 一度に見る敵の上限。超えた分は見ない
+	static constexpr int kMaxThreats = 16;
+	std::array<KCE::Vector3, kMaxThreats> threats_{};
+	int threatCount_ = 0;
+	bool holdZoom_ = false;
+	// 距離に掛ける倍率。ボス戦では bossDistanceScale に置き換わる
+	float zoomScale_ = 1.0f;
 
 	CameraFocus focus_;
 	// 最後に手で回してからの秒

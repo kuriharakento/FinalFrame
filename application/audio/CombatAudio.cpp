@@ -8,6 +8,17 @@
 
 namespace
 {
+/** @brief 振りの音の大きさと高さ（半音） */
+struct SwingVoice
+{
+	float volume;
+	float semitones;
+};
+// 1段目は軽く高く、2段目は少し低く、最後の段は低く太く
+constexpr SwingVoice kFirstSwing = { 0.7f, 2.5f };
+constexpr SwingVoice kSecondSwing = { 1.0f, -1.0f };
+constexpr SwingVoice kHeavySwing = { 1.0f, -2.5f };
+
 /** @brief 当たるまでの秒が、合図の区間（窓の始まり〜当たる瞬間）に入っているか */
 bool IsInCueWindow(float timeToHit, float cueLeadSec)
 {
@@ -55,7 +66,8 @@ void CombatAudio::UpdatePlayer()
 		{
 			const size_t move = sources_.combat->GetMoveIndex();
 			const bool heavy = move + 1 == ComboTuning::kStepCount || move == ComboTuning::kSweep;
-			board.Play(heavy ? SoundNames::kSwingHeavy : SoundNames::kSwingLight);
+			const SwingVoice voice = heavy ? kHeavySwing : move == 0 ? kFirstSwing : kSecondSwing;
+			board.Play(heavy ? SoundNames::kSwingHeavy : SoundNames::kSwingLight, voice.volume, voice.semitones);
 		}
 		lastAttackPhase_ = phase;
 	}

@@ -30,7 +30,7 @@ enum class GameAction
 	Skip,   // チュートリアルのスキップ（長押しで使う）
 	CameraReset, // カメラを背後へ戻す
 	SkillDash,   // 抜刀突進
-	SkillFinal,  // ファイナルフレーム（必殺）
+	SkillFinal,  // 必殺技
 	Count
 };
 

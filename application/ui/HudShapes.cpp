@@ -95,8 +95,17 @@ bool HudShapeBatch::CreatePipeline()
 	std::string error;
 	Microsoft::WRL::ComPtr<ID3DBlob> signature;
 	Microsoft::WRL::ComPtr<ID3DBlob> signatureError;
-	const auto vs = dxCommon_->TryCompileShader(kVertexShaderPath, L"vs_6_0", &error);
-	const auto ps = vs ? dxCommon_->TryCompileShader(kPixelShaderPath, L"ps_6_0", &error) : nullptr;
+	// コンパイルは起動してから1回だけ。画面の部品ごとに繰り返すと、場面の切り替えが延びる
+	static Microsoft::WRL::ComPtr<IDxcBlob> vs;
+	static Microsoft::WRL::ComPtr<IDxcBlob> ps;
+	if (!vs)
+	{
+		vs = dxCommon_->TryCompileShader(kVertexShaderPath, L"vs_6_0", &error);
+	}
+	if (vs && !ps)
+	{
+		ps = dxCommon_->TryCompileShader(kPixelShaderPath, L"ps_6_0", &error);
+	}
 	if (!vs || !ps
 		|| FAILED(D3D12SerializeRootSignature(&rootDesc, D3D_ROOT_SIGNATURE_VERSION_1, &signature, &signatureError))
 		|| FAILED(dxCommon_->GetDevice()->CreateRootSignature(0, signature->GetBufferPointer(), signature->GetBufferSize(), IID_PPV_ARGS(&rootSignature_))))

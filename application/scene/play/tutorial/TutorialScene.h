@@ -9,6 +9,7 @@
 #include "camera/FollowCameraController.h"
 #include "TutorialDirector.h"
 #include "TutorialRoom.h"
+#include "ui/RiftPassage.h"
 #include "TutorialTuning.h"
 #include "audio/CombatAudio.h"
 #include "combat/BodySeparation.h"
@@ -345,8 +346,8 @@ private:
 	// 吸い込まれ始めたときの自機とカメラの位置
 	KCE::Vector3 suctionFrom_ = { 0.0f, 0.0f, 0.0f };
 	KCE::Vector3 suctionCameraFrom_ = { 0.0f, 0.0f, 0.0f };
-	// 次のシーンへ移る前の幕
-	HudCanvas curtain_;
+	// 場面の切り替えの絵。吸い込まれた先もここで描く
+	RiftPassage passage_;
 
 	// 出口から次のシーンへ移る指示を出したか
 	bool leaving_ = false;

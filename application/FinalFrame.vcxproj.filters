@@ -221,6 +221,9 @@
     <ClCompile Include="scene\play\arena\ArenaFlow.cpp">
       <Filter>scene\play\arena</Filter>
     </ClCompile>
+    <ClCompile Include="scene\play\arena\WaveTelegraph.cpp">
+      <Filter>scene\play\arena</Filter>
+    </ClCompile>
     <ClCompile Include="ui\SettingsPanel.cpp">
       <Filter>ui</Filter>
     </ClCompile>
@@ -267,6 +270,9 @@
       <Filter>ui</Filter>
     </ClCompile>
     <ClCompile Include="ui\HudCanvas.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\RiftPassage.cpp">
       <Filter>ui</Filter>
     </ClCompile>
     <ClCompile Include="ui\GameFonts.cpp">
@@ -473,6 +479,9 @@
     <ClInclude Include="scene\play\arena\ArenaFlow.h">
       <Filter>scene\play\arena</Filter>
     </ClInclude>
+    <ClInclude Include="scene\play\arena\WaveTelegraph.h">
+      <Filter>scene\play\arena</Filter>
+    </ClInclude>
     <ClInclude Include="ui\ControlsHelp.h">
       <Filter>ui</Filter>
     </ClInclude>
@@ -537,6 +546,9 @@
       <Filter>ui</Filter>
     </ClInclude>
     <ClInclude Include="ui\HudCanvas.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\RiftPassage.h">
       <Filter>ui</Filter>
     </ClInclude>
     <ClInclude Include="ui\GameFonts.h">

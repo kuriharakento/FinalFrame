@@ -31,6 +31,16 @@ constexpr float kMinCameraHeight = 0.3f;
 constexpr float kPitchHardLimitDegrees = 85.0f;
 // 相手がこれより近いと向きが暴れるので、回さない（m）
 constexpr float kFocusMinDistance = 0.8f;
+// 画面の横と縦の比
+constexpr float kScreenAspect = 16.0f / 9.0f;
+// 敵の頭の高さ（m）。足元と頭の両方が映るかを見る
+constexpr float kThreatHeadHeight = 1.9f;
+// 寄り具合を試す刻み
+constexpr float kZoomStep = 0.02f;
+// カメラの後ろや真横は、映らないとみなす奥行き（m）
+constexpr float kMinViewDepth = 0.5f;
+// 画面の外を表す大きな値
+constexpr float kOffScreen = 1000.0f;
 
 float WrapAngle(float angle)
 {
@@ -61,7 +71,82 @@ float Radius(const FollowCameraTuning& t)
 	const float up = t.height - t.lookAtHeight;
 	return std::sqrt(t.distance * t.distance + up * up);
 }
+/**
+ * @brief position から lookAt を向いたカメラで、点が画面のどこに映るか。
+ * @return 画面の中心からの遠さ。横と縦の大きい方で、1 が画面の端
+ */
+float ScreenReach(const KCE::Vector3& position, const KCE::Vector3& lookAt, const KCE::Vector3& point, float tanHalfFov)
+{
+	const KCE::Vector3 dir = lookAt - position;
+	const float flat = std::sqrt(dir.x * dir.x + dir.z * dir.z);
+	const float yaw = std::atan2(dir.x, dir.z);
+	const float pitch = std::atan2(-dir.y, flat);
+	const KCE::Vector3 v = point - position;
+	const float side = v.x * std::cos(yaw) - v.z * std::sin(yaw);
+	const float ahead = v.x * std::sin(yaw) + v.z * std::cos(yaw);
+	const float depth = ahead * std::cos(pitch) - v.y * std::sin(pitch);
+	const float up = ahead * std::sin(pitch) + v.y * std::cos(pitch);
+	if (depth < kMinViewDepth)
+	{
+		return kOffScreen;
+	}
+	return (std::max)(std::abs(side) / (depth * tanHalfFov * kScreenAspect), std::abs(up) / (depth * tanHalfFov));
+}
 } // namespace
+
+float FollowCameraController::WantedZoom(const FollowCameraTuning& t, const KCE::Vector3& playerPosition) const
+{
+	const float yaw = GetYawRadians(t);
+	const float pitch = DefaultPitch(t) + pitchOffset_;
+	const float tanHalfFov = std::tan(t.fovDegrees * kDegToRad * 0.5f);
+	const KCE::Vector3 lookAt = { playerPosition.x + focusShift_.x, t.lookAtHeight, playerPosition.z + focusShift_.z };
+	const auto reach = [&](float scale, const KCE::Vector3& point)
+	{
+		const float radius = Radius(t) * scale;
+		const float horizontal = std::cos(pitch) * radius;
+		const KCE::Vector3 position = { pivot_.x + focusShift_.x - std::sin(yaw) * horizontal, t.lookAtHeight + std::sin(pitch) * radius,
+			pivot_.z + focusShift_.z - std::cos(yaw) * horizontal };
+		return ScreenReach(position, lookAt, point, tanHalfFov);
+	};
+
+	// 近くの敵が多いほど寄らない
+	int crowd = 0;
+	for (int i = 0; i < threatCount_; ++i)
+	{
+		const KCE::Vector3 d = threats_[i] - playerPosition;
+		crowd += std::sqrt(d.x * d.x + d.z * d.z) <= t.crowdRange ? 1 : 0;
+	}
+	float wanted = crowd >= t.crowdCount ? 1.0f : (crowd >= 2 ? (t.nearDistanceScale + 1.0f) * 0.5f : t.nearDistanceScale);
+	if (holdZoom_)
+	{
+		wanted = (std::max)(wanted, 1.0f);
+	}
+
+	// 元の距離で映っている所は、寄った後も映るようにする。近くの敵が切れているなら引く
+	for (int i = 0; i < threatCount_; ++i)
+	{
+		for (const float height : { 0.0f, kThreatHeadHeight })
+		{
+			const KCE::Vector3 point = { threats_[i].x, height, threats_[i].z };
+			const float base = reach(1.0f, point);
+			if (base <= 1.0f)
+			{
+				const float limit = (std::max)(base, t.threatScreenEdge);
+				while (wanted < 1.0f && reach(wanted, point) > limit)
+				{
+					wanted = (std::min)(wanted + kZoomStep, 1.0f);
+				}
+				continue;
+			}
+			const KCE::Vector3 d = point - playerPosition;
+			if (std::sqrt(d.x * d.x + d.z * d.z) <= t.crowdRange && reach(t.farDistanceScale, point) <= 1.0f)
+			{
+				wanted = t.farDistanceScale;
+			}
+		}
+	}
+	return wanted;
+}
 
 float FollowCameraController::GetYawRadians(const FollowCameraTuning& tuning) const
 {
@@ -96,6 +181,8 @@ void FollowCameraController::Initialize(const FollowCameraTuning& tuning, const 
 	sinceInput_ = 1000.0f;
 	focusShift_ = { 0.0f, 0.0f, 0.0f };
 	bossBlend_ = 0.0f;
+	ClearThreats();
+	zoomScale_ = 1.0f;
 	pivot_ = { playerPosition.x, 0.0f, playerPosition.z };
 	limitHalfSize_ = arenaHalfSize;
 }
@@ -252,10 +339,18 @@ void FollowCameraController::Update(const FollowCameraTuning& t, KCE::Camera* ca
 		pivot_ += (base - pivot_) * k;
 	}
 
+	// 距離の寄り引き。引くのは速く、寄るのはゆっくりで、速さにも上限を付ける（酔わないように）
+	const float wanted = WantedZoom(t, base);
+	const float zoomDt = (std::max)(realDt, 0.0f);
+	const bool out = wanted > zoomScale_;
+	const float eased = (wanted - zoomScale_) * (1.0f - std::exp(-(out ? t.zoomOutSharpness : t.zoomInSharpness) * zoomDt));
+	const float maxStep = t.zoomMaxPerSec * zoomDt;
+	zoomScale_ += Clamp(eased, -maxStep, maxStep);
+
 	// 注視点を中心にした球面の上。yaw=0 / 既定の pitch のとき、今までと同じ位置（後ろへ distance、上へ height）になる
 	const float yaw = GetYawRadians(t);
 	const float pitch = DefaultPitch(t) + pitchOffset_;
-	const float radius = Radius(t) * (1.0f + (t.bossDistanceScale - 1.0f) * bossBlend_);
+	const float radius = Radius(t) * (zoomScale_ + (t.bossDistanceScale - zoomScale_) * bossBlend_);
 	const float horizontal = std::cos(pitch) * radius;
 	KCE::Vector3 position = {
 		pivot_.x + focusShift_.x - std::sin(yaw) * horizontal,

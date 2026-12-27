@@ -2,6 +2,7 @@
 #include <initializer_list>
 
 #include "UiTheme.h"
+#include "combat/PlayerSkills.h"
 
 /**
  * @brief 操作の一覧を、キー・ボタンの絵で並べる（ポーズ画面）。割り当て（GameInput）を変えたら、ここも直す。
@@ -51,7 +52,7 @@ inline void DrawControls(HudCanvas& canvas, float x, float y)
 	row("回避", false, { KeySpace }, { PadA });
 	row("パリィ", false, { KeyK, MouseRight }, { PadB });
 	row("抜刀突進", true, { KeyE }, { PadRB });
-	row("ファイナルフレーム", true, { KeyF }, { PadStickL3 });
+	row(kUltimateName, true, { KeyF }, { PadStickL3 });
 	row("お供の拘束", true, { KeyQ }, { PadY });
 	row("視点を戻す", false, { KeyR }, { PadStickR3 });
 }

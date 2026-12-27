@@ -36,6 +36,10 @@ struct HitContext
 	bool hasPosition = false;
 	// 攻撃側と被弾側が止まる秒数。0 以上なら、プロファイルの秒と強さは使わずこの長さで止める
 	float hitStopSec = -1.0f;
+	// hitStopSec を指定したとき、被弾側だけ長く止める秒。自機はそのまま動けるので、回避やパリィは遅くならない
+	float targetHoldSec = 0.0f;
+	// 被弾の光の長さに掛ける倍率。長いと体の形が白くつぶれて、のけぞりが読めない
+	float flashSecScale = 1.0f;
 	// 火花とシェイクの大きさに掛ける倍率
 	float impactScale = 1.0f;
 	// false ならカメラを揺らさない（1振りで何体も当てたときの、2体目から）

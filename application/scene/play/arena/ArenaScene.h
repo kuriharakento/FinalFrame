@@ -8,6 +8,8 @@
 #include "scene/interface/BaseScene.h"
 #include "ArenaEntrance.h"
 #include "ArenaFlow.h"
+#include "WaveTelegraph.h"
+#include "ui/RiftPassage.h"
 #include "ArenaTuning.h"
 #include "StageField.h"
 #include "WorldCorruption.h"
@@ -280,6 +282,10 @@ private:
 
 	/** @brief プレイヤーを中心にした遠めの輪の上へ、射撃型を1体出す */
 	void SpawnShooter();
+	/** @brief 次のウェーブの出る場所を決めて、予告を出す */
+	void PlanWave(const ArenaWave& wave);
+	/** @brief 敵を出す場所。予告があればその場所、無ければ自機のまわり */
+	KCE::Vector3 NextSpawnPosition(float radius);
 
 	/** @brief プレイヤーを中心にした輪の上へ、ノイズ兵を count 体出す */
 	void SpawnSoldiers(int count);
@@ -441,6 +447,10 @@ private:
 	CinematicDirector cinematics_;
 	// 本編に入ったときの、空間のゆがみから飛び出す演出
 	ArenaEntrance entrance_;
+	// 次の敵の予告と、波の間の台詞
+	WaveTelegraph telegraph_;
+	// 場面の切り替えの絵
+	RiftPassage passage_;
 	/** @brief クリアの演出を始める。画を切り替える */
 	void StartEnding();
 	/** @brief 画が切り替わったフレームで、自機とお供をカメラへ向けて、破片を並べる */

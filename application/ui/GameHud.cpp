@@ -57,9 +57,9 @@ constexpr float kBossTopShift = 26.0f;
 constexpr float kBossNameOutline = 3.0f;
 // 第2形態の名札。名前の右に、同じ下端で小さく
 constexpr float kBossPhaseGap = 22.0f;
-constexpr float kBossPhaseFontSize = 28.0f;
+constexpr float kBossPhaseFontSize = 44.0f;
 // 崩しの線。体力バーの下に細く。右の空きに、崩れた時の短い文を置く
-constexpr float kBossStateFontSize = 28.0f;
+constexpr float kBossStateFontSize = 40.0f;
 constexpr float kStaggerDash = 10.0f;
 constexpr float kStaggerDashGap = 8.0f;
 constexpr float kStaggerWireWidth = 2.0f;
@@ -90,6 +90,8 @@ constexpr float kTitleBandY = 700.0f;
 constexpr float kTitleBandHeight = 170.0f;
 constexpr float kTitleFontSize = 88.0f;
 constexpr float kTitleSubFontSize = 28.0f;
+// 見出しの上の赤い小見出し。帯の中で、題字と重ならない大きさ
+constexpr float kTitleRedFontSize = 44.0f;
 constexpr float kSkipHintInset = 56.0f;
 constexpr const char* kIntroSkipText = "攻撃 / 回避でスキップ";
 // 必殺の題字。右端の位置と、下に引く線、ずらして重ねる影
@@ -110,12 +112,12 @@ constexpr float kMessageSec = 1.4f;
 constexpr float kMessageY = 170.0f;
 constexpr float kMessageFontSize = 46.0f;
 // 反撃の合図。敵と光が集まる中央を避けて、コンボの反対側（右）に出す
-constexpr float kCounterRight = 90.0f;
+constexpr float kCounterRight = 84.0f;
 constexpr float kCounterY = 432.0f;
-constexpr float kCounterWidth = 250.0f;
-constexpr float kCounterFontSize = 32.0f;
-constexpr float kCounterValueFontSize = 52.0f;
-constexpr float kCounterLineTop = 74.0f;
+constexpr float kCounterWidth = 320.0f;
+constexpr float kCounterFontSize = 44.0f;
+constexpr float kCounterValueFontSize = 70.0f;
+constexpr float kCounterLineTop = 96.0f;
 constexpr float kCounterLineWidth = 6.0f;
 constexpr float kCounterOutline = 2.0f;
 constexpr float kCounterDash = 10.0f;
@@ -126,8 +128,8 @@ constexpr float kCounterWireAlpha = 0.5f;
 constexpr float kCounterBarFullSec = 3.0f;
 // 防御に成功した名前。札の上の端からの距離
 constexpr float kSuccessSec = 0.8f;
-constexpr float kSuccessFontSize = 30.0f;
-constexpr float kSuccessLift = 44.0f;
+constexpr float kSuccessFontSize = 56.0f;
+constexpr float kSuccessLift = 76.0f;
 // 回路が左右へ走りきるまで、止まる間、文字が出きるまで、消え始めるまで（秒）
 constexpr float kCalloutRunSec = 0.12f;
 constexpr float kCalloutHoldSec = 0.05f;
@@ -157,7 +159,7 @@ float CenterTextY(float y, float height, float fontSize)
 
 // ---- コンボ ----
 constexpr float kComboFadeSec = 0.4f;
-constexpr float kComboLabelRatio = 0.4f;
+constexpr float kComboLabelRatio = 0.5f;
 constexpr const char* kComboLabel = "連撃";
 constexpr float kComboLabelGap = 12.0f;
 constexpr float kComboUnderlineGap = 12.0f;
@@ -399,8 +401,8 @@ void GameHud::SubmitCinematic(const HudCinematicState& cinematic)
 		canvas_.Rect(0.0f, kTitleBandY, HudCanvas::kScreenWidth, kTitleBandHeight, ColorOf(tuning_.ink, 0.7f));
 		canvas_.Rect(0.0f, kTitleBandY, HudCanvas::kScreenWidth, kHairline, ColorOf(tuning_.danger));
 		canvas_.Rect(0.0f, kTitleBandY + kTitleBandHeight - kHairline, HudCanvas::kScreenWidth, kHairline, ColorOf(tuning_.danger));
-		canvas_.Text(cinematic.subTitle, HudCanvas::kScreenWidth * kHalf, kTitleBandY + kPlayerRowGap, kTitleSubFontSize, ColorOf(tuning_.danger), TextAlign::Center, false, 0.0f, HudCanvas::DisplayRole(cinematic.subTitle));
-		canvas_.Text(cinematic.title, HudCanvas::kScreenWidth * kHalf, kTitleBandY + kTitleSubFontSize + kPlayerRowGap * 2.0f, kTitleFontSize,
+		canvas_.Text(cinematic.subTitle, HudCanvas::kScreenWidth * kHalf, kTitleBandY + kPlayerRowGap, kTitleRedFontSize, ColorOf(tuning_.danger), TextAlign::Center, false, 0.0f, HudCanvas::DisplayRole(cinematic.subTitle));
+		canvas_.Text(cinematic.title, HudCanvas::kScreenWidth * kHalf, kTitleBandY + kTitleRedFontSize + kPlayerRowGap * 2.0f, kTitleFontSize,
 			ColorOf(tuning_.bone), TextAlign::Center, false, 0.0f, HudCanvas::DisplayRole(cinematic.title));
 		canvas_.SetAlpha(1.0f);
 	}
@@ -426,8 +428,8 @@ void GameHud::SubmitFinal(const HudFinalState& state)
 	// 自機は左、敵は中央より右に映るので、空いている右下に置く
 	canvas_.SetAlpha(state.titleAlpha);
 	// 自機の色の影をずらして重ねて、信号がぶれたように見せる
-	canvas_.Text("FINAL FRAME", kFinalTitleRight - kFinalGhostShift, kFinalTitleY, kFinalTitleFontSize, kFinalCyan, TextAlign::Right, false, 0.0f, GlyphRole::Number);
-	canvas_.Text("FINAL FRAME", kFinalTitleRight, kFinalTitleY, kFinalTitleFontSize, ColorOf(tuning_.bone), TextAlign::Right, false, 0.0f, GlyphRole::Number, tuning_.comboOutline);
+	canvas_.Text(kUltimateName, kFinalTitleRight - kFinalGhostShift, kFinalTitleY, kFinalTitleFontSize, kFinalCyan, TextAlign::Right, false, 0.0f, GlyphRole::Heading);
+	canvas_.Text(kUltimateName, kFinalTitleRight, kFinalTitleY, kFinalTitleFontSize, ColorOf(tuning_.bone), TextAlign::Right, false, 0.0f, GlyphRole::Heading, tuning_.comboOutline);
 	// 下線は、右へ行くほど短く途切れるデータの帯
 	float x = kFinalTitleRight - kFinalLineWidth;
 	for (const float width : kFinalLineParts)
@@ -589,13 +591,13 @@ void GameHud::SubmitSkill(const HudSkillState& skill)
 	// 突進に足りるたまり
 	constexpr float kDashMark = 0.3f;
 	constexpr Vector2 kButtonOffset = { -6.0f, 26.0f };
-	constexpr float kButtonRadius = 30.0f;
+	constexpr float kButtonRadius = 36.0f;
 	constexpr float kLetterRatio = 1.1f;
-	constexpr float kPadIconHeight = 60.0f;
+	constexpr float kPadIconHeight = 72.0f;
 	constexpr float kLabelGap = 12.0f;
-	constexpr float kDashIconHeight = 36.0f;
-	constexpr float kLabelOutline = 2.0f;
-	// 名前は刃に重ならないように、ボタンの下
+	constexpr float kDashIconHeight = 48.0f;
+	constexpr float kLabelOutline = 3.0f;
+	// 名前は刃に重ならないように、突進の行の下に右をそろえて置く
 	constexpr float kFinalLabelTop = 6.0f;
 	const Vector2 hilt = HudCanvas::Resolve(HudAnchor::BottomRight, -tuning_.bladeRight, -tuning_.bladeBottom);
 	const float scale = tuning_.bladeScale;
@@ -618,7 +620,7 @@ void GameHud::SubmitSkill(const HudSkillState& skill)
 	const float textY = CenterTextY(button.y - radius, radius * 2.0f, tuning_.skillFontSize);
 	if (skill.finalReady)
 	{
-		canvas_.Text(skill.finalName, button.x - radius, button.y + radius + kFinalLabelTop, tuning_.skillFontSize, HudParts::kCyan, TextAlign::Left, false, 0.0f, GlyphRole::Body, kLabelOutline);
+		canvas_.Text(skill.finalName, button.x - radius - kLabelGap, textY + tuning_.skillFontSize * kTextLineRatio + kFinalLabelTop, tuning_.skillFontSize, HudParts::kCyan, TextAlign::Right, false, 0.0f, GlyphRole::Body, kLabelOutline);
 	}
 	// 突進は、剣の左に小さく
 	constexpr const char* kDashText = "抜刀突進";
