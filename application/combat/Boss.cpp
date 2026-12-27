@@ -700,6 +700,11 @@ void Boss::TurnToward(const Vector3& direction, float maxRadians)
 	FaceToward({ std::sin(yaw), 0.0f, std::cos(yaw) });
 }
 
+float Boss::GetAimTurnDegrees(const BossAttackDef& def) const
+{
+	return def.aimTurnDegrees > 0.0f ? def.aimTurnDegrees : tuning_->aimTurnSpeedDegrees;
+}
+
 void Boss::StartSlide(const Vector3& direction, float distance, float sec)
 {
 	slideDirection_ = direction;
@@ -1650,7 +1655,7 @@ void Boss::UpdateAttack(const BossAttackDef& def, float distance, const Vector3&
 			const float nextTime = static_cast<float>(next) * def.hitIntervalSec;
 			if (timer_ < nextTime - kComboAimLockSec)
 			{
-				TurnToward(direction, tuning_->aimTurnSpeedDegrees * kDegToRad * sm * object_->GetDeltaTime());
+				TurnToward(direction, GetAimTurnDegrees(def) * kDegToRad * sm * object_->GetDeltaTime());
 			}
 			if (distance > def.range * kComboLungeStopRatio + tuning_->bodyRadius)
 			{
@@ -1749,7 +1754,7 @@ void Boss::Update(const Vector3& playerPosition, float arenaLimit)
 		// 最後の lockSec だけ向きを固定する。それまではプレイヤーを追って向く
 		if (timer_ < telegraphSec_ - def->lockSec)
 		{
-			TurnToward(direction, tuning_->aimTurnSpeedDegrees * kDegToRad * dt);
+			TurnToward(direction, GetAimTurnDegrees(*def) * kDegToRad * dt);
 			const float untilLock = (telegraphSec_ - def->lockSec - timer_) / sm;
 			if (chaining_ && def->type == BossAttackType::Slam && TelegraphProgress() > kSlamCrouchEnd && distance > kLeapStopDistance)
 			{
@@ -1917,7 +1922,9 @@ void Boss::UpdateIdle(float distance, const Vector3& direction, float dt, float 
 	const BossAttackDef& plan = table_->Get(plannedAttack_ < table_->GetCount() ? plannedAttack_ : 0);
 	const float ideal = plan.idealDistance > 0.0f ? plan.idealDistance : tuning_->preferredDistance;
 	const bool waited = timer_ >= idleWaitSec_;
-	if (waited && !backstepped_ && ideal - distance > kBackstepMinGap)
+	const bool aimed = facing_.x * direction.x + facing_.z * direction.z >= kAimReadyDot;
+	// 横や背中にいる相手には、向き直ってから跳び退く。回り込んだ得を消さない
+	if (waited && aimed && !backstepped_ && ideal - distance > kBackstepMinGap)
 	{
 		// 遠い技を出したいのに張り付かれている。跳び退いて間合いを作る
 		backstepped_ = true;
@@ -1937,7 +1944,6 @@ void Boss::UpdateIdle(float distance, const Vector3& direction, float dt, float 
 	const float radialSpeed = radial > 0.0f ? kApproachBoost : kBackoffRatio;
 	outMove = direction * (radial * radialSpeed * speed) + side * (strafeSign_ * (1.0f - std::abs(radial) * kStrafeFade) * speed * kStrafeRatio);
 
-	const bool aimed = facing_.x * direction.x + facing_.z * direction.z >= kAimReadyDot;
 	const bool inRange = (distance >= plan.minDistance || backstepped_) && (plan.maxDistance <= 0.0f || distance <= plan.maxDistance);
 	if (waited && aimed && inRange)
 	{
