@@ -591,6 +591,13 @@ void NoiseSoldier::ApplyMotion(const NoiseSoldierTuning& tuning)
 	// 予兆の縮みで高さを合わせているときは、そのままにする
 	const float height = state_ == State::Telegraph ? object_->GetPosition().y : kSoldierHeight;
 	EnemyMotion::Apply(*object_, kind, motionClock_, timer_, progress, height, kSoldierScale, std::atan2(facing_.x, facing_.z), kNoiseSoldierPoses);
+	if (kind == EnemyMotion::Kind::Windup)
+	{
+		// 溜めの形はモデル側が持つ。体ごと後ろへ倒すと寝そべって見えるので、傾けない
+		Vector3 rotation = object_->GetRotation();
+		rotation.x = 0.0f;
+		object_->SetRotation(rotation);
+	}
 	recoil_.Apply(*object_, tuning.recoil, state_ == State::Telegraph || state_ == State::Attack);
 	EnemyMotion::ApplyReactionPose(*object_, recoil_.GetPose(), kNoiseSoldierPoses);
 }
@@ -920,11 +927,12 @@ void NoiseSoldierField::DrawShields() const
 {
 	KCE::LineManager* lines = KCE::LineManager::GetInstance();
 	constexpr int kSides = 6;
-	constexpr int kRings = 4;
 	constexpr float kRadius = 1.05f;
-	constexpr float kRingGap = 0.45f;
+	// 上下の輪の高さ（体の中心から）と、角から内へ伸ばす柱の長さ。胴の前は空けて、体の形を読めるようにする
+	constexpr float kHalfHeight = 0.72f;
+	constexpr float kPostLength = 0.3f;
 	constexpr float kStep = 6.2831853f / kSides;
-	const Vector4 color = { 0.5f, 2.6f, 4.0f, 1.0f };
+	const Vector4 color = { 0.3f, 1.5f, 2.4f, 1.0f };
 	for (const NoiseSoldier& soldier : soldiers_)
 	{
 		if (!soldier.IsAlive() || !soldier.IsShielded())
@@ -932,22 +940,16 @@ void NoiseSoldierField::DrawShields() const
 			continue;
 		}
 		const Vector3 center = soldier.GetPosition();
-		for (int r = 0; r < kRings; ++r)
+		for (int i = 0; i < kSides; ++i)
 		{
-			const float y = (static_cast<float>(r) - 1.5f) * kRingGap;
-			// 段ごとに半分ずらして、網目に見せる
-			const float twist = (r % 2) * kStep * 0.5f;
-			for (int i = 0; i < kSides; ++i)
+			const float a0 = kStep * static_cast<float>(i);
+			const Vector3 from = { std::cos(a0) * kRadius, 0.0f, std::sin(a0) * kRadius };
+			const Vector3 to = { std::cos(a0 + kStep) * kRadius, 0.0f, std::sin(a0 + kStep) * kRadius };
+			for (const float side : { -1.0f, 1.0f })
 			{
-				const float a0 = twist + kStep * static_cast<float>(i);
-				const Vector3 p0 = center + Vector3{ std::cos(a0) * kRadius, y, std::sin(a0) * kRadius };
-				const Vector3 p1 = center + Vector3{ std::cos(a0 + kStep) * kRadius, y, std::sin(a0 + kStep) * kRadius };
-				lines->DrawLine(p0, p1, color);
-				if (r + 1 < kRings)
-				{
-					const float b = a0 + (r % 2 == 0 ? 0.5f : -0.5f) * kStep;
-					lines->DrawLine(p0, center + Vector3{ std::cos(b) * kRadius, y + kRingGap, std::sin(b) * kRadius }, color);
-				}
+				const Vector3 ring = center + Vector3{ 0.0f, side * kHalfHeight, 0.0f };
+				lines->DrawLine(ring + from, ring + to, color);
+				lines->DrawLine(ring + from, ring + from + Vector3{ 0.0f, -side * kPostLength, 0.0f }, color);
 			}
 		}
 	}

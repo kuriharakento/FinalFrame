@@ -169,40 +169,89 @@ def bend(parts, start, pivot=(0, 0, 0), angle=0.0, offset=(0, 0, 0), axis="X"):
 # 胴の前倒し、胴のずれ、刃の腕の振り、左腕の振り、左右の脚の振り
 SOLDIER_POSES = {
     None: (0, (0, 0, 0), 0, 0, (0, 0)),
-    "windup": (-18, (0, 0.30, -0.08), -150, -35, (-24, 22)),
-    "strike": (30, (0, -0.48, -0.10), -32, 40, (36, -42)),
-    "recover": (38, (0, -0.30, -0.16), -52, 14, (26, -26)),
+    # 腰を落として踏ん張り、上半身をひねって大鉈を後ろ上へ引く
+    "windup": (12, (0, 0.05, -0.10), 122, -52, (46, -24)),
+    "strike": (16, (0, -0.44, -0.12), -32, 40, (36, -42)),
+    "recover": (22, (0, -0.26, -0.18), -46, 14, (26, -26)),
 }
+# 構えだけの追加分。膝の曲げ（左右）、胴のひねり、手首の返し、足の開き
+WINDUP_KNEES = (48, 26)
+WINDUP_TWIST = 38
+WINDUP_WRIST = 68
+# 先を外へ倒して、正面からは斜めに見せる
+WINDUP_TILT = 34
+WINDUP_STANCE = 0.09
+# ひねった分だけ顔を戻して、相手から目を離さないようにする割合
+WINDUP_HEAD_BACK = 0.8
+KNEE_Z = -0.55
+
+# 大鉈の断面。(握りからの距離, 峰の側の幅, 刃の側の幅)
+BLADE = ((0.20, 0.050, 0.060), (0.34, 0.040, 0.085), (0.70, 0.050, 0.115), (0.90, 0.065, 0.095))
+BLADE_TIP = (1.12, -0.085)
+BLADE_HALF_THICK = 0.048
 
 
-# 大鉈の大きさ。大きすぎると板に見える
-BLADE_SCALE = 0.88
+def blade(parts, hand, matrix):
+    """片刃の大鉈。峰は暗く、刃の側だけを光らせて、先を尖らせる。"""
+    along = Vector((0, -0.76, -0.65)).normalized()
+    # 振り下ろす時に先を行く側が刃
+    across = Vector((0, along.z, -along.y))
+    at = lambda s, w, x=0.0: hand + along * s + across * w + Vector((x, 0, 0))
+    bm = bmesh.new()
+    loops = []
+    for s, back, edge in BLADE:
+        t, lip = BLADE_HALF_THICK, edge * 0.15
+        ring = (at(s, -back), at(s, -back * 0.3, t), at(s, lip, t * 0.8), at(s, edge), at(s, lip, -t * 0.8), at(s, -back * 0.3, -t))
+        loops.append([bm.verts.new(v) for v in ring])
+    tip = bm.verts.new(at(*BLADE_TIP))
+    # 峰・面・刃・刃・面・峰
+    shades = (ARMOR, DARK, GLOW, GLOW, DARK, ARMOR)
+    for a, b in zip(loops, loops[1:]):
+        for i in range(6):
+            bm.faces.new((a[i], a[(i + 1) % 6], b[(i + 1) % 6], b[i])).material_index = shades[i]
+    for i in range(6):
+        bm.faces.new((loops[-1][i], loops[-1][(i + 1) % 6], tip)).material_index = shades[i]
+    bm.faces.new(loops[0]).material_index = DARK
+    bm.transform(matrix)
+    bm.normal_update()
+    parts.append((bm, PER_FACE))
+    # 握りと鍔
+    horn(parts, [matrix @ at(-0.08, 0), matrix @ at(0.24, 0)], (0.038, 0.038), DARK, sides=6)
+    horn(parts, [matrix @ at(0.20, -0.10), matrix @ at(0.20, 0.11)], (0.042, 0.042), ARMOR, sides=4)
 
 
 def noise_soldier(pose=None):
     """逆三角の胴と、身の丈ほどの大鉈を持つ兵士。右腕が刃。"""
     lean, shift_body, blade_swing, arm_swing, legs = SOLDIER_POSES[pose]
+    ready = pose == "windup"
+    knees = WINDUP_KNEES if ready else (0, 0)
     p = []
-    for side, swing in zip((-1, 1), legs):
+    for side, swing, knee in zip((-1, 1), legs, knees):
         start = len(p)
         x = side * 0.20
         # 太ももから膝でくびれて、すねから足首へ広がる
         loft(p, ((-0.60, 0.065, 0.08, x, 0.0), (-0.44, 0.10, 0.12, x * 0.95, 0.02), (-0.30, 0.12, 0.13, x * 0.8, 0.02)), DARK)
+        shin = len(p)
         loft(p, ((-0.84, 0.13, 0.15, x * 1.15, -0.02), (-0.70, 0.11, 0.12, x * 1.08, -0.01), (-0.54, 0.075, 0.085, x, -0.02)), ARMOR)
         # くさび形の足。つま先が前へ出る
         plate(p, ((-0.34, -0.90), (-0.30, -0.84), (-0.02, -0.74), (0.16, -0.80), (0.18, -0.90)), 0.26, ARMOR, DARK,
               Matrix.Translation((x * 1.15, 0, 0)), inset=0.80)
-        # 脚は腰を支点に前後へ開く。胴のずれに半分だけ付いていく
-        bend(p, start, (0, 0, -0.34), -swing, (0, shift_body[1] * 0.5, shift_body[2] * 0.3))
+        bend(p, shin, (x, 0, KNEE_Z), knee)
+        # 脚は腰を支点に前後へ開く。胴のずれに半分だけ付いていく。構えは膝で沈むので上下はそのまま
+        stance = (side * WINDUP_STANCE, 0, 0) if ready else (0, 0, shift_body[2] * 0.3)
+        bend(p, start, (0, 0, -0.34), -swing, (stance[0], shift_body[1] * 0.5, stance[2]))
     torso = len(p)
     # 腰は細く、胸は大きく張る
     loft(p, ((-0.40, 0.17, 0.12, 0, 0.02), (-0.28, 0.23, 0.15, 0, 0.02), (-0.14, 0.13, 0.11, 0, 0.03)), ARMOR)
     loft(p, ((-0.18, 0.12, 0.11, 0, 0.03), (0.14, 0.34, 0.21, 0, -0.01), (0.34, 0.40, 0.19, 0, 0.02), (0.44, 0.22, 0.13, 0, 0.04)), DARK)
     loft(p, ((0.02, 0.05, 0.04, 0, -0.17), (0.22, 0.12, 0.06, 0, -0.19), (0.30, 0.07, 0.04, 0, -0.18)), GLOW)
     # 頭。前が低い兜と、後ろへ流れるとさか
+    head = len(p)
     loft(p, ((0.40, 0.08, 0.09, 0, 0.0), (0.52, 0.17, 0.18, 0, -0.04), (0.66, 0.15, 0.17, 0, -0.02), (0.74, 0.07, 0.09, 0, 0.02)), DARK)
     loft(p, ((0.555, 0.14, 0.06, 0, -0.175), (0.60, 0.18, 0.07, 0, -0.185), (0.625, 0.13, 0.05, 0, -0.17)), GLOW)
     plate(p, ((-0.14, 0.70), (0.02, 0.88), (0.42, 0.90), (0.18, 0.74), (0.12, 0.62)), 0.07, ARMOR, ARMOR)
+    if ready:
+        bend(p, head, angle=-WINDUP_TWIST * WINDUP_HEAD_BACK, axis="Z")
     # 左肩だけ大きく張り出す。右は刃の邪魔にならない小ぶり
     loft(p, ((0.20, 0.09, 0.15, -0.46, 0.02), (0.36, 0.20, 0.23, -0.50, 0.02), (0.50, 0.15, 0.17, -0.54, 0.03), (0.66, 0.02, 0.03, -0.68, 0.04)), ARMOR)
     loft(p, ((0.22, 0.08, 0.11, 0.44, 0.02), (0.34, 0.14, 0.17, 0.46, 0.02), (0.46, 0.06, 0.09, 0.48, 0.02)), ARMOR)
@@ -216,14 +265,14 @@ def noise_soldier(pose=None):
     loft(p, ((0.0, 0.06, 0.07, 0.50, -0.03), (0.16, 0.09, 0.10, 0.48, 0.0), (0.30, 0.07, 0.08, 0.45, 0.01)), DARK)
     loft(p, ((-0.22, 0.08, 0.09, 0.53, -0.08), (-0.08, 0.11, 0.12, 0.52, -0.06), (0.04, 0.06, 0.07, 0.50, -0.03)), ARMOR)
     hand = Vector((0.55, -0.09, -0.18))
-    turn = Matrix.Translation(hand) @ Matrix.Rotation(math.radians(42), 4, "Z") @ Matrix.Rotation(math.radians(14), 4, "Y") @ Matrix.Translation(-hand)
-    grip = Matrix.Translation((hand.x, 0, 0))
-    # 握りの位置を中心に縮める
-    pivot = Vector((0, -0.09, -0.18))
-    shrink = Matrix.Translation(pivot) @ Matrix.Scale(BLADE_SCALE, 4) @ Matrix.Translation(-pivot)
-    plate(p, ((0.06, -0.08), (-0.14, -0.04), (-0.46, -0.04), (-0.92, -0.08), (-0.90, -0.30), (-1.06, -0.66), (-0.80, -0.84), (-0.36, -0.66), (-0.14, -0.40), (0.04, -0.28)),
-          0.13, DARK, GLOW, turn @ grip @ shrink, inset=0.68)
+    # 少し外へ開いて、正面からも幅が見えるようにする
+    turn = Matrix.Translation(hand) @ Matrix.Rotation(math.radians(30), 4, "Z") @ Matrix.Rotation(math.radians(14), 4, "Y") @ Matrix.Translation(-hand)
+    if ready:
+        turn = Matrix.Translation(hand) @ Matrix.Rotation(math.radians(WINDUP_TILT), 4, "Y") @ Matrix.Rotation(math.radians(WINDUP_WRIST), 4, "X") @ Matrix.Translation(-hand) @ turn
+    blade(p, hand, turn)
     bend(p, start, (0.47, 0, 0.30), blade_swing)
+    if ready:
+        bend(p, torso, angle=WINDUP_TWIST, axis="Z")
     bend(p, torso, (0, 0, -0.34), lean, shift_body)
     return p, (0.6, 0.9, 0.6)
 
@@ -243,7 +292,7 @@ def rush_enemy(pose=None):
     p = []
     # 肩は高く大きく、尻は低く細い。横から見て前のめりのくさびになる
     loft(p, ((-0.40, 0.22, 0.20, 0, -0.04), (-0.18, 0.40, 0.36, 0, 0.08), (0.06, 0.30, 0.28, 0, 0.06),
-             (0.26, 0.15, 0.14, 0, -0.04), (0.44, 0.24, 0.18, 0, -0.08), (0.62, 0.10, 0.08, 0, -0.08)), DARK, axis="Y")
+             (0.26, 0.15, 0.14, 0, -0.04), (0.44, 0.24, 0.18, 0, -0.08), (0.62, 0.10, 0.08, 0, -0.08)), ARMOR, axis="Y")
     plate(p, ((-0.34, 0.30), (-0.12, 0.62), (0.16, 0.74), (0.10, 0.46), (0.34, 0.40), (0.14, 0.20)), 0.12, ARMOR, GLOW)
     # 頭は低く下げる。額から鼻先へ1枚の斜面
     loft(p, ((-0.76, 0.07, 0.05, 0, -0.30), (-0.62, 0.17, 0.12, 0, -0.22), (-0.42, 0.25, 0.19, 0, -0.10), (-0.26, 0.18, 0.16, 0, -0.04)), ARMOR, axis="Y")
