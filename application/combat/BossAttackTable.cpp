@@ -261,6 +261,7 @@ void BossAttackTable::DrawImGui()
 			}
 			ImGui::DragFloat("予兆 telegraphSec", &d.telegraphSec, 0.01f, 0.05f, 5.0f);
 			ImGui::DragFloat("向き固定 lockSec", &d.lockSec, 0.01f, 0.0f, 5.0f);
+			ImGui::DragFloat("追う速さ aimTurnDegrees (0=共通)", &d.aimTurnDegrees, 1.0f, 0.0f, 720.0f);
 			ImGui::DragFloat("判定区間 activeSec", &d.activeSec, 0.01f, 0.0f, 5.0f);
 			ImGui::DragFloat("隙 recoverySec", &d.recoverySec, 0.01f, 0.0f, 8.0f);
 			ImGui::DragFloat("range", &d.range, 0.05f, 0.0f, 40.0f);

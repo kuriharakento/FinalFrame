@@ -327,6 +327,8 @@ private:
 	/** @brief 1フレームに回れる角度だけ、direction へ向き直る */
 	void TurnToward(const KCE::Vector3& direction, float maxRadians);
 	void CancelAttackState();
+	/** @brief この技が自機を追って回る速さ（度/秒） */
+	float GetAimTurnDegrees(const BossAttackDef& def) const;
 	/**
 	 * @brief 次の技を選ぶ。しばらく出していない技ほど選ばれやすい。
 	 * @param distance プレイヤーまでの距離（m）。負なら距離の条件を見ない（間合いは後から取る）
