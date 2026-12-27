@@ -235,6 +235,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="combat\JustDodgeEffect.h" />
     <ClInclude Include="combat\CombatDebugDraw.h" />
     <ClInclude Include="combat\MeleePacer.h" />
+    <ClInclude Include="scene\play\arena\DefeatShow.h" />
     <ClInclude Include="combat\NoiseSoldier.h" />
     <ClInclude Include="combat\ParryTuning.h" />
     <ClInclude Include="combat\PlayerCombat.h" />

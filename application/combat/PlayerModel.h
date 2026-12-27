@@ -164,6 +164,15 @@ public:
 	void UpdateVictory(float elapsedSec);
 
 	/**
+	 * @brief 負けの動き。膝から崩れて、信号が切れるように乱れて暗くなる。負けた後は Update の代わりに毎フレーム呼ぶ。
+	 * @param elapsedSec 崩れ始めてからの秒
+	 */
+	void PoseDefeat(float elapsedSec);
+
+	/** @brief 被弾で足が滑る線と、負けの信号の乱れを描く。Draw3D で呼ぶ */
+	void DrawDamageLines() const;
+
+	/**
 	 * @brief 避ける前にいた所に、体の形の残像を置く（ジャスト回避用）。1つだけ。
 	 * @param position 自機の中心の位置
 	 * @param yaw 向き（ラジアン）
@@ -212,6 +221,7 @@ private:
 		Parry,
 		Hit,
 		Victory,
+		Defeat,
 	};
 
 	/** @brief モデルと一緒に作った剣の軌跡（trail.json）を読む。無くても動く */
@@ -267,6 +277,13 @@ private:
 	float leanSec_ = 0.0f;
 	float leanPitch_ = 0.0f;
 	float leanRoll_ = 0.0f;
+	// 正面や背中から受けた時も後ろから分かるように足す、体のひねり（ラジアン）と、次にひねる向き
+	float leanYaw_ = 0.0f;
+	float twistSide_ = 1.0f;
+	// 足が滑る向き（ワールド）
+	KCE::Vector3 slideDirection_{};
+	// 負けてからの秒。負けていなければ負の値
+	float defeatSec_ = -1.0f;
 	// 直前の動き。新しく始まったかを見分ける
 	Motion motion_ = Motion::None;
 	size_t variant_ = 0;

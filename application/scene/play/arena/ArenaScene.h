@@ -8,6 +8,7 @@
 #include "scene/interface/BaseScene.h"
 #include "ArenaEntrance.h"
 #include "ArenaFlow.h"
+#include "DefeatShow.h"
 #include "WaveTelegraph.h"
 #include "ui/RiftPassage.h"
 #include "ArenaTuning.h"
@@ -148,6 +149,10 @@ private:
 
 	/** @brief 本編の進行。敵を出して、決着がついたら結果を出す */
 	void UpdateFlow(float dt);
+	/** @brief 体力が尽きた瞬間の後始末。敵と操作の指示を止めて、負けの演出を始める */
+	void StartDefeat();
+	/** @brief 負けの演出の1フレーム。普段の更新の代わりに呼ぶ */
+	void UpdateDefeat();
 	/** @brief 入場の演出の間、自機とお供を動かす */
 	void UpdateEntrance();
 
@@ -332,6 +337,8 @@ private:
 	AttackPhase lastPhase_ = AttackPhase::Idle;
 	// 近接ザコで共有する、振りかぶりの順番待ち
 	MeleePacer meleePacer_;
+	// 体力が尽きた後の演出
+	DefeatShow defeat_;
 	// ノイズ兵と破片の置き場
 	NoiseSoldierField soldiers_;
 	// 突進型の置き場

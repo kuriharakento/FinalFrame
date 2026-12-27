@@ -111,6 +111,8 @@ private:
 	/** @brief シーン開始の、斜めの板が抜けていく演出 */
 	void SubmitWipe();
 	/** @brief 被弾したときの、画面の端の赤み */
+	/** @brief 負けの演出中の HUD。暗くするだけで、ほかは出さない */
+	void SubmitDefeat(const HudFrame& frame);
 	void SubmitDamageEdge();
 	/** @brief ボスの見せ場の帯・見出し・閃光 */
 	void SubmitCinematic(const HudCinematicState& cinematic);

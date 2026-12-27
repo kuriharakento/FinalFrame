@@ -356,6 +356,9 @@
     <ClInclude Include="combat\MeleePacer.h">
       <Filter>combat</Filter>
     </ClInclude>
+    <ClInclude Include="scene\play\arena\DefeatShow.h">
+      <Filter>scene\play\arena</Filter>
+    </ClInclude>
     <ClInclude Include="combat\NoiseSoldier.h">
       <Filter>combat</Filter>
     </ClInclude>
