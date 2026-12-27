@@ -13,6 +13,12 @@ inline constexpr char kSwingHeavy[] = "swing_heavy";
 inline constexpr char kDodge[] = "dodge";
 inline constexpr char kPlayerHurt[] = "player_hurt";
 
+// --- 必殺技 ---
+inline constexpr char kUltReady[] = "ult_ready";
+inline constexpr char kUltSlash[] = "ult_slash";
+inline constexpr char kUltStrike[] = "ult_strike";
+inline constexpr char kUltBurst[] = "ult_burst";
+
 // --- 敵 ---
 inline constexpr char kAttackCue[] = "attack_cue";
 inline constexpr char kEnemySlam[] = "enemy_slam";

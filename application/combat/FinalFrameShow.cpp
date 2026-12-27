@@ -50,7 +50,8 @@ constexpr float kReturnDimRate = 2.2f;
 // 連続の斬りの本数（FrameCutSlash.PS.hlsl と合わせる）と、音を鳴らす間隔（本）
 constexpr int kRushCount = 11;
 constexpr int kRushSoundEvery = 2;
-constexpr float kRushVolume = 0.55f;
+// 斬りの音は1本ごとに少しずつ高くして、畳みかける（半音）
+constexpr float kRushPitchStep = 0.5f;
 // 縦の一太刀の振り下ろしの秒
 constexpr float kVerticalSwingSec = 0.1f;
 // 題字。縦の一太刀の後に出す
@@ -87,7 +88,7 @@ void FinalFrameShow::Start(const Vector3& player, const Vector3& focus, float si
 	}
 	FitCamera(side, cameraLimit);
 	SoundBoard::GetInstance().SetBgmDuck(tuning_->finalBgmDuck);
-	SoundBoard::GetInstance().Play("boss_phase");
+	SoundBoard::GetInstance().Play(SoundNames::kUltReady);
 }
 
 void FinalFrameShow::FitCamera(float side, float cameraLimit)
@@ -183,6 +184,7 @@ void FinalFrameShow::Shatter(bool lethal)
 	time_ = 0.0f;
 	lethal_ = lethal;
 	SoundBoard::GetInstance().SetBgmDuck(1.0f);
+	SoundBoard::GetInstance().Play(SoundNames::kUltBurst);
 	if (lethal_)
 	{
 		FrameCut::GetInstance().Shatter(tuning_->finalReturnSec);
@@ -221,8 +223,7 @@ void FinalFrameShow::Update(float realDt)
 		{
 			if (cutsPlayed_ % kRushSoundEvery == 0)
 			{
-				SoundBoard::GetInstance().Play(SoundNames::kSwingHeavy, kRushVolume);
-				SoundBoard::GetInstance().Play("hit_strong", kRushVolume);
+				SoundBoard::GetInstance().Play(SoundNames::kUltSlash, 1.0f, kRushPitchStep * static_cast<float>(cutsPlayed_));
 			}
 			++cutsPlayed_;
 		}
@@ -236,8 +237,7 @@ void FinalFrameShow::Update(float realDt)
 	{
 		stage_ = Stage::Vertical;
 		time_ -= tuning_->finalSwingSec;
-		SoundBoard::GetInstance().Play("parry");
-		SoundBoard::GetInstance().Play("hit_strong");
+		SoundBoard::GetInstance().Play(SoundNames::kUltStrike);
 	}
 	if (stage_ == Stage::Return)
 	{
