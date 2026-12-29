@@ -13,6 +13,7 @@
 #include "manager/effect/PostProcessManager.h"
 #include "manager/graphics/LineManager.h"
 #include "manager/scene/LightManager.h"
+#include "ui/LoadPump.h"
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
@@ -388,6 +389,7 @@ float WorldCorruption::Boost() const
 KCE::GameObject* WorldCorruption::MakeBox(const std::string& name, const Vector4& color, bool emissive)
 {
 	KCE::GameObject* object = manager_ ? manager_->CreateGameObject(name) : nullptr;
+	LoadPump::Tick();
 	if (!object)
 	{
 		return nullptr;

@@ -1,5 +1,6 @@
 #include "EnemyAttackFx.h"
 #include "EffectLayers.h"
+#include "ui/LoadPump.h"
 
 #include <algorithm>
 #include <cmath>
@@ -220,6 +221,7 @@ void EnemyAttackFx::Initialize(KCE::Object3dCommon* common, KCE::Camera* camera,
 		}
 		auto object = std::make_unique<KCE::Object3d>();
 		object->Initialize(common);
+		LoadPump::Tick();
 		object->SetModel(std::string(model));
 		object->SetEnableLighting(false);
 		object->SetRenderQueue(KCE::RenderQueue::Transparent);

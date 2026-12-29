@@ -22,6 +22,8 @@ constexpr float kLeaveSec = 0.3f;
 constexpr float kArriveSec = 0.65f;
 // 読み込み直後の長いコマで、開く動きを飛ばさない
 constexpr float kMaxStepSec = 0.033f;
+// 読み込みの合間は間隔が広いので、こっちは長めまで通す
+constexpr float kMaxDriftSec = 0.1f;
 // 中を進む速さ（1 で輪が1周分）
 constexpr float kFlowSpeed = 0.55f;
 
@@ -122,6 +124,15 @@ void RiftPassage::Go(const char* sceneName)
 	carriedFlow_ = flow_;
 	// 切り替わるのは次のコマの頭。このコマの絵が、読み込みの間ずっと残る
 	sceneManager_->ChangeScene(sceneName);
+}
+
+void RiftPassage::Drift(float dt)
+{
+	flow_ += (std::min)(dt, kMaxDriftSec) * kFlowSpeed;
+	if (state_ == State::Gone)
+	{
+		carriedFlow_ = flow_;
+	}
 }
 
 void RiftPassage::Update(float dt)
