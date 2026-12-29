@@ -1,0 +1,25 @@
+{
+    "version": 1,
+    "name": "stage_rock_b",
+    "tag": "Stage:Rock",
+    "transform": {
+        "translate": {
+            "x": 0.0,
+            "y": -0.2,
+            "z": 0.0
+        },
+        "rotate": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "scale": {
+            "x": 2.0,
+            "y": 2.0,
+            "z": 2.0
+        }
+    },
+    "model": "stage/rock_b",
+    "components": [],
+    "children": []
+}

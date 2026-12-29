@@ -1,0 +1,25 @@
+{
+    "version": 1,
+    "name": "forest_tree",
+    "tag": "Stage:Wood",
+    "transform": {
+        "translate": {
+            "x": 0.0,
+            "y": -0.2,
+            "z": 0.0
+        },
+        "rotate": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "scale": {
+            "x": 1.2,
+            "y": 1.2,
+            "z": 1.2
+        }
+    },
+    "model": "forest/tree",
+    "components": [],
+    "children": []
+}
