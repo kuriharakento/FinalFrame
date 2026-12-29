@@ -55,13 +55,11 @@ HudTuning::HudTuning()
 	Register("skipHintAlpha", &skipHintAlpha);
 	Register("dockGap", &dockGap);
 	Register("dockBudScale", &dockBudScale);
-	Register("callOffsetX", &callOffsetX);
-	Register("callOffsetY", &callOffsetY);
-	Register("callMinX", &callMinX);
-	Register("callMaxX", &callMaxX);
-	Register("callMinY", &callMinY);
-	Register("callMaxY", &callMaxY);
-	Register("callFollow", &callFollow);
+	Register("callSlotX", &callSlotX);
+	Register("callSlotY", &callSlotY);
+	Register("callHoldSec", &callHoldSec);
+	Register("callCalmScale", &callCalmScale);
+	Register("callQuietScale", &callQuietScale);
 	Register("callRadius", &callRadius);
 	Register("callFontSize", &callFontSize);
 	Register("coreFontSize", &coreFontSize);

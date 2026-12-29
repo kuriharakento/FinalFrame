@@ -6,7 +6,8 @@
 /**
  * @brief お供との合わせ技の表示。お供の印、「縛れ」の合図、核の残り、核を砕いた時の花。
  *
- * - 合図はボスの横に出して、ボスの動きに滑らかについていく
+ * - 合図は左下（お供の印の左上）に出す。戦いの中心に重ねない
+ * - 出た瞬間は大きく、すぐ小さく落ち着く。反撃の窓の間はさらに小さい
  * - 動きは「回路が走る → 一瞬止まる → 葉が開く」。残り時間はボタンのまわりの目盛り
  * - 花は核を砕いた時だけ。時間切れで解けた時は出さない
  */
@@ -38,7 +39,7 @@ private:
 	void ChangePhase(Phase phase);
 	/** @brief 今の状態から、次の段階を決める */
 	void UpdatePhase(const HudTuning& tuning, const HudAssistState& assist, const HudBossState& boss);
-	/** @brief 合図の場所を、ボスの横へ寄せる */
+	/** @brief 合図と花の場所、今の大きさを決める */
 	void UpdatePosition(const HudTuning& tuning, const HudBossState& boss, float dt);
 	void DrawDock(HudCanvas& canvas, const HudTuning& tuning, const HudAssistState& assist, const KCE::Vector2& dock, bool usingGamepad) const;
 	/** @brief 印から合図まで走る回路 */
@@ -52,9 +53,11 @@ private:
 	float age_ = 0.0f;
 	// 点滅に使う時計
 	float time_ = 0.0f;
-	// 合図の中心と、ボスのどちら側か（-1 で左）
+	// 合図の中心と、花の文字をボスのどちら側に出すか（-1 で左）
 	KCE::Vector2 position_ = { 0.0f, 0.0f };
 	float side_ = -1.0f;
+	// 合図の大きさ。出た瞬間が 1
+	float calm_ = 1.0f;
 	// 核があった所（花を咲かせる）
 	KCE::Vector2 core_ = { 0.0f, 0.0f };
 	// 前の核の残りと、斬られてからの秒

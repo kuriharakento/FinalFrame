@@ -399,6 +399,8 @@ private:
 	mutable KCE::Vector3 eye_{};
 	// 自機の周りを空ける度合いと、その中心
 	float guard_ = 0.0f;
+	// 世界を斬っている間の、自機を浮かせる度合い。割れが開くのに合わせて引く
+	float cutGuard_ = 1.0f;
 	KCE::Vector3 guardFeet_{};
 	// 結晶をまだ飛ばしていないか。暗転が終わってから飛ばす
 	bool crystalsPending_ = false;

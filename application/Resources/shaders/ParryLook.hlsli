@@ -182,7 +182,7 @@ float3 ParryColor(float3 color, float2 uv, float2 p, float3 world, float depth, 
     if (light > 0.0f)
     {
         const float snap = abs(r - kSnapReach * (1.0f - exp(-gParryAge * 18.0f)));
-        color += (kParryWhite * exp(-r * r / kSnapCore) * exp(-gParryAge * 11.0f) * 2.4f * (1.0f - 0.5f * figure)
+        color += (kParryWhite * exp(-r * r / kSnapCore) * exp(-gParryAge * 11.0f) * 2.4f * (1.0f - 0.85f * figure)
             + (kParryWhite * ParryLine(snap, 0.035f, pixel) + tint * exp(-snap / 0.10f) * 0.3f) * exp(-gParryAge * 9.0f) * keep) * light;
         // 当たった所から弾ける短い火花。長さは1本ずつ変える
         const float turn = atan2(meters.y, meters.x) / kTwoPi * kSparks + gParrySeed;
