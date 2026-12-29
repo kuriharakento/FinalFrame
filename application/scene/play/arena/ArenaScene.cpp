@@ -415,6 +415,7 @@ void ArenaScene::Initialize()
 		floor->SetColor(kFloorColor);
 	}
 	// ステージのフィールド（石畳・魔法陣・周囲の飾り・ライト・霧）
+	LoadPump::Tick();
 	stageField_.Initialize(manager, sceneManager_->GetLightManager(), floor, kArenaHalfSize, PlaySettings::GetStageFieldPath());
 	LoadPump::Tick();
 	corruption_.Initialize(manager, sceneManager_->GetLightManager(), sceneManager_->GetPostProcessManager(), stageField_, kArenaHalfSize);
