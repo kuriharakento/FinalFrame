@@ -619,6 +619,7 @@ void NoiseSoldier::ApplyMotion(const NoiseSoldierTuning& tuning)
 		{
 			ApplyCrumble(progress);
 		}
+		recoil_.ApplyFlight(*object_);
 		return;
 	}
 	EnemyMotion::Kind kind = EnemyMotion::Kind::Idle;

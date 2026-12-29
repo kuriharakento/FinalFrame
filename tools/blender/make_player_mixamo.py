@@ -6,6 +6,9 @@
 素材フォルダには great_sword_pack/（Great Sword Pack を展開したもの）と Stand To Roll.fbx を置く。
 素材と出力は再配布できないので、git には入れない。
 
+大剣版（player_mixamo_great）は、最後に --greatsword を足して作る。出力フォルダは models/player_mixamo_great/。
+攻撃の3つは greatsword_motion.py で作った物に差し替えて、剣も大きい物にする。ほかの動きは同じ。
+
 クリップの区切りは player_model.json の値に合わせる。
   攻撃: 0〜0.2 構え、0.2〜0.4 判定、0.4〜1.0 後隙 / 回避: 0〜0.7 移動 / パリィ: 0〜0.5 構え
 """
@@ -17,11 +20,14 @@ import bpy
 from mathutils import Vector
 
 FPS = 60
-MODEL_NAME = "player_mixamo"
+GREATSWORD = "--greatsword" in sys.argv
+MODEL_NAME = "player_mixamo_great" if GREATSWORD else "player_mixamo"
 PREFIX = "mixamorig:"
 
 # 剣の長さ（m）
-SWORD_LENGTH = 1.15
+SWORD_LENGTH = 1.9 if GREATSWORD else 1.15
+# 軌跡の内側の端（持ち手から。m）
+TRAIL_ROOT = 0.3 if GREATSWORD else 0.14
 
 # 攻撃に使う動きと、元の動きの中の秒（構えの始め・判定の始め・判定の終わり・後隙の終わり）。
 # 1振りで終わる区間を選び、剣が体の正面を通るところを判定にする
@@ -31,7 +37,7 @@ ATTACKS = {
     "attack3": ("great sword jump attack", (0.70, 1.07, 1.23, 1.33)),
 }
 
-args = sys.argv[sys.argv.index("--") + 1:]
+args = [a for a in sys.argv[sys.argv.index("--") + 1:] if not a.startswith("--")]
 source_dir = os.path.abspath(args[0])
 out_dir = os.path.abspath(args[1])
 preview_dir = os.path.abspath(args[2]) if len(args) > 2 else None
@@ -202,10 +208,29 @@ def segment(start, end, size_start, size_end, color):
     colors.extend([color] * 6)
 
 
-segment(-0.30, 0.10, (0.025, 0.025), (0.025, 0.025), DARK)
-segment(0.10, 0.14, (0.14, 0.035), (0.14, 0.035), METAL)
-segment(0.14, SWORD_LENGTH - 0.16, (0.065, 0.016), (0.055, 0.014), GLOW)
-segment(SWORD_LENGTH - 0.16, SWORD_LENGTH, (0.055, 0.014), (0.003, 0.002), GLOW)
+if GREATSWORD:
+    # 影だけで刀と分かる形: 長い柄、横に張った鍔、幅の広い刃、先が太くなって斜めに落ちる
+    segment(-0.38, -0.32, (0.055, 0.04), (0.055, 0.04), METAL)
+    segment(-0.32, 0.14, (0.03, 0.03), (0.03, 0.03), DARK)
+    segment(0.14, 0.22, (0.24, 0.05), (0.18, 0.045), METAL)
+    segment(0.22, 0.42, (0.075, 0.04), (0.075, 0.035), METAL)
+    segment(0.42, SWORD_LENGTH - 0.34, (0.12, 0.028), (0.16, 0.024), DARK)
+    segment(SWORD_LENGTH - 0.34, SWORD_LENGTH - 0.24, (0.16, 0.024), (0.21, 0.022), DARK)
+    segment(SWORD_LENGTH - 0.24, SWORD_LENGTH, (0.21, 0.022), (0.012, 0.004), METAL)
+    # 刃の両縁と中心を光らせる
+    for offset in (-1.0, 1.0):
+        saved = grip
+        grip = saved + side * (offset * 0.125)
+        segment(0.40, SWORD_LENGTH - 0.34, (0.018, 0.034), (0.022, 0.030), GLOW)
+        grip = saved + side * (offset * 0.15)
+        segment(SWORD_LENGTH - 0.34, SWORD_LENGTH - 0.2, (0.022, 0.030), (0.022, 0.028), GLOW)
+        grip = saved
+    segment(0.46, SWORD_LENGTH - 0.45, (0.014, 0.036), (0.014, 0.032), GLOW)
+else:
+    segment(-0.30, 0.10, (0.025, 0.025), (0.025, 0.025), DARK)
+    segment(0.10, 0.14, (0.14, 0.035), (0.14, 0.035), METAL)
+    segment(0.14, SWORD_LENGTH - 0.16, (0.065, 0.016), (0.055, 0.014), GLOW)
+    segment(SWORD_LENGTH - 0.16, SWORD_LENGTH, (0.055, 0.014), (0.003, 0.002), GLOW)
 sword_mesh = bpy.data.meshes.new("sword")
 sword_mesh.from_pydata(verts, [], faces)
 paint(sword_mesh, colors.__getitem__)
@@ -233,6 +258,8 @@ idle_hips_world = idle_hips * unit
 # idle_hips は骨組みの座標なので、向きの確定ぶんを掛ける
 scene.render.fps = FPS
 for name, poses in baked.items():
+    if GREATSWORD and name in ATTACKS:
+        continue
     action = bpy.data.actions.new(name)
     action.use_fake_user = True
     arm.animation_data_create()
@@ -260,6 +287,17 @@ for name, poses in baked.items():
             bone.location = hips_rest.inverted() @ position
             bone.keyframe_insert("location", frame=index)
 
+if GREATSWORD:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import greatsword_motion
+
+    # 手の骨の座標で見た刃の向き。待機の姿勢を当てた状態で取り直す
+    arm.animation_data.action = bpy.data.actions["idle"]
+    scene.frame_set(0)
+    rest = arm.data.bones[PREFIX + "RightHand"].matrix_local
+    hand_blade = rest.to_3x3().normalized().inverted() @ axis
+    greatsword_motion.author(arm, bpy.data.actions["idle"], hand_blade, FPS)
+
 # --- 剣の軌跡。ゲーム側が同じ軌道に光の線を引く。座標はエンジンの向き（X 反転、Y が上、Z が前） ---
 rest_inverse = arm.data.bones[PREFIX + "RightHand"].matrix_local.inverted()
 trail = {}
@@ -270,7 +308,7 @@ for name in ATTACKS:
         scene.frame_set(index)
         follow = arm.pose.bones[PREFIX + "RightHand"].matrix @ rest_inverse
         row = []
-        for along in (0.14, SWORD_LENGTH):
+        for along in (TRAIL_ROOT, SWORD_LENGTH):
             point = follow @ (grip + axis * along)
             row += [round(-point.x, 4), round(point.z, 4), round(-point.y, 4)]
         samples.append(row)

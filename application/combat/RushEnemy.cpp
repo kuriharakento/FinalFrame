@@ -382,7 +382,7 @@ void RushEnemy::ApplyMotion(const RushEnemyTuning& tuning)
 	EnemyMotion::Apply(*object_, kind, motionClock_, timer_, progress, height, kRusherScale, std::atan2(facing_.x, facing_.z), kRushEnemyPoses);
 	if (state_ == State::Dead)
 	{
-		recoil_.Reset();
+		recoil_.ResetForDeath();
 	}
 	recoil_.Apply(*object_, tuning.recoil, state_ == State::Telegraph || state_ == State::Rush);
 	EnemyMotion::ApplyReactionPose(*object_, recoil_.GetPose(), kRushEnemyPoses);

@@ -24,6 +24,8 @@ public:
 		bool vibration = true;
 		// やさしい: パリィの受付が長く、「今！」の指示が出る。false で「ふつう」
 		bool easyMode = false;
+		// 使う武器（combat/Weapon.h の kWeapons の番号）
+		int weapon = 0;
 	};
 
 	/** @brief アプリに1つだけの実体 */

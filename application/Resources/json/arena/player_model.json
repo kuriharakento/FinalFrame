@@ -33,5 +33,13 @@
   "scarfGravity": 7.0,
   "scarfBackPush": 3.2,
   "scarfDrag": 3.0,
-  "scarfSway": 1.6
+  "scarfSway": 1.6,
+  "trailInnerRatio": 0.3,
+  "trailLengthSec": 0.22,
+  "trailSpread1": 0.45,
+  "trailSpread2": 1.0,
+  "trailSpread3": 2.1,
+  "trailGlow1": 0.65,
+  "trailGlow2": 0.9,
+  "trailGlow3": 1.25
 }

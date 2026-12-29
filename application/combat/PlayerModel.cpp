@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <numbers>
 
 #include "math/Vector4.h"
@@ -24,13 +25,8 @@ using KCE::Vector3;
 // Mixamo の素材は git に入らないので、作っていない環境では仮の人型を使う
 constexpr const char* kFallbackModelName = "player_dummy";
 
-// 剣の軌跡。残る長さ（クリップの秒）と、刃のどこに出すか（0 が根元、1 が先端）
-constexpr float kTrailLengthSec = 0.22f;
-constexpr float kTrailInnerRatio = 0.3f;
+// 剣の軌跡を、刃のどこまで外へ出すか（0 が根元、1 が先端）
 constexpr float kTrailOuterRatio = 1.08f;
-// 段ごとの、弧の広がり（slashScale で足す分への倍率）と明るさ
-constexpr float kTrailStepSpread[] = { 0.45f, 1.0f, 2.1f };
-constexpr float kTrailStepGlow[] = { 0.65f, 0.9f, 1.25f };
 // 締めの溜め: 剣へ集まる線の本数、届く距離（m）、線の長さ（距離に対する比）、集まり直す回数
 constexpr int kChargeLines = 40;
 // 横からの当たりとみなす割合。これより正面寄りは、ひねる向きを交互にする
@@ -181,6 +177,14 @@ PlayerModelTuning::PlayerModelTuning()
 	Register("parryStanceEnd", &parryStanceEnd);
 	Register("parryClipEnd", &parryClipEnd);
 	Register("slashScale", &slashScale);
+	Register("trailInnerRatio", &trailInnerRatio);
+	Register("trailLengthSec", &trailLengthSec);
+	Register("trailSpread1", &trailSpread1);
+	Register("trailSpread2", &trailSpread2);
+	Register("trailSpread3", &trailSpread3);
+	Register("trailGlow1", &trailGlow1);
+	Register("trailGlow2", &trailGlow2);
+	Register("trailGlow3", &trailGlow3);
 
 	Register("scarfGravity", &scarf.gravity);
 	Register("scarfBackPush", &scarf.backPush);
@@ -260,6 +264,33 @@ void PlayerModel::Initialize(KCE::GameObjectManager* manager, KCE::GameObject* p
 		KCE::Logger::Log("PlayerModel: モデルを読めなかったので立方体のまま動かす: " + tuning_.modelName + "\n", KCE::Logger::LogLevel::Warning);
 	}
 	ApplyVisibility();
+}
+
+void PlayerModel::ChangeWeapon(const std::string& tuningPath)
+{
+	tuning_.Load(tuningPath);
+	if (!renderer_)
+	{
+		return;
+	}
+	// 大きい剣のモデルは各自で作る。無い環境では、体はそのままにする
+	if (!std::filesystem::exists(KCE::PathManager::ResolveApplicationResource("models/" + tuning_.modelName + "/" + tuning_.modelName + ".gltf")))
+	{
+		KCE::Logger::Log("PlayerModel: 武器のモデルが無い: " + tuning_.modelName + "\n", KCE::Logger::LogLevel::Warning);
+		return;
+	}
+	renderer_->SetModel(tuning_.modelName);
+	renderer_->RestartAnimation(kIdleClip);
+	renderer_->GetSkinnedObject3d()->GetAnimator()->SetPoseSharingEnabled(false);
+	if (afterimageRenderer_)
+	{
+		afterimageRenderer_->SetModel(tuning_.modelName);
+		afterimageRenderer_->GetSkinnedObject3d()->GetAnimator()->SetPoseSharingEnabled(false);
+		HideAfterimage();
+	}
+	LoadTrail(tuning_.modelName);
+	motion_ = Motion::None;
+	hitRemaining_ = 0.0f;
 }
 
 void PlayerModel::LoadTrail(const std::string& modelName)
@@ -345,18 +376,21 @@ void PlayerModel::DrawSlashTrail() const
 		}
 		return;
 	}
-	const size_t weight = (std::min)(variant_, std::size(kTrailStepSpread) - 1);
-	const float stepScale = 1.0f + (tuning_.slashScale - 1.0f) * kTrailStepSpread[weight];
-	const float glow = kTrailStepGlow[weight];
+	const float spreads[] = { tuning_.trailSpread1, tuning_.trailSpread2, tuning_.trailSpread3 };
+	const float glows[] = { tuning_.trailGlow1, tuning_.trailGlow2, tuning_.trailGlow3 };
+	const size_t weight = (std::min)(variant_, std::size(spreads) - 1);
+	const float stepScale = 1.0f + (tuning_.slashScale - 1.0f) * spreads[weight];
+	const float glow = glows[weight];
+	const float trailLength = (std::max)(tuning_.trailLengthSec, kMinDivisor);
 	// 振り始めから、消えきるまでの間だけ出す
 	const float start = tuning_.attackAnticipationEnd;
-	if (clipTime_ <= start || clipTime_ >= tuning_.attackActiveEnd + kTrailLengthSec)
+	if (clipTime_ <= start || clipTime_ >= tuning_.attackActiveEnd + trailLength)
 	{
 		return;
 	}
 	const auto& samples = trail_[variant_];
 	const size_t last = (std::min)(samples.size() - 1, static_cast<size_t>(clipTime_ * trailSamplesPerSec_));
-	const size_t first = (std::min)(last, static_cast<size_t>((std::max)(start, clipTime_ - kTrailLengthSec) * trailSamplesPerSec_));
+	const size_t first = (std::min)(last, static_cast<size_t>((std::max)(start, clipTime_ - trailLength) * trailSamplesPerSec_));
 
 	const Vector3 position = player_->GetPosition();
 	const float yaw = player_->GetRotation().y;
@@ -380,7 +414,7 @@ void PlayerModel::DrawSlashTrail() const
 	}
 
 	// 振り終わったあとは全体を細らせて消す
-	const float after = (std::max)(0.0f, clipTime_ - tuning_.attackActiveEnd) / kTrailLengthSec;
+	const float after = (std::max)(0.0f, clipTime_ - tuning_.attackActiveEnd) / trailLength;
 	const float strength = std::clamp(1.0f - after, 0.0f, 1.0f);
 	if (EffectLayers::GetInstance().IsEnabled())
 	{
@@ -399,12 +433,12 @@ void PlayerModel::DrawSlashTrail() const
 		};
 		EffectLayers::Arc arc;
 		arc.dissolve = 1.0f - strength;
-		arc.weight = static_cast<float>(weight) / static_cast<float>(std::size(kTrailStepSpread) - 1);
+		arc.weight = static_cast<float>(weight) / static_cast<float>(std::size(spreads) - 1);
 		for (size_t i = 0; i <= EffectLayers::kArcSteps; ++i)
 		{
 			const float along = static_cast<float>(i) / static_cast<float>(EffectLayers::kArcSteps);
 			arc.outer[i] = curveAt(along, kTrailOuterRatio);
-			arc.inner[i] = curveAt(along, Lerp(kTrailOuterRatio, kTrailInnerRatio, std::sqrt(along)));
+			arc.inner[i] = curveAt(along, Lerp(kTrailOuterRatio, tuning_.trailInnerRatio, std::sqrt(along)));
 		}
 		EffectLayers::GetInstance().SetArc(arc);
 		return;
@@ -435,7 +469,7 @@ void PlayerModel::DrawSlashTrail() const
 		{
 			continue;
 		}
-		const float ratio = Lerp(kTrailInnerRatio, kTrailOuterRatio, depth);
+		const float ratio = Lerp(tuning_.trailInnerRatio, kTrailOuterRatio, depth);
 		const Vector3 base = core ? mix(kTrailMidColor, kTrailCoreColor, (depth - kTrailCoreStart) / (1.0f - kTrailCoreStart))
 			: mix(kTrailDeepColor, kTrailMidColor, depth / kTrailCoreStart);
 		// 内側の線ほど尾が短いので、後ろがギザギザにちぎれて見える

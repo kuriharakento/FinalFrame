@@ -416,6 +416,20 @@ bool AttackEditor::SaveAll()
 	return ok;
 }
 
+void AttackEditor::Rebase()
+{
+	undo_.clear();
+	hasPending_ = false;
+	hasStored_ = false;
+	edited_ = false;
+	message_.clear();
+	hasBaseline_ = context_.combo && context_.bossTable && context_.soldier && context_.rusher;
+	if (hasBaseline_)
+	{
+		baseline_ = Capture();
+	}
+}
+
 void AttackEditor::RefreshProfileNames()
 {
 	profileNames_.clear();
@@ -876,6 +890,13 @@ void AttackEditor::DrawComboProperties(size_t step)
 	ImGui::DragInt("ダメージ", &s.damage, 0.2f, 0, 999);
 	ImGui::SliderFloat("ヒット演出の強さ", &s.intensity, 0.0f, 1.0f);
 	DrawProfileCombo("ヒット演出", s.hitProfile);
+	ImGui::DragFloat("吹き飛ばす距離（m。0 で飛ばさない）", &s.launchMeters, 0.05f, 0.0f, 20.0f);
+	ImGui::DragFloat("宙にいる秒", &s.launchSec, 0.005f, 0.0f, 2.0f, "%.3f");
+	ImGui::DragFloat("浮く高さ（m）", &s.launchHeight, 0.02f, 0.0f, 6.0f);
+	ImGui::DragFloat("回る数", &s.launchFlips, 0.05f, 0.0f, 4.0f);
+	ImGui::SliderFloat("横へ飛ばす割合（左 -1 〜 右 1）", &s.launchSide, -1.0f, 1.0f);
+	ImGui::DragFloat("飛んだ相手が動けない秒", &s.launchStunSec, 0.01f, 0.0f, 4.0f);
+	ImGui::SliderFloat("音の高さ（半音）", &s.soundSemitones, -12.0f, 12.0f);
 	ComboTuning& combo = *context_.combo;
 	if (step >= ComboTuning::kStepCount)
 	{

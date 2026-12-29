@@ -298,6 +298,13 @@ private:
 	/** @brief プレイヤーを中心にした輪の上へ、ノイズ兵を count 体出す */
 	void SpawnSoldiers(int count);
 
+	/** @brief 設定の武器に持ち替える。攻撃の数値と見た目を読み直す */
+	void ApplyWeapon();
+
+	/** @brief 今の攻撃に吹き飛びがあれば、当てたザコを飛ばす。lethal なら倒れた体がそのまま飛ぶ */
+	template <class Enemy>
+	void LaunchEnemy(Enemy& enemy, const KCE::Vector3& pushDirection, bool lethal);
+
 	/**
 	 * @brief プロファイル名（weak / medium / strong）を hitProfiles_ の番号にする。
 	 * @return 見つからなければ 0（弱）
@@ -427,7 +434,7 @@ private:
 	// ヒット演出の実行側
 	HitFeedbackPlayer hitPlayer_;
 	// ヒット演出の調整値（弱・中・強）と、読み書きするパス（ImGui で書き換えて Before/After を切り替えられる）
-	static constexpr size_t kHitProfileCount = 3;
+	static constexpr size_t kHitProfileCount = 5;
 	static constexpr size_t kHitPathLength = 128;
 	std::array<HitFeedbackProfile, kHitProfileCount> hitProfiles_{};
 	std::array<std::array<char, kHitPathLength>, kHitProfileCount> hitPaths_{};
@@ -498,6 +505,8 @@ private:
 	EnemyAttackFx attackFx_;
 	// 攻撃エディタ（コンボ・ボス・雑魚・突進の攻撃を時間軸で編集する。閉じているあいだは何もしない）
 	AttackEditor attackEditor_;
+	// 今持っている武器（kWeapons の番号）
+	int weapon_ = 0;
 	// 戦闘の状態を見て音を鳴らす（アリーナとチュートリアルで共通）
 	CombatAudio combatAudio_;
 	// カメラの操作と追従。向き（yaw）は移動の「前」にも使う

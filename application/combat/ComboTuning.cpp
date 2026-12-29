@@ -58,6 +58,13 @@ ComboTuning::ComboTuning()
 		Register(prefix + "recoilScale", &s.recoilScale);
 		Register(prefix + "slashLength", &s.slashLength);
 		Register(prefix + "tempo", &s.tempo);
+		Register(prefix + "launchMeters", &s.launchMeters);
+		Register(prefix + "launchSec", &s.launchSec);
+		Register(prefix + "launchHeight", &s.launchHeight);
+		Register(prefix + "launchFlips", &s.launchFlips);
+		Register(prefix + "launchSide", &s.launchSide);
+		Register(prefix + "launchStunSec", &s.launchStunSec);
+		Register(prefix + "soundSemitones", &s.soundSemitones);
 		if (i >= kStepCount)
 		{
 			Register(prefix + "motionStep", &s.motionStep);

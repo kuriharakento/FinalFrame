@@ -2,6 +2,7 @@
 #include "audio/SoundBoard.h"
 #include "audio/SoundNames.h"
 #include "ui/LoadPump.h"
+#include "combat/Weapon.h"
 
 #include <algorithm>
 #include <cmath>
@@ -120,15 +121,20 @@ constexpr char kShakePaths[3][40] = {
 	"json/arena/shake/strong.json",
 };
 constexpr const char* kShakeLabels[3] = { "1: 弱", "2: 中", "3: 強" };
-constexpr char kHitPaths[3][40] = {
+constexpr char kHitPaths[5][40] = {
 	"json/arena/hit/weak.json",
 	"json/arena/hit/medium.json",
 	"json/arena/hit/strong.json",
 };
-constexpr const char* kHitLabels[3] = { "4: 弱", "5: 中", "6: 強" };
-constexpr char kComboPath[] = "json/arena/combo.json";
+constexpr const char* kHitLabels[5] = { "4: 弱", "5: 中", "6: 強", "大剣: 薙ぎ", "大剣: 叩きつけ" };
 // ヒット演出のプロファイル名（コンボ・敵の JSON の hitProfile と合わせる）。kHitPaths と同じ並び
-constexpr const char* kHitProfileNames[3] = { "weak", "medium", "strong" };
+constexpr const char* kHitProfileNames[5] = { "weak", "medium", "strong", "great_swing", "great_slam" };
+// 吹き飛ばした相手の崩れ方。傾き（度）、傾ききる秒、着地のあと寝ている秒、起きる秒、伸びる割合
+constexpr float kLaunchLeanDegrees = 40.0f;
+constexpr float kLaunchRiseSec = 0.08f;
+constexpr float kLaunchDownSec = 0.2f;
+constexpr float kLaunchReturnSec = 0.35f;
+constexpr float kLaunchStretch = 0.25f;
 
 // 攻撃中のプレイヤーの見た目（scale は基本の大きさへの倍率）。予備動作は沈んで縮み、判定中は前へ伸びる
 constexpr Vector3 kAnticipationScaleDelta = { 0.12f, -0.18f, -0.12f };
@@ -236,7 +242,6 @@ constexpr float kEndingBurstSize = 2.0f;
 // パリィの調整値と演出の置き場（application/Resources からの相対）
 constexpr char kParryPath[] = "json/arena/parry.json";
 constexpr char kParryEasyPath[] = "json/arena/parry_easy.json";
-constexpr char kPlayerModelPath[] = "json/arena/player_model.json";
 constexpr char kParryHitPath[] = "json/arena/hit/parry.json";
 constexpr char kParryEarlyHitPath[] = "json/arena/hit/parry_early.json";
 // 負けの演出。膝をつく光を出す秒、光の大きさ、お供が駆け寄る速さ（m/s）と自機の横に空ける距離（m）
@@ -458,7 +463,8 @@ void ArenaScene::Initialize()
 			nose->SetScale(kNoseLocalScale);
 			nose->SetColor(kNoseColor);
 		}
-		playerModel_.Initialize(manager, player_, nose, kPlayerScale.y, kPlayerModelPath);
+		weapon_ = GameSettings::GetInstance().Get().weapon;
+		playerModel_.Initialize(manager, player_, nose, kPlayerScale.y, kWeapons[static_cast<size_t>(weapon_)].modelPath);
 	}
 
 	// 的。Enemy の時計で動く。重力なし・ノックバックは PhysicsComponent の外部速度
@@ -486,7 +492,7 @@ void ArenaScene::Initialize()
 	}
 
 	// コンボと敵。調整値は JSON、敵・破片は固定枠を先に作って使い回す
-	comboTuning_.Load(kComboPath);
+	comboTuning_.Load(kWeapons[static_cast<size_t>(weapon_)].comboPath);
 	combat_.SetTuning(&comboTuning_);
 	combat_.Reset();
 	if (playerStatus_)
@@ -723,6 +729,11 @@ void ArenaScene::CommonUpdate()
 		return;
 	}
 	ApplyDifficulty();
+	// 設定で武器を持ち替えた
+	if (GameSettings::GetInstance().Get().weapon != weapon_)
+	{
+		ApplyWeapon();
+	}
 	// ボスの登場の間は、戦闘と操作を止める
 	if (boss_.IsIntroPlaying())
 	{
@@ -1745,6 +1756,61 @@ Vector3 ArenaScene::GetPushDirection(const Vector3& enemyPosition) const
 	return length > kInputEpsilon ? to / length : combat_.GetDirection();
 }
 
+namespace
+{
+/** @brief 飛ばす相手の動きを止める。パリィの崩しを借りる */
+void BreakForLaunch(NoiseSoldier& soldier, float sec)
+{
+	soldier.ApplyParryBreak(sec);
+	// パリィの色は残さない（金はパリィ専用）
+	soldier.GetGameObject()->SetColor(NoiseSoldier::GetBaseColor());
+}
+void BreakForLaunch(RushEnemy& rusher, float sec) { rusher.ApplyParryBreak(sec); }
+void BreakForLaunch(ShooterEnemy& shooter, float sec) { shooter.ApplyParryBreak(sec); }
+} // namespace
+
+void ArenaScene::ApplyWeapon()
+{
+	weapon_ = GameSettings::GetInstance().Get().weapon;
+	const WeaponDef& weapon = kWeapons[static_cast<size_t>(weapon_)];
+	// 振っている途中で数値が変わらないように、攻撃は切る
+	combat_.Reset();
+	comboTuning_.Load(weapon.comboPath);
+	playerModel_.ChangeWeapon(weapon.modelPath);
+	// 編集対象が入れ替わったので、戻す先も取り直す
+	attackEditor_.Rebase();
+}
+
+template <class Enemy>
+void ArenaScene::LaunchEnemy(Enemy& enemy, const Vector3& pushDirection, bool lethal)
+{
+	const ComboStepTuning& step = combat_.GetStep();
+	if (step.launchMeters <= 0.0f)
+	{
+		return;
+	}
+	if (!lethal)
+	{
+		BreakForLaunch(enemy, step.launchStunSec);
+	}
+	const Vector3 right = { combat_.GetDirection().z, 0.0f, -combat_.GetDirection().x };
+	const float side = std::clamp(step.launchSide, -1.0f, 1.0f);
+	EnemyMotion::Reaction reaction;
+	reaction.pose = EnemyMotion::ReactionPose::ArmsUp;
+	reaction.direction = pushDirection * (1.0f - std::abs(side)) + right * side;
+	reaction.radians = kLaunchLeanDegrees * kDegToRad;
+	reaction.riseSec = kLaunchRiseSec;
+	reaction.holdSec = step.launchSec + kLaunchDownSec;
+	reaction.returnSec = kLaunchReturnSec;
+	reaction.stretch = kLaunchStretch;
+	reaction.launchMeters = step.launchMeters;
+	reaction.airSec = step.launchSec;
+	reaction.airHeight = step.launchHeight;
+	reaction.flips = step.launchFlips;
+	reaction.carryDead = true;
+	enemy.StartReaction(reaction);
+}
+
 void ArenaScene::ProcessPlayerAttackHits()
 {
 	if (!combat_.IsHitActive())
@@ -1777,6 +1843,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 		context.slashDirection = slashDirection;
 		context.slashLength = step.slashLength;
 		context.slashSec = comboTuning_.slashMarkSec;
+		context.semitones = step.soundSemitones;
 		context.bodyScale = std::clamp(bodyRadius / enemyTuning.bodyRadius, 1.0f, kMaxLayerScale);
 		context.position = enemyPosition - GetPushDirection(enemyPosition) * (bodyRadius * kSlashMarkDepth);
 		context.position.y = (std::min)(enemyPosition.y, kMaxSlashMarkHeight);
@@ -1836,11 +1903,13 @@ void ArenaScene::ProcessPlayerAttackHits()
 		}
 
 		// ダメージを先に入れる（色の基準を戻したあとにフラッシュが始まるように）。反撃の窓の間は強くなる
-		if (soldier.TakeHit(enemyTuning, damage) == NoiseSoldier::HitResult::Ignored)
+		const NoiseSoldier::HitResult result = soldier.TakeHit(enemyTuning, damage);
+		if (result == NoiseSoldier::HitResult::Ignored)
 		{
 			continue;
 		}
 		soldier.StartRecoil(recoilDirection(soldier.GetPosition()), step.recoilScale * success_.GetRecoilScale());
+		LaunchEnemy(soldier, GetPushDirection(soldier.GetPosition()), result == NoiseSoldier::HitResult::Killed);
 		const HitContext context = makeContext(soldier.GetGameObject(), soldier.GetPosition(), enemyTuning.bodyRadius);
 		reel(soldier);
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
@@ -1865,11 +1934,13 @@ void ArenaScene::ProcessPlayerAttackHits()
 			continue;
 		}
 		combat_.MarkHit(hitIndex);
-		if (rusher.TakeHit(rushTuning, damage) == RushEnemy::HitResult::Ignored)
+		const RushEnemy::HitResult result = rusher.TakeHit(rushTuning, damage);
+		if (result == RushEnemy::HitResult::Ignored)
 		{
 			continue;
 		}
 		rusher.StartRecoil(recoilDirection(rusher.GetPosition()), step.recoilScale * success_.GetRecoilScale());
+		LaunchEnemy(rusher, GetPushDirection(rusher.GetPosition()), result == RushEnemy::HitResult::Killed);
 		const HitContext context = makeContext(rusher.GetGameObject(), rusher.GetPosition(), rushTuning.bodyRadius);
 		reel(rusher);
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
@@ -1888,11 +1959,13 @@ void ArenaScene::ProcessPlayerAttackHits()
 			continue;
 		}
 		combat_.MarkHit(kShooterHitIndex + i);
-		if (shooter.TakeHit(shooterTuning, damage) == ShooterEnemy::HitResult::Ignored)
+		const ShooterEnemy::HitResult result = shooter.TakeHit(shooterTuning, damage);
+		if (result == ShooterEnemy::HitResult::Ignored)
 		{
 			continue;
 		}
 		shooter.StartRecoil(recoilDirection(shooter.GetPosition()), step.recoilScale * success_.GetRecoilScale());
+		LaunchEnemy(shooter, GetPushDirection(shooter.GetPosition()), result == ShooterEnemy::HitResult::Killed);
 		const HitContext context = makeContext(shooter.GetGameObject(), shooter.GetPosition(), shooterTuning.bodyRadius);
 		reel(shooter);
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
@@ -3648,6 +3721,20 @@ void ArenaScene::DrawDebugImGui()
 	ImGui::TextUnformatted("回避: スペース / 左シフト / パッド A（敵の攻撃の直前に避けるとジャスト回避）");
 	ImGui::TextUnformatted("パリィ: K / マウス右 / パッド B・LB（敵の攻撃の窓に構えを重ねる）   P=パリィの演出テスト");
 	ImGui::TextUnformatted("お供の支援: Q / パッド Y（最寄りの敵へ飛んで衝撃波。クールダウンあり）");
+	// Release はポーズの設定画面で持ち替える。ここは確認用
+	if (ImGui::BeginCombo("武器", kWeapons[static_cast<size_t>(weapon_)].label))
+	{
+		for (size_t i = 0; i < kWeapons.size(); ++i)
+		{
+			if (ImGui::Selectable(kWeapons[i].label, static_cast<int>(i) == weapon_))
+			{
+				GameSettings::Values values = GameSettings::GetInstance().Get();
+				values.weapon = static_cast<int>(i);
+				GameSettings::GetInstance().Set(values);
+			}
+		}
+		ImGui::EndCombo();
+	}
 	attackEditor_.DrawImGui();
 	if (ImGui::CollapsingHeader("ステージ1のフィールド"))
 	{
