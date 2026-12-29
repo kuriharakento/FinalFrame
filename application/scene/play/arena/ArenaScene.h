@@ -153,6 +153,8 @@ private:
 	void StartDefeat();
 	/** @brief 負けの演出の1フレーム。普段の更新の代わりに呼ぶ */
 	void UpdateDefeat();
+	/** @brief 自機の周りの敵を外へずらして、体の動きが見えるようにする */
+	void GiveEnemiesRoom(float radius, float step);
 	/** @brief 入場の演出の間、自機とお供を動かす */
 	void UpdateEntrance();
 
@@ -341,6 +343,10 @@ private:
 	DefeatShow defeat_;
 	// 倒れる所を隠さないように、カメラを横へ回す角度（ラジアン）
 	float defeatOrbit_ = 0.0f;
+	// お供が寄る側（画面の右が 1、左が -1）
+	float defeatSide_ = 1.0f;
+	// 被弾の後、敵との間を空ける残り秒
+	float hurtRoomSec_ = 0.0f;
 	// ノイズ兵と破片の置き場
 	NoiseSoldierField soldiers_;
 	// 突進型の置き場
