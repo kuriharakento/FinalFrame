@@ -487,22 +487,20 @@ void ResultScreen::SubmitDefeat()
 	shapes.Line({ kLeftX, kRuleY }, { kRightX, kRuleY }, kWireWidth, WithAlpha(kCyan, kHalf * kHalf));
 
 	// 次に試すこと。色は、戦いの合図と同じ
-	const auto tip = [&](int row, InputIcon icon, const char* label, const Vector4& color)
+	const auto tip = [&](InputIcon icon, const char* label, const Vector4& color)
 	{
-		const float y = kTipY + kTipPitch * static_cast<float>(row);
+		const float y = kTipY;
 		canvas_.Icon(icon, kLeftX, y, kTipIconHeight);
 		canvas_.Text(label, kTipTextX, y + (kTipIconHeight - kRowLabelSize * kTextLineRatio) * kHalf, kRowLabelSize, color, TextAlign::Left, false);
 	};
-	if (stats_.parryCount == 0)
+	// 最後に受けた攻撃に合わせて、1つだけ伝える
+	if (stats_.lastHitRed)
 	{
-		// 一度も使わなかった人には、これだけ伝える
-		tip(0, usingGamepad_ ? InputIcon::PadB : InputIcon::KeyK, "金に光ったらパリィ", kPollenDark);
+		tip(usingGamepad_ ? InputIcon::PadA : InputIcon::KeySpace, "赤は回避", kRed);
 	}
 	else
 	{
-		tip(0, usingGamepad_ ? InputIcon::PadB : InputIcon::KeyK, "金の光はパリィ", kPollenDark);
-		tip(1, usingGamepad_ ? InputIcon::PadA : InputIcon::KeySpace, "赤の光は回避", kRed);
-		tip(2, usingGamepad_ ? InputIcon::PadB : InputIcon::KeyK, "盾はパリィで砕く", kPollenDark);
+		tip(usingGamepad_ ? InputIcon::PadB : InputIcon::KeyK, "金に光ったらパリィ", kPollenDark);
 	}
 	canvas_.SetAlpha(1.0f);
 	SubmitChoices(Progress(age_, kInputDelay, kInputDelay + kChoiceSec));

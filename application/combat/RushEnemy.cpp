@@ -61,7 +61,6 @@ constexpr Vector4 kRushHitboxColor = { 2.0f, 1.8f, 0.4f, 1.0f };
 RushEnemyTuning::RushEnemyTuning()
 {
 	Register("maxHp", &maxHp);
-	Register("guardDamageScale", &guardDamageScale);
 	Register("brokenSec", &brokenSec);
 	Register("brokenDamageScale", &brokenDamageScale);
 	Register("moveSpeed", &moveSpeed);
@@ -325,7 +324,7 @@ void RushEnemy::NegateCurrentAttack()
 
 int RushEnemy::ScaleSlashDamage(const RushEnemyTuning& tuning, int damage) const
 {
-	const float scale = IsBroken() ? tuning.brokenDamageScale : IsGuarding() ? tuning.guardDamageScale : 1.0f;
+	const float scale = IsBroken() ? tuning.brokenDamageScale : 1.0f;
 	return (std::max)(static_cast<int>(std::lround(static_cast<float>(damage) * scale)), 1);
 }
 

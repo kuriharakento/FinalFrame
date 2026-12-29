@@ -73,8 +73,6 @@ public:
 	float deathDelaySec = 0.15f;
 	// 体の当たり判定の半径（m）。プレイヤーの攻撃の球と重なるかを見る
 	float bodyRadius = 0.7f;
-	// 攻撃してくる最中に斬られた時の、削りの倍率
-	float guardDamageScale = 0.6f;
 	// パリィで崩れた後、この秒数は斬りの削りを増やす（秒。敵の時計）と、その倍率
 	float brokenSec = 3.0f;
 	float brokenDamageScale = 1.6f;
@@ -187,12 +185,7 @@ public:
 	State GetState() const { return state_; }
 	bool IsAlive() const { return state_ != State::Inactive && state_ != State::Dead; }
 	bool IsActive() const { return state_ != State::Inactive; }
-	/** @brief 予兆か殴りが当たる最中で、斬っても硬いか。パリィで崩れた後と、避けられた攻撃は硬くない */
-	bool IsGuarding(const NoiseSoldierTuning& tuning) const
-	{
-		return brokenTimer_ <= 0.0f && !attackNegated_ && (state_ == State::Telegraph || (state_ == State::Attack && timer_ < tuning.attackActiveSec));
-	}
-	/** @brief 通常の斬りのダメージを、硬い・崩れているに合わせて増減する。スキルには使わない */
+	/** @brief 通常の斬りのダメージを、崩れている間は増やす。スキルには使わない */
 	int ScaleSlashDamage(const NoiseSoldierTuning& tuning, int damage) const;
 	/** @brief 近くの味方がパリィされて、短くよろける。盾は残る */
 	void Flinch(float sec);

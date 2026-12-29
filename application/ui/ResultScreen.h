@@ -16,6 +16,8 @@ struct ResultStats
 	bool easyMode = false;
 	// どこまで進んだか（負けたときに出す。文字列リテラル）
 	const char* reached = "";
+	// 最後に受けた攻撃が、パリィできない赤だったか
+	bool lastHitRed = false;
 };
 
 /**

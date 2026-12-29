@@ -89,8 +89,6 @@ constexpr float kFinalCrowdedMeters = 1.5f;
 constexpr float kMaxLayerScale = 1.7f;
 // 抜刀突進の斬り口の長さ（m）
 constexpr float kDashSlashLength = 4.0f;
-// 硬い所を斬った時の、揺れと火花の倍率
-constexpr float kGuardedImpactScale = 0.5f;
 // 構えの盾を出す、主人公からの距離（m）
 constexpr float kGuardShieldDistance = 0.9f;
 // 盾の案内を次に出せるまでの秒
@@ -1025,7 +1023,7 @@ void ArenaScene::OpenResult(bool cleared)
 {
 	menuKind_ = MenuKind::Result;
 	success_.Reset();
-	resultScreen_.Open({ cleared, playSec_, parryCount_, justDodgeCount_, damageTaken_, hitsTaken_, usedEasyMode_, reachedLabel_ });
+	resultScreen_.Open({ cleared, playSec_, parryCount_, justDodgeCount_, damageTaken_, hitsTaken_, usedEasyMode_, reachedLabel_, lastHitRed_ });
 	KCE::TimeManager::GetInstance().Pause(KCE::TimeManager::GetInstance().GameClock());
 	KCE::GameInput::GetInstance()->StopVibration();
 }
@@ -1123,7 +1121,8 @@ void ArenaScene::UpdateFlow(float dt)
 		{
 			if (event.firstOfWave)
 			{
-				telegraph_.Say(event.wave->tip.c_str());
+				// 波の名前が消えてから、同じ大きい位置に出す
+				hud_.QueueCallout(event.wave->tip.c_str());
 			}
 			else
 			{
@@ -1854,27 +1853,14 @@ void ArenaScene::ProcessPlayerAttackHits()
 		}
 
 		// ダメージを先に入れる（色の基準を戻したあとにフラッシュが始まるように）。反撃の窓の間は強くなる
-		// 攻撃してくる最中は硬い。削れないことを、のけぞらせずに硬い音で伝える
-		const bool guarding = soldier.IsGuarding(enemyTuning);
 		if (soldier.TakeHit(enemyTuning, soldier.ScaleSlashDamage(enemyTuning, damage)) == NoiseSoldier::HitResult::Ignored)
 		{
 			continue;
 		}
-		if (guarding)
-		{
-			SoundBoard::GetInstance().Play(SoundNames::kEnemyImpact);
-		}
-		else
-		{
-			soldier.StartRecoil(recoilDirection(soldier.GetPosition()), step.recoilScale * success_.GetRecoilScale());
-		}
-		HitContext context = makeContext(soldier.GetGameObject(), soldier.GetPosition(), enemyTuning.bodyRadius);
-		if (guarding)
-		{
-			context.impactScale *= kGuardedImpactScale;
-		}
+		soldier.StartRecoil(recoilDirection(soldier.GetPosition()), step.recoilScale * success_.GetRecoilScale());
+		const HitContext context = makeContext(soldier.GetGameObject(), soldier.GetPosition(), enemyTuning.bodyRadius);
 		reel(soldier);
-		hitPlayer_.Play(hitProfiles_[guarding ? 0 : ResolveHitProfile(step.hitProfile)], context);
+		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
 		hud_.NotifyPlayerHit();
 		skills_.AddGauge(skillTuning_.gainHit);
 	}
@@ -1896,26 +1882,14 @@ void ArenaScene::ProcessPlayerAttackHits()
 			continue;
 		}
 		combat_.MarkHit(hitIndex);
-		const bool guarding = rusher.IsGuarding();
 		if (rusher.TakeHit(rushTuning, rusher.ScaleSlashDamage(rushTuning, damage)) == RushEnemy::HitResult::Ignored)
 		{
 			continue;
 		}
-		if (guarding)
-		{
-			SoundBoard::GetInstance().Play(SoundNames::kEnemyImpact);
-		}
-		else
-		{
-			rusher.StartRecoil(recoilDirection(rusher.GetPosition()), step.recoilScale * success_.GetRecoilScale());
-		}
-		HitContext context = makeContext(rusher.GetGameObject(), rusher.GetPosition(), rushTuning.bodyRadius);
-		if (guarding)
-		{
-			context.impactScale *= kGuardedImpactScale;
-		}
+		rusher.StartRecoil(recoilDirection(rusher.GetPosition()), step.recoilScale * success_.GetRecoilScale());
+		const HitContext context = makeContext(rusher.GetGameObject(), rusher.GetPosition(), rushTuning.bodyRadius);
 		reel(rusher);
-		hitPlayer_.Play(hitProfiles_[guarding ? 0 : ResolveHitProfile(step.hitProfile)], context);
+		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
 		hud_.NotifyPlayerHit();
 		skills_.AddGauge(skillTuning_.gainHit);
 	}
@@ -1973,7 +1947,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 void ArenaScene::ProcessEnemyAttackHits()
 {
 	// 1件ぶんの被弾。回避の無敵中は当たらない（ジャスト回避の判定は ProcessJustDodge が先に済ませている）
-	const auto applyHit = [this](KCE::GameObject* attacker, const Vector3& direction, int damage, const std::string& profileName, float intensity)
+	const auto applyHit = [this](KCE::GameObject* attacker, const Vector3& direction, int damage, const std::string& profileName, float intensity, bool parryable)
 	{
 		// ボスを倒した後は当たらない（相打ちは勝ちにする）
 		if (dodge_.IsInvincible() || skills_.IsBusy() || finalShow_.IsActive() || union_.IsActive() || (!sandbox_ && boss_.GetBoss().IsDefeated()))
@@ -1988,6 +1962,7 @@ void ArenaScene::ProcessEnemyAttackHits()
 		playerStatus_->SetInvincibleTimer(comboTuning_.playerInvincibleSec);
 		damageTaken_ += damage;
 		++hitsTaken_;
+		lastHitRed_ = !parryable;
 		success_.BreakStreak();
 		hud_.ResetCombo();
 		lessons_.OnHit();
@@ -2039,7 +2014,7 @@ void ArenaScene::ProcessEnemyAttackHits()
 		size_t soldierIndex = 0;
 		Vector3 direction;
 		soldiers_.GetPlayerHit(k, soldierIndex, direction);
-		applyHit(soldiers_.GetSoldier(soldierIndex).GetGameObject(), direction, enemyTuning.damage, enemyTuning.hitProfile, enemyTuning.hitIntensity);
+		applyHit(soldiers_.GetSoldier(soldierIndex).GetGameObject(), direction, enemyTuning.damage, enemyTuning.hitProfile, enemyTuning.hitIntensity, true);
 	}
 	const RushEnemyTuning& rushTuning = rushers_.GetTuning();
 	for (size_t k = 0; k < rushers_.GetPlayerHitCount(); ++k)
@@ -2047,7 +2022,7 @@ void ArenaScene::ProcessEnemyAttackHits()
 		size_t rusherIndex = 0;
 		Vector3 direction;
 		rushers_.GetPlayerHit(k, rusherIndex, direction);
-		applyHit(rushers_.GetRusher(rusherIndex).GetGameObject(), direction, rushTuning.damage, rushTuning.hitProfile, rushTuning.hitIntensity);
+		applyHit(rushers_.GetRusher(rusherIndex).GetGameObject(), direction, rushTuning.damage, rushTuning.hitProfile, rushTuning.hitIntensity, false);
 	}
 	const ShooterEnemyTuning& shooterTuning = shooters_.GetTuning();
 	for (size_t i = 0; i < shooters_.GetShooterCount(); ++i)
@@ -2057,7 +2032,7 @@ void ArenaScene::ProcessEnemyAttackHits()
 		if (shooter.ConsumePlayerHit(direction))
 		{
 			// 撃った敵は遠くにいるので、攻撃側は渡さない（遠くの敵まで止めない）
-			applyHit(nullptr, direction, shooterTuning.damage, shooterTuning.hitProfile, shooterTuning.hitIntensity);
+			applyHit(nullptr, direction, shooterTuning.damage, shooterTuning.hitProfile, shooterTuning.hitIntensity, true);
 		}
 	}
 	// ボスの攻撃（ダメージ・演出は攻撃の表から）
@@ -2065,7 +2040,7 @@ void ArenaScene::ProcessEnemyAttackHits()
 	const BossAttackDef* bossAttack = nullptr;
 	while (boss_.PopPlayerHit(bossDirection, bossAttack))
 	{
-		applyHit(boss_.GetBoss().GetGameObject(), bossDirection, bossAttack->damage, bossAttack->hitProfile, bossAttack->hitIntensity);
+		applyHit(boss_.GetBoss().GetGameObject(), bossDirection, bossAttack->damage, bossAttack->hitProfile, bossAttack->hitIntensity, bossAttack->parryable);
 	}
 }
 
@@ -2783,13 +2758,6 @@ void ArenaScene::UpdateDefendAssist()
 		return;
 	}
 	defendCue_ = !canAct ? DefendCue::None : red ? DefendCue::Dodge : gold ? DefendCue::Parry : DefendCue::None;
-	// 初めて赤が来たときに、意味を一度だけ教える
-	if (red && !taughtRed_)
-	{
-		taughtRed_ = true;
-		hud_.ShowCallout("赤はパリィできない。よけろ");
-	}
-
 	// ほかのスロー（反撃の窓・撃破・必殺）が掛かっていないときだけ触る
 	// 「やさしい」のスローと、初めての攻撃のスローは、遅いほうを使う
 	const float scale = (std::min)(defendCue_ != DefendCue::None ? parryTuning_.cueSlowScale : 1.0f,

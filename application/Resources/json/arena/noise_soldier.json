@@ -1,5 +1,5 @@
 {
-  "maxHp": 55,
+  "maxHp": 45,
   "moveSpeed": 3.0,
   "detectRange": 40.0,
   "attackRange": 2.2,
@@ -27,7 +27,6 @@
   "recoilSquash": 0.2,
   "recoilSec": 0.34,
   "recoilGuardedRatio": 0.35,
-  "guardDamageScale": 0.6,
   "brokenSec": 3.0,
   "brokenDamageScale": 1.6,
   "shieldHits": 8

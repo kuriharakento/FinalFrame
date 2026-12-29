@@ -155,7 +155,6 @@ NoiseSoldierTuning::NoiseSoldierTuning()
 	Register("hitProfile", &hitProfile);
 	Register("hitIntensity", &hitIntensity);
 	Register("hitStunSec", &hitStunSec);
-	Register("guardDamageScale", &guardDamageScale);
 	Register("brokenSec", &brokenSec);
 	Register("shieldHits", &shieldHits);
 	Register("brokenDamageScale", &brokenDamageScale);
@@ -434,7 +433,7 @@ void NoiseSoldier::NegateCurrentAttack()
 
 int NoiseSoldier::ScaleSlashDamage(const NoiseSoldierTuning& tuning, int damage) const
 {
-	const float scale = brokenTimer_ > 0.0f ? tuning.brokenDamageScale : IsGuarding(tuning) ? tuning.guardDamageScale : 1.0f;
+	const float scale = brokenTimer_ > 0.0f ? tuning.brokenDamageScale : 1.0f;
 	return (std::max)(static_cast<int>(std::lround(static_cast<float>(damage) * scale)), 1);
 }
 
