@@ -201,6 +201,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="ui\HudGlyphs.cpp" />
     <ClCompile Include="ui\HudShapes.cpp" />
     <ClCompile Include="ui\HudCanvas.cpp" />
+    <ClCompile Include="ui\BootScreen.cpp" />
     <ClCompile Include="ui\LoadPump.cpp" />
     <ClCompile Include="ui\RiftPassage.cpp" />
     <ClCompile Include="ui\GameFonts.cpp" />
@@ -302,6 +303,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="ui\HudShapes.h" />
     <None Include="ui\HudGlyphData.inl" />
     <ClInclude Include="ui\HudCanvas.h" />
+    <ClInclude Include="ui\BootScreen.h" />
     <ClInclude Include="ui\LoadPump.h" />
     <ClInclude Include="ui\RiftPassage.h" />
     <ClInclude Include="ui\GameFonts.h" />
