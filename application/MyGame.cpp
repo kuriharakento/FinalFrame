@@ -56,7 +56,12 @@ BOOL CALLBACK FindSubMonitor(HMONITOR monitor, HDC, LPRECT, LPARAM result)
 	return FALSE;
 }
 
-/** @brief ウィンドウを作る瞬間に割り込んで、置き場所をサブモニターに変え、前面に出るのを止める */
+/**
+ * @brief ウィンドウを作る瞬間に割り込んで、サブモニターに、前面を奪わずに出す。
+ *
+ * - 最大化で出すと、遊んでいる全画面のゲームから前面を奪って最小化させる。最大化は止めて、同じ広さで静かに置く
+ * - サブモニターが無ければ、メインの邪魔をしないように出さない
+ */
 LRESULT CALLBACK BackgroundLaunchHook(int code, WPARAM wparam, LPARAM lparam)
 {
 	if (code == HCBT_ACTIVATE)
@@ -73,6 +78,18 @@ LRESULT CALLBACK BackgroundLaunchHook(int code, WPARAM wparam, LPARAM lparam)
 			create->x = work.left;
 			create->y = work.top;
 		}
+	}
+	if (code == HCBT_MINMAX)
+	{
+		const HWND window = reinterpret_cast<HWND>(wparam);
+		RECT work{};
+		EnumDisplayMonitors(nullptr, nullptr, FindSubMonitor, reinterpret_cast<LPARAM>(&work));
+		if (!IsRectEmpty(&work))
+		{
+			SetWindowLongPtr(window, GWL_EXSTYLE, GetWindowLongPtr(window, GWL_EXSTYLE) | WS_EX_NOACTIVATE);
+			SetWindowPos(window, HWND_BOTTOM, work.left, work.top, work.right - work.left, work.bottom - work.top, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+		}
+		return 1;
 	}
 	return CallNextHookEx(nullptr, code, wparam, lparam);
 }
@@ -94,7 +111,7 @@ void MyGame::Initialize()
 	// フレームワークの初期化
 	Framework::Initialize();
 
-	// 起動が済んだら外す。あとからクリックすれば普通に操作できる
+	// 起動が済んだら外す。確認用のウィンドウは、クリックしても前面に出ない
 	if (launchHook)
 	{
 		UnhookWindowsHookEx(launchHook);
