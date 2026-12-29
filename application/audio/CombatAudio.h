@@ -45,6 +45,9 @@ public:
 	 */
 	void Initialize(const CombatAudioSources& sources, bool playBattleBgm);
 
+	/** @brief 体力が尽きた瞬間に1回呼ぶ。負けの音を鳴らして BGM を沈める。戻すのは Finalize */
+	void StartDefeat();
+
 	/** @brief 見張りをやめて、BGM と環境音をフェードで消す（シーン終了時） */
 	void Finalize();
 

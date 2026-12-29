@@ -12,6 +12,7 @@
 #include "MeleePacer.h"
 #include "feedback/AttackCue.h"
 #include "feedback/EffectLayers.h"
+#include "feedback/EnemyShield.h"
 #include "feedback/GameClockNames.h"
 #include "feedback/HitFeedbackPlayer.h"
 #include "gameobject/base/GameObject.h"
@@ -42,6 +43,8 @@ constexpr std::array<std::string_view, 1> kBehaviorAttacks = { "punch" };
 constexpr float kDeathBurstSize = 1.0f;
 constexpr Vector3 kSoldierScale = { 0.6f, 0.9f, 0.6f };
 constexpr float kSoldierHeight = kSoldierScale.y;
+// 盾の面が回る速さ（ラジアン/秒）
+constexpr float kShieldTurnSpeed = 0.5f;
 // 基本色（バグった魔物っぽい紫）、予兆の色、殴りの瞬間の色。後ろ2つは HDR で光らせる
 constexpr Vector4 kBaseColor = { 0.7f, 0.15f, 0.85f, 1.0f };
 constexpr Vector4 kStrikeColor = { 3.0f, 2.5f, 1.0f, 1.0f };
@@ -220,6 +223,8 @@ void NoiseSoldier::Spawn(const NoiseSoldierTuning& tuning, const Vector3& positi
 	facing_ = { 0.0f, 0.0f, 1.0f };
 	attackHitChecked_ = false;
 	shielded_ = false;
+	shieldHitAge_ = -1.0f;
+	shieldBreakAge_ = -1.0f;
 	pendingPlayerHit_ = false;
 	pendingShatter_ = false;
 	crumbleStep_ = 0;
@@ -420,7 +425,7 @@ void NoiseSoldier::NegateCurrentAttack()
 
 void NoiseSoldier::ApplyParryBreak(float stunSec)
 {
-	shielded_ = false;
+	BreakShield();
 	if (!IsAlive() || !object_)
 	{
 		return;
@@ -568,6 +573,22 @@ void NoiseSoldier::Update(const NoiseSoldierTuning& tuning, const Vector3& playe
 	ApplyMotion(tuning);
 }
 
+void NoiseSoldier::SubmitShield() const
+{
+	const bool breaking = shieldBreakAge_ >= 0.0f && shieldBreakAge_ < EnemyShields::kBreakSec;
+	if (state_ == State::Inactive || !object_ || (!breaking && !(shielded_ && IsAlive())))
+	{
+		return;
+	}
+	EnemyShieldLook look;
+	look.center = object_->GetPosition();
+	look.turn = motionClock_ * kShieldTurnSpeed;
+	look.hitDirection = shieldHitDirection_;
+	look.hitAge = shieldHitAge_;
+	look.breakAge = breaking ? shieldBreakAge_ : -1.0f;
+	EnemyShields::GetInstance().Submit(look);
+}
+
 void NoiseSoldier::ApplyMotion(const NoiseSoldierTuning& tuning)
 {
 	if (state_ == State::Inactive || !object_)
@@ -575,6 +596,13 @@ void NoiseSoldier::ApplyMotion(const NoiseSoldierTuning& tuning)
 		return;
 	}
 	motionClock_ += object_->GetDeltaTime();
+	for (float* age : { &shieldHitAge_, &shieldBreakAge_ })
+	{
+		if (*age >= 0.0f)
+		{
+			*age += object_->GetDeltaTime();
+		}
+	}
 	if (state_ == State::Dead)
 	{
 		const float progress = std::clamp(timer_ / (std::max)(EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec), kMinDuration), 0.0f, 1.0f);
@@ -950,33 +978,10 @@ void NoiseSoldierField::GetPlayerHit(size_t i, size_t& outSoldierIndex, Vector3&
 
 void NoiseSoldierField::DrawShields() const
 {
-	KCE::LineManager* lines = KCE::LineManager::GetInstance();
-	constexpr int kSides = 6;
-	constexpr float kRadius = 1.05f;
-	// 上下の輪の高さ（体の中心から）と、角から内へ伸ばす柱の長さ。胴の前は空けて、体の形を読めるようにする
-	constexpr float kHalfHeight = 0.72f;
-	constexpr float kPostLength = 0.3f;
-	constexpr float kStep = 6.2831853f / kSides;
-	const Vector4 color = { 0.3f, 1.5f, 2.4f, 1.0f };
+	EnemyShields::GetInstance().Begin();
 	for (const NoiseSoldier& soldier : soldiers_)
 	{
-		if (!soldier.IsAlive() || !soldier.IsShielded())
-		{
-			continue;
-		}
-		const Vector3 center = soldier.GetPosition();
-		for (int i = 0; i < kSides; ++i)
-		{
-			const float a0 = kStep * static_cast<float>(i);
-			const Vector3 from = { std::cos(a0) * kRadius, 0.0f, std::sin(a0) * kRadius };
-			const Vector3 to = { std::cos(a0 + kStep) * kRadius, 0.0f, std::sin(a0 + kStep) * kRadius };
-			for (const float side : { -1.0f, 1.0f })
-			{
-				const Vector3 ring = center + Vector3{ 0.0f, side * kHalfHeight, 0.0f };
-				lines->DrawLine(ring + from, ring + to, color);
-				lines->DrawLine(ring + from, ring + from + Vector3{ 0.0f, -side * kPostLength, 0.0f }, color);
-			}
-		}
+		soldier.SubmitShield();
 	}
 }
 

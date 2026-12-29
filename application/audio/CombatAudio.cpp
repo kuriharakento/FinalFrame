@@ -44,7 +44,16 @@ void CombatAudio::Finalize()
 	// ループはシーンより長く生きるので、ここで止めないとタイトルでも流れ続ける
 	SoundBoard::GetInstance().SetBgm({});
 	SoundBoard::GetInstance().SetAmbient({});
+	// 負けから「もう一度」やタイトルへ抜ける時に、音と BGM の沈みを残さない
+	SoundBoard::GetInstance().Stop(SoundNames::kPlayerDown);
+	SoundBoard::GetInstance().SetBgmSink(false);
 	*this = CombatAudio{};
+}
+
+void CombatAudio::StartDefeat()
+{
+	SoundBoard::GetInstance().Play(SoundNames::kPlayerDown);
+	SoundBoard::GetInstance().SetBgmSink(true);
 }
 
 void CombatAudio::Update(const AttackCueLead& lead)

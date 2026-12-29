@@ -25,5 +25,6 @@
 | se/ult_slash_01 | なし | 下がるのこぎり波、掛け合わせた波、短い高い雑音 |
 | se/ult_strike_01 | hit_strong_01, parry_01 | 落ちる低音と下降音に、刻んだ電子の和音を重ねた |
 | se/ult_burst_01 | boss_defeat_01 | 低い衝撃に、矩形波の粒を音階で散らした |
+| se/player_down_01 | hit_strong_02, hit_low_02 | 重い当たり、途切れながら段になって下がる電子音、0.85秒に膝をつく低音 |
 
 ここに無い wav は `tools/audio/make_placeholder_se.py` で合成した仮の音。

@@ -1121,6 +1121,7 @@ void ArenaScene::StartDefeat()
 	assistSlowing_ = false;
 	KCE::TimeManager::GetInstance().SetTimeScale(GameClockNames::kEnemy, 0.0f);
 	companion_.PlayEmote(CompanionEmote::Surprise);
+	combatAudio_.StartDefeat();
 
 	// ボスが近ければ、自機の向こう側に来るようにカメラを回す（敵は下がるので、回すのはボスだけ）
 	defeatOrbit_ = 0.0f;
@@ -1789,7 +1790,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 		if (soldier.IsShielded())
 		{
 			// 盾には通らない。はじかれた光を出して、倒し方を知らせる
-			PlayEffect("guard_shield", soldier.GetPosition());
+			soldier.HitShield(player_->GetPosition() - soldier.GetPosition());
 			SoundBoard::GetInstance().Play(SoundNames::kSwingLight);
 			hud_.ShowCallout("盾はパリィかスキルで砕ける");
 			continue;

@@ -12,6 +12,7 @@ inline constexpr char kSwingLight[] = "swing_light";
 inline constexpr char kSwingHeavy[] = "swing_heavy";
 inline constexpr char kDodge[] = "dodge";
 inline constexpr char kPlayerHurt[] = "player_hurt";
+inline constexpr char kPlayerDown[] = "player_down";
 
 // --- 必殺技 ---
 inline constexpr char kUltReady[] = "ult_ready";
