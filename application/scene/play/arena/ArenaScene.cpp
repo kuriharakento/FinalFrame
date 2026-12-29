@@ -88,10 +88,8 @@ constexpr float kFinalCrowdedMeters = 1.5f;
 constexpr float kMaxLayerScale = 1.7f;
 // 抜刀突進の斬り口の長さ（m）
 constexpr float kDashSlashLength = 4.0f;
-// パリィとジャスト回避をこの回数成功したら、「今！」の文字を出さない
-constexpr int kDefendCueLearnedCount = 5;
-// 「ふつう」では、防げないままこの回数続けて受けたら「今！」の指示を出す
-constexpr int kDefendCueHelpHits = 3;
+// 硬い所を斬った時の、揺れと火花の倍率
+constexpr float kGuardedImpactScale = 0.5f;
 // 構えの盾を出す、主人公からの距離（m）
 constexpr float kGuardShieldDistance = 0.9f;
 // 盾の中心を体の中心から上げる高さ（m）。下の端が床に沈まない
@@ -148,6 +146,7 @@ constexpr int kInitialSoldierCount = 2;
 
 // 本編の進行（ウェーブ・結果）
 constexpr char kWavesPath[] = "json/arena/waves.json";
+constexpr char kWaveGroupsPath[] = "json/arena/wave_groups.json";
 constexpr char kArenaSceneName[] = "Arena";
 constexpr char kTitleSceneName[] = "Title";
 constexpr const char* kWaveLabels[] = { "第一波", "第二波", "第三波", "第四波", "第五波" };
@@ -486,7 +485,9 @@ void ArenaScene::Initialize()
 		SpawnSoldiers(kInitialSoldierCount);
 	}
 	flowTuning_.Load(kWavesPath);
+	flowTuning_.LoadGroups(kWaveGroupsPath);
 	flow_.Start(&flowTuning_);
+	lessons_.Reset();
 	defeat_.Reset();
 	cinematics_.Initialize(sceneManager_);
 	passage_.Initialize(sceneManager_);
@@ -521,9 +522,7 @@ void ArenaScene::Initialize()
 	justDodgeCount_ = 0;
 	damageTaken_ = 0;
 	hitsTaken_ = 0;
-	hitsSinceDefend_ = 0;
 	reachedLabel_ = "開始直後";
-	soldiers_.SetShieldEvery(flowTuning_.shieldEvery);
 	playSec_ = 0.0f;
 	menuKind_ = MenuKind::None;
 	rushers_.Initialize(manager, &hitPlayer_, kArenaHalfSize - kPlayerRadius);
@@ -1044,27 +1043,39 @@ void ArenaScene::UpdateFlow(float dt)
 	const bool down = playerStatus_ && playerStatus_->GetHp() <= 0;
 	const size_t alive = soldiers_.GetAliveCount() + rushers_.GetAliveCount() + shooters_.GetAliveCount();
 	const ArenaFlowEvent event = flow_.Update(dt, alive, down, boss_.GetBoss().IsDefeated());
-	const int coming = flow_.GetComingWave();
+	const int coming = flow_.GetComingGroup();
 	if (coming >= 0 && !telegraph_.IsPlanned())
 	{
-		PlanWave(flowTuning_.GetWave(static_cast<size_t>(coming)));
+		PlanWave(flowTuning_.groups[static_cast<size_t>(coming)]);
 	}
 	telegraph_.Update(dt, camera_);
 	switch (event.type)
 	{
 	case ArenaFlowEvent::Type::SpawnWave:
-		SpawnSoldiers(event.wave.soldiers);
-		for (int i = 0; i < event.wave.rushers; ++i)
+		soldiers_.SetShieldEvery(0);
+		SpawnSoldiers(event.wave->soldiers);
+		soldiers_.SetShieldEvery(1);
+		SpawnSoldiers(event.wave->shields);
+		soldiers_.SetShieldEvery(0);
+		for (int i = 0; i < event.wave->rushers; ++i)
 		{
 			SpawnRusher();
 		}
-		for (int i = 0; i < event.wave.shooters; ++i)
+		for (int i = 0; i < event.wave->shooters; ++i)
 		{
 			SpawnShooter();
 		}
 		reachedLabel_ = kWaveLabels[(std::min)(static_cast<size_t>(event.number - 1), std::size(kWaveLabels) - 1)];
-		hud_.ShowCallout(kWaveLabels[(std::min)(static_cast<size_t>(event.number - 1), std::size(kWaveLabels) - 1)]);
-		if (event.number > 1 && playerStatus_)
+		if (event.firstOfWave)
+		{
+			hud_.ShowCallout(reachedLabel_);
+		}
+		// 波の名前とは別の場所（台詞の所）に、その組で覚えることを出す
+		if (!event.wave->tip.empty())
+		{
+			telegraph_.Say(event.wave->tip.c_str());
+		}
+		if (event.firstOfWave && event.number > 1 && playerStatus_)
 		{
 			playerStatus_->SetHp((std::min)(playerStatus_->GetHp() + flowTuning_.healBetweenWaves, playerStatus_->GetMaxHp()));
 		}
@@ -1761,14 +1772,27 @@ void ArenaScene::ProcessPlayerAttackHits()
 		}
 
 		// ダメージを先に入れる（色の基準を戻したあとにフラッシュが始まるように）。反撃の窓の間は強くなる
-		if (soldier.TakeHit(enemyTuning, damage) == NoiseSoldier::HitResult::Ignored)
+		// 攻撃してくる最中は硬い。削れないことを、のけぞらせずに硬い音で伝える
+		const bool guarding = soldier.IsGuarding(enemyTuning);
+		if (soldier.TakeHit(enemyTuning, soldier.ScaleSlashDamage(enemyTuning, damage)) == NoiseSoldier::HitResult::Ignored)
 		{
 			continue;
 		}
-		soldier.StartRecoil(recoilDirection(soldier.GetPosition()), step.recoilScale * success_.GetRecoilScale());
-		const HitContext context = makeContext(soldier.GetGameObject(), soldier.GetPosition(), enemyTuning.bodyRadius);
+		if (guarding)
+		{
+			SoundBoard::GetInstance().Play(SoundNames::kEnemyImpact);
+		}
+		else
+		{
+			soldier.StartRecoil(recoilDirection(soldier.GetPosition()), step.recoilScale * success_.GetRecoilScale());
+		}
+		HitContext context = makeContext(soldier.GetGameObject(), soldier.GetPosition(), enemyTuning.bodyRadius);
+		if (guarding)
+		{
+			context.impactScale *= kGuardedImpactScale;
+		}
 		reel(soldier);
-		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
+		hitPlayer_.Play(hitProfiles_[guarding ? 0 : ResolveHitProfile(step.hitProfile)], context);
 		hud_.NotifyPlayerHit();
 		skills_.AddGauge(skillTuning_.gainHit);
 	}
@@ -1790,14 +1814,26 @@ void ArenaScene::ProcessPlayerAttackHits()
 			continue;
 		}
 		combat_.MarkHit(hitIndex);
-		if (rusher.TakeHit(rushTuning, damage) == RushEnemy::HitResult::Ignored)
+		const bool guarding = rusher.IsGuarding();
+		if (rusher.TakeHit(rushTuning, rusher.ScaleSlashDamage(rushTuning, damage)) == RushEnemy::HitResult::Ignored)
 		{
 			continue;
 		}
-		rusher.StartRecoil(recoilDirection(rusher.GetPosition()), step.recoilScale * success_.GetRecoilScale());
-		const HitContext context = makeContext(rusher.GetGameObject(), rusher.GetPosition(), rushTuning.bodyRadius);
+		if (guarding)
+		{
+			SoundBoard::GetInstance().Play(SoundNames::kEnemyImpact);
+		}
+		else
+		{
+			rusher.StartRecoil(recoilDirection(rusher.GetPosition()), step.recoilScale * success_.GetRecoilScale());
+		}
+		HitContext context = makeContext(rusher.GetGameObject(), rusher.GetPosition(), rushTuning.bodyRadius);
+		if (guarding)
+		{
+			context.impactScale *= kGuardedImpactScale;
+		}
 		reel(rusher);
-		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
+		hitPlayer_.Play(hitProfiles_[guarding ? 0 : ResolveHitProfile(step.hitProfile)], context);
 		hud_.NotifyPlayerHit();
 		skills_.AddGauge(skillTuning_.gainHit);
 	}
@@ -1872,7 +1908,7 @@ void ArenaScene::ProcessEnemyAttackHits()
 		++hitsTaken_;
 		success_.BreakStreak();
 		hud_.ResetCombo();
-		++hitsSinceDefend_;
+		lessons_.OnHit();
 
 		// 殴られたら攻撃も回避も中断。見た目も戻す
 		combat_.Reset();
@@ -2206,7 +2242,7 @@ void ArenaScene::TriggerJustDodge(const SuccessFeedback::Target& target)
 {
 	justDodge_.Trigger();
 	++justDodgeCount_;
-	hitsSinceDefend_ = 0;
+	lessons_.OnDefended();
 	skills_.AddGauge(skillTuning_.gainJustDodge);
 	hud_.ShowSuccess("見切った");
 	success_.PlayJustDodge(target, dodgeFrom_, dodgeFromYaw_);
@@ -2332,6 +2368,7 @@ void ArenaScene::ProcessParry()
 		soldier.ApplyParryBreak(perfect ? parryTuning_.soldierStaggerSec : parryTuning_.earlySoldierStaggerSec);
 		const Vector3 direction = directionTo(soldier.GetPosition());
 		soldier.StartReaction(success_.MakeBreak(perfect ? SuccessFeedback::Break::Launch : SuccessFeedback::Break::Deflect, direction));
+		FlinchNeighbors(soldier.GetPosition());
 		TriggerParrySuccess({ soldier.GetGameObject(), soldier.GetPosition(), soldierTuning.bodyRadius }, direction, perfect);
 	}
 
@@ -2356,6 +2393,7 @@ void ArenaScene::ProcessParry()
 		rusher.ApplyParryBreak(perfect ? parryTuning_.rusherRecoverySec : parryTuning_.earlyRusherRecoverySec);
 		const Vector3 direction = directionTo(rusher.GetPosition());
 		rusher.StartReaction(success_.MakeBreak(perfect ? SuccessFeedback::Break::Launch : SuccessFeedback::Break::Deflect, direction));
+		FlinchNeighbors(rusher.GetPosition());
 		TriggerParrySuccess({ rusher.GetGameObject(), rusher.GetPosition(), rushTuning.bodyRadius }, direction, perfect);
 	}
 
@@ -2390,6 +2428,27 @@ void ArenaScene::ProcessParry()
 		// 連続攻撃の途中の打撃は、小さく弾くだけ
 		boss.StartReaction(success_.MakeBreak(bossPerfect && boss.IsParryBroken() ? SuccessFeedback::Break::Blow : SuccessFeedback::Break::Deflect, bossDirection));
 		TriggerParrySuccess({ bossObject, boss.GetPosition(), boss_.GetTuning().bodyRadius }, bossDirection, bossPerfect);
+	}
+}
+
+void ArenaScene::FlinchNeighbors(const Vector3& center)
+{
+	const float radius = parryTuning_.neighborRadius;
+	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
+	{
+		NoiseSoldier& soldier = soldiers_.GetSoldier(i);
+		if ((soldier.GetPosition() - center).LengthSquared() <= radius * radius)
+		{
+			soldier.Flinch(parryTuning_.neighborStaggerSec);
+		}
+	}
+	for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
+	{
+		RushEnemy& rusher = rushers_.GetRusher(i);
+		if ((rusher.GetPosition() - center).LengthSquared() <= radius * radius)
+		{
+			rusher.Flinch(parryTuning_.neighborStaggerSec);
+		}
 	}
 }
 
@@ -2439,7 +2498,7 @@ void ArenaScene::TriggerParrySuccess(const SuccessFeedback::Target& target, cons
 	// 構えを後隙へ。反撃の窓が開く（重なったら始め直し）
 	parry_.OnSuccess(perfect);
 	++parryCount_;
-	hitsSinceDefend_ = 0;
+	lessons_.OnDefended();
 	skills_.AddGauge(skillTuning_.gainParry * (perfect ? 1.0f : parryTuning_.earlyGaugeScale));
 	hud_.ShowSuccess(perfect ? "完璧" : "弾いた");
 	const Vector3 contact = contactPosition ? *contactPosition : SuccessFeedback::GetContactPoint(target, direction);
@@ -2649,14 +2708,22 @@ void ArenaScene::UpdateDefendAssist()
 	}
 
 	// ほかのスロー（反撃の窓・撃破・必殺）が掛かっていないときだけ触る
-	const bool slow = defendCue_ != DefendCue::None && !IsCounterActive() && parryTuning_.cueSlowScale < 1.0f;
-	if (slow != assistSlowing_)
+	// 「やさしい」のスローと、初めての攻撃のスローは、遅いほうを使う
+	const float scale = (std::min)(defendCue_ != DefendCue::None ? parryTuning_.cueSlowScale : 1.0f,
+		lessons_.UpdateSlow(defendCue_, KCE::RealClock().GetDeltaTime()));
+	const bool slow = !IsCounterActive() && scale < 1.0f;
+	if (slow || assistSlowing_)
 	{
 		assistSlowing_ = slow;
 		if (slow || !IsCounterActive())
 		{
-			KCE::TimeManager::GetInstance().SetTimeScale(GameClockNames::kEnemy, slow ? parryTuning_.cueSlowScale : 1.0f);
+			KCE::TimeManager::GetInstance().SetTimeScale(GameClockNames::kEnemy, slow ? scale : 1.0f);
 		}
+	}
+	const Boss& boss = boss_.GetBoss();
+	if (const char* tip = lessons_.UpdateBossTip(boss.IsAlive(), companion_.IsBindReady(), boss.IsBound(), skills_.CanFinal(), KCE::RealClock().GetDeltaTime()))
+	{
+		hud_.ShowCallout(tip);
 	}
 }
 
@@ -3158,7 +3225,7 @@ void ArenaScene::PlanWave(const ArenaWave& wave)
 			telegraph_.Add({ std::clamp(center.x + std::sin(angle) * radius, -kLimit, kLimit), 0.0f, std::clamp(center.z + std::cos(angle) * radius, -kLimit, kLimit) });
 		}
 	};
-	add(wave.soldiers, kSpawnRingRadius);
+	add(wave.soldiers + wave.shields, kSpawnRingRadius);
 	add(wave.rushers, kRusherSpawnRadius);
 	add(wave.shooters, kShooterSpawnRadius);
 }
@@ -3961,10 +4028,10 @@ void ArenaScene::UpdateHud()
 	frame.assist.bindReady = companion_.IsBindReady();
 	frame.assist.windowSec = companion_.GetBindWindowRemaining();
 	frame.assist.window01 = companionTuning_.bindWindowSec > 0.0f ? frame.assist.windowSec / companionTuning_.bindWindowSec : 0.0f;
-	// 「ふつう」は敵の動きと光を見て決めてもらう。何度も続けて受けたときだけ助け舟を出す
-	const bool needHelp = hitsSinceDefend_ >= kDefendCueHelpHits;
-	frame.defendCue = easyMode_ || needHelp ? defendCue_ : DefendCue::None;
-	frame.defendCueCompact = !needHelp && parryCount_ + justDodgeCount_ >= kDefendCueLearnedCount;
+	// 最初は大きく出して、防げるようになったら小さくする（設定で出しっぱなし・出さないも選べる）
+	const CueMode cueMode = static_cast<CueMode>(GameSettings::GetInstance().Get().cueMode);
+	frame.defendCue = lessons_.Filter(defendCue_, cueMode);
+	frame.defendCueCompact = lessons_.IsCompact(cueMode);
 	frame.hidden = cinematics_.IsBusy();
 	frame.defeat01 = defeat_.GetDark01();
 	frame.defeated = defeat_.IsActive();

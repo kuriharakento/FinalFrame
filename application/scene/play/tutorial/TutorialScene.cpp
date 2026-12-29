@@ -1,4 +1,6 @@
 #include "TutorialScene.h"
+
+#include "settings/GameSettings.h"
 #include "audio/SoundBoard.h"
 #include "audio/SoundNames.h"
 
@@ -55,6 +57,8 @@ constexpr char kCameraTuningPath[] = "json/arena/follow_camera.json";
 constexpr char kComboPath[] = "json/arena/combo.json";
 constexpr char kDodgePath[] = "json/arena/dodge.json";
 constexpr char kParryPath[] = "json/arena/parry_easy.json";
+// 本編の「ふつう」の受付。最後の1回だけ使う
+constexpr char kStageParryPath[] = "json/arena/parry.json";
 constexpr char kSkillPath[] = "json/arena/skills.json";
 constexpr char kCompanionPath[] = "json/arena/companion.json";
 constexpr char kAttackCuePath[] = "json/arena/attack_cue.json";
@@ -439,6 +443,7 @@ void TutorialScene::Initialize()
 	justDodge_.SetTuning(&dodgeTuning_);
 	justDodge_.Reset();
 	parryTuning_.Load(kParryPath);
+	stageParryTuning_.Load(GameSettings::GetInstance().Get().easyMode ? kParryPath : kStageParryPath);
 	parry_.SetTuning(&parryTuning_);
 	parry_.Reset();
 
@@ -693,9 +698,11 @@ void TutorialScene::ApplyTrainingTuning()
 	// 窓を甘くする
 	dodgeTuning_.justBeforeSec = tuning_.trainJustBeforeSec;
 	dodgeTuning_.justAfterSec = tuning_.trainJustAfterSec;
-	parryTuning_.windowBeforeSec = tuning_.trainParryBeforeSec;
-	parryTuning_.windowAfterSec = tuning_.trainParryAfterSec;
-	parryTuning_.stanceSec = tuning_.trainParryStanceSec;
+	// パリィの手順の最後の1回だけは、第一ステージと同じ受付で成功させる
+	const bool realWindow = step && step->eventKind == TutorialEvent::Parry && director_.GetProgress() >= step->count - 1;
+	parryTuning_.windowBeforeSec = realWindow ? stageParryTuning_.windowBeforeSec : tuning_.trainParryBeforeSec;
+	parryTuning_.windowAfterSec = realWindow ? stageParryTuning_.windowAfterSec : tuning_.trainParryAfterSec;
+	parryTuning_.stanceSec = realWindow ? stageParryTuning_.stanceSec : tuning_.trainParryStanceSec;
 
 	// デバッグ線は ImGui のスイッチに従う（初見の人に判定の線を見せない）
 	comboTuning_.showHitbox = showDebugLines_;

@@ -60,6 +60,9 @@ constexpr Vector4 kRushHitboxColor = { 2.0f, 1.8f, 0.4f, 1.0f };
 RushEnemyTuning::RushEnemyTuning()
 {
 	Register("maxHp", &maxHp);
+	Register("guardDamageScale", &guardDamageScale);
+	Register("brokenSec", &brokenSec);
+	Register("brokenDamageScale", &brokenDamageScale);
 	Register("moveSpeed", &moveSpeed);
 	Register("detectRange", &detectRange);
 	Register("telegraphRange", &telegraphRange);
@@ -146,6 +149,9 @@ void RushEnemy::Spawn(const RushEnemyTuning& tuning, const Vector3& position)
 	pendingPlayerHit_ = false;
 	pendingVanish_ = false;
 	parryRecoverSec_ = 0.0f;
+	flinchSec_ = 0.0f;
+	brokenTimer_ = 0.0f;
+	brokenHoldSec_ = tuning.brokenSec;
 	object_->SetVisible(true);
 	object_->SetUpdateEnabled(true);
 	state_ = State::Idle;
@@ -291,6 +297,30 @@ void RushEnemy::NegateCurrentAttack()
 	pendingPlayerHit_ = false;
 }
 
+int RushEnemy::ScaleSlashDamage(const RushEnemyTuning& tuning, int damage) const
+{
+	const float scale = IsBroken() ? tuning.brokenDamageScale : IsGuarding() ? tuning.guardDamageScale : 1.0f;
+	return (std::max)(static_cast<int>(std::lround(static_cast<float>(damage) * scale)), 1);
+}
+
+void RushEnemy::Flinch(float sec)
+{
+	// 突進中と崩れている間はそのまま
+	if (!object_ || IsBroken() || (state_ != State::Idle && state_ != State::Chase && state_ != State::Telegraph))
+	{
+		return;
+	}
+	NegateCurrentAttack();
+	const Vector3 pos = object_->GetPosition();
+	object_->SetPosition({ pos.x, kRusherHeight, pos.z });
+	EnterState(State::Hit);
+	flinchSec_ = sec;
+	if (physics_)
+	{
+		physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+	}
+}
+
 void RushEnemy::ApplyParryBreak(float recoverSec)
 {
 	// 予兆か突進の最中だけ崩れる（それ以外は崩す攻撃が無い）
@@ -304,6 +334,7 @@ void RushEnemy::ApplyParryBreak(float recoverSec)
 	object_->SetPosition({ pos.x, kRusherHeight, pos.z });
 	EnterState(State::Recover);
 	parryRecoverSec_ = (std::max)(recoverSec, 0.0f);
+	brokenTimer_ = brokenHoldSec_;
 	if (physics_)
 	{
 		physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
@@ -370,6 +401,7 @@ void RushEnemy::UpdateState(const RushEnemyTuning& tuning, const Vector3& player
 	}
 	const float dt = object_->GetDeltaTime();
 	timer_ += dt;
+	brokenTimer_ = (std::max)(brokenTimer_ - dt, 0.0f);
 
 	// アリーナの外へ出ていたら戻す（ノックバック・突進の突き当たり対策）
 	Vector3 pos = object_->GetPosition();
@@ -469,8 +501,9 @@ void RushEnemy::UpdateState(const RushEnemyTuning& tuning, const Vector3& player
 		break;
 
 	case State::Hit:
-		if (timer_ >= tuning.hitStunSec)
+		if (timer_ >= (flinchSec_ > 0.0f ? flinchSec_ : tuning.hitStunSec))
 		{
+			flinchSec_ = 0.0f;
 			EnterState(State::Chase);
 		}
 		break;

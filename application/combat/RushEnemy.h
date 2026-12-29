@@ -31,6 +31,10 @@ public:
 	RushEnemyTuning();
 
 	// 最大 HP
+	// 攻撃してくる最中に斬られた時の削りの倍率と、パリィで崩れた後の長さ（秒）と倍率
+	float guardDamageScale = 0.25f;
+	float brokenSec = 3.0f;
+	float brokenDamageScale = 1.6f;
 	int maxHp = 60;
 	// 追いかける速さ（m/s）
 	float moveSpeed = 3.5f;
@@ -175,6 +179,15 @@ public:
 	 */
 	void ApplyParryBreak(float recoverSec);
 
+	/** @brief 予兆か突進中で、斬っても硬いか */
+	bool IsGuarding() const { return !IsBroken() && !attackNegated_ && (state_ == State::Telegraph || state_ == State::Rush); }
+	/** @brief パリィで崩れて、削りが増えている最中か */
+	bool IsBroken() const { return brokenTimer_ > 0.0f; }
+	/** @brief 通常の斬りのダメージを、硬い・崩れているに合わせて増減する。スキルには使わない */
+	int ScaleSlashDamage(const RushEnemyTuning& tuning, int damage) const;
+	/** @brief 近くの味方がパリィされて、短くよろける */
+	void Flinch(float sec);
+
 	State GetState() const { return state_; }
 	bool IsAlive() const { return state_ != State::Inactive && state_ != State::Dead; }
 	bool IsActive() const { return state_ != State::Inactive; }
@@ -234,6 +247,11 @@ private:
 	bool pendingVanish_ = false;
 	// パリィで崩れたときの隙の長さ（秒）。0 なら通常の recoverySec
 	float parryRecoverSec_ = 0.0f;
+	// よろけの長さ（秒）。0 なら通常の hitStunSec
+	float flinchSec_ = 0.0f;
+	// パリィで崩れて、削りが増える残り秒。brokenHoldSec_ は出た時に調整値から写す
+	float brokenTimer_ = 0.0f;
+	float brokenHoldSec_ = 0.0f;
 };
 
 /**

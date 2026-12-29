@@ -227,6 +227,9 @@
     <ClCompile Include="scene\play\arena\ArenaFlow.cpp">
       <Filter>scene\play\arena</Filter>
     </ClCompile>
+    <ClCompile Include="scene\play\arena\StageLessons.cpp">
+      <Filter>scene\play\arena</Filter>
+    </ClCompile>
     <ClCompile Include="scene\play\arena\WaveTelegraph.cpp">
       <Filter>scene\play\arena</Filter>
     </ClCompile>
@@ -495,6 +498,9 @@
       <Filter>scene\play\arena</Filter>
     </ClInclude>
     <ClInclude Include="scene\play\arena\ArenaFlow.h">
+      <Filter>scene\play\arena</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\arena\StageLessons.h">
       <Filter>scene\play\arena</Filter>
     </ClInclude>
     <ClInclude Include="scene\play\arena\WaveTelegraph.h">

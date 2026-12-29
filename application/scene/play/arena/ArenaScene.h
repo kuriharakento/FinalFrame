@@ -8,6 +8,7 @@
 #include "scene/interface/BaseScene.h"
 #include "ArenaEntrance.h"
 #include "ArenaFlow.h"
+#include "StageLessons.h"
 #include "DefeatShow.h"
 #include "WaveTelegraph.h"
 #include "ui/RiftPassage.h"
@@ -100,8 +101,8 @@ private:
 	int justDodgeCount_ = 0;
 	int damageTaken_ = 0;
 	int hitsTaken_ = 0;
-	// 最後に防いでから続けて受けた回数。続いたら「ふつう」でも「今！」の指示を出す
-	int hitsSinceDefend_ = 0;
+	// 合図の大きさ・初回のスロー・ボス戦の案内
+	StageLessons lessons_;
 	// いま読んでいる調整値が「やさしい」か
 	bool easyMode_ = false;
 	// 途中で一度でも「やさしい」にしたか（戦績に出す）
@@ -223,6 +224,9 @@ private:
 
 	/** @brief 構えの最中に、敵の攻撃の窓が重なっていたらパリィ成立にする */
 	void ProcessParry();
+
+	/** @brief パリィした相手の近くの近接の敵を、短くよろけさせる */
+	void FlinchNeighbors(const KCE::Vector3& center);
 
 	/** @brief すぐ次に弾ける攻撃が来るか。来るなら、今のパリィは連続の途中として短く見せる */
 	bool HasFollowingParry() const;

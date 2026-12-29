@@ -73,6 +73,11 @@ public:
 	float deathDelaySec = 0.15f;
 	// 体の当たり判定の半径（m）。プレイヤーの攻撃の球と重なるかを見る
 	float bodyRadius = 0.7f;
+	// 攻撃してくる最中に斬られた時の、削りの倍率
+	float guardDamageScale = 0.25f;
+	// パリィで崩れた後、この秒数は斬りの削りを増やす（秒。敵の時計）と、その倍率
+	float brokenSec = 3.0f;
+	float brokenDamageScale = 1.6f;
 	// 倒れたときに散る破片の数
 	int debrisCount = 8;
 	// 行動グラフ（json/arena/behavior/noise_soldier.json）で動かすか。false は旧実装。切り替えは次に出す敵から効く
@@ -180,6 +185,15 @@ public:
 	State GetState() const { return state_; }
 	bool IsAlive() const { return state_ != State::Inactive && state_ != State::Dead; }
 	bool IsActive() const { return state_ != State::Inactive; }
+	/** @brief 予兆か殴りが当たる最中で、斬っても硬いか。パリィで崩れた後と、避けられた攻撃は硬くない */
+	bool IsGuarding(const NoiseSoldierTuning& tuning) const
+	{
+		return brokenTimer_ <= 0.0f && !attackNegated_ && (state_ == State::Telegraph || (state_ == State::Attack && timer_ < tuning.attackActiveSec));
+	}
+	/** @brief 通常の斬りのダメージを、硬い・崩れているに合わせて増減する。スキルには使わない */
+	int ScaleSlashDamage(const NoiseSoldierTuning& tuning, int damage) const;
+	/** @brief 近くの味方がパリィされて、短くよろける。盾は残る */
+	void Flinch(float sec);
 	/** @brief 攻撃の予兆か殴りの最中か（デバッグ表示用） */
 	bool IsAttacking() const { return state_ == State::Telegraph || state_ == State::Attack; }
 	KCE::GameObject* GetGameObject() const { return object_; }
@@ -288,6 +302,9 @@ private:
 	bool pendingCrumble_ = false;
 	// パリィで崩れているときののけぞりの長さ（秒）。0 なら通常の hitStunSec
 	float parryStunSec_ = 0.0f;
+	// パリィで崩れて、削りが増える残り秒。brokenHoldSec_ は出た時に調整値から写す
+	float brokenTimer_ = 0.0f;
+	float brokenHoldSec_ = 0.0f;
 	// 行動グラフの実行側。動いている間は、state_ をこちらに合わせる
 	BehaviorRunner runner_;
 };

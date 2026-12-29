@@ -14,6 +14,7 @@ public:
 	static constexpr int kMaxSensitivity = 10;
 	// この段が倍率 1（調整値そのまま）
 	static constexpr int kDefaultSensitivity = 5;
+	static constexpr int kCueModeCount = 3;
 
 	struct Values
 	{
@@ -22,8 +23,10 @@ public:
 		int cameraSensitivity = kDefaultSensitivity;
 		bool invertCameraY = false;
 		bool vibration = true;
-		// やさしい: パリィの受付が長く、「今！」の指示が出る。false で「ふつう」
+		// やさしい: パリィの受付が長く、敵も少し遅くなる。false で「ふつう」
 		bool easyMode = false;
+		// 合図の表示（CueMode の番号。0 自動 / 1 出す / 2 出さない）
+		int cueMode = 0;
 	};
 
 	/** @brief アプリに1つだけの実体 */

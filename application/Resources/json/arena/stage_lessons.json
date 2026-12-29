@@ -1,0 +1,7 @@
+{
+  "compactAfterSuccess": 3,
+  "fullAfterHits": 2,
+  "firstSlowScale": 0.3,
+  "firstSlowMaxSec": 1.6,
+  "tipGapSec": 3.5
+}

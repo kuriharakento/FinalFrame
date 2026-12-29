@@ -2,8 +2,8 @@
   "stanceSec": 0.42,
   "whiffRecoverySec": 0.4,
   "successRecoverySec": 0.1,
-  "windowBeforeSec": 0.25,
-  "windowAfterSec": 0.1,
+  "windowBeforeSec": 0.45,
+  "windowAfterSec": 0.15,
   "perfectBeforeSec": 0.46,
   "cueLeadSec": 0.4,
   "rangeMarginMeters": 1.6,
@@ -21,5 +21,7 @@
   "earlyFeedbackScale": 0.5,
   "cueSlowScale": 1.0,
   "feedbackIntensity": 1.0,
-  "showParryWindow": true
+  "showParryWindow": true,
+  "neighborRadius": 3.5,
+  "neighborStaggerSec": 0.6
 }

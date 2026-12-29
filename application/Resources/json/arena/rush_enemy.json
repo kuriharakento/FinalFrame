@@ -21,5 +21,8 @@
   "recoilDegrees": 26.0,
   "recoilSquash": 0.2,
   "recoilSec": 0.34,
-  "recoilGuardedRatio": 0.35
+  "recoilGuardedRatio": 0.35,
+  "guardDamageScale": 0.25,
+  "brokenSec": 3.0,
+  "brokenDamageScale": 1.6
 }
