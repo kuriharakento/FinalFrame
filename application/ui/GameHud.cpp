@@ -84,8 +84,8 @@ constexpr float kShakeHz = 28.0f;
 constexpr float kEdgeAlpha = 0.85f;
 // 被弾の縁: 暗い赤。色が出始める・濃くなりきる距離（中央 0、端の真ん中が 1）
 constexpr KCE::Vector3 kEdgeColor = { 0.3f, 0.0f, 0.01f };
-constexpr float kEdgeInner = 0.82f;
-constexpr float kEdgeOuter = 1.3f;
+constexpr float kEdgeInner = 0.9f;
+constexpr float kEdgeOuter = 1.32f;
 // 防ぐ指示: 画面の中央から左へ寄せる量、下地の幅と濃さと斜め
 constexpr float kPromptOffsetX = 340.0f;
 constexpr float kPromptPanelWidth = 260.0f;
@@ -652,7 +652,7 @@ void GameHud::SubmitSkill(const HudSkillState& skill)
 // ------------------------------------------------------------
 void GameHud::SubmitDefendPrompt(const HudFrame& frame)
 {
-	constexpr float kCenterY = 660.0f;
+	constexpr float kCenterY = 790.0f;
 	constexpr float kIconHeight = 64.0f;
 	constexpr float kSlotWidth = 152.0f;
 	constexpr float kIconGap = 8.0f;
