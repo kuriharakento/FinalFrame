@@ -192,6 +192,8 @@ void ResultScreen::Open(const ResultStats& stats)
 	cursor_ = 0;
 	motion_.Reset(cursor_);
 	open_ = true;
+	// 早送りで来た時に、負けの音が残らないように
+	SoundBoard::GetInstance().Stop(SoundNames::kPlayerDown);
 	SoundBoard::GetInstance().Play(stats.cleared ? "boss_defeat" : "boss_down");
 }
 
