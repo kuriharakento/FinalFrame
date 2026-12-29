@@ -19,11 +19,8 @@ constexpr float kTwoPi = kPi * 2.0f;
 constexpr float kEdgeRadius = 8.0f;
 // 自機を正面から少し斜めに向ける角度（ラジアン）
 constexpr float kFaceTurn = 0.3f;
-// 自機が世界のほうへ振り向く時間。カメラがいちばん遠い間に済ませる
-constexpr float kTurnStartSec = 6.1f;
-constexpr float kTurnEndSec = 7.0f;
 
-// カメラの区切りの秒。寄り → 溜め → 放つ → 引ききる → 止め → 背中へ戻りきる
+// カメラの区切りの秒。寄り → 溜め → 放つ → 引ききる → 止め → 二人のそばへ戻りきる
 constexpr float kPushEndSec = 3.1f;
 constexpr float kPullStartSec = 4.2f;
 constexpr float kPullEndSec = 5.6f;
@@ -46,13 +43,12 @@ constexpr float kWideDriftHeight = 25.0f;
 constexpr float kWideTargetForward = 8.0f;
 constexpr float kWideTargetHeight = 1.0f;
 constexpr float kWideFov = 1.0f;
-// 締め。二人の背中越し
-// 結果の板が画面の左を覆うので、二人は右寄りに置く
-constexpr Vector3 kEndOffset = { -1.5f, 1.9f, 4.2f };
-constexpr float kEndTargetSide = -2.6f;
-constexpr float kEndTargetForward = 12.0f;
-constexpr float kEndTargetHeight = 1.5f;
-constexpr float kEndFov = 0.9f;
+// 締め。戻った花畑を背に、二人の顔が見える位置へ寄る
+// 結果の板が画面の左を覆うので、二人は右寄りに置く。高さは花に体が隠れないぶん
+constexpr Vector3 kEndOffset = { 1.2f, 2.2f, 4.4f };
+constexpr float kEndTargetSide = -1.8f;
+constexpr float kEndTargetHeight = 1.1f;
+constexpr float kEndFov = 0.85f;
 
 // お供の光。吸っている間の脈の速さ（回/秒）と伸び、放つ前の縮んだ光、放った瞬間の光、残る光
 constexpr float kPulseRate = 1.5f;
@@ -148,9 +144,9 @@ void ClearShow::Start(const Vector3& playerPosition, float viewYaw)
 	right_ = { std::cos(viewYaw), 0.0f, -std::sin(viewYaw) };
 }
 
-float ClearShow::GetPlayerYaw(float sec) const
+float ClearShow::GetPlayerYaw() const
 {
-	return viewYaw_ + (kPi + kFaceTurn) * (1.0f - Smooth(Range(sec, kTurnStartSec, kTurnEndSec)));
+	return viewYaw_ + kPi + kFaceTurn;
 }
 
 float ClearShow::GetAbsorb(float sec)
@@ -191,8 +187,8 @@ void ClearShow::ApplyCamera(float sec, KCE::Camera& camera) const
 		return Pose{ Vector3{ 0.0f, height, 0.0f } - forward_ * back,
 			forward_ * kWideTargetForward + Vector3{ 0.0f, kWideTargetHeight, 0.0f }, kWideFov };
 	};
-	const Pose end = { player_ + right_ * kEndOffset.x + Vector3{ 0.0f, kEndOffset.y, 0.0f } - forward_ * kEndOffset.z,
-		player_ + forward_ * kEndTargetForward + right_ * kEndTargetSide + Vector3{ 0.0f, kEndTargetHeight, 0.0f }, kEndFov };
+	Pose end = closeUp(kEndOffset, kEndFov);
+	end.target = player_ + right_ * kEndTargetSide + Vector3{ 0.0f, kEndTargetHeight, 0.0f };
 	const auto blend = [](const Pose& a, const Pose& b, float t)
 	{
 		return Pose{ Mix(a.position, b.position, t), Mix(a.target, b.target, t), a.fov + (b.fov - a.fov) * t };

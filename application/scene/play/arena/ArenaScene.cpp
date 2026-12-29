@@ -1232,7 +1232,7 @@ void ArenaScene::PoseEnding()
 	combat_.Reset();
 	dodge_.Reset();
 	parry_.Reset();
-	playerYaw_ = WrapAngle(clearShow_.GetPlayerYaw(0.0f));
+	playerYaw_ = WrapAngle(clearShow_.GetPlayerYaw());
 	player_->SetRotation({ 0.0f, playerYaw_, 0.0f });
 	playerModel_.ResetScarf();
 	companion_.StartEnding(position, playerYaw_);
@@ -1245,7 +1245,7 @@ void ArenaScene::UpdateEnding(float dt)
 {
 	const float before = endingSec_;
 	endingSec_ += dt;
-	playerYaw_ = WrapAngle(clearShow_.GetPlayerYaw(endingSec_));
+	playerYaw_ = WrapAngle(clearShow_.GetPlayerYaw());
 	player_->SetRotation({ 0.0f, playerYaw_, 0.0f });
 	boss_.AbsorbDebris(companion_.GetEndingPosition(), ClearShow::GetAbsorb(endingSec_));
 	companion_.SetEndingGlow(ClearShow::GetGlow(endingSec_));

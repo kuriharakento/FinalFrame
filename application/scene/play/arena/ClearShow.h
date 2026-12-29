@@ -9,7 +9,7 @@ class Camera;
 /**
  * @brief ボスを倒した後のクリア演出の段取り。時刻からカメラ・お供の光・世界の直り具合・光の線を決める。
  *
- * - 流れ: 寄りで破片と暗さを吸い込む → 一瞬静かになる → 放つ → 一気に引いてステージ全体を見せる → 二人の背中へ戻る
+ * - 流れ: 寄りで破片と暗さを吸い込む → 一瞬静かになる → 放つ → 一気に引いてステージ全体を見せる → 二人の顔が見える位置へ戻る
  * - 時間は「演出が始まってからの秒」だけで決める。飛ばしたときは kEndSec を渡せば最後の姿になる
  * - 字幕は json/sequence/arena_clear.json（長さもそちらを合わせる）
  */
@@ -32,8 +32,8 @@ public:
 	 */
 	void Start(const KCE::Vector3& playerPosition, float viewYaw);
 
-	/** @brief この秒の自機の向き（ラジアン）。始めはカメラ向き、引いている間に世界のほうへ振り向く */
-	float GetPlayerYaw(float sec) const;
+	/** @brief 演出中の自機の向き（ラジアン）。締めまで顔が見えるよう、カメラのほうを少し斜めに向いたまま */
+	float GetPlayerYaw() const;
 	/** @brief 吸い込みの進み（0〜1） */
 	static float GetAbsorb(float sec);
 	/** @brief 世界の直り具合（0〜1） */
