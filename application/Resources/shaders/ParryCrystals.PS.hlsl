@@ -14,5 +14,7 @@ float4 main(CrystalPixel input) : SV_TARGET
     const float aside = min(input.face.x - 0.5f * input.face.y, 1.0f - 0.5f * input.face.y - input.face.x);
     const float ridge = 1.0f - smoothstep(0.02f, 0.07f, min(aside, input.face.y));
     const float body = 0.10f + 0.42f * saturate(dot(normal, normalize(kLight + kSideLight))) + 0.35f * pow(1.0f - saturate(dot(normal, view)), 2.0f);
-    return float4(tint * (body + 0.5f * exp(-gAge * 5.0f)) + kParryWhite * (shine * 0.7f + ridge * 0.30f), 1.0f);
+    // 文字の後ろの結晶は沈める
+    const float quiet = 1.0f - 0.75f * ParryTextZone(input.position.xy * gInvSize);
+    return float4(quiet * (tint * (body + 0.5f * exp(-gAge * 5.0f)) + kParryWhite * (shine * 0.7f + ridge * 0.30f)), 1.0f);
 }

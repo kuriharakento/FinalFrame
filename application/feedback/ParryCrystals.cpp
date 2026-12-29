@@ -43,7 +43,7 @@ constexpr int kCyanEvery = 9;
 constexpr float kRiseMin = -0.1f;
 constexpr float kRiseMax = 1.1f;
 // 小さいパリィでも残す、速さ・太さ・秒の割合
-constexpr float kSmallSpeed = 0.8f;
+constexpr float kSmallSpeed = 1.0f;
 constexpr float kSmallWidth = 0.7f;
 constexpr float kSmallLife = 0.5f;
 // 床に沈まない高さ（m）
@@ -67,6 +67,8 @@ struct CrystalConstants
 	KCE::Matrix4x4 viewProjection;
 	Vector3 camera;
 	float age;
+	float invWidth;
+	float invHeight;
 };
 constexpr size_t kConstantAlign = 256;
 constexpr size_t kConstantBytes = (sizeof(CrystalConstants) + kConstantAlign - 1) / kConstantAlign * kConstantAlign;
@@ -259,6 +261,8 @@ void ParryCrystalPass::Execute(const KCE::RenderPassContext& ctx)
 	constants.viewProjection = camera->GetViewProjectionMatrix();
 	constants.camera = camera->GetTranslate();
 	constants.age = crystals.age_;
+	constants.invWidth = 1.0f / static_cast<float>(ctx.view->GetWidth());
+	constants.invHeight = 1.0f / static_cast<float>(ctx.view->GetHeight());
 	std::memcpy(mappedConstants_, &constants, sizeof(constants));
 
 	// 後ろの半透明のパスも同じ描画先を使うので、描き終わっても閉じない

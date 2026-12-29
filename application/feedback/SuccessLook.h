@@ -57,6 +57,8 @@ public:
 	/** @brief 1フレーム分の見せ方。濃さはどれも 0 で何もしない */
 	struct Look
 	{
+		// 回避の後に、自機の形を浮かせる度合い
+		float guard = 0.0f;
 		// サイバー空間の濃さ。outside は、開いている途中のゲートの外側の濃さ
 		float cyber = 0.0f;
 		float cyberOutside = 0.0f;

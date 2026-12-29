@@ -23,6 +23,7 @@
   "parrySmallRadius": 0.7,
   "circleRadius": 10.5,
   "circleSec": 0.95,
+  "smallCircleReach": 1.4,
   "crystals": 150,
   "outlineSec": 0.42,
   "bodyMark": 0.8,

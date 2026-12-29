@@ -66,6 +66,16 @@ public:
 	 */
 	float GetStrength(const KCE::Vector3& position, Tier tier, bool filler) const;
 
+	/**
+	 * @brief 自機の周りを空ける。回避してから反撃が終わるまで、毎フレーム呼ぶ。
+	 * @param feet 自機の足元
+	 * @param amount 0 で空けない、1 でいちばん空ける
+	 */
+	void SetClear(const KCE::Vector3& feet, float amount) { clearFeet_ = feet; clearAmount_ = amount; }
+
+	/** @brief 空けている所にある破片や煙に掛ける濃さ */
+	float GetClear(const KCE::Vector3& position) const;
+
 	/** @brief 層を重ねた演出を使うか。切ると前の演出に戻る（ImGui で見比べる用） */
 	bool IsEnabled() const { return enabled_; }
 	void SetEnabled(bool enabled);
@@ -196,6 +206,8 @@ private:
 	Tier tier_ = Tier::Hit;
 	// 反撃の直後の当たりは、反撃の強さで出す（残り秒）
 	float counterHit_ = 0.0f;
+	KCE::Vector3 clearFeet_{};
+	float clearAmount_ = 0.0f;
 	unsigned int seed_ = 1;
 	bool enabled_ = true;
 };
