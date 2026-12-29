@@ -98,19 +98,18 @@ public:
 	// お供の印。体力バーの右端からの距離と、葉の大きさ
 	float dockGap = 60.0f;
 	float dockBudScale = 1.0f;
-	// 合図の場所。ボスからの距離と、動ける範囲（コンボ・反撃の札・ボスの体力を避ける）
-	float callOffsetX = 330.0f;
-	float callOffsetY = 40.0f;
-	float callMinX = 540.0f;
-	float callMaxX = 1310.0f;
-	float callMinY = 370.0f;
-	float callMaxY = 640.0f;
-	// ボスについていく速さ。大きいほどぴったり
-	float callFollow = 8.0f;
+	// 合図を置く中心（仮想画面の px）。お供の印の左上で、戦いの中心から外す
+	float callSlotX = 400.0f;
+	float callSlotY = 735.0f;
+	// 出てからこの秒がたつと、小さく落ち着く
+	float callHoldSec = 0.45f;
+	float callCalmScale = 0.76f;
+	// 反撃の窓の間の大きさ
+	float callQuietScale = 0.7f;
 	// ボタンの半径と文字の大きさ
-	float callRadius = 71.0f;
-	float callFontSize = 72.0f;
-	float coreFontSize = 64.0f;
+	float callRadius = 60.0f;
+	float callFontSize = 60.0f;
+	float coreFontSize = 54.0f;
 	// 回路が走りきるまでと、ボタンが出てから葉が開くまで（秒）
 	float callCircuitSec = 0.13f;
 	float callLeafDelaySec = 0.16f;

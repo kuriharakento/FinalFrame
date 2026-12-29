@@ -52,7 +52,6 @@ constexpr float kDockKeyGap = 14.0f;
 constexpr float kCircuitWidth = 8.0f;
 constexpr float kCircuitGlow = 26.0f;
 constexpr float kCircuitGlowAlpha = 0.25f;
-constexpr float kCircuitRise = 130.0f;
 constexpr float kCircuitFadeStart = 0.07f;
 constexpr float kCircuitFadeEnd = 0.3f;
 constexpr float kNodeSize = 16.0f;
@@ -67,11 +66,14 @@ constexpr float kPulseAmount = 0.05f;
 constexpr float kPulseHz = 3.5f;
 constexpr float kButtonGlow = 60.0f;
 constexpr float kButtonGlowAlpha = 0.35f;
-constexpr float kWaveReach = 190.0f;
+constexpr float kWaveReach = 110.0f;
 constexpr float kWaveWidth = 12.0f;
 constexpr float kWaveSec = 0.35f;
 constexpr float kLetterRatio = 1.12f;
 constexpr float kTextGap = 0.62f;
+// 小さくなるのにかける秒と、大きさを追いかける速さ
+constexpr float kCalmSec = 0.25f;
+constexpr float kCalmFollow = 14.0f;
 constexpr float kOutlineRatio = 0.07f;
 constexpr float kBlinkHz = 6.0f;
 // 押してから縛るまでの待ちの上限と、縮み具合
@@ -103,7 +105,7 @@ constexpr float kCrackSecond = 0.5f;
 constexpr float kCrackWidth = 5.0f;
 constexpr Vector2 kCrackA[] = { { -0.13f, -0.83f }, { 0.09f, -0.26f }, { -0.2f, 0.09f }, { 0.11f, 0.74f } };
 constexpr Vector2 kCrackB[] = { { 0.74f, -0.11f }, { 0.17f, 0.04f }, { -0.2f, 0.09f }, { -0.7f, 0.26f } };
-constexpr float kCoreWaveReach = 240.0f;
+constexpr float kCoreWaveReach = 130.0f;
 constexpr float kCoreWaveWidth = 22.0f;
 constexpr float kCoreWaveSec = 0.3f;
 
@@ -162,6 +164,7 @@ void BondHud::Reset()
 	age_ = 0.0f;
 	lastCore_ = 1.0f;
 	sinceHit_ = kDone;
+	calm_ = 1.0f;
 }
 
 void BondHud::ChangePhase(Phase phase)
@@ -243,21 +246,14 @@ void BondHud::UpdatePosition(const HudTuning& tuning, const HudBossState& boss, 
 	}
 	// 花がボスの体力に重ならない高さまで下げて、横も画面に収める
 	core_ = { std::clamp(anchor.x, tuning.flowerRadius, HudCanvas::kScreenWidth - tuning.flowerRadius), (std::max)(anchor.y, tuning.flowerRadius + tuning.flowerTop) };
-	const auto targetX = [&](float side) { return std::clamp(anchor.x + side * tuning.callOffsetX, tuning.callMinX, tuning.callMaxX); };
-	const bool first = phase_ == Phase::Call && age_ <= 0.0f;
-	// 端に寄ってボスと重なるなら、反対側へ回す
-	if (first)
-	{
-		side_ = -1.0f;
-	}
-	const float room = std::fabs(targetX(side_) - anchor.x);
-	if (room < tuning.callOffsetX * kHalf && std::fabs(targetX(-side_) - anchor.x) > room)
-	{
-		side_ = -side_;
-	}
-	const Vector2 target = { targetX(side_), std::clamp(anchor.y + tuning.callOffsetY, tuning.callMinY, tuning.callMaxY) };
-	const float follow = first ? 1.0f : 1.0f - std::exp(-tuning.callFollow * dt);
-	position_ = { position_.x + (target.x - position_.x) * follow, position_.y + (target.y - position_.y) * follow };
+	side_ = anchor.x > HudCanvas::kScreenWidth * kHalf ? -1.0f : 1.0f;
+	position_ = { tuning.callSlotX, tuning.callSlotY };
+	// 押した後と間に合わなかった時は、もう落ち着いた大きさのまま
+	const bool fresh = phase_ == Phase::Call || phase_ == Phase::Core;
+	const float settle = fresh ? Progress(age_, tuning.callHoldSec, tuning.callHoldSec + kCalmSec) : 1.0f;
+	const float wanted = boss.quiet ? tuning.callQuietScale : std::lerp(1.0f, tuning.callCalmScale, settle);
+	// 反撃の窓が開け閉めしても、大きさは飛ばさない
+	calm_ = fresh && age_ <= dt ? wanted : calm_ + (wanted - calm_) * (1.0f - std::exp(-kCalmFollow * dt));
 }
 
 void BondHud::Update(HudCanvas& canvas, const HudTuning& tuning, const HudAssistState& assist, const HudBossState& boss, const Vector2& dock, bool usingGamepad, float dt)
@@ -374,8 +370,8 @@ void BondHud::DrawCircuit(HudCanvas& canvas, const HudTuning& tuning, const Vect
 	{
 		return;
 	}
-	const float turnY = dock.y - kDockRadius - kCircuitRise;
-	const Vector2 points[] = { { dock.x, dock.y - kDockRadius }, { dock.x, turnY }, { position_.x, turnY }, { position_.x, position_.y + tuning.callRadius } };
+	// 印から上がって、左の合図へ
+	const Vector2 points[] = { { dock.x, dock.y - kDockRadius }, { dock.x, position_.y }, { position_.x + tuning.callRadius, position_.y } };
 	float total = 0.0f;
 	for (size_t i = 1; i < std::size(points); ++i)
 	{
@@ -418,7 +414,7 @@ void BondHud::DrawCall(HudCanvas& canvas, const HudTuning& tuning, const HudAssi
 	const float squeeze = pressed ? 1.0f - (1.0f - kPressedScale) * Progress(age_, 0.0f, kPressedShrinkSec) : 1.0f;
 	const float scale = EaseBack(Progress(t, 0.0f, kButtonOpenSec)) * squeeze;
 	const float leafOpen = EaseBack(Progress(t, tuning.callLeafDelaySec, tuning.callLeafDelaySec + kLeafOpenSec));
-	const float radius = tuning.callRadius;
+	const float radius = tuning.callRadius * calm_;
 	const Vector2 center = position_;
 
 	// 開いた瞬間だけ広がる輪
@@ -447,7 +443,7 @@ void BondHud::DrawCall(HudCanvas& canvas, const HudTuning& tuning, const HudAssi
 	if (!pressed && !missed)
 	{
 		canvas.SetAlpha(Progress(t, kTextDelaySec, kTextDelaySec + kTextInSec));
-		canvas.Text("縛れ", center.x, center.y + radius * (1.0f + kTextGap), tuning.callFontSize, kBone, TextAlign::Center, false, 0.0f, GlyphRole::Heading, tuning.callFontSize * kOutlineRatio);
+		canvas.Text("縛れ", center.x, center.y + radius * (1.0f + kTextGap), tuning.callFontSize * calm_, kBone, TextAlign::Center, false, 0.0f, GlyphRole::Heading, tuning.callFontSize * calm_ * kOutlineRatio);
 	}
 	canvas.SetAlpha(1.0f);
 }
@@ -458,7 +454,7 @@ void BondHud::DrawCore(HudCanvas& canvas, const HudTuning& tuning, const HudBoss
 	const float hit = 1.0f - Progress(sinceHit_, 0.0f, kCoreHitSec);
 	const float settle = EaseBack(Progress(age_, kCoreHoldSec, kCoreHoldSec + kCoreSettleSec));
 	const float scale = (kCorePopScale + (1.0f - kCorePopScale) * settle) * (1.0f + kCoreHitScale * hit);
-	const float radius = tuning.callRadius;
+	const float radius = tuning.callRadius * calm_;
 	const Vector2 center = { position_.x + kCoreHitShake * hit * std::sin(time_ * kCoreHitHz * kTwoPi), position_.y };
 	const bool blink = boss.bindRemainingSec <= tuning.callBlinkSec && IsBlinkOn(time_);
 	const float wave = Progress(age_, 0.0f, kCoreWaveSec);
@@ -498,7 +494,7 @@ void BondHud::DrawCore(HudCanvas& canvas, const HudTuning& tuning, const HudBoss
 		crack(kCrackB);
 	}
 	canvas.SetAlpha(Progress(age_, kTextDelaySec, kTextDelaySec + kTextInSec));
-	canvas.Text("核を斬れ", center.x, position_.y + radius * (1.0f + kTextGap), tuning.coreFontSize, blink ? kWhite : kBone, TextAlign::Center, false, 0.0f, GlyphRole::Heading, tuning.coreFontSize * kOutlineRatio);
+	canvas.Text("核を斬れ", center.x, position_.y + radius * (1.0f + kTextGap), tuning.coreFontSize * calm_, blink ? kWhite : kBone, TextAlign::Center, false, 0.0f, GlyphRole::Heading, tuning.coreFontSize * calm_ * kOutlineRatio);
 	canvas.SetAlpha(1.0f);
 }
 

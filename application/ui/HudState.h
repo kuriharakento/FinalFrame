@@ -20,6 +20,8 @@ struct HudPlayerState
 /** @brief ボスの体力と崩しゲージ */
 struct HudBossState
 {
+	// 反撃の窓が開いている。合図を控えめにする
+	bool quiet = false;
 	// ボスが場にいるか。false なら何も出さない
 	bool active = false;
 	// 名前と体力バーを出すか。練習では、縛る合図だけを使う
