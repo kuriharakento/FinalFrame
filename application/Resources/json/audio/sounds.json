@@ -316,6 +316,19 @@
       "voices": 1
     },
     {
+      "name": "player_down",
+      "note": "体力が尽きた（当たり→途切れて下がる→膝をつく）",
+      "files": [
+        "se/player_down_01.wav"
+      ],
+      "layers": [],
+      "group": "SE",
+      "volume": 0.5,
+      "pitchRange": 0,
+      "minIntervalSec": 0,
+      "voices": 1
+    },
+    {
       "name": "companion_assist",
       "note": "お供の支援の発動",
       "files": [

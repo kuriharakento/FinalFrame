@@ -209,7 +209,22 @@ public:
 
 	/** @brief 盾を持つ。盾がある間は通常攻撃が効かない。パリィ・拘束・スキルで砕ける */
 	void RaiseShield() { shielded_ = true; }
-	void BreakShield() { shielded_ = false; }
+	void BreakShield()
+	{
+		if (shielded_)
+		{
+			shieldBreakAge_ = 0.0f;
+		}
+		shielded_ = false;
+	}
+	/** @brief 盾で弾いた。direction は弾いた相手のいる向き（ワールド） */
+	void HitShield(const KCE::Vector3& direction)
+	{
+		shieldHitDirection_ = direction;
+		shieldHitAge_ = 0.0f;
+	}
+	/** @brief 盾か、砕けた盾の破片が見えるなら描く側へ渡す */
+	void SubmitShield() const;
 	bool IsShielded() const { return shielded_; }
 
 	/** @brief 今の状態名（ImGui 用） */
@@ -236,6 +251,10 @@ private:
 	// 斬られたときの傾き
 	EnemyMotion::Recoil recoil_;
 	bool shielded_ = false;
+	// 盾が弾いてから・砕けてからの秒（敵の時計）。負なら何も起きていない
+	float shieldHitAge_ = -1.0f;
+	float shieldBreakAge_ = -1.0f;
+	KCE::Vector3 shieldHitDirection_{};
 	void FaceToward(const KCE::Vector3& direction);
 	/** @brief 踏み込みの速さ（m/s）。プレイヤーの手前で止まる速さまでに抑える */
 	float GetLungeSpeed(const NoiseSoldierTuning& tuning, float distance, const KCE::Vector3& direction, float dt) const;

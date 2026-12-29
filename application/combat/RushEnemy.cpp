@@ -32,7 +32,7 @@ constexpr float kDeathBurstSize = 1.8f;
 constexpr Vector3 kRusherScale = { 0.7f, 0.8f, 0.7f };
 constexpr float kRusherHeight = kRusherScale.y;
 // 基本色（ノイズ兵の紫と区別できる深い赤）、予兆の色、突進中の色、隙の色。HDR で光らせる
-constexpr Vector4 kBaseColor = { 1.05f, 0.2f, 0.45f, 1.0f };
+constexpr Vector4 kBaseColor = { 1.1f, 0.24f, 0.62f, 1.0f };
 constexpr Vector4 kRushColor = { 4.0f, 3.5f, 2.0f, 1.0f };
 // 隙は「叩ける」合図に、冷たい青に光らせる
 constexpr Vector4 kRecoverColor = { 0.3f, 1.0f, 2.5f, 1.0f };
