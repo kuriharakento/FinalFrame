@@ -73,6 +73,8 @@ public:
 	// 足元の魔法陣の半径（m）と、消えるまでの秒
 	float circleRadius = 10.5f;
 	float circleSec = 0.95f;
+	// ザコを弾いた時の、足元の魔法陣の半径（m）
+	float smallCircleReach = 1.4f;
 	// 飛び散る結晶の数
 	int crystals = 150;
 	// 体の輪郭が、はじけた後に残る秒
@@ -395,6 +397,9 @@ private:
 	bool parryGrand_ = true;
 	// 直前に描いたカメラの位置。目の前の破片を縮めるのに使う
 	mutable KCE::Vector3 eye_{};
+	// 自機の周りを空ける度合いと、その中心
+	float guard_ = 0.0f;
+	KCE::Vector3 guardFeet_{};
 	// 結晶をまだ飛ばしていないか。暗転が終わってから飛ばす
 	bool crystalsPending_ = false;
 	float slashAge_ = 1000.0f;

@@ -91,7 +91,8 @@ struct LookConstants
 	Vector3 parryFeet;
 	float parryBody;
 	float parryEarly;
-	float padding[3];
+	float guard;
+	float padding[2];
 	KCE::Vector4 bodies[SuccessLook::kMaxBodies];
 };
 constexpr size_t kConstantCount = 88 + 4 * SuccessLook::kMaxBodies;
@@ -123,7 +124,7 @@ SuccessLook& SuccessLook::GetInstance()
 void SuccessLook::SetLook(const Look& look)
 {
 	look_ = look;
-	active_ = look.cyber > 0.0f || look.cutSweep >= 0.0f || look.ringGlow > 0.0f || look.dark > 0.0f || look.slashWidth > 0.0f || look.pop > 0.0f || look.edgeChroma > 0.0f || look.parry.active;
+	active_ = look.cyber > 0.0f || look.cutSweep >= 0.0f || look.ringGlow > 0.0f || look.dark > 0.0f || look.slashWidth > 0.0f || look.pop > 0.0f || look.edgeChroma > 0.0f || look.guard > 0.0f || look.parry.active;
 }
 
 void SuccessLook::Stop()
@@ -285,6 +286,7 @@ void SuccessLookPass::Execute(const KCE::RenderPassContext& ctx)
 	constants.parryBody = parry.body;
 	constants.parrySeed = parry.seed;
 	constants.parryEarly = parry.early ? 1.0f : 0.0f;
+	constants.guard = look.guard;
 	constants.cutOrigin = { aspect * 0.5f, 0.5f };
 	if (look.cutLife)
 	{

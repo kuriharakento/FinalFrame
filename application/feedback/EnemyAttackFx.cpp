@@ -913,6 +913,8 @@ void EnemyAttackFx::Push(Shape shape, const Vector3& position, const Vector3& x,
 	if (shape != Shape::Fin && shape != Shape::Streak)
 	{
 		alpha *= EffectLayers::GetInstance().GetStrength(position, EffectLayers::Tier::Warning, shape == Shape::Crack || shape == Shape::Box);
+		// 避けた後は、自機の周りの敵の攻撃を引く
+		alpha *= EffectLayers::GetInstance().GetClear(position);
 	}
 	KCE::Object3d& object = *pool.objects[pool.used++];
 	object.UpdateMatrixWithWorld(MakeWorld(x, y, z, position));
