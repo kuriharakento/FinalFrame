@@ -364,7 +364,8 @@ void RiftPassage::Submit(float cover, float burst)
 			shapes.Line(knee, { knee.x + sign * 60.0f * zoom, knee.y + (Hash01(i * 2 + side, 15.0f) - 0.5f) * 120.0f * zoom }, 1.6f * zoom, Faded(kCyan, 0.7f));
 		}
 	}
-	if (state_ != State::Arriving && cover >= 1.0f)
+	// 新しい場面の準備中は、まだ開き始めていない（age_ が 0）ので出したままにする
+	if ((state_ != State::Arriving || age_ <= 0.0f) && cover >= 1.0f)
 	{
 		canvas_.Text("ゆがみを通り抜け中……", width - kNoteMargin, height - kNoteMargin - kNoteFontSize, kNoteFontSize, kNoteInk, KCE::TextAlign::Right);
 	}
