@@ -81,7 +81,16 @@ constexpr float kSlideInDistance = 520.0f;
 // 被弾の揺れ幅（px）と速さ、画面端の赤みの太さと濃さ
 constexpr float kShakePixels = 14.0f;
 constexpr float kShakeHz = 28.0f;
-constexpr float kEdgeAlpha = 0.6f;
+constexpr float kEdgeAlpha = 0.85f;
+// 被弾の縁: 暗い赤。色が出始める・濃くなりきる距離（中央 0、端の真ん中が 1）
+constexpr KCE::Vector3 kEdgeColor = { 0.3f, 0.0f, 0.01f };
+constexpr float kEdgeInner = 0.82f;
+constexpr float kEdgeOuter = 1.3f;
+// 防ぐ指示: 画面の中央から左へ寄せる量、下地の幅と濃さと斜め
+constexpr float kPromptOffsetX = 340.0f;
+constexpr float kPromptPanelWidth = 260.0f;
+constexpr float kPromptPanelAlpha = 0.82f;
+constexpr float kPromptPanelSlant = 18.0f;
 // 負けの暗さ: 中央と端の濃さ
 constexpr float kDefeatCenterAlpha = 0.3f;
 constexpr float kDefeatEdgeAlpha = 0.92f;
@@ -384,7 +393,7 @@ void GameHud::SubmitDamageEdge()
 		return;
 	}
 	// 中央は空けて、端へ行くほど濃くする
-	canvas_.Shapes().Shade(ColorOf(tuning_.danger, 0.0f), ColorOf(tuning_.danger, kEdgeAlpha * hurt));
+	canvas_.Shapes().Shade(ColorOf(kEdgeColor, 0.0f), ColorOf(kEdgeColor, kEdgeAlpha * hurt), kEdgeInner, kEdgeOuter);
 }
 
 void GameHud::SubmitCinematic(const HudCinematicState& cinematic)
@@ -643,7 +652,7 @@ void GameHud::SubmitSkill(const HudSkillState& skill)
 // ------------------------------------------------------------
 void GameHud::SubmitDefendPrompt(const HudFrame& frame)
 {
-	constexpr float kCenterY = 800.0f;
+	constexpr float kCenterY = 660.0f;
 	constexpr float kIconHeight = 64.0f;
 	constexpr float kSlotWidth = 152.0f;
 	constexpr float kIconGap = 8.0f;
@@ -654,7 +663,8 @@ void GameHud::SubmitDefendPrompt(const HudFrame& frame)
 	constexpr float kLabelFontSize = 26.0f;
 	constexpr float kPulseHz = 6.0f;
 	const float pulse = 0.5f + 0.5f * std::sin(time_ * kPulseHz * kTwoPi);
-	const float x = HudCanvas::kScreenWidth * kHalf;
+	// 自機の足元と金の床に重ならないように、左に寄せて暗い下地を敷く
+	const float x = HudCanvas::kScreenWidth * kHalf - kPromptOffsetX;
 	const float grow = 8.0f * pulse;
 	// 予兆と同じ色。金はパリィ、赤は回避
 	const Vector4 kParryColor = { 1.0f, 0.74f, 0.2f, 1.0f };
@@ -662,6 +672,9 @@ void GameHud::SubmitDefendPrompt(const HudFrame& frame)
 	const bool parry = frame.defendCue == DefendCue::Parry;
 	// 何度も成功したら、絵だけにして敵を見てもらう
 	const bool compact = frame.defendCueCompact;
+	const float panelTop = compact ? kCenterY - 16.0f : kCenterY - kNowFontSize - kNowGap - 14.0f;
+	const float panelBottom = kCenterY + kIconHeight + (compact ? 16.0f : 52.0f);
+	canvas_.Parallelogram(x - kPromptPanelWidth * kHalf, panelTop, kPromptPanelWidth, panelBottom - panelTop, kPromptPanelSlant, ColorOf(tuning_.ink, kPromptPanelAlpha));
 	if (!compact)
 	{
 		canvas_.Text("今！", x, kCenterY - kNowFontSize - kNowGap, kNowFontSize + grow, parry ? kParryColor : kDodgeColor, TextAlign::Center, false, 0.0f, GlyphRole::Heading, kNowOutline);

@@ -261,6 +261,31 @@ void NoiseSoldier::Despawn(HitFeedbackPlayer& feedback)
 	runner_.Stop();
 }
 
+void NoiseSoldier::GiveRoom(const Vector3& center, float radius, float step)
+{
+	if (!object_ || !IsAlive())
+	{
+		return;
+	}
+	// 殴った瞬間の色のまま止まると白く光って自機を隠す
+	if (state_ == State::Attack)
+	{
+		object_->SetColor(kBaseColor);
+		object_->SetScale(kSoldierScale);
+	}
+	Vector3 position = object_->GetPosition();
+	const Vector3 away = { position.x - center.x, 0.0f, position.z - center.z };
+	const float distance = std::sqrt(away.x * away.x + away.z * away.z);
+	if (distance >= radius || distance <= 0.001f)
+	{
+		return;
+	}
+	const float move = (std::min)(step, radius - distance) / distance;
+	position.x += away.x * move;
+	position.z += away.z * move;
+	object_->SetPosition(position);
+}
+
 Vector3 NoiseSoldier::GetPosition() const
 {
 	return object_ ? object_->GetPosition() : Vector3{ 0.0f, 0.0f, 0.0f };

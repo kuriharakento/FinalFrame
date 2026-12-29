@@ -240,15 +240,23 @@ constexpr char kParryEarlyHitPath[] = "json/arena/hit/parry_early.json";
 constexpr float kDefeatKneelSec = 0.85f;
 constexpr float kDefeatBurstSize = 1.3f;
 constexpr float kDefeatCompanionSpeed = 4.0f;
-constexpr float kDefeatCompanionGap = 1.5f;
+constexpr float kDefeatCompanionGap = 2.0f;
 // 倒れる所を見るカメラ: 寄る秒、自機からの後ろと上の距離（m）
 constexpr float kDefeatCameraSec = 0.9f;
 constexpr float kDefeatCameraBack = 2.8f;
 constexpr float kDefeatCameraHeight = 4.4f;
-// 手前の敵をよけるカメラ: この距離（m）より近い敵がいたら、この角度（ラジアン）だけ回る
-constexpr float kDefeatOccluderRange = 3.0f;
+// 倒れる時に空ける間: 敵との距離、ボスとの距離（m）、下がる速さ（m/s）
+constexpr float kDefeatEnemyRoom = 3.2f;
+constexpr float kDefeatBossRoom = 4.0f;
+constexpr float kDefeatRetreatSpeed = 9.0f;
+// ボスを向こう側に置く時に、カメラを回す上限（ラジアン）
 constexpr float kDefeatOrbit = 1.1f;
-// 敵の攻撃の合図の調整値
+// 被弾の後に空ける間: 続ける秒、敵との距離（m）、下がる速さ（m/s）。体の動きが敵に埋もれないようにする
+constexpr float kHurtRoomSec = 0.22f;
+constexpr float kHurtRoom = 2.1f;
+constexpr float kHurtRoomSpeed = 8.0f;
+// 被弾の光は控えめにして、体の動きを見せる
+constexpr float kHurtFxRatio = 0.45f;
 constexpr char kAttackCuePath[] = "json/arena/attack_cue.json";
 // 戦闘中の床の線の明るさ。攻撃の範囲と混ざらないように下げる
 constexpr float kFightLineBrightness = 0.3f;
@@ -749,6 +757,12 @@ void ArenaScene::CommonUpdate()
 	{
 		ProcessReflectedBolts();
 	}
+	if (hurtRoomSec_ > 0.0f && !defeat_.IsActive())
+	{
+		// ヒットストップ中は dt が 0 なので、止めが解けてから下がる
+		hurtRoomSec_ -= dt;
+		GiveEnemiesRoom(kHurtRoom, kHurtRoomSpeed * dt);
+	}
 	// パリィで崩れた攻撃を途切れさせるので、判定が全部済んでから見る
 	attackFx_.Update(success_.GetHushSec());
 	// 必殺で止まっている間は、お供も止める
@@ -1108,33 +1122,37 @@ void ArenaScene::StartDefeat()
 	KCE::TimeManager::GetInstance().SetTimeScale(GameClockNames::kEnemy, 0.0f);
 	companion_.PlayEmote(CompanionEmote::Surprise);
 
-	// 手前にいるいちばん近い敵が自機を隠すので、その敵が横へ逃げる向きにカメラを回す
+	// ボスが近ければ、自機の向こう側に来るようにカメラを回す（敵は下がるので、回すのはボスだけ）
 	defeatOrbit_ = 0.0f;
-	if (!camera_ || !player_)
-	{
-		return;
-	}
+	const float viewYaw = camera_ ? camera_->GetRotate().y : playerYaw_;
 	const Vector3 position = player_->GetPosition();
-	const float viewYaw = camera_->GetRotate().y;
-	float nearest = kDefeatOccluderRange;
-	const auto check = [&](const auto& enemy)
+	if (boss_.GetBoss().IsAlive())
 	{
-		const Vector3 to = enemy.GetPosition() - position;
-		const float distance = std::sqrt(to.x * to.x + to.z * to.z);
-		const float angle = std::remainder(std::atan2(to.x, to.z) - viewYaw, kTwoPi);
-		if (enemy.IsAlive() && distance < nearest && std::abs(angle) > kTwoPi * 0.25f)
+		const Vector3 to = boss_.GetBoss().GetPosition() - position;
+		if (std::sqrt(to.x * to.x + to.z * to.z) < kDefeatBossRoom)
 		{
-			nearest = distance;
-			defeatOrbit_ = angle > 0.0f ? kDefeatOrbit : -kDefeatOrbit;
+			defeatOrbit_ = std::clamp(std::remainder(std::atan2(to.x, to.z) - viewYaw, kTwoPi), -kDefeatOrbit, kDefeatOrbit);
 		}
-	};
+	}
+	const Vector3 companion = companion_.GetPosition();
+	const float yaw = viewYaw + defeatOrbit_;
+	defeatSide_ = (companion.x - position.x) * std::cos(yaw) - (companion.z - position.z) * std::sin(yaw) < 0.0f ? -1.0f : 1.0f;
+}
+
+void ArenaScene::GiveEnemiesRoom(float radius, float step)
+{
+	const Vector3 center = player_->GetPosition();
 	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
 	{
-		check(soldiers_.GetSoldier(i));
+		soldiers_.GetSoldier(i).GiveRoom(center, radius, step);
 	}
 	for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
 	{
-		check(rushers_.GetRusher(i));
+		rushers_.GetRusher(i).GiveRoom(center, radius, step);
+	}
+	for (size_t i = 0; i < shooters_.GetShooterCount(); ++i)
+	{
+		shooters_.GetShooter(i).GiveRoom(center, radius, step);
 	}
 }
 
@@ -1163,6 +1181,25 @@ void ArenaScene::UpdateDefeat()
 	{
 		physics_->SetExternalVelocity({ 0.0f, 0.0f, 0.0f });
 	}
+	// 近くの敵は後ろへ下がる。ボスは動かせないので、自機のほうが離れる
+	if (elapsed >= DefeatShow::kStopSec)
+	{
+		GiveEnemiesRoom(kDefeatEnemyRoom, kDefeatRetreatSpeed * realDt);
+		if (boss_.GetBoss().IsAlive())
+		{
+			const Vector3 boss = boss_.GetBoss().GetPosition();
+			const Vector3 away = { position.x - boss.x, 0.0f, position.z - boss.z };
+			const float distance = away.Length();
+			if (distance < kDefeatBossRoom && distance > kInputEpsilon)
+			{
+				const float move = (std::min)(kDefeatRetreatSpeed * realDt, kDefeatBossRoom - distance) / distance;
+				constexpr float kLimit = kArenaHalfSize - kPlayerRadius;
+				position.x = std::clamp(position.x + away.x * move, -kLimit, kLimit);
+				position.z = std::clamp(position.z + away.z * move, -kLimit, kLimit);
+				player_->SetPosition(position);
+			}
+		}
+	}
 	// 信号が切れる光は、崩れ始めと、膝をつく所で出す
 	const Vector3 chest = { position.x, position.y, position.z };
 	if ((before < DefeatShow::kStopSec && elapsed >= DefeatShow::kStopSec) || (before < kDefeatKneelSec && elapsed >= kDefeatKneelSec))
@@ -1171,10 +1208,9 @@ void ArenaScene::UpdateDefeat()
 	}
 	// お供は駆け寄る。倒れた自機に重ならないように、画面で見て横に付く
 	const Vector3 companion = companion_.GetPosition();
-	const float viewYaw = (camera_ ? camera_->GetRotate().y : playerYaw_);
-	const Vector3 right = { std::cos(viewYaw), 0.0f, -std::sin(viewYaw) };
-	const float side = (companion.x - position.x) * right.x + (companion.z - position.z) * right.z < 0.0f ? -1.0f : 1.0f;
-	const Vector3 to = { position.x + right.x * side * kDefeatCompanionGap - companion.x, 0.0f, position.z + right.z * side * kDefeatCompanionGap - companion.z };
+	const float viewYaw = camera_ ? camera_->GetRotate().y : playerYaw_;
+	const float side = defeatSide_ * kDefeatCompanionGap;
+	const Vector3 to = { position.x + std::cos(viewYaw) * side - companion.x, 0.0f, position.z - std::sin(viewYaw) * side - companion.z };
 	const float distance = to.Length();
 	if (elapsed >= DefeatShow::kStopSec && distance > kInputEpsilon)
 	{
@@ -1898,7 +1934,8 @@ void ArenaScene::ProcessEnemyAttackHits()
 			physics_->SetExternalVelocity(push * hurt.slideSpeed);
 		}
 		playerModel_.PlayHit(push, playerYaw_, hurt);
-		attackFx_.EmitPlayerHit(player_->GetPosition(), direction, intensity);
+		attackFx_.EmitPlayerHit(player_->GetPosition(), direction, intensity * kHurtFxRatio);
+		hurtRoomSec_ = kHurtRoomSec;
 		SoundBoard::GetInstance().Play(SoundNames::kPlayerHurt);
 
 		if (playerStatus_->GetHp() <= 0 && !playerDownLogged_)

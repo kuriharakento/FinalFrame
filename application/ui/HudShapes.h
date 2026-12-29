@@ -57,8 +57,10 @@ public:
 	 * @brief 画面全体を、中央から端へなめらかに色が変わる幕で覆う。被弾の赤い縁と暗転に使う。
 	 * @param center 中央の色（透明度も）
 	 * @param edge 端の色
+	 * @param inner 色が変わり始める距離（中央 0、左右の端の真ん中が 1）
+	 * @param outer 端の色になりきる距離
 	 */
-	void Shade(const KCE::Vector4& center, const KCE::Vector4& edge);
+	void Shade(const KCE::Vector4& center, const KCE::Vector4& edge, float inner = 0.55f, float outer = 1.35f);
 
 	/** @brief 太さのある線 */
 	void Line(const KCE::Vector2& a, const KCE::Vector2& b, float width, const KCE::Vector4& color);
