@@ -19,7 +19,9 @@ struct EnemyShieldLook
 	KCE::Vector3 center{};
 	// パネルの回り（ラジアン）
 	float turn = 0.0f;
-	// 弾いた側の向き（水平の単位ベクトル）と、弾いてからの秒。負なら弾いていない
+	// 自機の足元。自機に重なる面を薄くする
+	KCE::Vector3 playerFeet{};
+	// 弾いた相手のいる向き（水平。長さは問わない）と、弾いてからの秒。負なら弾いていない
 	KCE::Vector3 hitDirection{};
 	float hitAge = -1.0f;
 	// 砕けてからの秒。負なら割れていない
@@ -36,8 +38,10 @@ class EnemyShields
 {
 public:
 	static constexpr size_t kMaxShields = 16;
-	// 砕けた面が散り終わるまでの秒
-	static constexpr float kBreakSec = 0.6f;
+	// ひびが入ったまま止まる秒（パリィの光が引くのを待つ）と、そこから散り終わるまでの秒。どちらも実時間
+	static constexpr float kCrackSec = 0.38f;
+	static constexpr float kScatterSec = 0.85f;
+	static constexpr float kBreakSec = kCrackSec + kScatterSec;
 	// 弾いた面が光り終わるまでの秒
 	static constexpr float kHitSec = 0.3f;
 
@@ -77,14 +81,19 @@ private:
 		// 弾いた光（0〜1）と、全体の濃さ
 		float flash;
 		float fade;
+		// 弾いた点からの、面に沿ったずれ（横・縦。m）。光を点の近くに絞る
+		float spotSide;
+		float spotUp;
 	};
 	static constexpr size_t kPanels = 6;
-	static constexpr size_t kMaxVertices = EnemyShields::kMaxShields * kPanels * 6 * 3;
+	// 1枚の面の三角の数
+	static constexpr size_t kTriangles = 6;
+	static constexpr size_t kMaxVertices = EnemyShields::kMaxShields * kPanels * kTriangles * 3;
 
 	/** @brief シェーダーと頂点の枠を作る。最初の1回だけ */
 	bool Create(const KCE::RenderPassContext& ctx);
-	void BuildVertices(const EnemyShields& shields);
-	void PushShield(const EnemyShieldLook& look);
+	void BuildVertices(const EnemyShields& shields, const KCE::Vector3& camera);
+	void PushShield(const EnemyShieldLook& look, const KCE::Vector3& camera);
 
 	// 所有しない（Framework が持つ。パイプラインより長く生きる）
 	KCE::DirectXCommon* dxCommon_ = nullptr;

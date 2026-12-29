@@ -94,6 +94,8 @@ constexpr int kDefendCueLearnedCount = 5;
 constexpr int kDefendCueHelpHits = 3;
 // 構えの盾を出す、主人公からの距離（m）
 constexpr float kGuardShieldDistance = 0.9f;
+// 盾の案内を次に出せるまでの秒
+constexpr float kShieldHintGapSec = 6.0f;
 // 盾の中心を体の中心から上げる高さ（m）。下の端が床に沈まない
 constexpr float kGuardShieldLift = 0.7f;
 
@@ -1756,7 +1758,12 @@ void ArenaScene::ProcessPlayerAttackHits()
 			// 盾には通らない。はじかれた光を出して、倒し方を知らせる
 			soldier.HitShield(player_->GetPosition() - soldier.GetPosition());
 			SoundBoard::GetInstance().Play(SoundNames::kSwingLight);
-			hud_.ShowCallout("盾はパリィかスキルで砕ける");
+			// 出ている間に斬り続けても、出し直さない（点滅して読めなくなる）
+			if (playSec_ < shieldHintAt_ || playSec_ >= shieldHintAt_ + kShieldHintGapSec)
+			{
+				hud_.ShowCallout("盾はパリィかスキルで砕ける");
+				shieldHintAt_ = playSec_;
+			}
 			continue;
 		}
 
