@@ -28,6 +28,10 @@ constexpr int kDefaultVoices = 2;
 // ピッチのゆらぎの上限（半音）。1オクターブ
 constexpr float kMaxPitchRange = 12.0f;
 constexpr float kMaxFadeSec = 10.0f;
+// 負けた時の BGM: 沈みきるまでの秒、音量の倍率、再生の速さ（下げると低くこもる）
+constexpr float kSinkSec = 0.6f;
+constexpr float kSinkBgmGain = 0.3f;
+constexpr float kSinkBgmSpeed = 0.84f;
 
 // KCE::SoundGroup と同じ並び
 constexpr const char* kGroupNames[] = { "BGM", "SE", "Voice", "Ambient" };
@@ -103,6 +107,53 @@ void SoundBoard::Update(float realDt)
 		}
 		audio->SetVolume(sound.loopKey, sound.loopGain * sound.volume * GetGroupVolume(sound.group));
 	}
+
+	if (!sinking_ || sink01_ >= 1.0f)
+	{
+		return;
+	}
+	sink01_ = (std::min)(sink01_ + realDt / kSinkSec, 1.0f);
+	sinkGain_ = 1.0f + (kSinkBgmGain - 1.0f) * sink01_;
+	ApplyLoopVolumes();
+	for (const Sound& sound : sounds_)
+	{
+		if (!sound.loopKey.empty() && sound.group == KCE::SoundGroup::BGM)
+		{
+			audio->SetSpeed(sound.loopKey, 1.0f + (kSinkBgmSpeed - 1.0f) * sink01_);
+		}
+	}
+}
+
+void SoundBoard::Stop(std::string_view name)
+{
+	if (const Sound* sound = Find(name))
+	{
+		for (const Clip& clip : sound->clips)
+		{
+			for (const std::string& key : clip.keys)
+			{
+				KCE::Audio::GetInstance()->StopWave(key);
+			}
+		}
+	}
+}
+
+void SoundBoard::SetBgmSink(bool sink)
+{
+	sinking_ = sink;
+	if (sink || sink01_ <= 0.0f)
+	{
+		return;
+	}
+	for (Sound& sound : sounds_)
+	{
+		if (!sound.loopKey.empty() && sound.group == KCE::SoundGroup::BGM)
+		{
+			StopLoop(sound);
+		}
+	}
+	sink01_ = 0.0f;
+	sinkGain_ = 1.0f;
 }
 
 // ------------------------------------------------------------

@@ -45,6 +45,9 @@ public:
 	 */
 	void Play(std::string_view name, float volumeScale = 1.0f, float semitones = 0.0f);
 
+	/** @brief 単発の効果音を途中で止める。layers は止めない。一覧に無ければ何もしない */
+	void Stop(std::string_view name);
+
 	/**
 	 * @brief BGM を切り替える。前の曲はフェードで消えて、入れ替わる。
 	 * @param name 一覧の名前。空なら止める。今と同じなら何もしないので、毎フレーム呼んでよい
@@ -63,6 +66,14 @@ public:
 
 	/** @brief BGM を一時的に下げる。見せ場の静けさに使う。1 で元どおり */
 	void SetBgmDuck(float scale);
+
+	/**
+	 * @brief 負けた時の BGM。下げながら少し遅くして、こもって沈むように聞かせる。
+	 *
+	 * - SetBgmDuck とは別の倍率なので、ほかの演出の上げ下げで戻ることはない
+	 * - false にすると、沈んだ BGM はその場で止めて倍率を戻す（次の BGM は普通の音で始まる）
+	 */
+	void SetBgmSink(bool sink);
 
 private:
 	static constexpr size_t kGroupCount = 4;
@@ -116,7 +127,7 @@ private:
 	void StopLoop(Sound& sound);
 	float GetGroupVolume(KCE::SoundGroup group) const
 	{
-		return groupVolumes_[static_cast<size_t>(group)] * (group == KCE::SoundGroup::BGM ? userBgmVolume_ * bgmDuck_ : userSeVolume_);
+		return groupVolumes_[static_cast<size_t>(group)] * (group == KCE::SoundGroup::BGM ? userBgmVolume_ * bgmDuck_ * sinkGain_ : userSeVolume_);
 	}
 	/** @brief 鳴っているループの音量を入れ直す */
 	void ApplyLoopVolumes() const;
@@ -138,6 +149,10 @@ private:
 	float userBgmVolume_ = 1.0f;
 	float userSeVolume_ = 1.0f;
 	float bgmDuck_ = 1.0f;
+	// 負けの沈み。進み（0〜1）と、そこから決まる BGM の倍率
+	bool sinking_ = false;
+	float sink01_ = 0.0f;
+	float sinkGain_ = 1.0f;
 	bool mute_ = false;
 	std::array<float, kGroupCount> groupVolumes_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 	// BGM・環境音の入れ替わりにかける秒

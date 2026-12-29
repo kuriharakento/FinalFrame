@@ -1,4 +1,4 @@
-"""敵の叩きつけ・爪・突進と、必殺技「還界一閃」の効果音を作る。
+"""敵の叩きつけ・爪・突進、必殺技「還界一閃」、負けた時の効果音を作る。
 
 使い方: python tools/audio/make_attack_se.py
 材料はこのリポジトリにある CC0 の wav と、ここで合成する音だけ。標準ライブラリで動く。
@@ -234,6 +234,41 @@ def ult_burst():
     save("ult_burst_01", mix(1.25, *parts), 1.9, 0.92)
 
 
+# --- 負け ---
+# 体力が尽きてから膝をつく光までの秒（ArenaScene の kDefeatKneelSec と合わせる）
+KNEEL_SEC = 0.85
+
+
+def player_down():
+    """信号が切れて力が抜ける: 重い当たり → 途切れながら下がる音 → 膝をつく低い音。
+
+    結果の画面（1.8秒）より前に鳴り終える。
+    """
+    rng = random.Random(71)
+    voice = [a * 0.6 + b * 0.4 for a, b in zip(sweep(0.82, 620, 62, "square"), sweep(0.82, 927, 90, "saw"))]
+    voice = biquad(voice, "low", lambda t: 4200 * (1 - t) + 350)
+    # 後ろへ行くほど長く途切れて、音程も段になって落ちる
+    cut, at = [0.0] * len(voice), 0
+    while at < len(voice):
+        t = at / len(voice)
+        on = int(rng.uniform(0.028, 0.06) * (1 - 0.6 * t) * RATE)
+        hold = 1 + int(t * 9)
+        for i in range(at, min(at + on, len(voice))):
+            cut[i] = voice[i - i % hold] * (1 - 0.55 * t)
+        at += on + int((0.006 + 0.05 * t) * RATE)
+    save("player_down_01", mix(
+        1.75,
+        (env(sweep(0.5, 140, 38), 0.001, 0.13), 1.0, 0.0),
+        (env(load("hit_strong_02", 0.8), 0.001, 0.12), 0.75, 0.0),
+        (env(biquad(noise(0.07, 72), "band", 2600, 0.8), 0.0005, 0.016), 0.55, 0.0),
+        (env(cut, 0.003, 0.5, 0.2), 0.6, 0.04),
+        # 膝をつく
+        (env(sweep(0.8, 82, 30), 0.004, 0.22), 0.95, KNEEL_SEC),
+        (env(load("hit_low_02", 0.7), 0.001, 0.2), 0.7, KNEEL_SEC),
+        (env(biquad(noise(0.5, 73), "low", 260), 0.01, 0.13), 0.35, KNEEL_SEC),
+    ), 1.5, 0.92)
+
+
 if __name__ == "__main__":
     enemy_slam()
     enemy_slash(1, 1.0)
@@ -243,3 +278,4 @@ if __name__ == "__main__":
     ult_slash()
     ult_strike()
     ult_burst()
+    player_down()
