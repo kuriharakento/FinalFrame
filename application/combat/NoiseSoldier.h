@@ -74,7 +74,7 @@ public:
 	// 体の当たり判定の半径（m）。プレイヤーの攻撃の球と重なるかを見る
 	float bodyRadius = 0.7f;
 	// 攻撃してくる最中に斬られた時の、削りの倍率
-	float guardDamageScale = 0.25f;
+	float guardDamageScale = 0.6f;
 	// パリィで崩れた後、この秒数は斬りの削りを増やす（秒。敵の時計）と、その倍率
 	float brokenSec = 3.0f;
 	float brokenDamageScale = 1.6f;

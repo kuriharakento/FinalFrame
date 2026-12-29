@@ -32,7 +32,7 @@ public:
 
 	// 最大 HP
 	// 攻撃してくる最中に斬られた時の削りの倍率と、パリィで崩れた後の長さ（秒）と倍率
-	float guardDamageScale = 0.25f;
+	float guardDamageScale = 0.6f;
 	float brokenSec = 3.0f;
 	float brokenDamageScale = 1.6f;
 	int maxHp = 60;
