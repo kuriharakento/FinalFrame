@@ -29,5 +29,6 @@
   "recoilGuardedRatio": 0.35,
   "guardDamageScale": 0.6,
   "brokenSec": 3.0,
-  "brokenDamageScale": 1.6
+  "brokenDamageScale": 1.6,
+  "shieldHits": 8
 }

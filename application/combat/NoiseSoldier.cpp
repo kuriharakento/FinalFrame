@@ -156,6 +156,7 @@ NoiseSoldierTuning::NoiseSoldierTuning()
 	Register("hitStunSec", &hitStunSec);
 	Register("guardDamageScale", &guardDamageScale);
 	Register("brokenSec", &brokenSec);
+	Register("shieldHits", &shieldHits);
 	Register("brokenDamageScale", &brokenDamageScale);
 	Register("deathDelaySec", &deathDelaySec);
 	Register("bodyRadius", &bodyRadius);
@@ -228,6 +229,7 @@ void NoiseSoldier::Spawn(const NoiseSoldierTuning& tuning, const Vector3& positi
 	shielded_ = false;
 	brokenTimer_ = 0.0f;
 	brokenHoldSec_ = tuning.brokenSec;
+	shieldHitsLeft_ = tuning.shieldHits;
 	shieldHitAge_ = -1.0f;
 	shieldBreakAge_ = -1.0f;
 	pendingPlayerHit_ = false;

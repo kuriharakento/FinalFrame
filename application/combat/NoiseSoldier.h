@@ -78,6 +78,8 @@ public:
 	// パリィで崩れた後、この秒数は斬りの削りを増やす（秒。敵の時計）と、その倍率
 	float brokenSec = 3.0f;
 	float brokenDamageScale = 1.6f;
+	// 盾が割れるまで斬る回数（パリィなら1回で砕ける）
+	int shieldHits = 8;
 	// 倒れたときに散る破片の数
 	int debrisCount = 8;
 	// 行動グラフ（json/arena/behavior/noise_soldier.json）で動かすか。false は旧実装。切り替えは次に出す敵から効く
@@ -231,11 +233,15 @@ public:
 		}
 		shielded_ = false;
 	}
-	/** @brief 盾で弾いた。direction は弾いた相手のいる向き（ワールド） */
+	/** @brief 盾で弾いた。direction は弾いた相手のいる向き（ワールド）。斬り続けると、いつかは割れる */
 	void HitShield(const KCE::Vector3& direction)
 	{
 		shieldHitDirection_ = direction;
 		shieldHitAge_ = 0.0f;
+		if (--shieldHitsLeft_ <= 0)
+		{
+			BreakShield();
+		}
 	}
 	/** @brief 盾か、砕けた盾の破片が見えるなら描く側へ渡す */
 	void SubmitShield(const KCE::Vector3& playerFeet) const;
@@ -270,6 +276,8 @@ private:
 	// 斬られたときの傾き
 	EnemyMotion::Recoil recoil_;
 	bool shielded_ = false;
+	// 盾が割れるまでの、斬れる回数
+	int shieldHitsLeft_ = 0;
 	// 盾が弾いてから・砕けてからの秒（敵の時計）。負なら何も起きていない
 	float shieldHitAge_ = -1.0f;
 	float shieldBreakAge_ = -1.0f;
