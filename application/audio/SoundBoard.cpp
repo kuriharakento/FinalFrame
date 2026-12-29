@@ -283,7 +283,9 @@ void SoundBoard::ApplyLoopVolumes() const
 
 void SoundBoard::ApplyMasterVolume() const
 {
-	KCE::Audio::GetInstance()->SetMasterVolume(mute_ ? 0.0f : masterVolume_);
+	// 確認用の起動（FF_BACKGROUND）は、ほかの作業の邪魔をしないように音を出さない
+	const bool isBackgroundLaunch = GetEnvironmentVariableW(L"FF_BACKGROUND", nullptr, 0) > 0;
+	KCE::Audio::GetInstance()->SetMasterVolume(mute_ || isBackgroundLaunch ? 0.0f : masterVolume_);
 }
 
 // ------------------------------------------------------------
