@@ -202,6 +202,25 @@ void ShooterEnemy::StopMoving()
 	}
 }
 
+void ShooterEnemy::GiveRoom(const Vector3& center, float radius, float step)
+{
+	if (!object_ || !IsAlive())
+	{
+		return;
+	}
+	Vector3 position = object_->GetPosition();
+	const Vector3 away = { position.x - center.x, 0.0f, position.z - center.z };
+	const float distance = std::sqrt(away.x * away.x + away.z * away.z);
+	if (distance >= radius || distance <= 0.001f)
+	{
+		return;
+	}
+	const float move = (std::min)(step, radius - distance) / distance;
+	position.x += away.x * move;
+	position.z += away.z * move;
+	object_->SetPosition(position);
+}
+
 Vector3 ShooterEnemy::GetPosition() const
 {
 	return object_ ? object_->GetPosition() : Vector3{ 0.0f, 0.0f, 0.0f };
