@@ -1107,6 +1107,7 @@ void ArenaScene::StartDefeat()
 	assistSlowing_ = false;
 	KCE::TimeManager::GetInstance().SetTimeScale(GameClockNames::kEnemy, 0.0f);
 	companion_.PlayEmote(CompanionEmote::Surprise);
+	combatAudio_.StartDefeat();
 
 	// 手前にいるいちばん近い敵が自機を隠すので、その敵が横へ逃げる向きにカメラを回す
 	defeatOrbit_ = 0.0f;
