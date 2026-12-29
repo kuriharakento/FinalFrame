@@ -11,6 +11,7 @@
 #include "gameobject/manager/GameObjectManager.h"
 #include "graphics/3d/IRenderable3d.h"
 #include "math/MatrixFunc.h"
+#include "ui/LoadPump.h"
 
 namespace
 {
@@ -119,6 +120,7 @@ void CompanionBody::Initialize(KCE::GameObjectManager* manager, const CompanionT
 		// 体の子にしておくと、伸び縮みと傾きがそのまま耳やひれにもかかる
 		const std::string name = std::string("Arena_Companion_") + def.model;
 		KCE::GameObject* object = !manager ? nullptr : i == kBody ? manager->CreateGameObject(name) : manager->CreateChild(parts_[kBody], name);
+		LoadPump::Tick();
 		parts_[i] = object;
 		if (!object)
 		{

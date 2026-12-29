@@ -2,6 +2,7 @@
 #include "NoiseSoldier.h"
 #include "combat/EnemyMotion.h"
 #include "EnemyModel.h"
+#include "ui/LoadPump.h"
 
 #include <algorithm>
 #include <cmath>
@@ -175,6 +176,7 @@ Vector4 NoiseSoldier::GetBaseColor()
 void NoiseSoldier::Create(KCE::GameObjectManager* manager, size_t index)
 {
 	object_ = manager->CreateGameObject("NoiseSoldier_" + std::to_string(index));
+	LoadPump::Tick();
 	if (!object_)
 	{
 		return;
@@ -892,6 +894,7 @@ void NoiseSoldierField::Initialize(KCE::GameObjectManager* manager, HitFeedbackP
 	{
 		Debris& d = debris_[i];
 		d.object = manager->CreateGameObject("NoiseDebris_" + std::to_string(i));
+		LoadPump::Tick();
 		if (d.object)
 		{
 			d.object->SetClock(GameClockNames::kEnemy);

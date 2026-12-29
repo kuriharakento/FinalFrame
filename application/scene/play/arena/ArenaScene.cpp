@@ -1,6 +1,7 @@
 #include "ArenaScene.h"
 #include "audio/SoundBoard.h"
 #include "audio/SoundNames.h"
+#include "ui/LoadPump.h"
 
 #include <algorithm>
 #include <cmath>
@@ -397,6 +398,13 @@ constexpr float kBossHudHeight = 1.8f;
 
 void ArenaScene::Initialize()
 {
+	// 絵を出しながら準備するので、入れ物は最初に作る
+	passage_.Initialize(sceneManager_);
+	if (passage_.IsArriving())
+	{
+		LoadPump::Begin(passage_);
+	}
+
 	// 調整値を読む（無ければ既定値のまま）
 	moveTuning_.Load(kMoveTuningPath);
 	cameraTuning_.Load(kCameraTuningPath);
@@ -417,8 +425,11 @@ void ArenaScene::Initialize()
 		floor->SetColor(kFloorColor);
 	}
 	// ステージのフィールド（石畳・魔法陣・周囲の飾り・ライト・霧）
+	LoadPump::Tick();
 	stageField_.Initialize(manager, sceneManager_->GetLightManager(), floor, kArenaHalfSize, PlaySettings::GetStageFieldPath());
+	LoadPump::Tick();
 	corruption_.Initialize(manager, sceneManager_->GetLightManager(), sceneManager_->GetPostProcessManager(), stageField_, kArenaHalfSize);
+	LoadPump::Tick();
 	swordLight_.Initialize(sceneManager_->GetLightManager());
 
 	// プレイヤー
@@ -495,17 +506,19 @@ void ArenaScene::Initialize()
 	{
 		SpawnSoldiers(kInitialSoldierCount);
 	}
+	LoadPump::Tick();
 	flowTuning_.Load(kWavesPath);
 	flow_.Start(&flowTuning_);
 	defeat_.Reset();
 	cinematics_.Initialize(sceneManager_);
-	passage_.Initialize(sceneManager_);
 	if (passage_.IsArriving())
 	{
 		cinematics_.DisableOpeningCover();
 	}
+	LoadPump::Tick();
 	telegraph_.Initialize(sceneManager_->GetObject3dCommon(), sceneManager_);
 	clearResultPending_ = false;
+	LoadPump::Tick();
 	entrance_.Initialize(sceneManager_->GetObject3dCommon(), sceneManager_->GetLightManager());
 	bossDefeated_ = false;
 	endingPending_ = false;
@@ -514,6 +527,7 @@ void ArenaScene::Initialize()
 	boss_.SetHoldDebris(!sandbox_);
 	if (!sandbox_)
 	{
+		LoadPump::Tick();
 		stageField_.PrepareAwakening();
 	}
 	if (!sandbox_)
@@ -526,6 +540,7 @@ void ArenaScene::Initialize()
 		entrance_.Start(kPlayerStartPosition, quick);
 	}
 	PlaySettings::quickEntrance = false;
+	LoadPump::Tick();
 	resultScreen_.Initialize(sceneManager_);
 	parryCount_ = 0;
 	justDodgeCount_ = 0;
@@ -563,6 +578,7 @@ void ArenaScene::Initialize()
 	LoadHitFeedbackProfile(kParryEarlyHitPath, parryEarlyProfile_);
 	PreloadHitEffects(parryProfile_);
 	PreloadHitEffects(parryEarlyProfile_);
+	LoadPump::Tick();
 	success_.Initialize(manager, &playerModel_);
 
 	// スキル
@@ -572,6 +588,7 @@ void ArenaScene::Initialize()
 	skills_.Reset();
 
 	// お供。調整値と演出のプロファイルを読む（無ければ既定値のまま）
+	LoadPump::Tick();
 	companionTuning_.Load(kCompanionPath);
 	strcpy_s(companionPath_.data(), kCompanionPathLength, kCompanionHitPath);
 	LoadHitFeedbackProfile(kCompanionHitPath, companionProfile_);
@@ -607,8 +624,11 @@ void ArenaScene::Initialize()
 	attackCue_.Initialize(player_->GetObject3dCommon());
 	attackCue_.SetCamera(camera_);
 	hitPlayer_.SetPostProcess(sceneManager_->GetPostProcessManager());
+	LoadPump::Tick();
 	boss_.Initialize(manager, &hitPlayer_, camera_, player_, kArenaHalfSize - kPlayerRadius);
+	LoadPump::Tick();
 	union_.Initialize(manager, player_->GetObject3dCommon(), sceneManager_->GetLightManager(), &boss_.GetTuning());
+	LoadPump::Tick();
 	attackFx_.Initialize(player_->GetObject3dCommon(), camera_, { &soldiers_, &rushers_, &shooters_, &boss_.GetBoss() });
 	playerYaw_ = cameraTuning_.yawDegrees * kDegToRad;
 	cameraController_.Initialize(cameraTuning_, kPlayerStartPosition, kArenaHalfSize);
@@ -617,8 +637,11 @@ void ArenaScene::Initialize()
 		UpdateFollowCamera(0.0f);
 	}
 
+	LoadPump::Tick();
 	hud_.Initialize(GetSceneManager());
+	LoadPump::Tick();
 	menu_.Initialize(GetSceneManager());
+	LoadPump::Tick();
 	combatAudio_.Initialize({ &combat_, &dodge_, &soldiers_, &rushers_, &boss_, &companion_, &shooters_ }, true);
 
 	// 攻撃エディタの編集対象をつなぐ（どれもこのシーンが持っているもの）
@@ -627,6 +650,7 @@ void ArenaScene::Initialize()
 #ifdef USE_IMGUI
 	KCE::DebugUIManager::GetInstance()->RegisterGameSection(this, "アリーナ", [this]() { this->DrawDebugImGui(); });
 #endif
+	LoadPump::End();
 }
 
 void ArenaScene::OnFinalize()
@@ -672,6 +696,14 @@ void ArenaScene::OnFinalize()
 	physics_ = nullptr;
 	player_ = nullptr;
 	camera_ = nullptr;
+
+	// 出ていく途中なら、絵を動かしながら片付ける
+	if (passage_.IsGone())
+	{
+		LoadPump::Begin(passage_);
+		LoadPump::ReleaseSceneObjects();
+		LoadPump::End();
+	}
 }
 
 void ArenaScene::CommonUpdate()

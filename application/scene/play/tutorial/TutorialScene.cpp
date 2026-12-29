@@ -27,6 +27,7 @@
 #include "scene/manager/SceneManager.h"
 #include "scene/play/PlaySettings.h"
 #include "ui/InputDevice.h"
+#include "ui/LoadPump.h"
 #include "time/TimeManager.h"
 
 #ifdef USE_IMGUI
@@ -356,6 +357,13 @@ constexpr bool kUseLegacyPanel = false;
 // ------------------------------------------------------------
 void TutorialScene::Initialize()
 {
+	// 絵を出しながら準備するので、入れ物は最初に作る
+	passage_.Initialize(sceneManager_);
+	if (passage_.IsArriving())
+	{
+		LoadPump::Begin(passage_);
+	}
+
 	// 調整値と手順を読む（無ければ既定値のまま）
 	tuning_.Load(kTuningPath);
 	director_.SetDefaultSteps();
@@ -379,9 +387,10 @@ void TutorialScene::Initialize()
 		floor->SetScale({ half, kFloorThickness * 0.5f, half });
 		floor->SetColor(kFloorColor);
 	}
+	LoadPump::Tick();
 	room_.Initialize(sceneManager_->GetLightManager(), half);
+	LoadPump::Tick();
 	rift_.Initialize(sceneManager_->GetObject3dCommon(), sceneManager_->GetLightManager(), PlaySettings::forestField ? RiftView::Forest : RiftView::Ruins);
-	passage_.Initialize(sceneManager_);
 
 	// プレイヤー。光る輪が少し先に見える所から始める
 	const Vector3 startPosition = { 0.0f, kPlayerScale.y, -kPlayerStartBack };
@@ -422,6 +431,7 @@ void TutorialScene::Initialize()
 	LoadHitFeedbackProfile(kParryEarlyHitPath, parryEarlyProfile_);
 	PreloadHitEffects(parryProfile_);
 	PreloadHitEffects(parryEarlyProfile_);
+	LoadPump::Tick();
 	success_.Initialize(manager, &playerModel_);
 
 	// コンボ・回避・パリィ。調整値はアリーナと同じ JSON
@@ -443,6 +453,7 @@ void TutorialScene::Initialize()
 	parry_.Reset();
 
 	// 敵。枠は先に作って使い回す。元の値は、的にして戻すときのために覚える
+	LoadPump::Tick();
 	soldiers_.Initialize(manager, &hitPlayer_, half - kPlayerRadius);
 	rushers_.Initialize(manager, &hitPlayer_, half - kPlayerRadius);
 	separation_.Initialize();
@@ -466,7 +477,9 @@ void TutorialScene::Initialize()
 	// 入力の表示は、つながっているのがパッドならパッドから始める
 	usingGamepad_ = KCE::Input::GetInstance()->IsConnected(KCE::GameInput::GetInstance()->GetGamepadIndex());
 
+	LoadPump::Tick();
 	hud_.Initialize(GetSceneManager());
+	LoadPump::Tick();
 	menu_.Initialize(GetSceneManager());
 
 	// お供・スキル・練習用のボス。どれも本編と同じ部品と JSON
@@ -481,8 +494,10 @@ void TutorialScene::Initialize()
 	// 左右を入れ替えさせない。移る途中で、自機や敵の前を横切ってしまう
 	companionTuning_.combatSideSwitchMeters = kCompanionNeverSwitch;
 	companionBoltSec_ = companionTuning_.boltIntervalSec;
+	LoadPump::Tick();
 	companion_.Initialize(manager, &companionTuning_, half - kCompanionWallMargin);
 	companion_.Reset(startPosition);
+	LoadPump::Tick();
 	boss_.Initialize(manager, &hitPlayer_, camera_, player_, half - kPlayerRadius);
 	for (size_t i = 0; bossAttack_ < 0 && i < boss_.GetAttackTable().GetCount(); ++i)
 	{
@@ -492,7 +507,9 @@ void TutorialScene::Initialize()
 			bossAttack_ = static_cast<int>(i);
 		}
 	}
+	LoadPump::Tick();
 	union_.Initialize(manager, player_->GetObject3dCommon(), sceneManager_->GetLightManager(), &boss_.GetTuning());
+	LoadPump::Tick();
 	attackFx_.Initialize(player_->GetObject3dCommon(), camera_, { &soldiers_, &rushers_, nullptr, &boss_.GetBoss() });
 
 	// 練習の部屋なので、曲は流さず環境音だけ
@@ -501,6 +518,7 @@ void TutorialScene::Initialize()
 #ifdef USE_IMGUI
 	KCE::DebugUIManager::GetInstance()->RegisterGameSection(this, "チュートリアル", [this]() { this->DrawDebugImGui(); });
 #endif
+	LoadPump::End();
 }
 
 void TutorialScene::OnFinalize()
@@ -539,6 +557,14 @@ void TutorialScene::OnFinalize()
 	playerModel_.Finalize();
 	player_ = nullptr;
 	camera_ = nullptr;
+
+	// 出ていく途中なら、絵を動かしながら片付ける
+	if (passage_.IsGone())
+	{
+		LoadPump::Begin(passage_);
+		LoadPump::ReleaseSceneObjects();
+		LoadPump::End();
+	}
 }
 
 // ------------------------------------------------------------

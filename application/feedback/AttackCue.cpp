@@ -8,6 +8,7 @@
 #include "engine/base/PathManager.h"
 #include "graphics/3d/Object3d.h"
 #include "manager/graphics/ModelManager.h"
+#include "ui/LoadPump.h"
 
 namespace
 {
@@ -119,6 +120,7 @@ void AttackCue::Initialize(KCE::Object3dCommon* common)
 		{
 			auto object = std::make_unique<KCE::Object3d>();
 			object->Initialize(common);
+			LoadPump::Tick();
 			object->SetModel(std::string(kShapeModels[i]));
 			object->SetEnableLighting(false);
 			object->SetRenderQueue(KCE::RenderQueue::Transparent);

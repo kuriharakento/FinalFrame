@@ -1,6 +1,7 @@
 #include "BossEncounter.h"
 #include "feedback/EffectLayers.h"
 #include "EnemyModel.h"
+#include "ui/LoadPump.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -181,6 +182,7 @@ void BossEncounter::Initialize(KCE::GameObjectManager* manager, HitFeedbackPlaye
 	{
 		Debris& d = debris_[i];
 		d.object = manager->CreateGameObject("BossDebris_" + std::to_string(i));
+		LoadPump::Tick();
 		if (d.object)
 		{
 			d.object->SetClock(GameClockNames::kEnemy);
