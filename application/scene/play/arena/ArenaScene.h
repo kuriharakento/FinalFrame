@@ -12,6 +12,7 @@
 #include "WaveTelegraph.h"
 #include "ui/RiftPassage.h"
 #include "ArenaTuning.h"
+#include "ClearShow.h"
 #include "StageField.h"
 #include "WorldCorruption.h"
 #include "audio/CombatAudio.h"
@@ -467,10 +468,12 @@ private:
 	void StartEnding();
 	/** @brief 画が切り替わったフレームで、自機とお供をカメラへ向けて、破片を並べる */
 	void PoseEnding();
+	// 時刻からカメラ・光・向きを決める段取り
+	ClearShow clearShow_;
 	// 切り替わりを待っているか。演出のカメラの向き（ラジアン）
 	bool endingPosePending_ = false;
 	float endingYaw_ = 0.0f;
-	/** @brief クリアの演出を進める。破片の吸い込み・お供の光・世界の直り具合を、経過秒から決める */
+	/** @brief クリアの演出を進める。破片の吸い込み・お供の光・世界の直り具合・カメラを、経過秒から決める */
 	void UpdateEnding(float dt);
 
 	// ボスを倒した。ここから結果画面まで HUD を出さない

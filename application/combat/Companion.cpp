@@ -80,12 +80,14 @@ constexpr float kEndingFront = 0.35f;
 constexpr float kEndingHeight = 1.5f;
 constexpr float kEndingRise = 0.45f;
 // 溜めた力で光る強さ（色の倍率に足す分）と、ふくらむ割合
-constexpr float kEndingGlowGain = 2.2f;
+constexpr float kEndingGlowGain = 1.3f;
 constexpr float kEndingGlowSwell = 0.35f;
 // 放つ光の筋の本数と、体の中心からの始まりと長さ（m）
 constexpr int kEndingRayCount = 20;
 constexpr float kEndingRayStart = 0.55f;
 constexpr float kEndingRayLength = 0.9f;
+// クリアで溜める光の色（金はパリィの色なので使わない）
+constexpr Vector4 kEndingRayColor = { 1.2f, 2.8f, 2.4f, 1.0f };
 // 向きがほぼ無いとみなす長さ
 constexpr float kDirectionEpsilon = 1e-4f;
 // 位置の更新を止める dt の下限
@@ -1192,7 +1194,7 @@ void Companion::DrawLines() const
 		const float angle = haloAngle_ + kTwoPi * static_cast<float>(i) / static_cast<float>(kEndingRayCount);
 		const float flicker = 0.5f + 0.5f * std::sin(angle * 5.0f + bobPhase_ * 3.0f); // 筋ごとに長さを変える（見た目だけの係数）
 		const Vector3 dir = right * std::cos(angle) + Vector3{ 0.0f, std::sin(angle), 0.0f };
-		lines->DrawLine(position_ + dir * kEndingRayStart, position_ + dir * (kEndingRayStart + kEndingRayLength * endingGlow_ * flicker), Scaled(kMoteColor, endingGlow_));
+		lines->DrawLine(position_ + dir * kEndingRayStart, position_ + dir * (kEndingRayStart + kEndingRayLength * endingGlow_ * flicker), Scaled(kEndingRayColor, (std::min)(endingGlow_, 1.0f)));
 	}
 	// 呼べる間の輝き
 	for (int i = 0; chargeGlow_ > kDirectionEpsilon && i < kChargeRayCount; ++i)

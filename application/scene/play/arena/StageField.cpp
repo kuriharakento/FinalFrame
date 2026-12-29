@@ -193,21 +193,28 @@ constexpr float kAwakenGroundDistance = 26.0f;
 constexpr int kAwakenRingCount = 10;
 constexpr float kAwakenRingGap = 0.14f;
 constexpr float kAwakenRingHeight = 0.06f;
-constexpr float kAwakenRingFadeRadius = 45.0f;
+constexpr float kAwakenRingFadeRadius = 70.0f;
 constexpr float kAwakenRingGain = 3.0f;
 // 波の先頭に立つ光の幕。色、高さ（m）、1区切りに立てる本数、外へ倒す量（m）
-constexpr Vector3 kAwakenWallColor = { 3.6f, 2.7f, 1.1f };
+constexpr Vector3 kAwakenWallColor = { 1.1f, 3.4f, 2.6f };
 constexpr float kAwakenWallHeight = 1.1f;
 constexpr int kAwakenWallSteps = 5;
 constexpr float kAwakenWallLean = 0.5f;
+// 切り分けた床と地面（モデルの大きさ基準）。床は内側からの輪の中ほどの半径と扇の中ほどの角度、地面は区画の数と半径
+constexpr float kFloorSplitRadius[] = { 3.0f, 9.0f, 15.0f, 21.5f, 29.0f };
+constexpr float kFloorSplitAngle = -0.37f;
+constexpr int kGroundSplit = 12;
+constexpr float kGroundSplitRadius = 45.0f;
 // 立ち直る柱が、欠けた柱と入れ替わるときの伸び具合
 constexpr float kPillarSwapAmount = 0.35f;
 // 草花。足元を空ける半径、散らす半径、足元に寄せる強さ（1 で均等）、大きさ
 constexpr float kFlowerInnerRadius = 1.0f;
-constexpr float kFlowerOuterRadius = 26.0f;
+constexpr float kFlowerOuterRadius = 31.0f;
 constexpr float kFlowerSpread = 1.25f;
 constexpr float kFlowerMinScale = 0.9f;
 constexpr float kFlowerMaxScale = 1.6f;
+// 遠い花を大きくする割合（散らす端で 1 + この値 倍）
+constexpr float kFlowerFarGrow = 1.8f;
 // 咲くときに一度ふくらむ量
 constexpr float kBloomOvershoot = 0.35f;
 // 花びら。大きさ、舞う半径、回る速さ、昇る速さ、上限の高さ、カメラの前で消す距離
@@ -1380,6 +1387,7 @@ void StageField::PrepareAwakening()
 	};
 
 	const size_t builtCount = pieces_.size();
+	PrepareSplitFloor(builtCount);
 	if (tuning_.blossomEnabled && load(kBlossomModel))
 	{
 		for (size_t i = 0; i < builtCount; ++i)
@@ -1435,8 +1443,76 @@ void StageField::PrepareAwakening()
 	petalEnd_ = pieces_.size();
 }
 
+void StageField::PrepareSplitFloor(size_t builtCount)
+{
+	// 切り分けたモデルは tools/make_awaken_floor.py。区切りの数と半径はそちらに合わせる
+	const std::string folder = std::string("awaken/") + tuning_.modelFolder + "_";
+	KCE::ModelManager* models = KCE::ModelManager::GetInstance();
+	for (size_t i = 0; i < builtCount; ++i)
+	{
+		const KCE::GameObject* whole = pieces_[i].object;
+		if (!whole || !whole->GetObject3d() || (pieces_[i].paint != Paint::Tile && pieces_[i].paint != Paint::Ground))
+		{
+			continue;
+		}
+		const std::string model = whole->GetObject3d()->GetModelName();
+		const size_t slash = model.find_last_of('/');
+		if (slash == std::string::npos)
+		{
+			continue;
+		}
+		const bool ground = pieces_[i].paint == Paint::Ground;
+		const int count = ground ? kGroundSplit : static_cast<int>(std::size(kFloorSplitRadius));
+		const Vector3 scale = whole->GetScale();
+		const float yaw = whole->GetRotation().y;
+		const Paint paint = pieces_[i].paint;
+		const size_t before = splitFloor_.size();
+		for (int k = 0; k < count; ++k)
+		{
+			const std::string name = folder + model.substr(slash + 1) + "_" + std::to_string(k);
+			models->LoadModel(name, kModelExtension);
+			if (!models->FindModel(name))
+			{
+				break;
+			}
+			KCE::GameObject* object = MakePiece("Stage_Split", name, whole->GetPosition(), scale, yaw, paint, false, pieces_[i].shade);
+			if (!object)
+			{
+				break;
+			}
+			object->SetVisible(false);
+			// 読み込みで X が反転するので、元の座標の角度を裏返して置く
+			const float angle = ground ? -kPi + kTwoPi * (static_cast<float>(k) + 0.5f) / static_cast<float>(kGroundSplit) : kFloorSplitAngle;
+			const float radius = ground ? kGroundSplitRadius : kFloorSplitRadius[k];
+			const float x = -std::cos(angle) * radius * scale.x;
+			const float z = std::sin(angle) * radius * scale.z;
+			pieces_.back().anchor = { x * std::cos(yaw) + z * std::sin(yaw), 0.0f, -x * std::sin(yaw) + z * std::cos(yaw) };
+			pieces_.back().anchored = true;
+			splitFloor_.push_back(pieces_.size() - 1);
+		}
+		if (splitFloor_.size() - before == static_cast<size_t>(count))
+		{
+			wholeFloor_.push_back(i);
+		}
+		else
+		{
+			// 全部そろわないなら、切り分けは使わない
+			splitFloor_.resize(before);
+		}
+	}
+}
+
 void StageField::StartAwakening(const Vector3& center)
 {
+	// 見た目が同じ切り分けた床に入れ替える
+	for (size_t index : wholeFloor_)
+	{
+		pieces_[index].object->SetVisible(false);
+	}
+	for (size_t index : splitFloor_)
+	{
+		pieces_[index].object->SetVisible(true);
+	}
 	awakenSec_ = 0.0f;
 	restore_ = 0.0f;
 	awakenLight_ = 0.0f;
@@ -1458,6 +1534,13 @@ void StageField::StartAwakening(const Vector3& center)
 			object->SetPosition({ position.x, inside ? 0.0f : kRiserHiddenY, position.z });
 		}
 		bloom.distance = (object->GetPosition() - awakenCenter_).Length();
+		if (pieces_[bloom.piece].paint == Paint::Flower)
+		{
+			// 全景で花が点にならないように、遠いほど大きい株にする
+			const float grow = 1.0f + kFlowerFarGrow * (std::min)(1.0f, bloom.distance / kFlowerOuterRadius);
+			object->SetScale(bloom.scale * grow);
+			bloom.scale = bloom.scale * grow;
+		}
 	}
 }
 
@@ -1525,9 +1608,13 @@ void StageField::UpdateAwakening(float dt)
 				continue;
 			}
 			float distance = piece.paint == Paint::Tile ? kAwakenTileDistance : kAwakenGroundDistance;
-			if (standing)
+			if (piece.anchored)
 			{
-				distance = (piece.object->GetPosition() - awakenCenter_).Length();
+				distance = (piece.anchor - awakenCenter_).Length();
+			}
+			else if (standing || piece.paint == Paint::Island || piece.paint == Paint::Landmark)
+			{
+				distance = (Vector3{ piece.object->GetPosition().x, 0.0f, piece.object->GetPosition().z } - awakenCenter_).Length();
 			}
 			const float amount = awakenPainted_ ? 1.0f : (mote ? awakenLight_ : AwakenAmount(distance));
 			piece.object->SetColor(ToColor(LerpV(ColorOf(piece), AwakenColorOf(piece), amount)));

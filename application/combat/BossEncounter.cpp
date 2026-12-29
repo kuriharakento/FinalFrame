@@ -117,7 +117,7 @@ constexpr float kAbsorbTail = 0.16f;
 constexpr float kAbsorbTailOffsets[] = { -0.015f, 0.0f, 0.015f };
 // 着くころの大きさの割合と、光に変わった色
 constexpr float kAbsorbEndSize = 0.25f;
-constexpr Vector4 kAbsorbColor = { 4.0f, 2.5f, 0.6f, 1.0f };
+constexpr Vector4 kAbsorbColor = { 1.2f, 3.8f, 2.8f, 1.0f };
 
 // HUD。画面に対する割合とピクセル
 constexpr float kHudBarWidthRatio = 0.5f;
