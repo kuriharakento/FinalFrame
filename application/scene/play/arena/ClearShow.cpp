@@ -33,6 +33,8 @@ constexpr float kNearStartFov = 0.82f;
 constexpr float kNearPushFov = 0.74f;
 constexpr float kInhaleFov = 0.70f;
 constexpr float kNearTargetHeight = 1.35f;
+// 放つ時はお供が浮いて膨らむ。頭が切れないように、見る点を上げる量（m）
+constexpr float kReleaseTargetLift = 0.3f;
 // 寄りで見る点を、自機からお供の側へ寄せる量（m。カメラの右がマイナス）
 constexpr float kNearTargetSide = -0.35f;
 // 全景。ステージの中心からの後ろと高さ、見る点の奥行きと高さ（m）
@@ -83,6 +85,9 @@ constexpr int kBurstRingCount = 3;
 constexpr float kBurstRingGapSec = 0.14f;
 constexpr float kBurstRingSpeed = 16.0f;
 constexpr float kBurstRingSec = 0.9f;
+// 線は半透明にできないので、色を落としきると黒い線になる。明るさはここで止めて、残りがわずかになったら描かない
+constexpr float kLineMinLight = 0.45f;
+constexpr float kLineEndLeft = 0.08f;
 
 float Smooth(float t)
 {
@@ -182,6 +187,8 @@ void ClearShow::ApplyCamera(float sec, KCE::Camera& camera) const
 		return Pose{ player_ + right_ * offset.x + Vector3{ 0.0f, offset.y, 0.0f } - forward_ * offset.z,
 			player_ + right_ * kNearTargetSide + Vector3{ 0.0f, kNearTargetHeight, 0.0f }, fov };
 	};
+	Pose release = closeUp(kNearPush, kInhaleFov);
+	release.target.y += kReleaseTargetLift;
 	const auto wide = [this](float back, float height)
 	{
 		return Pose{ Vector3{ 0.0f, height, 0.0f } - forward_ * back,
@@ -202,13 +209,13 @@ void ClearShow::ApplyCamera(float sec, KCE::Camera& camera) const
 	else if (sec < kPullStartSec)
 	{
 		// 放った直後の一拍は寄ったまま。合図と、押される体を見せる
-		pose = blend(closeUp(kNearPush, kNearPushFov), closeUp(kNearPush, kInhaleFov), Smooth(Range(sec, kPushEndSec, kReleaseSec)));
+		pose = blend(closeUp(kNearPush, kNearPushFov), release, Smooth(Range(sec, kPushEndSec, kReleaseSec)));
 	}
 	else if (sec < kPullEndSec)
 	{
 		// 出だしで勢いよく離れて、ふわっと止まる
 		const float rest = 1.0f - Range(sec, kPullStartSec, kPullEndSec);
-		pose = blend(closeUp(kNearPush, kInhaleFov), wide(kWideBack, kWideHeight), 1.0f - rest * rest * rest);
+		pose = blend(release, wide(kWideBack, kWideHeight), 1.0f - rest * rest * rest);
 	}
 	else if (sec < kHoldEndSec)
 	{
@@ -273,29 +280,31 @@ void ClearShow::DrawLines(float sec, const Vector3& companionPosition) const
 	}
 	const float after = sec - kReleaseSec;
 	// 放った光の柱。遠くからも、どこで放ったかが分かる
-	if (after < kPillarSec)
+	const float left = 1.0f - Smooth(after / kPillarSec);
+	if (left > kLineEndLeft)
 	{
-		const float fade = 1.0f - Smooth(after / kPillarSec);
 		const float height = kPillarHeight * Smooth(after / 0.25f);
-		for (int i = 0; i < kPillarLines; ++i)
+		const float light = kLineMinLight + (1.0f - kLineMinLight) * left;
+		const int count = static_cast<int>(std::ceil(static_cast<float>(kPillarLines) * left));
+		for (int i = 0; i < count; ++i)
 		{
 			const float a = kTwoPi * static_cast<float>(i) / static_cast<float>(kPillarLines) + after * 2.0f;
-			const float r = kPillarRadius * (i % 3 == 0 ? 1.8f : 1.0f) * fade;
+			const float r = kPillarRadius * (i % 3 == 0 ? 1.8f : 1.0f) * left;
 			const Vector3 base = companionPosition + Vector3{ std::cos(a) * r, 0.0f, std::sin(a) * r };
 			lines->DrawLine(base, base + up * (height * (0.55f + 0.45f * std::fmod(static_cast<float>(i) * 0.6180339f, 1.0f))),
-				Color(i % 2 == 0 ? kWhiteColor : kLightColor, fade));
+				Color(i % 2 == 0 ? kWhiteColor : kLightColor, light));
 		}
 	}
 	for (int i = 0; i < kBurstRingCount; ++i)
 	{
 		const float t = after - kBurstRingGapSec * static_cast<float>(i);
-		if (t <= 0.0f || t >= kBurstRingSec)
+		if (t <= 0.0f || t >= kBurstRingSec * (1.0f - kLineEndLeft))
 		{
 			continue;
 		}
 		const float fade = 1.0f - t / kBurstRingSec;
 		const float radius = kBurstRingSpeed * t;
-		const Vector4 color = Color(i == 0 ? kWhiteColor : kLightColor, fade);
+		const Vector4 color = Color(i == 0 ? kWhiteColor : kLightColor, (std::max)(fade, kLineMinLight));
 		Circle(companionPosition, axisX, axisZ, radius, color);
 		Circle(companionPosition, right_, up, radius * 0.5f, color);
 	}
