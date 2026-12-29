@@ -16,6 +16,7 @@
 #include "ui/HudGlyphs.h"
 #include "ui/HudParts.h"
 #include "ui/UiTheme.h"
+#include "ui/LoadPump.h"
 
 #include <algorithm>
 #include <cmath>
@@ -204,16 +205,24 @@ float Ease(float time, float delay)
 
 void TitleScene::Initialize()
 {
+	// 絵を出しながら準備するので、入れ物は最初に作る
+	passage_.Initialize(sceneManager_);
+	if (passage_.IsArriving())
+	{
+		LoadPump::Begin(passage_);
+	}
+
 	canvas_.Initialize(GetSceneManager());
 	canvas_.EnableShapes();
-	passage_.Initialize(GetSceneManager());
 	cursor_ = PlaySettings::titleCursor;
 	time_ = 0.0f;
 	decided_ = -1.0f;
 	selected_ = 0.0f;
 	credits_ = false;
 	settings_.Close();
+	LoadPump::Tick();
 	BuildBackdrop();
+	LoadPump::End();
 }
 
 void TitleScene::OnFinalize()
@@ -224,6 +233,14 @@ void TitleScene::OnFinalize()
 	companion_.Finalize();
 	hero_ = nullptr;
 	camera_ = nullptr;
+
+	// 出ていく途中なら、絵を動かしながら片付ける
+	if (passage_.IsGone())
+	{
+		LoadPump::Begin(passage_);
+		LoadPump::ReleaseSceneObjects();
+		LoadPump::End();
+	}
 }
 
 void TitleScene::BuildBackdrop()

@@ -1,6 +1,7 @@
 #include "Boss.h"
 #include "EnemyModel.h"
 #include "MotionTempo.h"
+#include "ui/LoadPump.h"
 
 #include <algorithm>
 #include <cmath>
@@ -488,6 +489,7 @@ void Boss::Create(KCE::GameObjectManager* manager, const BossTuning* tuning, con
 	for (size_t i = 0; i < parts_.size(); ++i)
 	{
 		parts_[i].object = manager->CreateChild(object_, "BossPart_" + std::to_string(i));
+		LoadPump::Tick();
 		if (parts_[i].object)
 		{
 			ApplyEnemyModel(*parts_[i].object, kFragmentModels[i % std::size(kFragmentModels)]);
@@ -502,6 +504,7 @@ void Boss::Create(KCE::GameObjectManager* manager, const BossTuning* tuning, con
 	{
 		Wave& w = waves_[i];
 		w.object = manager->CreateGameObject("BossWave_" + std::to_string(i));
+		LoadPump::Tick();
 		if (w.object)
 		{
 			w.object->SetClock(GameClockNames::kEnemy);

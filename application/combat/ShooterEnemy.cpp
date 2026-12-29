@@ -16,6 +16,7 @@
 #include "gameobject/manager/GameObjectManager.h"
 #include "graphics/3d/IRenderable3d.h"
 #include "manager/graphics/LineManager.h"
+#include "ui/LoadPump.h"
 
 namespace
 {
@@ -109,6 +110,7 @@ void ShooterEnemy::Create(KCE::GameObjectManager* manager, size_t index)
 	strafeSign_ = index % 2 == 0 ? 1.0f : -1.0f;
 	object_ = manager->CreateGameObject("ShooterEnemy_" + std::to_string(index));
 	bolt_ = manager->CreateGameObject("ShooterBolt_" + std::to_string(index));
+	LoadPump::Tick();
 	if (!object_ || !bolt_)
 	{
 		object_ = nullptr;

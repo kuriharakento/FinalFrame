@@ -281,6 +281,9 @@
     <ClCompile Include="ui\HudCanvas.cpp">
       <Filter>ui</Filter>
     </ClCompile>
+    <ClCompile Include="ui\LoadPump.cpp">
+      <Filter>ui</Filter>
+    </ClCompile>
     <ClCompile Include="ui\RiftPassage.cpp">
       <Filter>ui</Filter>
     </ClCompile>
@@ -570,6 +573,9 @@
       <Filter>ui</Filter>
     </ClInclude>
     <ClInclude Include="ui\HudCanvas.h">
+      <Filter>ui</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\LoadPump.h">
       <Filter>ui</Filter>
     </ClInclude>
     <ClInclude Include="ui\RiftPassage.h">

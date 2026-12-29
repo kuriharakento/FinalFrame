@@ -9,6 +9,7 @@
 #include "graphics/3d/Object3d.h"
 #include "manager/graphics/LineManager.h"
 #include "manager/graphics/ModelManager.h"
+#include "ui/LoadPump.h"
 
 namespace
 {
@@ -98,6 +99,7 @@ void WaveTelegraph::Initialize(KCE::Object3dCommon* common, KCE::SceneManager* s
 			}
 			mark.layers[i] = std::make_unique<KCE::Object3d>();
 			mark.layers[i]->Initialize(common);
+			LoadPump::Tick();
 			mark.layers[i]->SetModel(std::string(kModels[i]));
 			mark.layers[i]->SetEnableLighting(false);
 			mark.layers[i]->SetRenderQueue(KCE::RenderQueue::Transparent);

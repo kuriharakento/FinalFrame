@@ -1,6 +1,7 @@
 #include "RushEnemy.h"
 #include "combat/EnemyMotion.h"
 #include "EnemyModel.h"
+#include "ui/LoadPump.h"
 
 #include <algorithm>
 #include <cmath>
@@ -98,6 +99,7 @@ Vector4 RushEnemy::GetBaseColor()
 void RushEnemy::Create(KCE::GameObjectManager* manager, size_t index)
 {
 	object_ = manager->CreateGameObject("RushEnemy_" + std::to_string(index));
+	LoadPump::Tick();
 	if (!object_)
 	{
 		return;
