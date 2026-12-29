@@ -105,6 +105,10 @@ constexpr Vector3 kHiddenPosition = { 0.0f, -100.0f, 0.0f };
 // カメラの目の前の破片は縮めて、画面をふさがせない（m）
 constexpr float kShardNearIn = 2.5f;
 constexpr float kShardNearOut = 7.0f;
+// 自機の周りで破片を消す半径（m）。ここから 1m で元の大きさ
+constexpr float kShardClear = 0.7f;
+// 反撃の後、空けたままにしてから戻す秒
+constexpr float kGuardOutSec = 1.0f;
 // 暗転と全身の金の線を使う重さ（ボスが 1、ザコが 0）
 constexpr float kGrandHeavy = 0.6f;
 // ザコでも減らしすぎない結晶の割合と、敵の体に残す跡の濃さ
@@ -168,6 +172,7 @@ SuccessFeedbackTuning::SuccessFeedbackTuning()
 	Register("parrySmallRadius", &parrySmallRadius);
 	Register("circleRadius", &circleRadius);
 	Register("circleSec", &circleSec);
+	Register("smallCircleReach", &smallCircleReach);
 	Register("crystals", &crystals);
 	Register("outlineSec", &outlineSec);
 	Register("bodyMark", &bodyMark);
@@ -325,6 +330,8 @@ void SuccessFeedback::Reset()
 	hasCompanion_ = false;
 	afterimage_ = -1.0f;
 	shot_ = Shot::None;
+	guard_ = 0.0f;
+	EffectLayers::GetInstance().SetClear({}, 0.0f);
 }
 
 void SuccessFeedback::SetDuck(bool duck)
@@ -572,8 +579,8 @@ void SuccessFeedback::Update(float realDt, const Vector3& playerFeet, float slow
 			SpawnShards(center, kAfterimageSpread, away, tuning_.afterimageShards, kAfterimageColor, kAfterimageAccent);
 		}
 	}
-	UpdateShards(realDt);
 	UpdateLook(realDt, playerFeet, slow01, counterActive);
+	UpdateShards(realDt);
 }
 
 void SuccessFeedback::MarkBody(const KCE::GameObject* object, const Vector3& position, float radius)
@@ -742,7 +749,8 @@ void SuccessFeedback::UpdateParry(bool counterActive, SuccessLook::Look& look)
 	parry.age = age;
 	parry.lead = night;
 	parry.size = size;
-	parry.reach = tuning_.circleRadius * size;
+	// ザコの床の魔法陣は、自機の足元に収める。画面いっぱいはボス相手だけ
+	parry.reach = parryGrand_ ? tuning_.circleRadius * size : tuning_.smallCircleReach;
 	parry.sec = tuning_.circleSec * (kSmallCircleSec + (1.0f - kSmallCircleSec) * size);
 	parry.seed = parrySeed_;
 	parry.outline = parryPerfect_ && parryGrand_ ? 1.0f - Smooth(age / (std::max)(tuning_.outlineSec * size, kMinDuration)) : 0.0f;
@@ -798,6 +806,12 @@ void SuccessFeedback::UpdateLook(float realDt, const Vector3& playerFeet, float 
 		look.edgeChroma = tuning_.edgeChroma * (1.0f - Smooth(sinceSuccess_ / (std::max)(tuning_.edgeChromaSec, kMinDuration)));
 	}
 	ParryCrystals::GetInstance().Update(realDt, playerFeet, target_.position, target_.object ? target_.radius : 0.0f);
+	// 回避してから反撃が終わるまでは、自機の周りを空ける。世界が戻った後も、敵の攻撃の名残が消えるまで引き延ばす
+	const float wanted = cutAge_ >= 0.0f ? 1.0f : std::clamp(cyber_, 0.0f, 1.0f);
+	guard_ = (std::max)(wanted, guard_ - realDt / kGuardOutSec);
+	guardFeet_ = playerFeet;
+	EffectLayers::GetInstance().SetClear(playerFeet, guard_);
+	look.guard = guard_;
 	SuccessLook::GetInstance().SetLook(look);
 }
 
@@ -861,7 +875,9 @@ void SuccessFeedback::UpdateShards(float realDt)
 		s.object->SetPosition(position);
 		s.object->SetRotation(s.rotation);
 		const float nearness = Smooth(((position - eye_).Length() - kShardNearIn) / (kShardNearOut - kShardNearIn));
-		s.object->SetScale(s.scale * ((1.0f - t * t) * nearness));
+		const float aside = std::sqrt((position.x - guardFeet_.x) * (position.x - guardFeet_.x) + (position.z - guardFeet_.z) * (position.z - guardFeet_.z));
+		const float room = 1.0f - guard_ * (1.0f - Smooth(aside - kShardClear));
+		s.object->SetScale(s.scale * ((1.0f - t * t) * nearness * room));
 	}
 }
 

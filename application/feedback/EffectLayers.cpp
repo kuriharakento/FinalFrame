@@ -104,6 +104,9 @@ constexpr int kDeathMotes = 30;
 
 // --- 重なりの決まり ---
 // 強い演出の下になった時の濃さ。まわりを埋める層は大きく引く
+// 回避の後に自機の周りを空ける半径（m）と、そこに残す濃さ
+constexpr float kClearRadius = 1.8f;
+constexpr float kClearWeak = 0.2f;
 constexpr float kWeakFiller = 0.22f;
 constexpr float kWeakCore = 0.45f;
 // 範囲の外へ、ここまでの割合で元の濃さに戻す
@@ -201,6 +204,7 @@ void EffectLayers::Clear()
 	hasArc_ = false;
 	focuses_ = {};
 	counterHit_ = 0.0f;
+	clearAmount_ = 0.0f;
 }
 
 void EffectLayers::Hold(const Vector3& center, float radius, Tier tier, float sec)
@@ -237,6 +241,14 @@ float EffectLayers::GetStrength(const Vector3& position, Tier tier, bool filler)
 		strength = (std::min)(strength, Lerp(1.0f, filler ? kWeakFiller : kWeakCore, inside));
 	}
 	return strength;
+}
+
+float EffectLayers::GetClear(const Vector3& position) const
+{
+	const float x = position.x - clearFeet_.x;
+	const float z = position.z - clearFeet_.z;
+	const float outside = std::clamp((std::sqrt(x * x + z * z) - kClearRadius) / kClearRadius, 0.0f, 1.0f);
+	return 1.0f - (1.0f - kClearWeak) * clearAmount_ * (1.0f - outside);
 }
 
 float EffectLayers::GetItemStrength(const Item& item) const
@@ -1117,7 +1129,9 @@ void EffectLayersPass::BuildVertices(const EffectLayers& layers, const KCE::Matr
 				continue;
 			}
 			const float quit = item.quit < 0.0f ? 1.0f : 1.0f - (std::min)(item.quit / kGroundQuitSec, 1.0f);
-			fade_ = layers.GetItemStrength(item) * quit;
+			// 剣の光と斬り口は残す。自機を隠すのは、煙・破片・粒・輪
+			const bool hides = item.kind == Kind::Smoke || item.kind == Kind::Shard || item.kind == Kind::Mote || item.kind == Kind::Shock || item.kind == Kind::Flash || item.kind == Kind::Ground;
+			fade_ = layers.GetItemStrength(item) * quit * (hides ? layers.GetClear(item.position) : 1.0f);
 			const float progress = item.age / item.life;
 			// 最初に一気に広がって、あとはゆっくり
 			const float eased = 1.0f - (1.0f - progress) * (1.0f - progress) * (1.0f - progress);

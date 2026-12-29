@@ -4,6 +4,7 @@ cbuffer CrystalConstants : register(b0)
     row_major float4x4 gViewProjection;
     float3 gCamera;
     float gAge; // 飛び始めてからの秒
+    float2 gInvSize;
 };
 
 struct CrystalPixel
