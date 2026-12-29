@@ -197,6 +197,11 @@ public:
 	/** @brief 倒れたときなどに戻す、基本色 */
 	static KCE::Vector4 GetBaseColor();
 
+	/**
+	 * @brief 自機が隠れないように、中心から radius より近ければ step だけ外へずらす。殴った瞬間の明るい色も戻す。
+	 */
+	void GiveRoom(const KCE::Vector3& center, float radius, float step);
+
 private:
 	void EnterState(State next);
 	/** @brief 状態を進める */

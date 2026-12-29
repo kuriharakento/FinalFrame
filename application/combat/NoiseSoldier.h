@@ -224,7 +224,7 @@ public:
 		shieldHitAge_ = 0.0f;
 	}
 	/** @brief 盾か、砕けた盾の破片が見えるなら描く側へ渡す */
-	void SubmitShield() const;
+	void SubmitShield(const KCE::Vector3& playerFeet) const;
 	bool IsShielded() const { return shielded_; }
 
 	/** @brief 今の状態名（ImGui 用） */
@@ -232,6 +232,11 @@ public:
 
 	/** @brief 倒れたときの破片の色に使う、基本色 */
 	static KCE::Vector4 GetBaseColor();
+
+	/**
+	 * @brief 自機が隠れないように、中心から radius より近ければ step だけ外へずらす。殴った瞬間の明るい色も戻す。
+	 */
+	void GiveRoom(const KCE::Vector3& center, float radius, float step);
 
 private:
 	void EnterState(State next);
@@ -393,6 +398,8 @@ private:
 	HitFeedbackPlayer* feedback_ = nullptr;
 	float arenaLimit_ = 14.0f;
 	int shieldEvery_ = 0;
+	// 直近の更新で受けた自機の足元。盾の描画に使う
+	KCE::Vector3 playerFeet_{};
 	int spawnCount_ = 0;
 	// 破片の出方に変化を付けるための連番（乱数の代わり。毎回同じ並びで再現しやすい）
 	unsigned int debrisSeed_ = 0;
