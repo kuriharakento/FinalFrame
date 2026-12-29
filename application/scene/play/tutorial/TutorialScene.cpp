@@ -2901,6 +2901,7 @@ void TutorialScene::UpdateHud()
 		frame.guide = { true, onScreen.screenX, onScreen.screenY, "出口" };
 	}
 	frame.counter = { IsCounterActive(), GetCounterMultiplier(), GetCounterRemainingSec() };
+	frame.boss.quiet = frame.counter.active;
 	frame.keepCombo = boss_.GetBoss().IsCollapsed();
 	hud_.Update(frame);
 }

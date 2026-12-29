@@ -3975,5 +3975,6 @@ void ArenaScene::UpdateHud()
 	frame.skill = { true, skills_.GetGauge01(), skills_.CanDash(), skills_.CanFinal() };
 	frame.finalShow = { finalShow_.IsHudHidden(), finalShow_.GetTitleAlpha() };
 	frame.counter = { IsCounterActive(), GetCounterMultiplier(), GetCounterRemainingSec() };
+	frame.boss.quiet = frame.counter.active;
 	hud_.Update(frame);
 }

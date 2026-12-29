@@ -649,6 +649,7 @@ void SuccessFeedback::UpdateWorld(float realDt, float slow01, SuccessLook::Look&
 	cyberActive_ = cyberActive_ && counterReady_;
 	const float gate = gateAge_ / (std::max)(tuning_.gateSec * gateScale_, kMinDuration);
 	float zoomLeft = 1.0f;
+	cutGuard_ = 1.0f;
 	if (cutAge_ >= 0.0f)
 	{
 		cutAge_ += realDt;
@@ -680,6 +681,7 @@ void SuccessFeedback::UpdateWorld(float realDt, float slow01, SuccessLook::Look&
 			look.cutGlow = tuning_.cutGlow * (1.0f - 0.85f * Smooth(open * kCutGlowOut));
 			look.cutFlash = tuning_.cutFlash * (1.0f - Smooth(cutAge_ / (std::max)(tuning_.cutFlashSec * cutScale_, kMinDuration) * 2.0f - 1.0f));
 			look.cutReveal = tuning_.cutReveal * (1.0f - Smooth(open));
+			cutGuard_ = 1.0f - Smooth(open);
 			look.zoom = tuning_.cutZoom * std::exp(-cutAge_ * kCutZoomDecay);
 			zoomLeft = 1.0f - Smooth(open);
 		}
@@ -811,7 +813,8 @@ void SuccessFeedback::UpdateLook(float realDt, const Vector3& playerFeet, float 
 	guard_ = (std::max)(wanted, guard_ - realDt / kGuardOutSec);
 	guardFeet_ = playerFeet;
 	EffectLayers::GetInstance().SetClear(playerFeet, guard_);
-	look.guard = guard_;
+	// 体の色と縁は、世界が戻るのと一緒に普段へ。破片を引く時間（guard_）とは別
+	look.guard = cutAge_ >= 0.0f ? cutGuard_ : std::clamp(cyber_, 0.0f, 1.0f);
 	SuccessLook::GetInstance().SetLook(look);
 }
 
