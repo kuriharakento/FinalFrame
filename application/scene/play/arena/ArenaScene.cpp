@@ -1086,10 +1086,17 @@ void ArenaScene::UpdateFlow(float dt)
 		{
 			hud_.ShowCallout(reachedLabel_);
 		}
-		// 波の名前とは別の場所（台詞の所）に、その組で覚えることを出す
+		// その組で覚えることは上に大きく出す。波の名前が出る組は、重ならないように台詞の所へ
 		if (!event.wave->tip.empty())
 		{
-			telegraph_.Say(event.wave->tip.c_str());
+			if (event.firstOfWave)
+			{
+				telegraph_.Say(event.wave->tip.c_str());
+			}
+			else
+			{
+				hud_.ShowCallout(event.wave->tip.c_str());
+			}
 		}
 		if (event.firstOfWave && event.number > 1 && playerStatus_)
 		{
