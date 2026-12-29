@@ -60,7 +60,8 @@ cbuffer LookConstants : register(b0)
     float3 gParryFeet;      // 弾いた時の自機の足元
     float gParryBody;       // 敵の体に残る魔法陣の濃さ
     float gParryEarly;      // 1 なら早めのパリィ
-    float3 gPadding;
+    float gGuard;           // 回避の後に自機の形を浮かせる度合い
+    float2 gPadding;
     float4 gBodies[16];     // xyz: 敵の体の中心 w: 半径
 };
 
@@ -78,6 +79,14 @@ static const float kTwoPi = 6.2831853f;
 static const float kPlayerRadius = 0.95f;
 static const float kPlayerHeight = 2.5f;
 static const float kFloorSkip = 0.07f;
+// 回避の後に自機を浮かせる時の、体の半径（m）と縁の太さ（高さ 1080 のときのピクセル）と体の色
+static const float kSelfRadius = 0.75f;
+static const float kRimPixels = 5.0f;
+static const float3 kSelfTone = float3(0.20f, 0.62f, 0.85f);
+// 弾いた直後の敵: 引く速さ（1秒あたり）、体に許す明るさ、縁の太さ（高さ 1080 のときのピクセル）
+static const float kFoeFade = 4.0f;
+static const float kFoeBright = 0.42f;
+static const float kFoeRimPixels = 6.0f;
 // サイバー空間の色。黒に近い紺と白だけで作る
 static const float3 kCyberNavy = float3(0.0035f, 0.0075f, 0.022f);
 static const float3 kCyberWhite = float3(0.80f, 0.92f, 1.10f);
@@ -263,6 +272,25 @@ float BodyMask(float3 world)
 
 #include "ParryLook.hlsli"
 
+/** その画素に自機の体が見えていれば 1 */
+float PlayerMask(float2 uv)
+{
+    float depth;
+    const float3 world = WorldAt(uv, depth);
+    const float height = world.y - gPlayerPosition.y;
+    return step(length(world.xz - gPlayerPosition.xz), kSelfRadius) * step(kFloorSkip, height) * step(height, kPlayerHeight) * step(depth, 0.99999f);
+}
+
+/** その画素に敵の体が見えていれば 1 */
+float FoeMask(float2 uv)
+{
+    float depth;
+    const float3 world = WorldAt(uv, depth);
+    const float mine = step(length(world.xz - gPlayerPosition.xz), kSelfRadius);
+    const float friendly = gCompanionRadius > 0.0f ? step(length(world - gCompanionPosition), gCompanionRadius) : 0.0f;
+    return BodyMask(world) * (1.0f - max(mine, friendly)) * step(depth, 0.99999f);
+}
+
 float4 main(PixelInput input) : SV_TARGET
 {
     float2 p = (float2(input.texcoord.x * gAspect, input.texcoord.y) - float2(gAspect * 0.5f, 0.5f)) / (1.0f + gZoom) + float2(gAspect * 0.5f, 0.5f);
@@ -420,6 +448,34 @@ float4 main(PixelInput input) : SV_TARGET
         color += (kSlashRim * rim * rim + kSlashCore * core) * (1.0f - kCutClear * max(silhouette, nearPlayer));
     }
 
+    const float3 before = color;
     color = ParryColor(color, uv, p, world, depth, enemy);
+    // 文字の後ろでは、足した金を弱める
+    color = lerp(color, min(color, before + 0.1f), 0.8f * ParryTextZone(input.texcoord));
+
+    // 弾いた直後は、敵の体の白飛びを抑えて暗い縁を付ける。何を弾いたかを最初から読ませる
+    if (gParry > 0.5f && gParryAge >= 0.0f)
+    {
+        const float fresh = exp(-gParryAge * kFoeFade);
+        const float self = FoeMask(uv);
+        const float2 rim = gInvTextureSize * kFoeRimPixels * max(1.0f / (gInvTextureSize.y * kBaseHeight), 1.0f);
+        const float around = max(max(FoeMask(uv + float2(rim.x, 0.0f)), FoeMask(uv - float2(rim.x, 0.0f))),
+            max(FoeMask(uv + float2(0.0f, rim.y)), FoeMask(uv - float2(0.0f, rim.y))));
+        // 色ごとに上限を掛ける。重なった金の線も、体の紫や赤より明るくしない
+        color = lerp(color, min(color, kFoeBright), self * saturate(fresh * 1.6f));
+        color = lerp(color, kCyberNavy, saturate(around - self) * fresh);
+    }
+
+    // 回避してから反撃が終わるまでは、光が重なっても自機の形が分かるように、体を濃く残して暗い縁を付ける
+    const float guard = saturate(gGuard);
+    if (guard > 0.0f)
+    {
+        const float self = PlayerMask(uv);
+        const float2 rim = gInvTextureSize * kRimPixels * max(1.0f / (gInvTextureSize.y * kBaseHeight), 1.0f);
+        const float around = max(max(PlayerMask(uv + float2(rim.x, 0.0f)), PlayerMask(uv - float2(rim.x, 0.0f))),
+            max(PlayerMask(uv + float2(0.0f, rim.y)), PlayerMask(uv - float2(0.0f, rim.y))));
+        color = lerp(color, min(color, float3(1.0f, 1.0f, 1.0f)) * kSelfTone, self * guard * 0.82f);
+        color = lerp(color, kCyberNavy, saturate(around - self) * guard);
+    }
     return float4(color, 1.0f);
 }

@@ -1,5 +1,6 @@
 #include "EnemyAttackFx.h"
 #include "EffectLayers.h"
+#include "ui/LoadPump.h"
 
 #include <algorithm>
 #include <cmath>
@@ -220,6 +221,7 @@ void EnemyAttackFx::Initialize(KCE::Object3dCommon* common, KCE::Camera* camera,
 		}
 		auto object = std::make_unique<KCE::Object3d>();
 		object->Initialize(common);
+		LoadPump::Tick();
 		object->SetModel(std::string(model));
 		object->SetEnableLighting(false);
 		object->SetRenderQueue(KCE::RenderQueue::Transparent);
@@ -913,6 +915,11 @@ void EnemyAttackFx::Push(Shape shape, const Vector3& position, const Vector3& x,
 	if (shape != Shape::Fin && shape != Shape::Streak)
 	{
 		alpha *= EffectLayers::GetInstance().GetStrength(position, EffectLayers::Tier::Warning, shape == Shape::Crack || shape == Shape::Box);
+		// 避けた後は、自機の周りの破片とひび割れを引く。次の攻撃の輪や壁は引かない
+		if (shape == Shape::Box || shape == Shape::Crack)
+		{
+			alpha *= EffectLayers::GetInstance().GetClear(position);
+		}
 	}
 	KCE::Object3d& object = *pool.objects[pool.used++];
 	object.UpdateMatrixWithWorld(MakeWorld(x, y, z, position));

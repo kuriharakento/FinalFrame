@@ -22,6 +22,8 @@ constexpr float kLeaveSec = 0.3f;
 constexpr float kArriveSec = 0.65f;
 // 読み込み直後の長いコマで、開く動きを飛ばさない
 constexpr float kMaxStepSec = 0.033f;
+// 読み込みの合間は間隔が広いので、こっちは長めまで通す
+constexpr float kMaxDriftSec = 0.1f;
 // 中を進む速さ（1 で輪が1周分）
 constexpr float kFlowSpeed = 0.55f;
 
@@ -122,6 +124,15 @@ void RiftPassage::Go(const char* sceneName)
 	carriedFlow_ = flow_;
 	// 切り替わるのは次のコマの頭。このコマの絵が、読み込みの間ずっと残る
 	sceneManager_->ChangeScene(sceneName);
+}
+
+void RiftPassage::Drift(float dt)
+{
+	flow_ += (std::min)(dt, kMaxDriftSec) * kFlowSpeed;
+	if (state_ == State::Gone)
+	{
+		carriedFlow_ = flow_;
+	}
 }
 
 void RiftPassage::Update(float dt)
@@ -353,7 +364,8 @@ void RiftPassage::Submit(float cover, float burst)
 			shapes.Line(knee, { knee.x + sign * 60.0f * zoom, knee.y + (Hash01(i * 2 + side, 15.0f) - 0.5f) * 120.0f * zoom }, 1.6f * zoom, Faded(kCyan, 0.7f));
 		}
 	}
-	if (state_ != State::Arriving && cover >= 1.0f)
+	// 新しい場面の準備中は、まだ開き始めていない（age_ が 0）ので出したままにする
+	if ((state_ != State::Arriving || age_ <= 0.0f) && cover >= 1.0f)
 	{
 		canvas_.Text("ゆがみを通り抜け中……", width - kNoteMargin, height - kNoteMargin - kNoteFontSize, kNoteFontSize, kNoteInk, KCE::TextAlign::Right);
 	}

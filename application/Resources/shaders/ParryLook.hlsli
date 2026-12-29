@@ -7,9 +7,12 @@ static const float3 kParryNight = float3(0.0035f, 0.0045f, 0.0105f);
 static const float3 kParryEarly = float3(1.945f, 1.632f, 1.157f);
 static const int kParryRings = 3;
 // ザコを弾いた時の、芯の広さ（m の2乗）と輪の届く半径（m）
-static const float kSnapCore = 0.10f;
+static const float kSnapCore = 0.12f;
 static const float kSnapReach = 2.1f;
-static const float kSnapShrink = 0.35f;
+static const float kSnapShrink = 0.55f;
+// ザコを弾いた時の、短い火花の本数と届く半径（m）
+static const float kSparks = 14.0f;
+static const float kSparkReach = 1.5f;
 // 外の輪を分ける升の数と、回路にする区切りの割合
 static const float kParryCells = 60.0f;
 static const float kParryCircuitRatio = 0.5f;
@@ -179,8 +182,15 @@ float3 ParryColor(float3 color, float2 uv, float2 p, float3 world, float depth, 
     if (light > 0.0f)
     {
         const float snap = abs(r - kSnapReach * (1.0f - exp(-gParryAge * 18.0f)));
-        color += (kParryWhite * exp(-r * r / kSnapCore) * exp(-gParryAge * 11.0f) * 1.8f * (1.0f - 0.5f * figure)
+        color += (kParryWhite * exp(-r * r / kSnapCore) * exp(-gParryAge * 11.0f) * 2.4f * (1.0f - 0.85f * figure)
             + (kParryWhite * ParryLine(snap, 0.035f, pixel) + tint * exp(-snap / 0.10f) * 0.3f) * exp(-gParryAge * 9.0f) * keep) * light;
+        // 当たった所から弾ける短い火花。長さは1本ずつ変える
+        const float turn = atan2(meters.y, meters.x) / kTwoPi * kSparks + gParrySeed;
+        const float length01 = 0.45f + 0.55f * ParryHash(float2(floor(turn), 9.0f));
+        const float tip = kSparkReach * length01 * (1.0f - exp(-gParryAge * 24.0f));
+        const float across = abs(frac(turn) - 0.5f) * kTwoPi / kSparks * r;
+        color += kParryWhite * ParryLine(across, 0.028f * saturate(1.0f - r / max(tip, 1.0e-4f)), pixel)
+            * step(tip * 0.35f, r) * step(r, tip) * exp(-gParryAge * 10.0f) * 1.6f * keep * light;
     }
     // 当たった点に立つ魔法陣。開ききって、薄れながら回る
     // ザコは立つ魔法陣と輪を一回り小さく。密着した自機と敵に線が重なる

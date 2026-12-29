@@ -10,6 +10,7 @@
 #include "manager/graphics/LineManager.h"
 #include "manager/graphics/ModelManager.h"
 #include "manager/scene/LightManager.h"
+#include "ui/LoadPump.h"
 
 namespace
 {
@@ -124,6 +125,7 @@ void SpaceRift::Initialize(KCE::Object3dCommon* common, KCE::LightManager* light
 		}
 		layers_[i] = std::make_unique<KCE::Object3d>();
 		layers_[i]->Initialize(common);
+		LoadPump::Tick();
 		layers_[i]->SetModel(std::string(name));
 		layers_[i]->SetEnableLighting(false);
 		layers_[i]->SetRenderQueue(KCE::RenderQueue::Transparent);

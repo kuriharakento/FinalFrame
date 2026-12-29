@@ -19,7 +19,10 @@
 #include "audio/Audio.h"
 #include "audio/SoundBoard.h"
 #include "settings/GameSettings.h"
+#include "ui/BootScreen.h"
 #include "ui/GameFonts.h"
+#include "ui/LoadPump.h"
+#include "ui/RiftPassage.h"
 
 #include "base/PathManager.h"
 #include "editor/EditorContext.h"
@@ -109,8 +112,10 @@ void MyGame::Initialize()
 	const bool isBackgroundLaunch = GetEnvironmentVariableW(kBackgroundLaunchVariable, nullptr, 0) > 0;
 	const HHOOK launchHook = isBackgroundLaunch ? SetWindowsHookEx(WH_CBT, BackgroundLaunchHook, nullptr, GetCurrentThreadId()) : nullptr;
 
-	// フレームワークの初期化
+	// フレームワークの初期化。ウィンドウが出てから最初の絵までは、暗い画面と題名を見せる
+	BootScreen::Begin();
 	Framework::Initialize();
+	BootScreen::End();
 
 	// 起動が済んだら外す。確認用のウィンドウは、クリックしても前面に出ない
 	if (launchHook)
@@ -221,6 +226,16 @@ void MyGame::Initialize()
 #ifdef USE_IMGUI
 	RegisterEditorCommands();
 #endif
+
+	// 場面の準備と片付けの合間に、ゆがみの絵を1枚出す
+	LoadPump::SetPresenter([this](RiftPassage& passage)
+	{
+		srvManager_->PreDraw();
+		dxCommon_->PreDraw();
+		Draw2DSetting();
+		passage.Draw();
+		dxCommon_->PostDraw();
+	});
 }
 
 GameConfig MyGame::CreateGameConfig() const
@@ -234,6 +249,7 @@ GameConfig MyGame::CreateGameConfig() const
 
 void MyGame::Finalize()
 {
+	LoadPump::SetPresenter({});
 	// ゲームの終了処理
 	sceneManager_.reset();
 

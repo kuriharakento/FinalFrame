@@ -1,5 +1,6 @@
 #include "combat/UnionStrike.h"
 #include "feedback/EffectLayers.h"
+#include "ui/LoadPump.h"
 
 #include <algorithm>
 #include <cmath>
@@ -178,6 +179,7 @@ void UnionStrike::Initialize(KCE::GameObjectManager* manager, KCE::Object3dCommo
 	const auto create = [manager](const char* model) -> KCE::GameObject*
 	{
 		KCE::GameObject* object = manager ? manager->CreateGameObject("UnionStrike_Bloom") : nullptr;
+		LoadPump::Tick();
 		if (!object)
 		{
 			return nullptr;
@@ -215,6 +217,7 @@ void UnionStrike::Initialize(KCE::GameObjectManager* manager, KCE::Object3dCommo
 		}
 		slash = std::make_unique<KCE::Object3d>();
 		slash->Initialize(common);
+		LoadPump::Tick();
 		slash->SetModel(std::string(kSlashModel));
 		slash->SetEnableLighting(false);
 		slash->SetRenderQueue(KCE::RenderQueue::Transparent);

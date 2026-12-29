@@ -31,6 +31,12 @@ public:
 	/** @brief 覆いきった絵にして、すぐ切り替える */
 	void Go(const char* sceneName);
 
+	/** @brief 覆ったまま、中の流れだけ進める。読み込みの合間に絵を出す時に使う */
+	void Drift(float dt);
+
+	/** @brief 覆いきって切り替えを待っているか */
+	bool IsGone() const { return state_ == State::Gone; }
+
 	/** @brief 1フレーム進める。dt は実時間 */
 	void Update(float dt);
 

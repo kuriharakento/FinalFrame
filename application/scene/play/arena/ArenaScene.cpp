@@ -1,6 +1,7 @@
 #include "ArenaScene.h"
 #include "audio/SoundBoard.h"
 #include "audio/SoundNames.h"
+#include "ui/LoadPump.h"
 
 #include <algorithm>
 #include <cmath>
@@ -94,6 +95,8 @@ constexpr int kDefendCueLearnedCount = 5;
 constexpr int kDefendCueHelpHits = 3;
 // 構えの盾を出す、主人公からの距離（m）
 constexpr float kGuardShieldDistance = 0.9f;
+// 盾の案内を次に出せるまでの秒
+constexpr float kShieldHintGapSec = 6.0f;
 // 盾の中心を体の中心から上げる高さ（m）。下の端が床に沈まない
 constexpr float kGuardShieldLift = 0.7f;
 
@@ -226,15 +229,23 @@ constexpr char kParryEarlyHitPath[] = "json/arena/hit/parry_early.json";
 constexpr float kDefeatKneelSec = 0.85f;
 constexpr float kDefeatBurstSize = 1.3f;
 constexpr float kDefeatCompanionSpeed = 4.0f;
-constexpr float kDefeatCompanionGap = 1.5f;
+constexpr float kDefeatCompanionGap = 2.0f;
 // 倒れる所を見るカメラ: 寄る秒、自機からの後ろと上の距離（m）
 constexpr float kDefeatCameraSec = 0.9f;
 constexpr float kDefeatCameraBack = 2.8f;
 constexpr float kDefeatCameraHeight = 4.4f;
-// 手前の敵をよけるカメラ: この距離（m）より近い敵がいたら、この角度（ラジアン）だけ回る
-constexpr float kDefeatOccluderRange = 3.0f;
+// 倒れる時に空ける間: 敵との距離、ボスとの距離（m）、下がる速さ（m/s）
+constexpr float kDefeatEnemyRoom = 3.2f;
+constexpr float kDefeatBossRoom = 4.0f;
+constexpr float kDefeatRetreatSpeed = 9.0f;
+// ボスを向こう側に置く時に、カメラを回す上限（ラジアン）
 constexpr float kDefeatOrbit = 1.1f;
-// 敵の攻撃の合図の調整値
+// 被弾の後に空ける間: 続ける秒、敵との距離（m）、下がる速さ（m/s）。体の動きが敵に埋もれないようにする
+constexpr float kHurtRoomSec = 0.22f;
+constexpr float kHurtRoom = 2.1f;
+constexpr float kHurtRoomSpeed = 8.0f;
+// 被弾の光は控えめにして、体の動きを見せる
+constexpr float kHurtFxRatio = 0.45f;
 constexpr char kAttackCuePath[] = "json/arena/attack_cue.json";
 // 戦闘中の床の線の明るさ。攻撃の範囲と混ざらないように下げる
 constexpr float kFightLineBrightness = 0.3f;
@@ -373,6 +384,13 @@ constexpr float kBossHudHeight = 1.8f;
 
 void ArenaScene::Initialize()
 {
+	// 絵を出しながら準備するので、入れ物は最初に作る
+	passage_.Initialize(sceneManager_);
+	if (passage_.IsArriving())
+	{
+		LoadPump::Begin(passage_);
+	}
+
 	// 調整値を読む（無ければ既定値のまま）
 	moveTuning_.Load(kMoveTuningPath);
 	cameraTuning_.Load(kCameraTuningPath);
@@ -393,8 +411,11 @@ void ArenaScene::Initialize()
 		floor->SetColor(kFloorColor);
 	}
 	// ステージのフィールド（石畳・魔法陣・周囲の飾り・ライト・霧）
+	LoadPump::Tick();
 	stageField_.Initialize(manager, sceneManager_->GetLightManager(), floor, kArenaHalfSize, PlaySettings::GetStageFieldPath());
+	LoadPump::Tick();
 	corruption_.Initialize(manager, sceneManager_->GetLightManager(), sceneManager_->GetPostProcessManager(), stageField_, kArenaHalfSize);
+	LoadPump::Tick();
 	swordLight_.Initialize(sceneManager_->GetLightManager());
 
 	// プレイヤー
@@ -471,17 +492,19 @@ void ArenaScene::Initialize()
 	{
 		SpawnSoldiers(kInitialSoldierCount);
 	}
+	LoadPump::Tick();
 	flowTuning_.Load(kWavesPath);
 	flow_.Start(&flowTuning_);
 	defeat_.Reset();
 	cinematics_.Initialize(sceneManager_);
-	passage_.Initialize(sceneManager_);
 	if (passage_.IsArriving())
 	{
 		cinematics_.DisableOpeningCover();
 	}
+	LoadPump::Tick();
 	telegraph_.Initialize(sceneManager_->GetObject3dCommon(), sceneManager_);
 	clearResultPending_ = false;
+	LoadPump::Tick();
 	entrance_.Initialize(sceneManager_->GetObject3dCommon(), sceneManager_->GetLightManager());
 	bossDefeated_ = false;
 	endingPending_ = false;
@@ -490,6 +513,7 @@ void ArenaScene::Initialize()
 	boss_.SetHoldDebris(!sandbox_);
 	if (!sandbox_)
 	{
+		LoadPump::Tick();
 		stageField_.PrepareAwakening();
 	}
 	if (!sandbox_)
@@ -502,6 +526,7 @@ void ArenaScene::Initialize()
 		entrance_.Start(kPlayerStartPosition, quick);
 	}
 	PlaySettings::quickEntrance = false;
+	LoadPump::Tick();
 	resultScreen_.Initialize(sceneManager_);
 	parryCount_ = 0;
 	justDodgeCount_ = 0;
@@ -539,6 +564,7 @@ void ArenaScene::Initialize()
 	LoadHitFeedbackProfile(kParryEarlyHitPath, parryEarlyProfile_);
 	PreloadHitEffects(parryProfile_);
 	PreloadHitEffects(parryEarlyProfile_);
+	LoadPump::Tick();
 	success_.Initialize(manager, &playerModel_);
 
 	// スキル
@@ -548,6 +574,7 @@ void ArenaScene::Initialize()
 	skills_.Reset();
 
 	// お供。調整値と演出のプロファイルを読む（無ければ既定値のまま）
+	LoadPump::Tick();
 	companionTuning_.Load(kCompanionPath);
 	strcpy_s(companionPath_.data(), kCompanionPathLength, kCompanionHitPath);
 	LoadHitFeedbackProfile(kCompanionHitPath, companionProfile_);
@@ -583,8 +610,11 @@ void ArenaScene::Initialize()
 	attackCue_.Initialize(player_->GetObject3dCommon());
 	attackCue_.SetCamera(camera_);
 	hitPlayer_.SetPostProcess(sceneManager_->GetPostProcessManager());
+	LoadPump::Tick();
 	boss_.Initialize(manager, &hitPlayer_, camera_, player_, kArenaHalfSize - kPlayerRadius);
+	LoadPump::Tick();
 	union_.Initialize(manager, player_->GetObject3dCommon(), sceneManager_->GetLightManager(), &boss_.GetTuning());
+	LoadPump::Tick();
 	attackFx_.Initialize(player_->GetObject3dCommon(), camera_, { &soldiers_, &rushers_, &shooters_, &boss_.GetBoss() });
 	playerYaw_ = cameraTuning_.yawDegrees * kDegToRad;
 	cameraController_.Initialize(cameraTuning_, kPlayerStartPosition, kArenaHalfSize);
@@ -593,8 +623,11 @@ void ArenaScene::Initialize()
 		UpdateFollowCamera(0.0f);
 	}
 
+	LoadPump::Tick();
 	hud_.Initialize(GetSceneManager());
+	LoadPump::Tick();
 	menu_.Initialize(GetSceneManager());
+	LoadPump::Tick();
 	combatAudio_.Initialize({ &combat_, &dodge_, &soldiers_, &rushers_, &boss_, &companion_, &shooters_ }, true);
 
 	// 攻撃エディタの編集対象をつなぐ（どれもこのシーンが持っているもの）
@@ -603,6 +636,7 @@ void ArenaScene::Initialize()
 #ifdef USE_IMGUI
 	KCE::DebugUIManager::GetInstance()->RegisterGameSection(this, "アリーナ", [this]() { this->DrawDebugImGui(); });
 #endif
+	LoadPump::End();
 }
 
 void ArenaScene::OnFinalize()
@@ -648,6 +682,14 @@ void ArenaScene::OnFinalize()
 	physics_ = nullptr;
 	player_ = nullptr;
 	camera_ = nullptr;
+
+	// 出ていく途中なら、絵を動かしながら片付ける
+	if (passage_.IsGone())
+	{
+		LoadPump::Begin(passage_);
+		LoadPump::ReleaseSceneObjects();
+		LoadPump::End();
+	}
 }
 
 void ArenaScene::CommonUpdate()
@@ -734,6 +776,12 @@ void ArenaScene::CommonUpdate()
 	if (!defeat_.IsActive())
 	{
 		ProcessReflectedBolts();
+	}
+	if (hurtRoomSec_ > 0.0f && !defeat_.IsActive())
+	{
+		// ヒットストップ中は dt が 0 なので、止めが解けてから下がる
+		hurtRoomSec_ -= dt;
+		GiveEnemiesRoom(kHurtRoom, kHurtRoomSpeed * dt);
 	}
 	// パリィで崩れた攻撃を途切れさせるので、判定が全部済んでから見る
 	attackFx_.Update(success_.GetHushSec());
@@ -1095,33 +1143,37 @@ void ArenaScene::StartDefeat()
 	companion_.PlayEmote(CompanionEmote::Surprise);
 	combatAudio_.StartDefeat();
 
-	// 手前にいるいちばん近い敵が自機を隠すので、その敵が横へ逃げる向きにカメラを回す
+	// ボスが近ければ、自機の向こう側に来るようにカメラを回す（敵は下がるので、回すのはボスだけ）
 	defeatOrbit_ = 0.0f;
-	if (!camera_ || !player_)
-	{
-		return;
-	}
+	const float viewYaw = camera_ ? camera_->GetRotate().y : playerYaw_;
 	const Vector3 position = player_->GetPosition();
-	const float viewYaw = camera_->GetRotate().y;
-	float nearest = kDefeatOccluderRange;
-	const auto check = [&](const auto& enemy)
+	if (boss_.GetBoss().IsAlive())
 	{
-		const Vector3 to = enemy.GetPosition() - position;
-		const float distance = std::sqrt(to.x * to.x + to.z * to.z);
-		const float angle = std::remainder(std::atan2(to.x, to.z) - viewYaw, kTwoPi);
-		if (enemy.IsAlive() && distance < nearest && std::abs(angle) > kTwoPi * 0.25f)
+		const Vector3 to = boss_.GetBoss().GetPosition() - position;
+		if (std::sqrt(to.x * to.x + to.z * to.z) < kDefeatBossRoom)
 		{
-			nearest = distance;
-			defeatOrbit_ = angle > 0.0f ? kDefeatOrbit : -kDefeatOrbit;
+			defeatOrbit_ = std::clamp(std::remainder(std::atan2(to.x, to.z) - viewYaw, kTwoPi), -kDefeatOrbit, kDefeatOrbit);
 		}
-	};
+	}
+	const Vector3 companion = companion_.GetPosition();
+	const float yaw = viewYaw + defeatOrbit_;
+	defeatSide_ = (companion.x - position.x) * std::cos(yaw) - (companion.z - position.z) * std::sin(yaw) < 0.0f ? -1.0f : 1.0f;
+}
+
+void ArenaScene::GiveEnemiesRoom(float radius, float step)
+{
+	const Vector3 center = player_->GetPosition();
 	for (size_t i = 0; i < soldiers_.GetSoldierCount(); ++i)
 	{
-		check(soldiers_.GetSoldier(i));
+		soldiers_.GetSoldier(i).GiveRoom(center, radius, step);
 	}
 	for (size_t i = 0; i < rushers_.GetRusherCount(); ++i)
 	{
-		check(rushers_.GetRusher(i));
+		rushers_.GetRusher(i).GiveRoom(center, radius, step);
+	}
+	for (size_t i = 0; i < shooters_.GetShooterCount(); ++i)
+	{
+		shooters_.GetShooter(i).GiveRoom(center, radius, step);
 	}
 }
 
@@ -1150,6 +1202,25 @@ void ArenaScene::UpdateDefeat()
 	{
 		physics_->SetExternalVelocity({ 0.0f, 0.0f, 0.0f });
 	}
+	// 近くの敵は後ろへ下がる。ボスは動かせないので、自機のほうが離れる
+	if (elapsed >= DefeatShow::kStopSec)
+	{
+		GiveEnemiesRoom(kDefeatEnemyRoom, kDefeatRetreatSpeed * realDt);
+		if (boss_.GetBoss().IsAlive())
+		{
+			const Vector3 boss = boss_.GetBoss().GetPosition();
+			const Vector3 away = { position.x - boss.x, 0.0f, position.z - boss.z };
+			const float distance = away.Length();
+			if (distance < kDefeatBossRoom && distance > kInputEpsilon)
+			{
+				const float move = (std::min)(kDefeatRetreatSpeed * realDt, kDefeatBossRoom - distance) / distance;
+				constexpr float kLimit = kArenaHalfSize - kPlayerRadius;
+				position.x = std::clamp(position.x + away.x * move, -kLimit, kLimit);
+				position.z = std::clamp(position.z + away.z * move, -kLimit, kLimit);
+				player_->SetPosition(position);
+			}
+		}
+	}
 	// 信号が切れる光は、崩れ始めと、膝をつく所で出す
 	const Vector3 chest = { position.x, position.y, position.z };
 	if ((before < DefeatShow::kStopSec && elapsed >= DefeatShow::kStopSec) || (before < kDefeatKneelSec && elapsed >= kDefeatKneelSec))
@@ -1158,10 +1229,9 @@ void ArenaScene::UpdateDefeat()
 	}
 	// お供は駆け寄る。倒れた自機に重ならないように、画面で見て横に付く
 	const Vector3 companion = companion_.GetPosition();
-	const float viewYaw = (camera_ ? camera_->GetRotate().y : playerYaw_);
-	const Vector3 right = { std::cos(viewYaw), 0.0f, -std::sin(viewYaw) };
-	const float side = (companion.x - position.x) * right.x + (companion.z - position.z) * right.z < 0.0f ? -1.0f : 1.0f;
-	const Vector3 to = { position.x + right.x * side * kDefeatCompanionGap - companion.x, 0.0f, position.z + right.z * side * kDefeatCompanionGap - companion.z };
+	const float viewYaw = camera_ ? camera_->GetRotate().y : playerYaw_;
+	const float side = defeatSide_ * kDefeatCompanionGap;
+	const Vector3 to = { position.x + std::cos(viewYaw) * side - companion.x, 0.0f, position.z - std::sin(viewYaw) * side - companion.z };
 	const float distance = to.Length();
 	if (elapsed >= DefeatShow::kStopSec && distance > kInputEpsilon)
 	{
@@ -1742,7 +1812,12 @@ void ArenaScene::ProcessPlayerAttackHits()
 			// 盾には通らない。はじかれた光を出して、倒し方を知らせる
 			soldier.HitShield(player_->GetPosition() - soldier.GetPosition());
 			SoundBoard::GetInstance().Play(SoundNames::kSwingLight);
-			hud_.ShowCallout("盾はパリィかスキルで砕ける");
+			// 出ている間に斬り続けても、出し直さない（点滅して読めなくなる）
+			if (playSec_ < shieldHintAt_ || playSec_ >= shieldHintAt_ + kShieldHintGapSec)
+			{
+				hud_.ShowCallout("盾はパリィかスキルで砕ける");
+				shieldHintAt_ = playSec_;
+			}
 			continue;
 		}
 
@@ -1885,7 +1960,8 @@ void ArenaScene::ProcessEnemyAttackHits()
 			physics_->SetExternalVelocity(push * hurt.slideSpeed);
 		}
 		playerModel_.PlayHit(push, playerYaw_, hurt);
-		attackFx_.EmitPlayerHit(player_->GetPosition(), direction, intensity);
+		attackFx_.EmitPlayerHit(player_->GetPosition(), direction, intensity * kHurtFxRatio);
+		hurtRoomSec_ = kHurtRoomSec;
 		SoundBoard::GetInstance().Play(SoundNames::kPlayerHurt);
 
 		if (playerStatus_->GetHp() <= 0 && !playerDownLogged_)
@@ -3965,5 +4041,6 @@ void ArenaScene::UpdateHud()
 	frame.skill = { true, skills_.GetGauge01(), skills_.CanDash(), skills_.CanFinal() };
 	frame.finalShow = { finalShow_.IsHudHidden(), finalShow_.GetTitleAlpha() };
 	frame.counter = { IsCounterActive(), GetCounterMultiplier(), GetCounterRemainingSec() };
+	frame.boss.quiet = frame.counter.active;
 	hud_.Update(frame);
 }

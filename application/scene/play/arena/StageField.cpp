@@ -17,6 +17,7 @@
 #include "manager/graphics/ModelManager.h"
 #include "manager/scene/LightManager.h"
 #include "sequencer/editor/SequencerEditor.h"
+#include "ui/LoadPump.h"
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
@@ -478,6 +479,7 @@ KCE::GameObject* StageField::MakePiece(const std::string& name, const std::strin
 		return nullptr;
 	}
 	KCE::GameObject* object = manager_->CreateGameObject(name);
+	LoadPump::Tick();
 	if (!object)
 	{
 		return nullptr;

@@ -25,11 +25,9 @@ constexpr float kHalf = 0.5f;
 constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
 // 縁のぼかし（px）。画面が仮想画面より小さくても1画素ぶんは残る
 constexpr float kFeather = 1.6f;
-// 画面全体の幕: 升目の数と、色が変わり始める・終わる距離（中央 0、左右の端の真ん中が 1）
+// 画面全体の幕の、升目の数
 constexpr int kShadeColumns = 32;
 constexpr int kShadeRows = 18;
-constexpr float kShadeInner = 0.55f;
-constexpr float kShadeOuter = 1.35f;
 // とがった角で、縁が遠くまで伸びすぎないようにする
 constexpr float kMaxMiter = 2.5f;
 constexpr float kMinLength = 1e-3f;
@@ -284,7 +282,7 @@ void HudShapeBatch::Band(const Vector2& center, float innerRadius, float outerRa
 	}
 }
 
-void HudShapeBatch::Shade(const Vector4& center, const Vector4& edge)
+void HudShapeBatch::Shade(const Vector4& center, const Vector4& edge, float inner, float outer)
 {
 	if (!mapped_ || (center.w <= 0.0f && edge.w <= 0.0f))
 	{
@@ -297,7 +295,7 @@ void HudShapeBatch::Shade(const Vector4& center, const Vector4& edge)
 		const float v = static_cast<float>(row) / static_cast<float>(kShadeRows);
 		const float x = u * 2.0f - 1.0f;
 		const float y = v * 2.0f - 1.0f;
-		const float t = std::clamp((std::sqrt(x * x + y * y) - kShadeInner) / (kShadeOuter - kShadeInner), 0.0f, 1.0f);
+		const float t = std::clamp((std::sqrt(x * x + y * y) - inner) / (outer - inner), 0.0f, 1.0f);
 		const float k = t * t * (3.0f - 2.0f * t);
 		const Vector4 color = { center.x + (edge.x - center.x) * k, center.y + (edge.y - center.y) * k, center.z + (edge.z - center.z) * k, center.w + (edge.w - center.w) * k };
 		return Vertex{ { u * KCE::Sprite::kCoordinateWidth, v * KCE::Sprite::kCoordinateHeight }, color };

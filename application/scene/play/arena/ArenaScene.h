@@ -154,6 +154,8 @@ private:
 	void StartDefeat();
 	/** @brief 負けの演出の1フレーム。普段の更新の代わりに呼ぶ */
 	void UpdateDefeat();
+	/** @brief 自機の周りの敵を外へずらして、体の動きが見えるようにする */
+	void GiveEnemiesRoom(float radius, float step);
 	/** @brief 入場の演出の間、自機とお供を動かす */
 	void UpdateEntrance();
 
@@ -342,6 +344,10 @@ private:
 	DefeatShow defeat_;
 	// 倒れる所を隠さないように、カメラを横へ回す角度（ラジアン）
 	float defeatOrbit_ = 0.0f;
+	// お供が寄る側（画面の右が 1、左が -1）
+	float defeatSide_ = 1.0f;
+	// 被弾の後、敵との間を空ける残り秒
+	float hurtRoomSec_ = 0.0f;
 	// ノイズ兵と破片の置き場
 	NoiseSoldierField soldiers_;
 	// 突進型の置き場
@@ -486,6 +492,8 @@ private:
 	bool clearResultPending_ = false;
 	// 本編の経過秒と、結果画面に出す文字
 	float playSec_ = 0.0f;
+	// 盾の案内を最後に出した時刻（playSec_）
+	float shieldHintAt_ = -1000.0f;
 	std::array<char, 64> clearTimeText_{};
 	// 敵の攻撃の合図・縮む輪・足元の範囲（アリーナとチュートリアルで共通）
 	AttackCue attackCue_;

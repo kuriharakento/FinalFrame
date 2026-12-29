@@ -16,6 +16,7 @@
 #include "gameobject/manager/GameObjectManager.h"
 #include "graphics/3d/IRenderable3d.h"
 #include "manager/graphics/LineManager.h"
+#include "ui/LoadPump.h"
 
 namespace
 {
@@ -109,6 +110,7 @@ void ShooterEnemy::Create(KCE::GameObjectManager* manager, size_t index)
 	strafeSign_ = index % 2 == 0 ? 1.0f : -1.0f;
 	object_ = manager->CreateGameObject("ShooterEnemy_" + std::to_string(index));
 	bolt_ = manager->CreateGameObject("ShooterBolt_" + std::to_string(index));
+	LoadPump::Tick();
 	if (!object_ || !bolt_)
 	{
 		object_ = nullptr;
@@ -200,6 +202,25 @@ void ShooterEnemy::StopMoving()
 	{
 		physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
 	}
+}
+
+void ShooterEnemy::GiveRoom(const Vector3& center, float radius, float step)
+{
+	if (!object_ || !IsAlive())
+	{
+		return;
+	}
+	Vector3 position = object_->GetPosition();
+	const Vector3 away = { position.x - center.x, 0.0f, position.z - center.z };
+	const float distance = std::sqrt(away.x * away.x + away.z * away.z);
+	if (distance >= radius || distance <= 0.001f)
+	{
+		return;
+	}
+	const float move = (std::min)(step, radius - distance) / distance;
+	position.x += away.x * move;
+	position.z += away.z * move;
+	object_->SetPosition(position);
 }
 
 Vector3 ShooterEnemy::GetPosition() const
