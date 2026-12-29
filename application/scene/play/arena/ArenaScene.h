@@ -489,6 +489,8 @@ private:
 	bool clearResultPending_ = false;
 	// 本編の経過秒と、結果画面に出す文字
 	float playSec_ = 0.0f;
+	// 盾の案内を最後に出した時刻（playSec_）
+	float shieldHintAt_ = -1000.0f;
 	std::array<char, 64> clearTimeText_{};
 	// 敵の攻撃の合図・縮む輪・足元の範囲（アリーナとチュートリアルで共通）
 	AttackCue attackCue_;

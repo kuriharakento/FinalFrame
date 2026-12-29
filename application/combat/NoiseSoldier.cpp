@@ -573,7 +573,7 @@ void NoiseSoldier::Update(const NoiseSoldierTuning& tuning, const Vector3& playe
 	ApplyMotion(tuning);
 }
 
-void NoiseSoldier::SubmitShield() const
+void NoiseSoldier::SubmitShield(const Vector3& playerFeet) const
 {
 	const bool breaking = shieldBreakAge_ >= 0.0f && shieldBreakAge_ < EnemyShields::kBreakSec;
 	if (state_ == State::Inactive || !object_ || (!breaking && !(shielded_ && IsAlive())))
@@ -582,6 +582,7 @@ void NoiseSoldier::SubmitShield() const
 	}
 	EnemyShieldLook look;
 	look.center = object_->GetPosition();
+	look.playerFeet = playerFeet;
 	look.turn = motionClock_ * kShieldTurnSpeed;
 	look.hitDirection = shieldHitDirection_;
 	look.hitAge = shieldHitAge_;
@@ -596,12 +597,14 @@ void NoiseSoldier::ApplyMotion(const NoiseSoldierTuning& tuning)
 		return;
 	}
 	motionClock_ += object_->GetDeltaTime();
-	for (float* age : { &shieldHitAge_, &shieldBreakAge_ })
+	if (shieldHitAge_ >= 0.0f)
 	{
-		if (*age >= 0.0f)
-		{
-			*age += object_->GetDeltaTime();
-		}
+		shieldHitAge_ += object_->GetDeltaTime();
+	}
+	// 砕けるのはパリィの演出（実時間）を待つので、敵の時計ではなく実時間で進める
+	if (shieldBreakAge_ >= 0.0f)
+	{
+		shieldBreakAge_ += KCE::RealClock().GetDeltaTime();
 	}
 	if (state_ == State::Dead)
 	{
@@ -981,13 +984,14 @@ void NoiseSoldierField::DrawShields() const
 	EnemyShields::GetInstance().Begin();
 	for (const NoiseSoldier& soldier : soldiers_)
 	{
-		soldier.SubmitShield();
+		soldier.SubmitShield(playerFeet_);
 	}
 }
 
 void NoiseSoldierField::Update(const Vector3& playerPosition)
 {
 	playerHitCount_ = 0;
+	playerFeet_ = playerPosition;
 	// 破片の枠は敵の時計で、ヒットストップで個別に止まらないので、時間を測るのに使う
 	if (pacer_ && debris_[0].object)
 	{
