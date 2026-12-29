@@ -33,6 +33,7 @@
 #include "feedback/FrameCut.h"
 #include "feedback/GameClockNames.h"
 #include "feedback/EffectLayers.h"
+#include "feedback/EnemyShield.h"
 #include "feedback/ParryCrystals.h"
 #include "feedback/SuccessLook.h"
 
@@ -179,6 +180,8 @@ void MyGame::Initialize()
 	GetRenderPipeline()->InsertPassAfter("DepthOfField", std::make_unique<EffectLayersPass>());
 	// パリィで飛び散る結晶。剣の光や粒が結晶と正しく重なるように、半透明より前に描く
 	GetRenderPipeline()->InsertPassAfter("Skybox", std::make_unique<ParryCrystalPass>());
+	// 盾持ちの敵の盾。体の後ろ側に隠れる面があるので、奥行きを読んで描く
+	GetRenderPipeline()->InsertPassAfter("ParryCrystals", std::make_unique<EnemyShieldPass>());
 
 	// アクション入力の初期化。シーンの初期化でロックを掛けられるよう先にやる
 	GameInput::GetInstance()->Initialize();

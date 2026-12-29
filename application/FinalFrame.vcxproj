@@ -168,6 +168,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="feedback\EnemyAttackFx.cpp" />
     <ClCompile Include="feedback\FrameCut.cpp" />
     <ClCompile Include="feedback\EffectLayers.cpp" />
+    <ClCompile Include="feedback\EnemyShield.cpp" />
     <ClCompile Include="feedback\ParryCrystals.cpp" />
     <ClCompile Include="feedback\SuccessLook.cpp" />
     <ClCompile Include="feedback\SuccessFeedback.cpp" />
@@ -259,6 +260,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="feedback\ChromaticPulse.h" />
     <ClInclude Include="feedback\FrameCut.h" />
     <ClInclude Include="feedback\EffectLayers.h" />
+    <ClInclude Include="feedback\EnemyShield.h" />
     <ClInclude Include="feedback\ParryCrystals.h" />
     <ClInclude Include="feedback\SuccessLook.h" />
     <ClInclude Include="feedback\SuccessFeedback.h" />

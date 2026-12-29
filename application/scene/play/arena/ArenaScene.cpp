@@ -1754,7 +1754,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 		if (soldier.IsShielded())
 		{
 			// 盾には通らない。はじかれた光を出して、倒し方を知らせる
-			PlayEffect("guard_shield", soldier.GetPosition());
+			soldier.HitShield(player_->GetPosition() - soldier.GetPosition());
 			SoundBoard::GetInstance().Play(SoundNames::kSwingLight);
 			hud_.ShowCallout("盾はパリィかスキルで砕ける");
 			continue;
