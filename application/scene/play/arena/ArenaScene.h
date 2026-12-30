@@ -7,6 +7,7 @@
 #include "math/Vector3.h"
 #include "scene/interface/BaseScene.h"
 #include "ArenaEntrance.h"
+#include "BoundaryWall.h"
 #include "ArenaFlow.h"
 #include "StageLessons.h"
 #include "DefeatShow.h"
@@ -143,6 +144,8 @@ private:
 	void UpdateWorldLook();
 	/** @brief 剣の振りと当たりを見て、剣の光を進める */
 	void UpdateSwordLight();
+	/** @brief 壊れ具合に合わせて空を切り替える。先に欠けを埋めて、次に色を直す */
+	void UpdateSky();
 	/**
 	 * @brief ポーズと結果のメニューを進める。
 	 * @return メニューが開いていて、このフレームはゲームを進めないなら true
@@ -456,6 +459,10 @@ private:
 	StageField stageField_;
 	// 世界の壊れ具合（1 が壊れた世界、0 が直った世界）。SetAmount で動かす
 	WorldCorruption corruption_;
+	// 空の欠けを埋め終わって、色を直す段に入ったか
+	bool skyHolesFilled_ = false;
+	// 戦える範囲の端。近づいた時だけ見える
+	BoundaryWall boundaryWall_;
 	// 剣を振ったときの光と、前のフレームの当たりの印（増えたら新しく当たった）
 	SwordLight swordLight_;
 	unsigned int lastHitMask_ = 0;

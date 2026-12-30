@@ -358,6 +358,10 @@ void TitleScene::CommonUpdate()
 			{
 				decided_ = 0.0f;
 				PlaySettings::arenaSandbox = cursor_ == kMenuArenaSandbox;
+				if (cursor_ == kMenuTutorial)
+				{
+					passage_.SetDestination(RiftView::Net);
+				}
 				passage_.Leave(cursor_ == kMenuTutorial ? kTutorialSceneName : kArenaSceneName);
 			}
 		}
@@ -578,10 +582,6 @@ void TitleScene::SubmitCredits()
 void TitleScene::Draw3D()
 {
 	stageField_.DrawLines();
-	if (camera_)
-	{
-		corruption_.DrawLines(camera_->GetViewProjectionMatrix());
-	}
 	companion_.DrawLines();
 }
 
