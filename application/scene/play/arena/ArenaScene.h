@@ -7,6 +7,7 @@
 #include "math/Vector3.h"
 #include "scene/interface/BaseScene.h"
 #include "ArenaEntrance.h"
+#include "BoundaryWall.h"
 #include "ArenaFlow.h"
 #include "StageLessons.h"
 #include "DefeatShow.h"
@@ -460,6 +461,8 @@ private:
 	WorldCorruption corruption_;
 	// 空の欠けを埋め終わって、色を直す段に入ったか
 	bool skyHolesFilled_ = false;
+	// 戦える範囲の端。近づいた時だけ見える
+	BoundaryWall boundaryWall_;
 	// 剣を振ったときの光と、前のフレームの当たりの印（増えたら新しく当たった）
 	SwordLight swordLight_;
 	unsigned int lastHitMask_ = 0;

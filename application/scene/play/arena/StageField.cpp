@@ -38,26 +38,14 @@ constexpr float kTwoPi = kPi * 2.0f;
 constexpr float kSqrt2 = 1.41421356f;
 constexpr float kPlazaMargin = 0.5f;
 // 床の線の明るさが、目標へ寄る速さ（毎秒）
-constexpr float kLineBrightnessRate = 3.0f;
 // 床の高さ。石畳の上面 < 魔法陣の線 < 攻撃範囲の塗り（AttackCue の 0.03）の順に重ねる。
 // 石畳を赤い塗りより上げると、攻撃の範囲が床に埋まって見えなくなる
-constexpr float kLineHeight = 0.02f;
 // 元の床（上面 y = 0）を下げる量。目地の底（-0.07）より下にして隠す
 constexpr float kBaseFloorDrop = 0.12f;
 // 魔法陣の半径（アリーナの半幅に対する割合）
-constexpr float kRuneInnerRatio = 0.08f;
-constexpr float kRuneMidRatio = 0.28f;
 constexpr float kRuneOuterRatio = 0.5f;
 constexpr int kRuneSegments = 64;
-constexpr int kRuneSpokes = 12;
 // 縁の線のうち、内側に引く細い線の間隔（m）。1 本だと細すぎて見えない
-constexpr float kEdgeInset = 0.12f;
-// 割れ目
-constexpr int kCrackCount = 14;
-constexpr int kCrackSegments = 3;
-constexpr float kCrackSegmentMin = 1.2f;
-constexpr float kCrackSegmentMax = 2.6f;
-constexpr float kCrackBend = 0.9f;
 // 星
 constexpr float kStarMinDistance = 50.0f;
 constexpr float kStarMaxDistance = 75.0f;
@@ -292,8 +280,6 @@ StageFieldTuning::StageFieldTuning()
 	Register("foliageColor", &foliageColor);
 	Register("islandColor", &islandColor);
 	Register("runeColor", &runeColor);
-	Register("crackColor", &crackColor);
-	Register("edgeColor", &edgeColor);
 	Register("starColor", &starColor);
 	Register("fireflyColor", &fireflyColor);
 	Register("riserColor", &riserColor);
@@ -319,9 +305,6 @@ StageFieldTuning::StageFieldTuning()
 	Register("fogDensity", &fogDensity);
 	Register("fogSkyAmount", &fogSkyAmount);
 	Register("fogMaxOpacity", &fogMaxOpacity);
-	Register("runeIntensity", &runeIntensity);
-	Register("runePulseAmount", &runePulseAmount);
-	Register("runePulseSpeed", &runePulseSpeed);
 	Register("fireflySize", &fireflySize);
 	Register("fireflyRiseSpeed", &fireflyRiseSpeed);
 	Register("fireflyMaxHeight", &fireflyMaxHeight);
@@ -825,8 +808,6 @@ void StageField::Initialize(KCE::GameObjectManager* manager, KCE::LightManager* 
 	skyOffsets_.clear();
 	fireflies_.clear();
 	risers_.clear();
-	cracks_.clear();
-	cracks_.reserve(static_cast<size_t>(kCrackCount * kCrackSegments));
 	lights_.clear();
 	lights_.reserve(1 + kMaxTorches + kMaxCrystals);
 	props_.clear();
@@ -858,7 +839,6 @@ void StageField::Initialize(KCE::GameObjectManager* manager, KCE::LightManager* 
 	seed_ = static_cast<uint32_t>(tuning_.skySeed);
 	BuildSky();
 	BuildParticles();
-	BuildCracks();
 
 	ApplyVisibility();
 	ApplyColors();
@@ -949,30 +929,6 @@ void StageField::BuildParticles()
 		}
 	}
 	riserEnd_ = pieces_.size();
-}
-
-void StageField::BuildCracks()
-{
-	// 石畳の上に、折れ線の割れ目をばらまく
-	const float areaRadius = plazaRadius_ * 0.9f;
-	for (int i = 0; i < kCrackCount; ++i)
-	{
-		const float angle = Rand01() * kTwoPi;
-		const float distance = std::sqrt(Rand01()) * areaRadius;
-		Vector3 p = { std::cos(angle) * distance, kLineHeight, std::sin(angle) * distance };
-		float heading = Rand01() * kTwoPi;
-		for (int s = 0; s < kCrackSegments; ++s)
-		{
-			const float length = LerpF(kCrackSegmentMin, kCrackSegmentMax, Rand01());
-			Vector3 next = { p.x + std::cos(heading) * length, p.y, p.z + std::sin(heading) * length };
-			if (cracks_.size() < kMaxCracks * kCrackSegments)
-			{
-				cracks_.push_back({ p, next });
-			}
-			p = next;
-			heading += (Rand01() - 0.5f) * kCrackBend * 2.0f;
-		}
-	}
 }
 
 void StageField::ApplyFogAndLights(bool on)
@@ -1133,7 +1089,6 @@ void StageField::Update(const Vector3& playerPosition, float dt)
 			}
 		}
 	}
-	lineBrightness_ += (lineBrightnessTarget_ - lineBrightness_) * std::clamp(dt * kLineBrightnessRate, 0.0f, 1.0f);
 
 	// 星。プレイヤーの XZ に付いてきて（空のように動かない）、瞬く
 	const float twinkleBase = 1.0f - kTwinkleDepth;
@@ -1577,19 +1532,6 @@ void StageField::UpdateAwakening(float dt)
 	}
 }
 
-void StageField::DrawCircle(float radius, float y, const Vector3& color, int segments) const
-{
-	KCE::LineManager* lines = KCE::LineManager::GetInstance();
-	const Vector4 c = ToColor(color);
-	const float step = kTwoPi / static_cast<float>(segments);
-	for (int i = 0; i < segments; ++i)
-	{
-		const float a0 = step * static_cast<float>(i);
-		const float a1 = step * static_cast<float>(i + 1);
-		lines->DrawLine({ std::cos(a0) * radius, y, std::sin(a0) * radius }, { std::cos(a1) * radius, y, std::sin(a1) * radius }, c);
-	}
-}
-
 void StageField::DrawLines() const
 {
 	if (!active_)
@@ -1597,10 +1539,6 @@ void StageField::DrawLines() const
 		return;
 	}
 	KCE::LineManager* lines = KCE::LineManager::GetInstance();
-	const float y = kLineHeight;
-	// 縁の線は、暗い中でも場所が分かるように下げない
-	const float lineBrightness = lineBrightness_ * LerpF(1.0f, grade_.lineScale, grade_.weight);
-
 	// 広がる波の先頭
 	if (restore_ > 0.0f)
 	{
@@ -1627,55 +1565,6 @@ void StageField::DrawLines() const
 					{ awakenCenter_.x + std::cos(a1) * r, kAwakenRingHeight, awakenCenter_.z + std::sin(a1) * r }, color);
 			}
 		}
-	}
-
-	// 割れ目
-	const Vector4 crack = ToColor(tuning_.crackColor * (lineBrightness * (1.0f - awakenLight_)));
-	for (const Crack& c : cracks_)
-	{
-		lines->DrawLine(c.a, c.b, crack);
-	}
-
-	// 魔法陣。ゆっくり脈打つ
-	const float pulse = 1.0f + tuning_.runePulseAmount * std::sin(time_ * tuning_.runePulseSpeed * kTwoPi);
-	const float k = tuning_.runeIntensity * pulse * lineBrightness;
-	const Vector3 rune = { tuning_.runeColor.x * k, tuning_.runeColor.y * k, tuning_.runeColor.z * k };
-	const float rInner = arenaHalf_ * kRuneInnerRatio;
-	const float rMid = arenaHalf_ * kRuneMidRatio;
-	const float rOuter = arenaHalf_ * kRuneOuterRatio;
-	DrawCircle(rInner, y, rune, kRuneSegments);
-	DrawCircle(rMid, y, rune, kRuneSegments);
-	DrawCircle(rOuter, y, rune, kRuneSegments);
-	DrawCircle(rOuter + kEdgeInset, y, rune, kRuneSegments);
-	// 六芒星（中の円に内接）
-	const Vector4 runeC = ToColor(rune);
-	constexpr int kStarPoints = 6;
-	for (int i = 0; i < kStarPoints; ++i)
-	{
-		const float a0 = kTwoPi * static_cast<float>(i) / static_cast<float>(kStarPoints);
-		const float a1 = kTwoPi * static_cast<float>(i + 2) / static_cast<float>(kStarPoints);
-		lines->DrawLine({ std::cos(a0) * rMid, y, std::sin(a0) * rMid }, { std::cos(a1) * rMid, y, std::sin(a1) * rMid }, runeC);
-	}
-	// 外の円と中の円をつなぐ放射線
-	for (int i = 0; i < kRuneSpokes; ++i)
-	{
-		const float a = kTwoPi * static_cast<float>(i) / static_cast<float>(kRuneSpokes);
-		lines->DrawLine({ std::cos(a) * rMid, y, std::sin(a) * rMid }, { std::cos(a) * rOuter, y, std::sin(a) * rOuter }, runeC);
-	}
-
-	// 戦える範囲の縁（見えない壁の位置が分かるように、細い線を 2 本）
-	const Vector4 edge = ToColor(tuning_.edgeColor * lineBrightness_);
-	const float h = arenaHalf_;
-	const Vector3 corners[4] = { { -h, y, -h }, { h, y, -h }, { h, y, h }, { -h, y, h } };
-	for (int i = 0; i < 4; ++i)
-	{
-		const Vector3& a = corners[i];
-		const Vector3& b = corners[(i + 1) % 4];
-		lines->DrawLine(a, b, edge);
-		const float inset = kEdgeInset;
-		const Vector3 ia = { a.x - std::copysign(inset, a.x), y, a.z - std::copysign(inset, a.z) };
-		const Vector3 ib = { b.x - std::copysign(inset, b.x), y, b.z - std::copysign(inset, b.z) };
-		lines->DrawLine(ia, ib, edge);
 	}
 }
 

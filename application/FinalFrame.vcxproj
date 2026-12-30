@@ -193,6 +193,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="ui\ResultScreen.cpp" />
     <ClCompile Include="cinematic\CinematicDirector.cpp" />
     <ClCompile Include="scene\play\arena\StageField.cpp" />
+    <ClCompile Include="scene\play\arena\BoundaryWall.cpp" />
     <ClCompile Include="feedback\SwordLight.cpp" />
     <ClCompile Include="scene\play\arena\WorldCorruption.cpp" />
     <ClCompile Include="scene\play\title\TitleScene.cpp" />
@@ -297,6 +298,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="ui\InputDevice.h" />
     <ClInclude Include="ui\ControlsHelp.h" />
     <ClInclude Include="scene\play\arena\StageField.h" />
+    <ClInclude Include="scene\play\arena\BoundaryWall.h" />
     <ClInclude Include="feedback\SwordLight.h" />
     <ClInclude Include="scene\play\arena\WorldCorruption.h" />
     <ClInclude Include="scene\play\title\TitleScene.h" />
