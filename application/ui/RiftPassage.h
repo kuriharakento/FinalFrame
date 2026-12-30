@@ -2,6 +2,7 @@
 #include <string>
 
 #include "HudCanvas.h"
+#include "feedback/RiftRenderer.h"
 
 /**
  * @brief 場面の切り替えを、ゆがみの中を通り抜ける絵でつなぐ。
@@ -27,6 +28,12 @@ public:
 
 	/** @brief 覆う濃さを呼ぶ側で決める（0〜1）。吸い込みの動きに合わせるとき用 */
 	void SetCover(float cover);
+
+	/**
+	 * @brief 移動の画面に見せる行き先。Leave か Go の前に呼ぶ
+	 * @details 呼ばなければ、今の戦う場所（遺跡か森）になる
+	 */
+	void SetDestination(RiftView view);
 
 	/** @brief 覆いきった絵にして、すぐ切り替える */
 	void Go(const char* sceneName);
@@ -56,15 +63,16 @@ private:
 		Arriving,
 	};
 
-	void Submit(float cover, float burst);
-	/** @brief 裂け目の向こうに見える遺跡。大きさは裂け目の半分の幅と高さ */
-	void DrawBeyond(const KCE::Vector2& center, float halfW, float halfH, float alpha);
 
 	// 次の場面が開くところから始めるための受け渡し
 	static bool carried_;
 	static float carriedFlow_;
+	static RiftView carriedView_;
 
 	HudCanvas canvas_;
+	RiftRenderer renderer_;
+	RiftView view_ = RiftView::Ruins;
+	bool hasDestination_ = false;
 	// 所有しない（シーンより長生き）
 	KCE::SceneManager* sceneManager_ = nullptr;
 	const char* next_ = nullptr;

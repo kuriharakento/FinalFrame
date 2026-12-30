@@ -34,7 +34,7 @@ constexpr int kLandRingSegments = 40;
 constexpr Vector4 kLandRingColor = { 0.6f, 2.4f, 3.4f, 1.0f };
 } // namespace
 
-const ArenaEntrance::Timing ArenaEntrance::kFull = { 0.35f, 1.35f, 2.05f, 1.75f, 2.5f, 2.6f };
+const ArenaEntrance::Timing ArenaEntrance::kFull = { 0.55f, 1.35f, 2.05f, 1.75f, 2.5f, 2.6f };
 const ArenaEntrance::Timing ArenaEntrance::kQuick = { 0.05f, 0.6f, 1.15f, 0.8f, 1.35f, 1.35f };
 
 void ArenaEntrance::Initialize(KCE::Object3dCommon* common, KCE::LightManager* lights)
@@ -78,6 +78,7 @@ void ArenaEntrance::Update(bool playing, float dt)
 	{
 		leapt_ = true;
 		leapPending_ = true;
+		rift_.Pass();
 	}
 	if (time_ >= timing_->closeSec)
 	{

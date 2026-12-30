@@ -15,6 +15,8 @@ public:
 	/** @brief 裂け目を用意する。引数の寿命は SpaceRift と同じ */
 	void Initialize(KCE::Object3dCommon* common, KCE::LightManager* lights);
 	void Finalize();
+	/** @brief 裂け目の歪みに使う。所有しない（シーンより長生き） */
+	void SetPostProcess(KCE::PostProcessManager* postProcess) { rift_.SetPostProcess(postProcess); }
 
 	/**
 	 * @brief 入場を始める。

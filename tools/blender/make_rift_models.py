@@ -1,6 +1,6 @@
 """空間のゆがみ（裂け目）のモデルを書き出す。Blender は要らない。
 python tools/blender/make_rift_models.py
-向こうの景色は、モデルのフォルダに置いた view_*.png（ゲームの画面から切り出したもの）を貼る。
+裂け目そのものはシェーダー（Rift.PS.hlsl）で描くので、ここは敵の出る予告に使う面だけ。
 """
 import math
 import os
@@ -8,17 +8,12 @@ import random
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "application", "Resources", "models", "rift")
-VIEWS = ["ruins", "forest", "net"]
 SEED = 11
 # 外周の角の数と、内側の輪の角の数・大きさ
 OUTER = 22
 INNER = 9
 INNER_RADIUS = 0.45
-# 破片ごとに景色をずらす量と、前後にずらす量
-UV_SHIFT = 0.045
-DEPTH_SHIFT = 0.05
 CRACK_WIDTH = 0.006
-FRACTURE_WIDTH = 0.012
 EDGE_WIDTH = 0.035
 
 rng = random.Random(SEED)
@@ -36,18 +31,6 @@ def outline():
             width = (1.0 - abs(y) ** 1.7) * (rng.uniform(0.85, 1.0) if i % 2 else rng.uniform(0.6, 0.9))
             points.append((sign * width + 0.10 * math.sin(y * 4.0), y))
     return points
-
-
-def fractures(outer):
-    """縁から外へ伸びる、細いひび。"""
-    lines = []
-    for x, y in outer[1::2]:
-        a, reach = (x, y), rng.uniform(0.12, 0.42)
-        for _ in range(3):
-            b = (a[0] + math.copysign(reach * rng.uniform(0.5, 1.0), x), a[1] + rng.uniform(-0.09, 0.13))
-            lines.append((a, b))
-            a, reach = b, reach * 0.6
-    return lines
 
 
 def shards(outer):
@@ -100,17 +83,9 @@ def write(name, polygons, texture):
 
 WHITE = "../../../textures/white1x1.png"
 flat = lambda polygon: [(x, y, 0.0, 0.5, 0.5) for x, y in polygon]
-clamp = lambda t: min(max(t, 0.01), 0.99)
 
 rim = outline()
 pieces = shards(rim)
-view = []
-for piece in pieces:
-    su, sv, sz = (rng.uniform(-s, s) for s in (UV_SHIFT, UV_SHIFT, DEPTH_SHIFT))
-    view.append([(x, y, sz, clamp(x * 0.5 + 0.5 + su), clamp(y * 0.5 + 0.5 + sv)) for x, y in piece])
-for scene in VIEWS:
-    write("rift_" + scene, view, "view_%s.png" % scene)
 write("rift_fill", [flat([(0.0, 0.0), rim[i], rim[(i + 1) % OUTER]]) for i in range(OUTER)], WHITE)
 write("rift_edge", [flat([rim[i], rim[(i + 1) % OUTER]] + [(x * (1 + EDGE_WIDTH), y * (1 + EDGE_WIDTH)) for x, y in (rim[(i + 1) % OUTER], rim[i])]) for i in range(OUTER)], WHITE)
 write("rift_crack", [flat(strip(p[i], p[(i + 1) % len(p)], CRACK_WIDTH)) for p in pieces for i in range(len(p))], WHITE)
-write("rift_fracture", [flat(strip(a, b, FRACTURE_WIDTH)) for a, b in fractures(rim)], WHITE)

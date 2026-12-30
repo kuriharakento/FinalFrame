@@ -164,6 +164,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="audio\SoundBoard.cpp" />
     <ClCompile Include="feedback\AttackCue.cpp" />
     <ClCompile Include="feedback\SpaceRift.cpp" />
+    <ClCompile Include="feedback\RiftRenderer.cpp" />
     <ClCompile Include="feedback\ChromaticPulse.cpp" />
     <ClCompile Include="feedback\EnemyAttackFx.cpp" />
     <ClCompile Include="feedback\FrameCut.cpp" />
@@ -263,6 +264,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="feedback\AttackCue.h" />
     <ClInclude Include="feedback\EnemyAttackFx.h" />
     <ClInclude Include="feedback\SpaceRift.h" />
+    <ClInclude Include="feedback\RiftRenderer.h" />
     <ClInclude Include="feedback\ChromaticPulse.h" />
     <ClInclude Include="feedback\FrameCut.h" />
     <ClInclude Include="feedback\EffectLayers.h" />
