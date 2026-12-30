@@ -26,7 +26,6 @@ void StageLessons::Reset()
 	slowing_ = DefendCue::None;
 	slowSec_ = 0.0f;
 	bindTaught_ = false;
-	coreTaught_ = false;
 	finalTaught_ = false;
 	tipWait_ = 0.0f;
 }
@@ -86,14 +85,8 @@ const char* StageLessons::UpdateBossTip(bool fighting, bool canBind, bool bound,
 	{
 		return nullptr;
 	}
-	// 核は縛っている間しか斬れないので、待たせない
-	if (bound && !coreTaught_)
-	{
-		coreTaught_ = true;
-		tipWait_ = tuning_.tipGapSec;
-		return "口の中の核を斬れ";
-	}
-	if (tipWait_ > 0.0f)
+	// 縛っている間は左下に「核を斬れ」が出るので、上には何も出さない
+	if (bound || tipWait_ > 0.0f)
 	{
 		return nullptr;
 	}

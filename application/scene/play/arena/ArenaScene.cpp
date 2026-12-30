@@ -91,8 +91,6 @@ constexpr float kMaxLayerScale = 1.7f;
 constexpr float kDashSlashLength = 4.0f;
 // 構えの盾を出す、主人公からの距離（m）
 constexpr float kGuardShieldDistance = 0.9f;
-// 盾の案内を次に出せるまでの秒
-constexpr float kShieldHintGapSec = 6.0f;
 // 盾の中心を体の中心から上げる高さ（m）。下の端が床に沈まない
 constexpr float kGuardShieldLift = 0.7f;
 
@@ -1107,18 +1105,10 @@ void ArenaScene::UpdateFlow(float dt)
 		{
 			hud_.ShowCallout(reachedLabel_);
 		}
-		// その組で覚えることは上に大きく出す。波の名前が出る組は、重ならないように台詞の所へ
-		if (!event.wave->tip.empty())
+		// その組で覚えることは上に大きく出す。ウェーブ最初の組の分は、前のウェーブを倒した時に出し終えている
+		if (!event.firstOfWave && !event.wave->tip.empty())
 		{
-			if (event.firstOfWave)
-			{
-				// 波の名前が消えてから、同じ大きい位置に出す
-				hud_.QueueCallout(event.wave->tip.c_str());
-			}
-			else
-			{
-				hud_.ShowCallout(event.wave->tip.c_str());
-			}
+			hud_.ShowCallout(event.wave->tip.c_str());
 		}
 		// 次の組やウェーブが来る時に少し戻す。最初の組は満タンなので何もしない
 		if (playerStatus_)
@@ -1134,6 +1124,11 @@ void ArenaScene::UpdateFlow(float dt)
 	case ArenaFlowEvent::Type::WaveCleared:
 		companion_.PlayEmote(CompanionEmote::Victory);
 		success_.QuitCyber();
+		// 敵の予告と重ならないように、次のウェーブで覚えることは敵が出る前に見せる
+		if (coming >= 0 && !flowTuning_.groups[static_cast<size_t>(coming)].tip.empty())
+		{
+			hud_.ShowCallout(flowTuning_.groups[static_cast<size_t>(coming)].tip.c_str());
+		}
 		// 次が最後のウェーブなら、ボスが近いと伝える。操作は止めずに、台詞だけ流す
 		telegraph_.Say(event.number + 1 >= static_cast<int>(ArenaFlowTuning::kWaveCount) ? "次で最後の群れだ。元のバグは、もう近い。" : "まだいる。元のバグは、この奥だ。");
 		break;
@@ -1839,15 +1834,9 @@ void ArenaScene::ProcessPlayerAttackHits()
 
 		if (soldier.IsShielded())
 		{
-			// 盾には通らない。はじかれた光を出して、倒し方を知らせる
+			// 盾には通らない。はじかれた光を出す
 			soldier.HitShield(player_->GetPosition() - soldier.GetPosition());
 			SoundBoard::GetInstance().Play(SoundNames::kSwingLight);
-			// 出ている間に斬り続けても、出し直さない（点滅して読めなくなる）
-			if (playSec_ < shieldHintAt_ || playSec_ >= shieldHintAt_ + kShieldHintGapSec)
-			{
-				hud_.ShowCallout("盾はパリィかスキルで砕ける");
-				shieldHintAt_ = playSec_;
-			}
 			continue;
 		}
 
