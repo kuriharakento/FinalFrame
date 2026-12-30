@@ -177,6 +177,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="feedback\HitFeedbackPlayer.cpp" />
     <ClCompile Include="feedback\CyberBurst.cpp" />
     <ClCompile Include="feedback\HitFeedbackProfile.cpp" />
+    <ClCompile Include="scene\play\arena\ClearShow.cpp" />
     <ClCompile Include="scene\play\arena\ArenaScene.cpp" />
     <ClCompile Include="editor\AttackEditor.cpp" />
     <ClCompile Include="camera\FollowCameraController.cpp" />
@@ -240,6 +241,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="combat\CombatDebugDraw.h" />
     <ClInclude Include="combat\MeleePacer.h" />
     <ClInclude Include="scene\play\arena\DefeatShow.h" />
+    <ClInclude Include="scene\play\arena\ClearShow.h" />
     <ClInclude Include="combat\NoiseSoldier.h" />
     <ClInclude Include="combat\ParryTuning.h" />
     <ClInclude Include="combat\PlayerCombat.h" />

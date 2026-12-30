@@ -190,14 +190,14 @@ public:
 	KCE::Vector3 awakenFoliageColor = { 0.5f, 0.38f, 0.28f };
 	KCE::Vector3 awakenIslandColor = { 0.34f, 0.46f, 0.26f };
 	KCE::Vector3 awakenLandmarkColor = { 1.0f, 1.0f, 1.0f };
-	KCE::Vector3 awakenMoteColor = { 2.2f, 1.5f, 0.5f };
+	KCE::Vector3 awakenMoteColor = { 1.2f, 2.3f, 1.5f };
 	KCE::Vector3 blossomColor = { 0.95f, 0.62f, 0.75f };
 	KCE::Vector3 flowerColor = { 0.85f, 0.85f, 0.85f };
 	KCE::Vector3 petalColor = { 1.5f, 0.85f, 1.1f };
 	// 枯れ木に花を咲かせるか（葉のある森では使わない）
 	bool blossomEnabled = true;
 	// 草花のかたまりと、舞う花びらの数（シーンを開き直すと反映）
-	int flowerCount = 170;
+	int flowerCount = 300;
 	int petalCount = 70;
 };
 
@@ -248,6 +248,8 @@ public:
 
 	/** @brief クリア演出で使う草花・木の花・花びらを、隠して作っておく。Initialize の後に1回呼ぶ。呼ばなければ何も増えない */
 	void PrepareAwakening();
+	/** @brief クリア演出で近い所から直せるように、切り分けた床と地面を隠して置いておく */
+	void PrepareSplitFloor(size_t builtCount);
 
 	/**
 	 * @brief 世界を直す準備をする。この時点では見た目は変わらない。SetRestoreProgress で進める。
@@ -321,6 +323,9 @@ private:
 		Paint paint = Paint::Tile;
 		// 石畳の色ムラ（0〜1）
 		float shade = 0.0f;
+		// クリア演出で切り分けた床と地面だけ持つ、面の中ほどの位置。波が届く順を決める
+		KCE::Vector3 anchor;
+		bool anchored = false;
 	};
 
 	/** @brief 点光源の 1 個。実体は LightManager が持つので、名前で触る。 */
@@ -377,7 +382,7 @@ private:
 	/** @brief 魔法陣の円を線で描く。 */
 	void DrawCircle(float radius, float y, const KCE::Vector3& color, int segments) const;
 
-	static constexpr size_t kMaxPieces = 600;
+	static constexpr size_t kMaxPieces = 900;
 	static constexpr size_t kMaxCracks = 40;
 	static constexpr size_t kMaxTorches = 8;
 	static constexpr size_t kMaxCrystals = 6;
@@ -483,6 +488,9 @@ private:
 		int replaced = -1;
 	};
 	std::vector<Bloom> blooms_;
+	// クリア演出で入れ替える床と地面（pieces_ の添字）。切り分けた方は、始まるまで隠しておく
+	std::vector<size_t> wholeFloor_;
+	std::vector<size_t> splitFloor_;
 	// 舞う花びら（pieces_ の添字の範囲）
 	size_t petalBegin_ = 0;
 	size_t petalEnd_ = 0;

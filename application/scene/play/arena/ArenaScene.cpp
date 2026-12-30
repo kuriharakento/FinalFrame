@@ -216,20 +216,6 @@ constexpr Vector4 kWindowNearColor = { 0.4f, 3.0f, 0.6f, 1.0f };
 constexpr Vector4 kWindowReadyColor = { 0.5f, 3.0f, 4.0f, 1.0f };
 // 成立を表示する秒数と、反撃の表示の大きさ（ImGui のフォント px）
 constexpr float kHudShowSec = 0.9f;
-// クリアの演出で、カメラが自機から引く距離（arena_clear.json のいちばん遠い所 + 余裕。m）
-constexpr float kEndingCameraBack = 11.0f;
-// 自機を正面から少し斜めに向ける角度（ラジアン）
-constexpr float kEndingTurn = 0.3f;
-// クリアの演出の流れ（始まってからの秒）。破片が止まっている → 吸い込む → 溜める → 放つ → 直りきる
-constexpr float kEndingAbsorbStartSec = 0.9f;
-constexpr float kEndingAbsorbEndSec = 3.0f;
-constexpr float kEndingReleaseSec = 3.6f;
-constexpr float kEndingRestoredSec = 6.3f;
-// 放った後に光が引く秒と、残る光
-constexpr float kEndingGlowFadeSec = 1.2f;
-constexpr float kEndingGlowRest = 0.12f;
-// 放つ瞬間の閃光の大きさ
-constexpr float kEndingBurstSize = 2.0f;
 // パリィの調整値と演出の置き場（application/Resources からの相対）
 constexpr char kParryPath[] = "json/arena/parry.json";
 constexpr char kParryEasyPath[] = "json/arena/parry_easy.json";
@@ -739,7 +725,8 @@ void ArenaScene::CommonUpdate()
 		UpdateFlow(dt);
 	}
 	// 合体攻撃で斬っている間は、自機をそちらが動かす
-	if (!union_.IsLocking())
+	// クリア演出の間は操作を受け付けない（動くと、演出のカメラから自機が外れる）
+	if (!union_.IsLocking() && endingSec_ < 0.0f)
 	{
 		UpdatePlayerSkills(dt);
 		// スキル中は、ほかの操作を受け付けない
@@ -777,7 +764,11 @@ void ArenaScene::CommonUpdate()
 	separation_.Add(rushers_);
 	separation_.Add(shooters_);
 	separation_.Add(boss_);
-	separation_.Solve(player_, dodge_.IsBusy() || skills_.IsBusy() || union_.IsLocking(), kArenaHalfSize - kPlayerRadius, dt);
+	// クリア演出の間は、残った敵にも押させない
+	if (endingSec_ < 0.0f)
+	{
+		separation_.Solve(player_, dodge_.IsBusy() || skills_.IsBusy() || union_.IsLocking(), kArenaHalfSize - kPlayerRadius, dt);
+	}
 	// 敵の攻撃が当たる前に、ジャスト回避を判定する（成立したら、その攻撃は無かったことになる）
 	ProcessParry();
 	ProcessJustDodge();
@@ -1070,7 +1061,7 @@ void ArenaScene::UpdateFlow(float dt)
 	{
 		clearResultPending_ = false;
 		// 飛ばされても、世界は動きだした後の姿にしておく
-		UpdateEnding(kEndingRestoredSec + kEndingGlowFadeSec);
+		UpdateEnding((std::max)(0.0f, ClearShow::kEndSec - endingSec_));
 		UpdateWorldLook();
 		OpenResult(true);
 		return;
@@ -1307,14 +1298,11 @@ void ArenaScene::StartEnding()
 	clearResultPending_ = true;
 	success_.Reset();
 
-	// カメラは自機の手前に引いていく。戦える範囲から出なければ、柱や木には当たらない。
-	// ふだんは奥（+Z）の門と大樹を背にして、引く場所が足りないときは横を向く
+	// 撃破した場所で、カメラの向きを決める。カメラは clearShow_ が毎フレーム動かす
 	const Vector3 position = player_->GetPosition();
-	float viewYaw = 0.0f;
-	if (position.z < kEndingCameraBack - kArenaHalfSize)
-	{
-		viewYaw = position.x >= 0.0f ? kTwoPi * 0.25f : -kTwoPi * 0.25f;
-	}
+	endingPosition_ = position;
+	const float viewYaw = ClearShow::ChooseViewYaw(position);
+	clearShow_.Start(position, viewYaw);
 	CinematicShot shot;
 	shot.file = "arena_clear.json";
 	shot.useOrigin = true;
@@ -1333,37 +1321,46 @@ void ArenaScene::PoseEnding()
 {
 	endingPosePending_ = false;
 	endingSec_ = 0.0f;
-	const Vector3 position = player_->GetPosition();
+	// 切り替わりを待つ間にも動けるので、カメラを決めた位置へ戻して、残っている勢いを消す
+	const Vector3 position = endingPosition_;
+	player_->SetPosition(position);
+	physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+	physics_->SetExternalVelocity({ 0.0f, 0.0f, 0.0f });
+	skills_.Reset();
 
 	// 途中の動きは止めて、カメラのほうを向く
 	combat_.Reset();
 	dodge_.Reset();
 	parry_.Reset();
-	playerYaw_ = WrapAngle(endingYaw_ + kTwoPi * 0.5f + kEndingTurn);
+	playerYaw_ = WrapAngle(clearShow_.GetPlayerYaw());
 	player_->SetRotation({ 0.0f, playerYaw_, 0.0f });
 	playerModel_.ResetScarf();
 	companion_.StartEnding(position, playerYaw_);
 	boss_.ArrangeDebris(position, endingYaw_);
-	stageField_.StartAwakening(position);
+	// 輪はお供を中心に広がる
+	stageField_.StartAwakening(companion_.GetEndingPosition());
 }
 
 void ArenaScene::UpdateEnding(float dt)
 {
 	const float before = endingSec_;
 	endingSec_ += dt;
-	const float absorb = std::clamp((endingSec_ - kEndingAbsorbStartSec) / (kEndingAbsorbEndSec - kEndingAbsorbStartSec), 0.0f, 1.0f);
-	boss_.AbsorbDebris(companion_.GetEndingPosition(), absorb);
-	const float fade = std::clamp((endingSec_ - kEndingReleaseSec) / kEndingGlowFadeSec, 0.0f, 1.0f);
-	companion_.SetEndingGlow(absorb * (1.0f - (1.0f - kEndingGlowRest) * fade));
+	playerYaw_ = WrapAngle(clearShow_.GetPlayerYaw());
+	player_->SetRotation({ 0.0f, playerYaw_, 0.0f });
+	boss_.AbsorbDebris(companion_.GetEndingPosition(), ClearShow::GetAbsorb(endingSec_));
+	companion_.SetEndingGlow(ClearShow::GetGlow(endingSec_));
 	// 世界の直り具合はこの1つの値だけ。壊れた暗い見た目も、同じ値で薄れていく
-	const float restored = std::clamp((endingSec_ - kEndingReleaseSec) / (kEndingRestoredSec - kEndingReleaseSec), 0.0f, 1.0f);
+	const float restored = ClearShow::GetRestore(endingSec_);
 	corruption_.SetAmount((std::min)(corruption_.GetAmount(), 1.0f - restored));
 	stageField_.SetGrade(corruption_.GetGrade());
 	stageField_.SetRestoreProgress(restored);
-	// 飛ばしたときは光らせない
-	if (before < kEndingReleaseSec && endingSec_ >= kEndingReleaseSec && endingSec_ < kEndingRestoredSec)
+	if (KCE::Camera* active = sceneManager_->GetCameraManager()->GetActiveCamera())
 	{
-		hitPlayer_.Burst(companion_.GetEndingPosition(), kEndingBurstSize, CyberBurst::Tone::Guard);
+		clearShow_.ApplyCamera(endingSec_, *active);
+	}
+	// 飛ばしたときは鳴かせない
+	if (before < ClearShow::kReleaseSec && endingSec_ >= ClearShow::kReleaseSec && endingSec_ < ClearShow::kRestoredSec)
+	{
 		companion_.PlayEmote(CompanionEmote::Victory);
 	}
 }
@@ -3522,6 +3519,10 @@ void ArenaScene::Draw3D()
 	if (!finalShow_.IsHudHidden())
 	{
 		companion_.DrawLines();
+	}
+	if (endingSec_ >= 0.0f)
+	{
+		clearShow_.DrawLines(endingSec_, companion_.GetEndingPosition());
 	}
 	soldiers_.DrawShields();
 	skills_.DrawLines();

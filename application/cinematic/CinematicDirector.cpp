@@ -109,7 +109,8 @@ bool CinematicDirector::Draw()
 		canvas_.Begin();
 		canvas_.Rect(0.0f, 0.0f, HudCanvas::kScreenWidth, height, kBarColor);
 		canvas_.Rect(0.0f, HudCanvas::kScreenHeight - height, HudCanvas::kScreenWidth, height, kBarColor);
-		if (playing_)
+		// 飛ばしてすぐメニューが開くと Update が回らず playing_ が残るので、本体にも聞く
+		if (playing_ && KCE::CutsceneManager::GetInstance()->IsPlaying())
 		{
 			canvas_.Text("スキップ  Space / Enter / パッド A", HudCanvas::kScreenWidth - kHintMarginRight,
 				HudCanvas::kScreenHeight - height + kHintOffsetY, kHintFontSize, kHintColor, KCE::TextAlign::Right);
