@@ -433,7 +433,6 @@ void GameHud::SubmitFinal(const HudFinalState& state)
 {
 	// 前の「PERFECT」などが、見せ場の後に出てこないように捨てる
 	calloutText_ = nullptr;
-	nextCallout_ = nullptr;
 	successText_ = nullptr;
 	messageText_ = nullptr;
 	canvas_.SetOffset(0.0f, 0.0f);
@@ -461,12 +460,7 @@ void GameHud::SubmitCallout(float dt)
 {
 	if (!calloutText_ || callout_ >= calloutSec_)
 	{
-		if (!nextCallout_)
-		{
-			return;
-		}
-		ShowCallout(nextCallout_);
-		nextCallout_ = nullptr;
+		return;
 	}
 	callout_ += dt;
 	// 真ん中から左右へ回路が走る → 一瞬止まる → 文字がパッと出る

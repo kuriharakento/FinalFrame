@@ -73,7 +73,6 @@ private:
 	DefendCue slowing_ = DefendCue::None;
 	float slowSec_ = 0.0f;
 	bool bindTaught_ = false;
-	bool coreTaught_ = false;
 	bool finalTaught_ = false;
 	float tipWait_ = 0.0f;
 };
