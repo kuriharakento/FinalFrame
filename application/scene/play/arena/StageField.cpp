@@ -1061,7 +1061,7 @@ void StageField::ApplyFogAndLights(bool on)
 			const Vector3 fogColor = LerpV(LerpV(tuning_.fogColor, grade_.fogColor, grade_.weight), tuning_.awakenFogColor, awakenLight_);
 			s.color = LerpV(fogColor, moodFogColor_, moodWeight_);
 			s.density = LerpF(tuning_.fogDensity * LerpF(1.0f, grade_.fogDensityScale, grade_.weight), tuning_.awakenFogDensity, awakenLight_);
-			s.skyAmount = LerpF(tuning_.fogSkyAmount, grade_.fogSkyAmount, grade_.weight);
+			s.skyAmount = LerpF(tuning_.fogSkyAmount, grade_.fogSkyAmount, grade_.weight) * skyFogScale_;
 			s.maxOpacity = tuning_.fogMaxOpacity;
 		}
 		else if (fog && hasPrevFog_)

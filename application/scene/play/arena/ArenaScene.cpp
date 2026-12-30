@@ -18,6 +18,7 @@
 #include "gameobject/component/action/common/StatusComponent.h"
 #include "combat/CombatDebugDraw.h"
 #include "gameobject/manager/GameObjectManager.h"
+#include "graphics/3d/Skybox.h"
 #include "input/GameInput.h"
 #include "input/Input.h"
 #include "feedback/EffectLayers.h"
@@ -51,6 +52,8 @@ using KCE::Vector4;
 constexpr float kArenaBaseSize = 30.0f;
 constexpr float kArenaSize = 45.0f;
 constexpr float kArenaHalfSize = kArenaSize * 0.5f;
+// 絵を描いた空に残す霧の割合。地平線が少しなじむ程度
+constexpr float kPaintedSkyFogScale = 0.15f;
 // 以前の広さに対する倍率。固定の出現距離などをこれに比例させる
 constexpr float kArenaScale = kArenaSize / kArenaBaseSize;
 // グリッド線の間隔（m）。kArenaSize を割り切れる値にする
@@ -418,9 +421,18 @@ void ArenaScene::Initialize()
 	LoadPump::Tick();
 	stageField_.Initialize(manager, sceneManager_->GetLightManager(), floor, kArenaHalfSize, PlaySettings::GetStageFieldPath());
 	LoadPump::Tick();
+	// 欠けた空を描いた絵があるなら、板の乱れは重ねない
+	corruption_.SetSkyPlatesEnabled(PlaySettings::GetStageSky() == nullptr);
 	corruption_.Initialize(manager, sceneManager_->GetLightManager(), sceneManager_->GetPostProcessManager(), stageField_, kArenaHalfSize);
 	LoadPump::Tick();
 	swordLight_.Initialize(sceneManager_->GetLightManager());
+	// 専用の空があるフィールドは、壊れた空と直った空に差し替える
+	if (const PlaySettings::StageSky* sky = PlaySettings::GetStageSky())
+	{
+		sceneManager_->GetSkybox()->SetTexture(sky->broken);
+		sceneManager_->GetSkybox()->SetBlendTexture(sky->restored);
+		stageField_.SetSkyFogScale(kPaintedSkyFogScale);
+	}
 
 	// プレイヤー
 	player_ = manager->CreateGameObject("Arena_Player");
@@ -651,6 +663,7 @@ void ArenaScene::OnFinalize()
 	swordLight_.Finalize();
 	corruption_.Finalize();
 	stageField_.Finalize();
+	sceneManager_->GetSkybox()->ResetTexture();
 	cinematics_.Stop();
 	attackFx_.Finalize();
 	union_.Finalize();
@@ -937,6 +950,7 @@ void ArenaScene::UpdateWorldLook()
 	stageField_.SetGrade(corruption_.GetGrade());
 	stageField_.Update(player_->GetPosition(), realDt);
 	corruption_.Update(player_->GetPosition(), realDt);
+	sceneManager_->GetSkybox()->SetBlend(1.0f - corruption_.GetAmount());
 }
 
 void ArenaScene::UpdateSwordLight()
@@ -1364,6 +1378,8 @@ void ArenaScene::UpdateEnding(float dt)
 	corruption_.SetAmount((std::min)(corruption_.GetAmount(), 1.0f - restored));
 	stageField_.SetGrade(corruption_.GetGrade());
 	stageField_.SetRestoreProgress(restored);
+	// 空も同じ値で、壊れた絵から直った絵へ
+	sceneManager_->GetSkybox()->SetBlend(1.0f - corruption_.GetAmount());
 	if (KCE::Camera* active = sceneManager_->GetCameraManager()->GetActiveCamera())
 	{
 		clearShow_.ApplyCamera(endingSec_, *active);

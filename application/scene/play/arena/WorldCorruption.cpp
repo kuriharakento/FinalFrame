@@ -284,7 +284,10 @@ void WorldCorruption::Initialize(KCE::GameObjectManager* manager, KCE::LightMana
 
 	BuildFloorVeins(arenaHalfSize);
 	BuildBackdrop(stage);
-	BuildSky();
+	if (skyPlatesEnabled_)
+	{
+		BuildSky();
+	}
 
 	if (lightManager_)
 	{

@@ -127,6 +127,8 @@ public:
 
 	/** @brief 壊れ具合を決める（0〜1）。毎フレーム呼んでよい */
 	void SetAmount(float amount);
+	/** @brief 空の乱れの板を出すか。欠けた空の絵があるフィールドでは出さない。Initialize の前に呼ぶ */
+	void SetSkyPlatesEnabled(bool enabled) { skyPlatesEnabled_ = enabled; }
 	float GetAmount() const { return amount_; }
 
 	/**
@@ -282,6 +284,8 @@ private:
 	size_t enemyCount_ = 0;
 	float shiftTimer_ = 0.0f;
 	// 0 になったあと、1回だけ片付けるための印
+	// 空の乱れの板を作るか（SetSkyPlatesEnabled）
+	bool skyPlatesEnabled_ = true;
 	bool shown_ = false;
 
 	// 触る前のブルーム

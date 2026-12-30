@@ -239,6 +239,9 @@ public:
 	/** @brief 壊れ具合による光と霧の変え方を渡す。次の Update から効く。渡さなければ今までどおり */
 	void SetGrade(const StageGrade& grade) { grade_ = grade; }
 
+	/** @brief 空にかける霧の倍率。絵を描いた空は、霧で塗りつぶさないように下げる */
+	void SetSkyFogScale(float scale) { skyFogScale_ = scale; }
+
 	/**
 	 * @brief 広場の外に立つ柱・木・門を集める（壊れた見た目を付ける相手）。
 	 * @param out 足す先。中身の所有は GameObjectManager
@@ -519,6 +522,8 @@ private:
 	// 壊れ具合による光と霧の変え方（SetGrade）と、水晶に塗ってある分の重み
 	StageGrade grade_;
 	float paintedGradeWeight_ = 0.0f;
+	// 空にかける霧の倍率（SetSkyFogScale）
+	float skyFogScale_ = 1.0f;
 
 	// カメラの位置（SetViewPosition）。渡されなければ粒は消さない
 	KCE::Vector3 viewPosition_ = { 0.0f, 0.0f, 0.0f };
