@@ -6,30 +6,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "ground_01",
+                "children": [],
+                "components": [],
+                "model": "stage/ground",
+                "name": "Level_field_stage1_ground_01",
+                "persistent": true,
                 "tag": "Stage:Ground",
                 "transform": {
-                    "translate": {
-                        "x": 0.0,
-                        "y": 0.0,
-                        "z": 0.0
-                    },
                     "rotate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 0.999994,
+                        "x": 0.9999939799308777,
                         "y": 1.0,
-                        "z": 0.999994
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
                     }
                 },
-                "model": "stage/ground",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -37,30 +37,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "floor_01",
+                "children": [],
+                "components": [],
+                "model": "stage/floor_a",
+                "name": "Level_field_stage1_floor_01",
+                "persistent": true,
                 "tag": "Stage:Tile",
                 "transform": {
-                    "translate": {
-                        "x": 0.0,
-                        "y": 0.0,
-                        "z": 0.0
-                    },
                     "rotate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 0.999994,
+                        "x": 0.9999939799308777,
                         "y": 1.0,
-                        "z": 0.999994
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
                     }
                 },
-                "model": "stage/floor_a",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -68,30 +68,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "floor_02",
+                "children": [],
+                "components": [],
+                "model": "stage/floor_b",
+                "name": "Level_field_stage1_floor_02",
+                "persistent": true,
                 "tag": "Stage:Tile",
                 "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.39269909262657166,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
                     "translate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 0.3926991,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 0.999994,
-                        "y": 1.0,
-                        "z": 0.999994
                     }
                 },
-                "model": "stage/floor_b",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -99,30 +99,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "floor_03",
+                "children": [],
+                "components": [],
+                "model": "stage/floor_a",
+                "name": "Level_field_stage1_floor_03",
+                "persistent": true,
                 "tag": "Stage:Tile",
                 "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.7853981852531433,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
                     "translate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 0.7853982,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 0.999994,
-                        "y": 1.0,
-                        "z": 0.999994
                     }
                 },
-                "model": "stage/floor_a",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -130,30 +130,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "floor_04",
+                "children": [],
+                "components": [],
+                "model": "stage/floor_b",
+                "name": "Level_field_stage1_floor_04",
+                "persistent": true,
                 "tag": "Stage:Tile",
                 "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.1780972480773926,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
                     "translate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 1.1780972,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 0.999994,
-                        "y": 1.0,
-                        "z": 0.999994
                     }
                 },
-                "model": "stage/floor_b",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -161,30 +161,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "floor_05",
+                "children": [],
+                "components": [],
+                "model": "stage/floor_a",
+                "name": "Level_field_stage1_floor_05",
+                "persistent": true,
                 "tag": "Stage:Tile",
                 "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.5707963705062866,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
                     "translate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 1.5707964,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 0.999994,
-                        "y": 1.0,
-                        "z": 0.999994
                     }
                 },
-                "model": "stage/floor_a",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -192,30 +192,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "floor_06",
+                "children": [],
+                "components": [],
+                "model": "stage/floor_b",
+                "name": "Level_field_stage1_floor_06",
+                "persistent": true,
                 "tag": "Stage:Tile",
                 "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.9634954929351807,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
                     "translate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 1.9634955,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 0.999994,
-                        "y": 1.0,
-                        "z": 0.999994
                     }
                 },
-                "model": "stage/floor_b",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -223,30 +223,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "floor_07",
+                "children": [],
+                "components": [],
+                "model": "stage/floor_a",
+                "name": "Level_field_stage1_floor_07",
+                "persistent": true,
                 "tag": "Stage:Tile",
                 "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.356194496154785,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
                     "translate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 2.3561945,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 0.999994,
-                        "y": 1.0,
-                        "z": 0.999994
                     }
                 },
-                "model": "stage/floor_a",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -254,30 +254,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "floor_08",
+                "children": [],
+                "components": [],
+                "model": "stage/floor_b",
+                "name": "Level_field_stage1_floor_08",
+                "persistent": true,
                 "tag": "Stage:Tile",
                 "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.7488937377929688,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
                     "translate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 2.7488937,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 0.999994,
-                        "y": 1.0,
-                        "z": 0.999994
                     }
                 },
-                "model": "stage/floor_b",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -285,30 +285,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "floor_09",
+                "children": [],
+                "components": [],
+                "model": "stage/floor_a",
+                "name": "Level_field_stage1_floor_09",
+                "persistent": true,
                 "tag": "Stage:Tile",
                 "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.1415927410125732,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
                     "translate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 3.1415927,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 0.999994,
-                        "y": 1.0,
-                        "z": 0.999994
                     }
                 },
-                "model": "stage/floor_a",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -316,30 +316,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "floor_10",
+                "children": [],
+                "components": [],
+                "model": "stage/floor_b",
+                "name": "Level_field_stage1_floor_10",
+                "persistent": true,
                 "tag": "Stage:Tile",
                 "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.5342917442321777,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
                     "translate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 3.5342917,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 0.999994,
-                        "y": 1.0,
-                        "z": 0.999994
                     }
                 },
-                "model": "stage/floor_b",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -347,30 +347,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "floor_11",
+                "children": [],
+                "components": [],
+                "model": "stage/floor_a",
+                "name": "Level_field_stage1_floor_11",
+                "persistent": true,
                 "tag": "Stage:Tile",
                 "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.9269909858703613,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
                     "translate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 3.926991,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 0.999994,
-                        "y": 1.0,
-                        "z": 0.999994
                     }
                 },
-                "model": "stage/floor_a",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -378,30 +378,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "floor_12",
+                "children": [],
+                "components": [],
+                "model": "stage/floor_b",
+                "name": "Level_field_stage1_floor_12",
+                "persistent": true,
                 "tag": "Stage:Tile",
                 "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.319690227508545,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
                     "translate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 4.31969,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 0.999994,
-                        "y": 1.0,
-                        "z": 0.999994
                     }
                 },
-                "model": "stage/floor_b",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -409,30 +409,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "floor_13",
+                "children": [],
+                "components": [],
+                "model": "stage/floor_a",
+                "name": "Level_field_stage1_floor_13",
+                "persistent": true,
                 "tag": "Stage:Tile",
                 "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.71238899230957,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
                     "translate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 4.712389,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 0.999994,
-                        "y": 1.0,
-                        "z": 0.999994
                     }
                 },
-                "model": "stage/floor_a",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -440,30 +440,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "floor_14",
+                "children": [],
+                "components": [],
+                "model": "stage/floor_b",
+                "name": "Level_field_stage1_floor_14",
+                "persistent": true,
                 "tag": "Stage:Tile",
                 "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.105088233947754,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
                     "translate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 5.105088,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 0.999994,
-                        "y": 1.0,
-                        "z": 0.999994
                     }
                 },
-                "model": "stage/floor_b",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -471,30 +471,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "floor_15",
+                "children": [],
+                "components": [],
+                "model": "stage/floor_a",
+                "name": "Level_field_stage1_floor_15",
+                "persistent": true,
                 "tag": "Stage:Tile",
                 "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.4977874755859375,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
                     "translate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 5.4977875,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 0.999994,
-                        "y": 1.0,
-                        "z": 0.999994
                     }
                 },
-                "model": "stage/floor_a",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -502,30 +502,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "floor_16",
+                "children": [],
+                "components": [],
+                "model": "stage/floor_b",
+                "name": "Level_field_stage1_floor_16",
+                "persistent": true,
                 "tag": "Stage:Tile",
                 "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.890486240386963,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
                     "translate": {
                         "x": 0.0,
                         "y": 0.0,
                         "z": 0.0
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 5.8904862,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 0.999994,
-                        "y": 1.0,
-                        "z": 0.999994
                     }
                 },
-                "model": "stage/floor_b",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -533,30 +533,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "pillar_01",
+                "children": [],
+                "components": [],
+                "model": "stage/pillar",
+                "name": "Level_field_stage1_pillar_01",
+                "persistent": true,
                 "tag": "Stage:Pillar",
                 "transform": {
-                    "translate": {
-                        "x": 34.641144,
-                        "y": 0.0,
-                        "z": 6.890552
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 5.511557,
+                        "y": 5.511557102203369,
                         "z": 0.0
                     },
                     "scale": {
                         "x": 1.0,
-                        "y": 0.9403095,
+                        "y": 0.9403095245361328,
                         "z": 1.0
+                    },
+                    "translate": {
+                        "x": 34.641143798828125,
+                        "y": 0.0,
+                        "z": 6.890552043914795
                     }
                 },
-                "model": "stage/pillar",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -564,30 +564,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "pillar_02",
+                "children": [],
+                "components": [],
+                "model": "stage/pillar",
+                "name": "Level_field_stage1_pillar_02",
+                "persistent": true,
                 "tag": "Stage:Pillar",
                 "transform": {
-                    "translate": {
-                        "x": 29.367344,
-                        "y": 0.0,
-                        "z": 19.622633
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 4.517802,
+                        "y": 4.517801761627197,
                         "z": 0.0
                     },
                     "scale": {
                         "x": 1.0,
-                        "y": 1.1810617,
+                        "y": 1.1810617446899414,
                         "z": 1.0
+                    },
+                    "translate": {
+                        "x": 29.36734390258789,
+                        "y": 0.0,
+                        "z": 19.62263298034668
                     }
                 },
-                "model": "stage/pillar",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -595,30 +595,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "pillar_03",
+                "children": [],
+                "components": [],
+                "model": "stage/pillar",
+                "name": "Level_field_stage1_pillar_03",
+                "persistent": true,
                 "tag": "Stage:Pillar",
                 "transform": {
-                    "translate": {
-                        "x": 19.622631,
-                        "y": 0.0,
-                        "z": 29.367346
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 4.101718,
+                        "y": 4.101717948913574,
                         "z": 0.0
                     },
                     "scale": {
                         "x": 1.0,
-                        "y": 1.0233183,
+                        "y": 1.0233182907104492,
                         "z": 1.0
+                    },
+                    "translate": {
+                        "x": 19.622631072998047,
+                        "y": 0.0,
+                        "z": 29.367345809936523
                     }
                 },
-                "model": "stage/pillar",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -626,30 +626,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "pillar_04",
+                "children": [],
+                "components": [],
+                "model": "stage/pillar",
+                "name": "Level_field_stage1_pillar_04",
+                "persistent": true,
                 "tag": "Stage:Pillar",
                 "transform": {
-                    "translate": {
-                        "x": -19.622637,
-                        "y": 0.0,
-                        "z": 29.367342
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 1.4812487,
+                        "y": 1.4812487363815308,
                         "z": 0.0
                     },
                     "scale": {
                         "x": 1.0,
-                        "y": 0.94834656,
+                        "y": 0.9483465552330017,
                         "z": 1.0
+                    },
+                    "translate": {
+                        "x": -19.622636795043945,
+                        "y": 0.0,
+                        "z": 29.367341995239258
                     }
                 },
-                "model": "stage/pillar",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -657,30 +657,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "pillar_05",
+                "children": [],
+                "components": [],
+                "model": "stage/pillar",
+                "name": "Level_field_stage1_pillar_05",
+                "persistent": true,
                 "tag": "Stage:Pillar",
                 "transform": {
-                    "translate": {
-                        "x": -29.367346,
-                        "y": 0.0,
-                        "z": 19.622631
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 6.1251173,
+                        "y": 6.125117301940918,
                         "z": 0.0
                     },
                     "scale": {
                         "x": 1.0,
-                        "y": 0.9679086,
+                        "y": 0.9679086208343506,
                         "z": 1.0
+                    },
+                    "translate": {
+                        "x": -29.367345809936523,
+                        "y": 0.0,
+                        "z": 19.622631072998047
                     }
                 },
-                "model": "stage/pillar",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -688,30 +688,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "pillar_06",
+                "children": [],
+                "components": [],
+                "model": "stage/pillar",
+                "name": "Level_field_stage1_pillar_06",
+                "persistent": true,
                 "tag": "Stage:Pillar",
                 "transform": {
-                    "translate": {
-                        "x": -29.367342,
-                        "y": 0.0,
-                        "z": -19.622635
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 4.65066,
+                        "y": 4.650660037994385,
                         "z": 0.0
                     },
                     "scale": {
                         "x": 1.0,
-                        "y": 0.91848844,
+                        "y": 0.9184884428977966,
                         "z": 1.0
+                    },
+                    "translate": {
+                        "x": -29.367341995239258,
+                        "y": 0.0,
+                        "z": -19.622634887695313
                     }
                 },
-                "model": "stage/pillar",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -719,30 +719,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "pillar_broken_01",
+                "children": [],
+                "components": [],
+                "model": "stage/pillar_broken",
+                "name": "Level_field_stage1_pillar_broken_01",
+                "persistent": true,
                 "tag": "Stage:Pillar:0:1.19032311",
                 "transform": {
-                    "translate": {
-                        "x": -19.622623,
-                        "y": 0.0,
-                        "z": -29.36735
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 3.9804046,
+                        "y": 3.9804046154022217,
                         "z": 0.0
                     },
                     "scale": {
                         "x": 1.0,
-                        "y": 1.0780103,
+                        "y": 1.0780103206634521,
                         "z": 1.0
+                    },
+                    "translate": {
+                        "x": -19.622623443603516,
+                        "y": 0.0,
+                        "z": -29.36734962463379
                     }
                 },
-                "model": "stage/pillar_broken",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -750,30 +750,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "pillar_07",
+                "children": [],
+                "components": [],
+                "model": "stage/pillar",
+                "name": "Level_field_stage1_pillar_07",
+                "persistent": true,
                 "tag": "Stage:Pillar",
                 "transform": {
-                    "translate": {
-                        "x": -6.8905544,
-                        "y": 0.0,
-                        "z": -34.641144
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 0.7326942,
+                        "y": 0.7326942086219788,
                         "z": 0.0
                     },
                     "scale": {
                         "x": 1.0,
-                        "y": 1.0822632,
+                        "y": 1.0822632312774658,
                         "z": 1.0
+                    },
+                    "translate": {
+                        "x": -6.890554428100586,
+                        "y": 0.0,
+                        "z": -34.641143798828125
                     }
                 },
-                "model": "stage/pillar",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -781,30 +781,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "pillar_08",
+                "children": [],
+                "components": [],
+                "model": "stage/pillar",
+                "name": "Level_field_stage1_pillar_08",
+                "persistent": true,
                 "tag": "Stage:Pillar",
                 "transform": {
-                    "translate": {
-                        "x": 6.8905554,
-                        "y": 0.0,
-                        "z": -34.641144
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 3.6242833,
+                        "y": 3.6242833137512207,
                         "z": 0.0
                     },
                     "scale": {
                         "x": 1.0,
-                        "y": 1.0738927,
+                        "y": 1.0738927125930786,
                         "z": 1.0
+                    },
+                    "translate": {
+                        "x": 6.890555381774902,
+                        "y": 0.0,
+                        "z": -34.641143798828125
                     }
                 },
-                "model": "stage/pillar",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -812,30 +812,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "pillar_broken_02",
+                "children": [],
+                "components": [],
+                "model": "stage/pillar_broken",
+                "name": "Level_field_stage1_pillar_broken_02",
+                "persistent": true,
                 "tag": "Stage:Pillar:0:0.959253788",
                 "transform": {
-                    "translate": {
-                        "x": 19.622639,
-                        "y": 0.0,
-                        "z": -29.36734
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 0.7561638,
+                        "y": 0.7561637759208679,
                         "z": 0.0
                     },
                     "scale": {
                         "x": 1.0,
-                        "y": 0.8336393,
+                        "y": 0.8336393237113953,
                         "z": 1.0
+                    },
+                    "translate": {
+                        "x": 19.622638702392578,
+                        "y": 0.0,
+                        "z": -29.367340087890625
                     }
                 },
-                "model": "stage/pillar_broken",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -843,30 +843,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "pillar_09",
+                "children": [],
+                "components": [],
+                "model": "stage/pillar",
+                "name": "Level_field_stage1_pillar_09",
+                "persistent": true,
                 "tag": "Stage:Pillar",
                 "transform": {
-                    "translate": {
-                        "x": 29.367344,
-                        "y": 0.0,
-                        "z": -19.622635
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 3.4091518,
+                        "y": 3.409151792526245,
                         "z": 0.0
                     },
                     "scale": {
                         "x": 1.0,
-                        "y": 1.1512892,
+                        "y": 1.1512892246246338,
                         "z": 1.0
+                    },
+                    "translate": {
+                        "x": 29.36734390258789,
+                        "y": 0.0,
+                        "z": -19.622634887695313
                     }
                 },
-                "model": "stage/pillar",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -874,30 +874,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "pillar_10",
+                "children": [],
+                "components": [],
+                "model": "stage/pillar",
+                "name": "Level_field_stage1_pillar_10",
+                "persistent": true,
                 "tag": "Stage:Pillar",
                 "transform": {
-                    "translate": {
-                        "x": 34.641148,
-                        "y": 0.0,
-                        "z": -6.890549
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 3.6796837,
+                        "y": 3.6796836853027344,
                         "z": 0.0
                     },
                     "scale": {
                         "x": 1.0,
-                        "y": 0.88964546,
+                        "y": 0.8896454572677612,
                         "z": 1.0
+                    },
+                    "translate": {
+                        "x": 34.64114761352539,
+                        "y": 0.0,
+                        "z": -6.890549182891846
                     }
                 },
-                "model": "stage/pillar",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -905,30 +905,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "rock_01",
+                "children": [],
+                "components": [],
+                "model": "stage/rock_a",
+                "name": "Level_field_stage1_rock_01",
+                "persistent": true,
                 "tag": "Stage:Rock",
                 "transform": {
-                    "translate": {
-                        "x": -30.469868,
-                        "y": -0.2,
-                        "z": 35.590736
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 0.55269897,
+                        "y": 0.5526989698410034,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.9348872,
-                        "y": 1.7040454,
-                        "z": 1.9348872
+                        "x": 1.934887170791626,
+                        "y": 1.7040454149246216,
+                        "z": 1.934887170791626
+                    },
+                    "translate": {
+                        "x": -30.469867706298828,
+                        "y": -0.20000000298023224,
+                        "z": 35.590736389160156
                     }
                 },
-                "model": "stage/rock_a",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -936,30 +936,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "rock_02",
+                "children": [],
+                "components": [],
+                "model": "stage/rock_c",
+                "name": "Level_field_stage1_rock_02",
+                "persistent": true,
                 "tag": "Stage:Rock",
                 "transform": {
-                    "translate": {
-                        "x": 47.665424,
-                        "y": -0.2,
-                        "z": 0.6501751
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 1.2810748,
+                        "y": 1.2810747623443604,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.9537729,
-                        "y": 2.1691716,
-                        "z": 1.9537729
+                        "x": 1.9537729024887085,
+                        "y": 2.1691715717315674,
+                        "z": 1.9537729024887085
+                    },
+                    "translate": {
+                        "x": 47.66542434692383,
+                        "y": -0.20000000298023224,
+                        "z": 0.6501750946044922
                     }
                 },
-                "model": "stage/rock_c",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -967,30 +967,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "rock_03",
+                "children": [],
+                "components": [],
+                "model": "stage/rock_a",
+                "name": "Level_field_stage1_rock_03",
+                "persistent": true,
                 "tag": "Stage:Rock",
                 "transform": {
-                    "translate": {
-                        "x": -28.998749,
-                        "y": -0.2,
-                        "z": 40.278442
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 2.1283612,
+                        "y": 2.128361225128174,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 2.4177213,
-                        "y": 1.9652706,
-                        "z": 2.4177213
+                        "x": 2.4177212715148926,
+                        "y": 1.9652706384658813,
+                        "z": 2.4177212715148926
+                    },
+                    "translate": {
+                        "x": -28.998748779296875,
+                        "y": -0.20000000298023224,
+                        "z": 40.2784423828125
                     }
                 },
-                "model": "stage/rock_a",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -998,30 +998,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "rock_04",
+                "children": [],
+                "components": [],
+                "model": "stage/rock_b",
+                "name": "Level_field_stage1_rock_04",
+                "persistent": true,
                 "tag": "Stage:Rock",
                 "transform": {
-                    "translate": {
-                        "x": 31.832306,
-                        "y": -0.2,
-                        "z": -33.823853
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 2.7283583,
+                        "y": 2.728358268737793,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 2.0704799,
-                        "y": 2.2095995,
-                        "z": 2.0704799
+                        "x": 2.0704798698425293,
+                        "y": 2.209599494934082,
+                        "z": 2.0704798698425293
+                    },
+                    "translate": {
+                        "x": 31.832305908203125,
+                        "y": -0.20000000298023224,
+                        "z": -33.8238525390625
                     }
                 },
-                "model": "stage/rock_b",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1029,30 +1029,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "rock_05",
+                "children": [],
+                "components": [],
+                "model": "stage/rock_c",
+                "name": "Level_field_stage1_rock_05",
+                "persistent": true,
                 "tag": "Stage:Rock",
                 "transform": {
-                    "translate": {
-                        "x": -20.240965,
-                        "y": -0.2,
-                        "z": -37.609444
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 1.7863892,
+                        "y": 1.7863892316818237,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.7371852,
-                        "y": 1.8890549,
-                        "z": 1.7371852
+                        "x": 1.7371852397918701,
+                        "y": 1.8890548944473267,
+                        "z": 1.7371852397918701
+                    },
+                    "translate": {
+                        "x": -20.240964889526367,
+                        "y": -0.20000000298023224,
+                        "z": -37.60944366455078
                     }
                 },
-                "model": "stage/rock_c",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1060,30 +1060,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "rock_06",
+                "children": [],
+                "components": [],
+                "model": "stage/rock_a",
+                "name": "Level_field_stage1_rock_06",
+                "persistent": true,
                 "tag": "Stage:Rock",
                 "transform": {
-                    "translate": {
-                        "x": -14.042998,
-                        "y": -0.2,
-                        "z": -38.010765
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 3.3726108,
+                        "y": 3.3726108074188232,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.1265653,
-                        "y": 1.431367,
-                        "z": 1.1265653
+                        "x": 1.1265653371810913,
+                        "y": 1.431367039680481,
+                        "z": 1.1265653371810913
+                    },
+                    "translate": {
+                        "x": -14.042998313903809,
+                        "y": -0.20000000298023224,
+                        "z": -38.010765075683594
                     }
                 },
-                "model": "stage/rock_a",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1091,30 +1091,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "rock_07",
+                "children": [],
+                "components": [],
+                "model": "stage/rock_b",
+                "name": "Level_field_stage1_rock_07",
+                "persistent": true,
                 "tag": "Stage:Rock",
                 "transform": {
-                    "translate": {
-                        "x": -27.295284,
-                        "y": -0.2,
-                        "z": 28.746675
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 4.476774,
+                        "y": 4.476774215698242,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.4086251,
-                        "y": 1.4469881,
-                        "z": 1.4086251
+                        "x": 1.4086251258850098,
+                        "y": 1.4469881057739258,
+                        "z": 1.4086251258850098
+                    },
+                    "translate": {
+                        "x": -27.295284271240234,
+                        "y": -0.20000000298023224,
+                        "z": 28.746675491333008
                     }
                 },
-                "model": "stage/rock_b",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1122,30 +1122,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "rock_08",
+                "children": [],
+                "components": [],
+                "model": "stage/rock_c",
+                "name": "Level_field_stage1_rock_08",
+                "persistent": true,
                 "tag": "Stage:Rock",
                 "transform": {
-                    "translate": {
-                        "x": 9.102255,
-                        "y": -0.2,
-                        "z": -43.756893
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 2.2612324,
+                        "y": 2.261232376098633,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 2.4760218,
-                        "y": 3.0981593,
-                        "z": 2.4760218
+                        "x": 2.4760217666625977,
+                        "y": 3.0981593132019043,
+                        "z": 2.4760217666625977
+                    },
+                    "translate": {
+                        "x": 9.102254867553711,
+                        "y": -0.20000000298023224,
+                        "z": -43.756893157958984
                     }
                 },
-                "model": "stage/rock_c",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1153,30 +1153,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "rock_09",
+                "children": [],
+                "components": [],
+                "model": "stage/rock_a",
+                "name": "Level_field_stage1_rock_09",
+                "persistent": true,
                 "tag": "Stage:Rock",
                 "transform": {
-                    "translate": {
-                        "x": -24.284203,
-                        "y": -0.2,
-                        "z": 41.652996
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 2.3825564,
+                        "y": 2.382556438446045,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.7993195,
-                        "y": 2.1243782,
-                        "z": 1.7993195
+                        "x": 1.7993195056915283,
+                        "y": 2.124378204345703,
+                        "z": 1.7993195056915283
+                    },
+                    "translate": {
+                        "x": -24.284202575683594,
+                        "y": -0.20000000298023224,
+                        "z": 41.65299606323242
                     }
                 },
-                "model": "stage/rock_a",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1184,30 +1184,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "rock_10",
+                "children": [],
+                "components": [],
+                "model": "stage/rock_b",
+                "name": "Level_field_stage1_rock_10",
+                "persistent": true,
                 "tag": "Stage:Rock",
                 "transform": {
-                    "translate": {
-                        "x": -32.919247,
-                        "y": -0.2,
-                        "z": -32.578564
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 3.185658,
+                        "y": 3.1856579780578613,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 2.5578768,
-                        "y": 2.9782336,
-                        "z": 2.5578768
+                        "x": 2.5578768253326416,
+                        "y": 2.978233575820923,
+                        "z": 2.5578768253326416
+                    },
+                    "translate": {
+                        "x": -32.919246673583984,
+                        "y": -0.20000000298023224,
+                        "z": -32.57856369018555
                     }
                 },
-                "model": "stage/rock_b",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1215,30 +1215,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "rock_11",
+                "children": [],
+                "components": [],
+                "model": "stage/rock_c",
+                "name": "Level_field_stage1_rock_11",
+                "persistent": true,
                 "tag": "Stage:Rock",
                 "transform": {
-                    "translate": {
-                        "x": -19.608255,
-                        "y": -0.2,
-                        "z": -37.082863
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 5.9400587,
+                        "y": 5.940058708190918,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.0912355,
-                        "y": 0.95280385,
-                        "z": 1.0912355
+                        "x": 1.0912355184555054,
+                        "y": 0.9528038501739502,
+                        "z": 1.0912355184555054
+                    },
+                    "translate": {
+                        "x": -19.60825538635254,
+                        "y": -0.20000000298023224,
+                        "z": -37.082862854003906
                     }
                 },
-                "model": "stage/rock_c",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1246,30 +1246,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "rock_12",
+                "children": [],
+                "components": [],
+                "model": "stage/rock_b",
+                "name": "Level_field_stage1_rock_12",
+                "persistent": true,
                 "tag": "Stage:Rock",
                 "transform": {
-                    "translate": {
-                        "x": 38.655914,
-                        "y": -0.2,
-                        "z": -29.940907
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 5.3517985,
+                        "y": 5.3517985343933105,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.2527517,
-                        "y": 1.0631015,
-                        "z": 1.2527517
+                        "x": 1.2527517080307007,
+                        "y": 1.0631015300750732,
+                        "z": 1.2527517080307007
+                    },
+                    "translate": {
+                        "x": 38.655914306640625,
+                        "y": -0.20000000298023224,
+                        "z": -29.940906524658203
                     }
                 },
-                "model": "stage/rock_b",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1277,15 +1277,13 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "arch_01",
+                "children": [],
+                "components": [],
+                "model": "stage/arch",
+                "name": "Level_field_stage1_arch_01",
+                "persistent": true,
                 "tag": "Stage:Pillar",
                 "transform": {
-                    "translate": {
-                        "x": 0.0,
-                        "y": 0.0,
-                        "z": 36.319805
-                    },
                     "rotate": {
                         "x": 0.0,
                         "y": 0.0,
@@ -1295,12 +1293,14 @@
                         "x": 1.0,
                         "y": 1.0,
                         "z": 1.0
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 36.31980514526367
                     }
                 },
-                "model": "stage/arch",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1308,30 +1308,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "arch_02",
+                "children": [],
+                "components": [],
+                "model": "stage/arch",
+                "name": "Level_field_stage1_arch_02",
+                "persistent": true,
                 "tag": "Stage:Pillar",
                 "transform": {
-                    "translate": {
-                        "x": -36.319805,
-                        "y": 0.0,
-                        "z": 0.0
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": -1.5707964,
+                        "y": -1.5707963705062866,
                         "z": 0.0
                     },
                     "scale": {
                         "x": 1.0,
                         "y": 1.0,
                         "z": 1.0
+                    },
+                    "translate": {
+                        "x": -36.31980514526367,
+                        "y": 0.0,
+                        "z": 0.0
                     }
                 },
-                "model": "stage/arch",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1339,30 +1339,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "tree_01",
+                "children": [],
+                "components": [],
+                "model": "stage/tree",
+                "name": "Level_field_stage1_tree_01",
+                "persistent": true,
                 "tag": "Stage:Wood",
                 "transform": {
-                    "translate": {
-                        "x": 39.470253,
-                        "y": -0.2,
-                        "z": 6.3228574
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 0.0986635,
+                        "y": 0.09866350144147873,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.3962432,
-                        "y": 1.3962432,
-                        "z": 1.3962432
+                        "x": 1.3962432146072388,
+                        "y": 1.3962432146072388,
+                        "z": 1.3962432146072388
+                    },
+                    "translate": {
+                        "x": 39.470252990722656,
+                        "y": -0.20000000298023224,
+                        "z": 6.32285737991333
                     }
                 },
-                "model": "stage/tree",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1370,30 +1370,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "tree_02",
+                "children": [],
+                "components": [],
+                "model": "stage/tree",
+                "name": "Level_field_stage1_tree_02",
+                "persistent": true,
                 "tag": "Stage:Wood",
                 "transform": {
-                    "translate": {
-                        "x": 24.024328,
-                        "y": -0.2,
-                        "z": 38.93471
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 4.843289,
+                        "y": 4.843288898468018,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.4691062,
-                        "y": 1.4691062,
-                        "z": 1.4691062
+                        "x": 1.4691061973571777,
+                        "y": 1.4691061973571777,
+                        "z": 1.4691061973571777
+                    },
+                    "translate": {
+                        "x": 24.024328231811523,
+                        "y": -0.20000000298023224,
+                        "z": 38.93471145629883
                     }
                 },
-                "model": "stage/tree",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1401,30 +1401,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "tree_03",
+                "children": [],
+                "components": [],
+                "model": "stage/tree",
+                "name": "Level_field_stage1_tree_03",
+                "persistent": true,
                 "tag": "Stage:Wood",
                 "transform": {
-                    "translate": {
-                        "x": -20.254871,
-                        "y": -0.2,
-                        "z": 39.789505
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 3.0482883,
+                        "y": 3.048288345336914,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.4682466,
-                        "y": 1.4682466,
-                        "z": 1.4682466
+                        "x": 1.468246579170227,
+                        "y": 1.468246579170227,
+                        "z": 1.468246579170227
+                    },
+                    "translate": {
+                        "x": -20.254871368408203,
+                        "y": -0.20000000298023224,
+                        "z": 39.78950500488281
                     }
                 },
-                "model": "stage/tree",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1432,30 +1432,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "tree_04",
+                "children": [],
+                "components": [],
+                "model": "stage/tree",
+                "name": "Level_field_stage1_tree_04",
+                "persistent": true,
                 "tag": "Stage:Wood",
                 "transform": {
-                    "translate": {
-                        "x": -42.968815,
-                        "y": -0.2,
-                        "z": 15.2174
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 1.3820482,
+                        "y": 1.38204824924469,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.4030223,
-                        "y": 1.4030223,
-                        "z": 1.4030223
+                        "x": 1.403022289276123,
+                        "y": 1.403022289276123,
+                        "z": 1.403022289276123
+                    },
+                    "translate": {
+                        "x": -42.968814849853516,
+                        "y": -0.20000000298023224,
+                        "z": 15.217399597167969
                     }
                 },
-                "model": "stage/tree",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1463,30 +1463,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "tree_05",
+                "children": [],
+                "components": [],
+                "model": "stage/tree",
+                "name": "Level_field_stage1_tree_05",
+                "persistent": true,
                 "tag": "Stage:Wood",
                 "transform": {
-                    "translate": {
-                        "x": -28.935072,
-                        "y": -0.2,
-                        "z": -28.902496
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 5.1185293,
+                        "y": 5.118529319763184,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.4110894,
-                        "y": 1.4110894,
-                        "z": 1.4110894
+                        "x": 1.4110894203186035,
+                        "y": 1.4110894203186035,
+                        "z": 1.4110894203186035
+                    },
+                    "translate": {
+                        "x": -28.93507194519043,
+                        "y": -0.20000000298023224,
+                        "z": -28.902496337890625
                     }
                 },
-                "model": "stage/tree",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1494,30 +1494,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "tree_06",
+                "children": [],
+                "components": [],
+                "model": "stage/tree",
+                "name": "Level_field_stage1_tree_06",
+                "persistent": true,
                 "tag": "Stage:Wood",
                 "transform": {
-                    "translate": {
-                        "x": -16.682535,
-                        "y": -0.2,
-                        "z": -43.188824
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 6.047036,
+                        "y": 6.047036170959473,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.2452424,
-                        "y": 1.2452424,
-                        "z": 1.2452424
+                        "x": 1.2452423572540283,
+                        "y": 1.2452423572540283,
+                        "z": 1.2452423572540283
+                    },
+                    "translate": {
+                        "x": -16.68253517150879,
+                        "y": -0.20000000298023224,
+                        "z": -43.18882369995117
                     }
                 },
-                "model": "stage/tree",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1525,30 +1525,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "tree_07",
+                "children": [],
+                "components": [],
+                "model": "stage/tree",
+                "name": "Level_field_stage1_tree_07",
+                "persistent": true,
                 "tag": "Stage:Wood",
                 "transform": {
-                    "translate": {
-                        "x": 10.673208,
-                        "y": -0.2,
-                        "z": -41.40557
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 1.5318341,
+                        "y": 1.5318341255187988,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.0808413,
-                        "y": 1.0808413,
-                        "z": 1.0808413
+                        "x": 1.080841302871704,
+                        "y": 1.080841302871704,
+                        "z": 1.080841302871704
+                    },
+                    "translate": {
+                        "x": 10.673208236694336,
+                        "y": -0.20000000298023224,
+                        "z": -41.40557098388672
                     }
                 },
-                "model": "stage/tree",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1556,30 +1556,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "tree_08",
+                "children": [],
+                "components": [],
+                "model": "stage/tree",
+                "name": "Level_field_stage1_tree_08",
+                "persistent": true,
                 "tag": "Stage:Wood",
                 "transform": {
-                    "translate": {
-                        "x": 48.211983,
-                        "y": -0.2,
-                        "z": -11.608811
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 0.12992361,
+                        "y": 0.12992361187934875,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.3450832,
-                        "y": 1.3450832,
-                        "z": 1.3450832
+                        "x": 1.345083236694336,
+                        "y": 1.345083236694336,
+                        "z": 1.345083236694336
+                    },
+                    "translate": {
+                        "x": 48.21198272705078,
+                        "y": -0.20000000298023224,
+                        "z": -11.608811378479004
                     }
                 },
-                "model": "stage/tree",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -1587,56 +1587,56 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "torch_01",
-                "tag": "Stage:Torch",
-                "transform": {
-                    "translate": {
-                        "x": 11.25,
-                        "y": 0.0,
-                        "z": 24.5
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 2.1689017,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 1.0,
-                        "y": 1.0,
-                        "z": 1.0
-                    }
-                },
-                "model": "stage/torch",
-                "components": [],
                 "children": [
                     {
-                        "version": 1,
+                        "children": [],
+                        "components": [],
+                        "model": "stage/flame",
                         "name": "flame",
                         "tag": "Stage:Flame",
                         "transform": {
-                            "translate": {
-                                "x": 0.0,
-                                "y": 1.8,
-                                "z": 0.0
-                            },
                             "rotate": {
                                 "x": 0.0,
-                                "y": -1.5139077,
+                                "y": -1.5139076709747314,
                                 "z": 0.0
                             },
                             "scale": {
                                 "x": 1.0,
                                 "y": 1.0,
                                 "z": 1.0
+                            },
+                            "translate": {
+                                "x": 0.0,
+                                "y": 1.7999999523162842,
+                                "z": 0.0
                             }
                         },
-                        "model": "stage/flame",
-                        "components": [],
-                        "children": []
+                        "version": 1
                     }
                 ],
-                "persistent": true
+                "components": [],
+                "model": "stage/torch",
+                "name": "Level_field_stage1_torch_01",
+                "persistent": true,
+                "tag": "Stage:Torch",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.1689016819000244,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": 11.25,
+                        "y": 0.0,
+                        "z": 24.5
+                    }
+                },
+                "version": 1
             }
         },
         {
@@ -1644,56 +1644,56 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "torch_02",
-                "tag": "Stage:Torch",
-                "transform": {
-                    "translate": {
-                        "x": -24.5,
-                        "y": 0.0,
-                        "z": 11.25
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 3.080859,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 1.0,
-                        "y": 1.0,
-                        "z": 1.0
-                    }
-                },
-                "model": "stage/torch",
-                "components": [],
                 "children": [
                     {
-                        "version": 1,
+                        "children": [],
+                        "components": [],
+                        "model": "stage/flame",
                         "name": "flame",
                         "tag": "Stage:Flame",
                         "transform": {
-                            "translate": {
-                                "x": 0.0,
-                                "y": 1.8,
-                                "z": 0.0
-                            },
                             "rotate": {
                                 "x": 0.0,
-                                "y": 2.5795686,
+                                "y": 2.57956862449646,
                                 "z": 0.0
                             },
                             "scale": {
                                 "x": 1.0,
                                 "y": 1.0,
                                 "z": 1.0
+                            },
+                            "translate": {
+                                "x": 0.0,
+                                "y": 1.7999999523162842,
+                                "z": 0.0
                             }
                         },
-                        "model": "stage/flame",
-                        "components": [],
-                        "children": []
+                        "version": 1
                     }
                 ],
-                "persistent": true
+                "components": [],
+                "model": "stage/torch",
+                "name": "Level_field_stage1_torch_02",
+                "persistent": true,
+                "tag": "Stage:Torch",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.0808589458465576,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": -24.5,
+                        "y": 0.0,
+                        "z": 11.25
+                    }
+                },
+                "version": 1
             }
         },
         {
@@ -1701,56 +1701,56 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "torch_03",
-                "tag": "Stage:Torch",
-                "transform": {
-                    "translate": {
-                        "x": 24.5,
-                        "y": 0.0,
-                        "z": -11.25
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 5.68457,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 1.0,
-                        "y": 1.0,
-                        "z": 1.0
-                    }
-                },
-                "model": "stage/torch",
-                "components": [],
                 "children": [
                     {
-                        "version": 1,
+                        "children": [],
+                        "components": [],
+                        "model": "stage/flame",
                         "name": "flame",
                         "tag": "Stage:Flame",
                         "transform": {
-                            "translate": {
-                                "x": 0.0,
-                                "y": 1.8,
-                                "z": 0.0
-                            },
                             "rotate": {
                                 "x": 0.0,
-                                "y": -1.4172797,
+                                "y": -1.4172797203063965,
                                 "z": 0.0
                             },
                             "scale": {
                                 "x": 1.0,
                                 "y": 1.0,
                                 "z": 1.0
+                            },
+                            "translate": {
+                                "x": 0.0,
+                                "y": 1.7999999523162842,
+                                "z": 0.0
                             }
                         },
-                        "model": "stage/flame",
-                        "components": [],
-                        "children": []
+                        "version": 1
                     }
                 ],
-                "persistent": true
+                "components": [],
+                "model": "stage/torch",
+                "name": "Level_field_stage1_torch_03",
+                "persistent": true,
+                "tag": "Stage:Torch",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.684569835662842,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": 24.5,
+                        "y": 0.0,
+                        "z": -11.25
+                    }
+                },
+                "version": 1
             }
         },
         {
@@ -1758,56 +1758,56 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "torch_04",
-                "tag": "Stage:Torch",
-                "transform": {
-                    "translate": {
-                        "x": -11.25,
-                        "y": 0.0,
-                        "z": -24.5
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 6.116215,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 1.0,
-                        "y": 1.0,
-                        "z": 1.0
-                    }
-                },
-                "model": "stage/torch",
-                "components": [],
                 "children": [
                     {
-                        "version": 1,
+                        "children": [],
+                        "components": [],
+                        "model": "stage/flame",
                         "name": "flame",
                         "tag": "Stage:Flame",
                         "transform": {
-                            "translate": {
-                                "x": 0.0,
-                                "y": 1.8,
-                                "z": 0.0
-                            },
                             "rotate": {
                                 "x": 0.0,
-                                "y": -3.1219618,
+                                "y": -3.121961832046509,
                                 "z": 0.0
                             },
                             "scale": {
                                 "x": 1.0,
                                 "y": 1.0,
                                 "z": 1.0
+                            },
+                            "translate": {
+                                "x": 0.0,
+                                "y": 1.7999999523162842,
+                                "z": 0.0
                             }
                         },
-                        "model": "stage/flame",
-                        "components": [],
-                        "children": []
+                        "version": 1
                     }
                 ],
-                "persistent": true
+                "components": [],
+                "model": "stage/torch",
+                "name": "Level_field_stage1_torch_04",
+                "persistent": true,
+                "tag": "Stage:Torch",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 6.116215229034424,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": -11.25,
+                        "y": 0.0,
+                        "z": -24.5
+                    }
+                },
+                "version": 1
             }
         },
         {
@@ -1815,56 +1815,56 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "torch_05",
-                "tag": "Stage:Torch",
-                "transform": {
-                    "translate": {
-                        "x": -11.25,
-                        "y": 0.0,
-                        "z": 24.5
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 2.7685578,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 1.0,
-                        "y": 1.0,
-                        "z": 1.0
-                    }
-                },
-                "model": "stage/torch",
-                "components": [],
                 "children": [
                     {
-                        "version": 1,
+                        "children": [],
+                        "components": [],
+                        "model": "stage/flame",
                         "name": "flame",
                         "tag": "Stage:Flame",
                         "transform": {
-                            "translate": {
-                                "x": 0.0,
-                                "y": 1.8,
-                                "z": 0.0
-                            },
                             "rotate": {
                                 "x": 0.0,
-                                "y": -0.2571087,
+                                "y": -0.2571086883544922,
                                 "z": 0.0
                             },
                             "scale": {
                                 "x": 1.0,
                                 "y": 1.0,
                                 "z": 1.0
+                            },
+                            "translate": {
+                                "x": 0.0,
+                                "y": 1.7999999523162842,
+                                "z": 0.0
                             }
                         },
-                        "model": "stage/flame",
-                        "components": [],
-                        "children": []
+                        "version": 1
                     }
                 ],
-                "persistent": true
+                "components": [],
+                "model": "stage/torch",
+                "name": "Level_field_stage1_torch_05",
+                "persistent": true,
+                "tag": "Stage:Torch",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.7685577869415283,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": -11.25,
+                        "y": 0.0,
+                        "z": 24.5
+                    }
+                },
+                "version": 1
             }
         },
         {
@@ -1872,56 +1872,56 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "torch_06",
-                "tag": "Stage:Torch",
-                "transform": {
-                    "translate": {
-                        "x": -24.5,
-                        "y": 0.0,
-                        "z": -11.25
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 0.101568185,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 1.0,
-                        "y": 1.0,
-                        "z": 1.0
-                    }
-                },
-                "model": "stage/torch",
-                "components": [],
                 "children": [
                     {
-                        "version": 1,
+                        "children": [],
+                        "components": [],
+                        "model": "stage/flame",
                         "name": "flame",
                         "tag": "Stage:Flame",
                         "transform": {
-                            "translate": {
-                                "x": 0.0,
-                                "y": 1.8,
-                                "z": 0.0
-                            },
                             "rotate": {
                                 "x": 0.0,
-                                "y": 4.5639606,
+                                "y": 4.563960552215576,
                                 "z": 0.0
                             },
                             "scale": {
                                 "x": 1.0,
                                 "y": 1.0,
                                 "z": 1.0
+                            },
+                            "translate": {
+                                "x": 0.0,
+                                "y": 1.7999999523162842,
+                                "z": 0.0
                             }
                         },
-                        "model": "stage/flame",
-                        "components": [],
-                        "children": []
+                        "version": 1
                     }
                 ],
-                "persistent": true
+                "components": [],
+                "model": "stage/torch",
+                "name": "Level_field_stage1_torch_06",
+                "persistent": true,
+                "tag": "Stage:Torch",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.10156818479299545,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": -24.5,
+                        "y": 0.0,
+                        "z": -11.25
+                    }
+                },
+                "version": 1
             }
         },
         {
@@ -1929,56 +1929,56 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "torch_07",
-                "tag": "Stage:Torch",
-                "transform": {
-                    "translate": {
-                        "x": 24.5,
-                        "y": 0.0,
-                        "z": 11.25
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 5.2563443,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 1.0,
-                        "y": 1.0,
-                        "z": 1.0
-                    }
-                },
-                "model": "stage/torch",
-                "components": [],
                 "children": [
                     {
-                        "version": 1,
+                        "children": [],
+                        "components": [],
+                        "model": "stage/flame",
                         "name": "flame",
                         "tag": "Stage:Flame",
                         "transform": {
-                            "translate": {
-                                "x": 0.0,
-                                "y": 1.8,
-                                "z": 0.0
-                            },
                             "rotate": {
                                 "x": 0.0,
-                                "y": -2.2578466,
+                                "y": -2.2578465938568115,
                                 "z": 0.0
                             },
                             "scale": {
                                 "x": 1.0,
                                 "y": 1.0,
                                 "z": 1.0
+                            },
+                            "translate": {
+                                "x": 0.0,
+                                "y": 1.7999999523162842,
+                                "z": 0.0
                             }
                         },
-                        "model": "stage/flame",
-                        "components": [],
-                        "children": []
+                        "version": 1
                     }
                 ],
-                "persistent": true
+                "components": [],
+                "model": "stage/torch",
+                "name": "Level_field_stage1_torch_07",
+                "persistent": true,
+                "tag": "Stage:Torch",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.256344318389893,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": 24.5,
+                        "y": 0.0,
+                        "z": 11.25
+                    }
+                },
+                "version": 1
             }
         },
         {
@@ -1986,56 +1986,56 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "torch_08",
-                "tag": "Stage:Torch",
-                "transform": {
-                    "translate": {
-                        "x": 11.25,
-                        "y": 0.0,
-                        "z": -24.5
-                    },
-                    "rotate": {
-                        "x": 0.0,
-                        "y": 3.844925,
-                        "z": 0.0
-                    },
-                    "scale": {
-                        "x": 1.0,
-                        "y": 1.0,
-                        "z": 1.0
-                    }
-                },
-                "model": "stage/torch",
-                "components": [],
                 "children": [
                     {
-                        "version": 1,
+                        "children": [],
+                        "components": [],
+                        "model": "stage/flame",
                         "name": "flame",
                         "tag": "Stage:Flame",
                         "transform": {
-                            "translate": {
-                                "x": 0.0,
-                                "y": 1.8,
-                                "z": 0.0
-                            },
                             "rotate": {
                                 "x": 0.0,
-                                "y": -0.34616733,
+                                "y": -0.34616732597351074,
                                 "z": 0.0
                             },
                             "scale": {
                                 "x": 1.0,
                                 "y": 1.0,
                                 "z": 1.0
+                            },
+                            "translate": {
+                                "x": 0.0,
+                                "y": 1.7999999523162842,
+                                "z": 0.0
                             }
                         },
-                        "model": "stage/flame",
-                        "components": [],
-                        "children": []
+                        "version": 1
                     }
                 ],
-                "persistent": true
+                "components": [],
+                "model": "stage/torch",
+                "name": "Level_field_stage1_torch_08",
+                "persistent": true,
+                "tag": "Stage:Torch",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.8449249267578125,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": 11.25,
+                        "y": 0.0,
+                        "z": -24.5
+                    }
+                },
+                "version": 1
             }
         },
         {
@@ -2043,30 +2043,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "crystal_01",
+                "children": [],
+                "components": [],
+                "model": "stage/crystal",
+                "name": "Level_field_stage1_crystal_01",
+                "persistent": true,
                 "tag": "Stage:Crystal",
                 "transform": {
-                    "translate": {
-                        "x": 31.522589,
-                        "y": 0.0,
-                        "z": 13.057085
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 4.3256826,
+                        "y": 4.325682640075684,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 1.040413,
-                        "y": 1.040413,
-                        "z": 1.040413
+                        "x": 1.0404130220413208,
+                        "y": 1.0404130220413208,
+                        "z": 1.0404130220413208
+                    },
+                    "translate": {
+                        "x": 31.5225887298584,
+                        "y": 0.0,
+                        "z": 13.057085037231445
                     }
                 },
-                "model": "stage/crystal",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -2074,30 +2074,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "crystal_02",
+                "children": [],
+                "components": [],
+                "model": "stage/crystal",
+                "name": "Level_field_stage1_crystal_02",
+                "persistent": true,
                 "tag": "Stage:Crystal",
                 "transform": {
-                    "translate": {
-                        "x": -31.522593,
-                        "y": 0.0,
-                        "z": 13.057078
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 2.5837402,
+                        "y": 2.583740234375,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 0.81537336,
-                        "y": 0.81537336,
-                        "z": 0.81537336
+                        "x": 0.8153733611106873,
+                        "y": 0.8153733611106873,
+                        "z": 0.8153733611106873
+                    },
+                    "translate": {
+                        "x": -31.522592544555664,
+                        "y": 0.0,
+                        "z": 13.05707836151123
                     }
                 },
-                "model": "stage/crystal",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -2105,30 +2105,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "crystal_03",
+                "children": [],
+                "components": [],
+                "model": "stage/crystal",
+                "name": "Level_field_stage1_crystal_03",
+                "persistent": true,
                 "tag": "Stage:Crystal",
                 "transform": {
-                    "translate": {
-                        "x": -24.12634,
-                        "y": 0.0,
-                        "z": -24.126348
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 2.4842978,
+                        "y": 2.484297752380371,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 0.9753942,
-                        "y": 0.9753942,
-                        "z": 0.9753942
+                        "x": 0.9753941893577576,
+                        "y": 0.9753941893577576,
+                        "z": 0.9753941893577576
+                    },
+                    "translate": {
+                        "x": -24.126340866088867,
+                        "y": 0.0,
+                        "z": -24.1263484954834
                     }
                 },
-                "model": "stage/crystal",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -2136,30 +2136,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "crystal_04",
+                "children": [],
+                "components": [],
+                "model": "stage/crystal",
+                "name": "Level_field_stage1_crystal_04",
+                "persistent": true,
                 "tag": "Stage:Crystal",
                 "transform": {
-                    "translate": {
-                        "x": 13.05709,
-                        "y": 0.0,
-                        "z": -31.522587
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 2.6651714,
+                        "y": 2.6651713848114014,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 0.968773,
-                        "y": 0.968773,
-                        "z": 0.968773
+                        "x": 0.9687730073928833,
+                        "y": 0.9687730073928833,
+                        "z": 0.9687730073928833
+                    },
+                    "translate": {
+                        "x": 13.057089805603027,
+                        "y": 0.0,
+                        "z": -31.522586822509766
                     }
                 },
-                "model": "stage/crystal",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -2167,30 +2167,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "island_01",
+                "children": [],
+                "components": [],
+                "model": "stage/island",
+                "name": "Level_field_stage1_island_01",
+                "persistent": true,
                 "tag": "Stage:Island",
                 "transform": {
-                    "translate": {
-                        "x": 69.14292,
-                        "y": 24.155323,
-                        "z": 10.920446
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 0.39307398,
+                        "y": 0.3930739760398865,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 8.863979,
-                        "y": 8.863979,
-                        "z": 8.863979
+                        "x": 8.86397933959961,
+                        "y": 8.86397933959961,
+                        "z": 8.86397933959961
+                    },
+                    "translate": {
+                        "x": 69.1429214477539,
+                        "y": 24.155323028564453,
+                        "z": 10.920446395874023
                     }
                 },
-                "model": "stage/island",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -2198,30 +2198,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "island_02",
+                "children": [],
+                "components": [],
+                "model": "stage/island",
+                "name": "Level_field_stage1_island_02",
+                "persistent": true,
                 "tag": "Stage:Island",
                 "transform": {
-                    "translate": {
-                        "x": 13.708635,
-                        "y": 25.428059,
-                        "z": 68.64455
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 3.2883677,
+                        "y": 3.288367748260498,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 8.534317,
-                        "y": 8.534317,
-                        "z": 8.534317
+                        "x": 8.534317016601563,
+                        "y": 8.534317016601563,
+                        "z": 8.534317016601563
+                    },
+                    "translate": {
+                        "x": 13.708635330200195,
+                        "y": 25.428058624267578,
+                        "z": 68.64454650878906
                     }
                 },
-                "model": "stage/island",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -2229,30 +2229,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "island_03",
+                "children": [],
+                "components": [],
+                "model": "stage/island",
+                "name": "Level_field_stage1_island_03",
+                "persistent": true,
                 "tag": "Stage:Island",
                 "transform": {
-                    "translate": {
-                        "x": -60.89951,
-                        "y": 18.35028,
-                        "z": 34.514484
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 4.006177,
+                        "y": 4.006176948547363,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 6.2035904,
-                        "y": 6.2035904,
-                        "z": 6.2035904
+                        "x": 6.203590393066406,
+                        "y": 6.203590393066406,
+                        "z": 6.203590393066406
+                    },
+                    "translate": {
+                        "x": -60.89950942993164,
+                        "y": 18.35028076171875,
+                        "z": 34.51448440551758
                     }
                 },
-                "model": "stage/island",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -2260,30 +2260,30 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "island_04",
+                "children": [],
+                "components": [],
+                "model": "stage/island",
+                "name": "Level_field_stage1_island_04",
+                "persistent": true,
                 "tag": "Stage:Island",
                 "transform": {
-                    "translate": {
-                        "x": -61.610626,
-                        "y": 25.0387,
-                        "z": -33.228462
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 1.9797367,
+                        "y": 1.9797366857528687,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 5.6451483,
-                        "y": 5.6451483,
-                        "z": 5.6451483
+                        "x": 5.645148277282715,
+                        "y": 5.645148277282715,
+                        "z": 5.645148277282715
+                    },
+                    "translate": {
+                        "x": -61.610626220703125,
+                        "y": 25.038700103759766,
+                        "z": -33.22846221923828
                     }
                 },
-                "model": "stage/island",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         },
         {
@@ -2291,31 +2291,36 @@
             "prefab": "",
             "renderingType": "Forward",
             "object": {
-                "version": 1,
-                "name": "island_05",
+                "children": [],
+                "components": [],
+                "model": "stage/island",
+                "name": "Level_field_stage1_island_05",
+                "persistent": true,
                 "tag": "Stage:Island",
                 "transform": {
-                    "translate": {
-                        "x": 34.819145,
-                        "y": 22.979801,
-                        "z": -60.725834
-                    },
                     "rotate": {
                         "x": 0.0,
-                        "y": 5.8139544,
+                        "y": 5.8139543533325195,
                         "z": 0.0
                     },
                     "scale": {
-                        "x": 7.0719223,
-                        "y": 7.0719223,
-                        "z": 7.0719223
+                        "x": 7.071922302246094,
+                        "y": 7.071922302246094,
+                        "z": 7.071922302246094
+                    },
+                    "translate": {
+                        "x": 34.81914520263672,
+                        "y": 22.979801177978516,
+                        "z": -60.725833892822266
                     }
                 },
-                "model": "stage/island",
-                "components": [],
-                "children": [],
-                "persistent": true
+                "version": 1
             }
         }
-    ]
+    ],
+    "texts3d": [],
+    "sprites": [],
+    "cameras": [],
+    "lights": [],
+    "monitors": []
 }
