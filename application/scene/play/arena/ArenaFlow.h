@@ -45,6 +45,8 @@ public:
 	float groupIntervalSec = 0.8f;
 	// ウェーブの合間に戻る体力
 	int healBetweenWaves = 25;
+	// 同じウェーブの次の組が来る時の回復量
+	int healBetweenGroups = 30;
 };
 
 /** @brief このフレームに流れから頼まれたこと */

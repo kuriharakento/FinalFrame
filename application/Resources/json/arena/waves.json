@@ -4,5 +4,6 @@
   "clearDelaySec": 1.0,
   "defeatDelaySec": 1.8,
   "healBetweenWaves": 25,
+  "healBetweenGroups": 30,
   "groupIntervalSec": 0.8
 }

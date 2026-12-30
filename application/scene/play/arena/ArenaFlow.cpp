@@ -14,6 +14,7 @@ ArenaFlowTuning::ArenaFlowTuning()
 	Register("clearDelaySec", &clearDelaySec);
 	Register("defeatDelaySec", &defeatDelaySec);
 	Register("healBetweenWaves", &healBetweenWaves);
+	Register("healBetweenGroups", &healBetweenGroups);
 	Register("groupIntervalSec", &groupIntervalSec);
 	// 表が読めなくても進めるように
 	for (int wave = 1; wave <= static_cast<int>(kWaveCount); ++wave)

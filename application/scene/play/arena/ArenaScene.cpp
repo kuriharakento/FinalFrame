@@ -1129,9 +1129,11 @@ void ArenaScene::UpdateFlow(float dt)
 				hud_.ShowCallout(event.wave->tip.c_str());
 			}
 		}
-		if (event.firstOfWave && event.number > 1 && playerStatus_)
+		// 次の組やウェーブが来る時に少し戻す。最初の組は満タンなので何もしない
+		if (playerStatus_)
 		{
-			playerStatus_->SetHp((std::min)(playerStatus_->GetHp() + flowTuning_.healBetweenWaves, playerStatus_->GetMaxHp()));
+			const int heal = event.firstOfWave ? flowTuning_.healBetweenWaves : flowTuning_.healBetweenGroups;
+			playerStatus_->SetHp((std::min)(playerStatus_->GetHp() + heal, playerStatus_->GetMaxHp()));
 		}
 		break;
 	case ArenaFlowEvent::Type::SpawnBoss:
