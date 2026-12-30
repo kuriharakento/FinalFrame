@@ -157,6 +157,9 @@
     <ClCompile Include="feedback\SpaceRift.cpp">
       <Filter>feedback</Filter>
     </ClCompile>
+    <ClCompile Include="feedback\RiftRenderer.cpp">
+      <Filter>feedback</Filter>
+    </ClCompile>
     <ClCompile Include="feedback\AttackCue.cpp">
       <Filter>feedback</Filter>
     </ClCompile>
@@ -438,6 +441,9 @@
       <Filter>feedback</Filter>
     </ClInclude>
     <ClInclude Include="feedback\SpaceRift.h">
+      <Filter>feedback</Filter>
+    </ClInclude>
+    <ClInclude Include="feedback\RiftRenderer.h">
       <Filter>feedback</Filter>
     </ClInclude>
     <ClInclude Include="feedback\AttackCue.h">

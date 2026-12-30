@@ -522,6 +522,7 @@ void ArenaScene::Initialize()
 	clearResultPending_ = false;
 	LoadPump::Tick();
 	entrance_.Initialize(sceneManager_->GetObject3dCommon(), sceneManager_->GetLightManager());
+	entrance_.SetPostProcess(sceneManager_->GetPostProcessManager());
 	bossDefeated_ = false;
 	endingPending_ = false;
 	endingPosePending_ = false;
