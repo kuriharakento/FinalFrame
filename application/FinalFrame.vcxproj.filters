@@ -212,6 +212,9 @@
     <ClCompile Include="scene\debug\LiveEditScene.cpp">
       <Filter>scene\debug</Filter>
     </ClCompile>
+    <ClCompile Include="scene\play\arena\ClearShow.cpp">
+      <Filter>scene\play\arena</Filter>
+    </ClCompile>
     <ClCompile Include="scene\play\arena\ArenaScene.cpp">
       <Filter>scene\play\arena</Filter>
     </ClCompile>
@@ -364,6 +367,9 @@
     </ClInclude>
     <ClInclude Include="combat\MeleePacer.h">
       <Filter>combat</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\arena\ClearShow.h">
+      <Filter>scene\play\arena</Filter>
     </ClInclude>
     <ClInclude Include="scene\play\arena\DefeatShow.h">
       <Filter>scene\play\arena</Filter>

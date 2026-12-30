@@ -158,7 +158,10 @@ public:
 	void PoseFinal(float motion, bool restart);
 
 	/**
-	 * @brief クリアの動き。待機から剣を振り上げて、振り抜いて、構え直して立つ。演出の間は Update の代わりに毎フレーム呼ぶ。
+	 * @brief クリアの動き。演出の間は Update の代わりに毎フレーム呼ぶ。
+	 *
+	 * - 専用の clear クリップ（tools/make_player_clear.py で足す）があれば、演出の秒そのままで流す
+	 * - 無ければ、攻撃1段目を時刻だけ変えて使う
 	 * @param elapsedSec 演出が始まってからの秒
 	 */
 	void UpdateVictory(float elapsedSec);
@@ -269,6 +272,8 @@ private:
 	bool heavySwing_ = false;
 	// 突きの間は剣の軌跡を出さない。扇形が出ると、突きじゃなく斬りに見える
 	bool thrusting_ = false;
+	// 専用のクリアの動きがモデルに入っているか
+	bool hasClearClip_ = false;
 
 	float feetOffset_ = 0.0f;
 	float hitRemaining_ = 0.0f;
