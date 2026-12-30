@@ -231,6 +231,23 @@ void MyGame::Initialize()
 	LoadPump::SetPresenter([this](RiftPassage& passage)
 	{
 		srvManager_->PreDraw();
+#ifdef USE_IMGUI
+		// エディタを出している間は Scene の枠の中へ描いて、ほかの窓は前のフレームの絵を出し続ける
+		if (!gameViewOnly_)
+		{
+			sceneRenderTexture_->BeginRender();
+			Draw2DSetting();
+			passage.Draw();
+			sceneRenderTexture_->EndRender();
+
+			dxCommon_->PreDraw();
+			if (imguiManager_->DrawPreviousFrame(sceneRenderTexture_->GetOpaqueGPUHandle().ptr))
+			{
+				dxCommon_->PostDraw();
+				return;
+			}
+		}
+#endif
 		dxCommon_->PreDraw();
 		Draw2DSetting();
 		passage.Draw();
