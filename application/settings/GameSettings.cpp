@@ -36,6 +36,7 @@ void GameSettings::Load()
 			values.invertCameraY = json.value("invertCameraY", values.invertCameraY);
 			values.vibration = json.value("vibration", values.vibration);
 			values.easyMode = json.value("easyMode", values.easyMode);
+			values.cueMode = json.value("cueMode", values.cueMode);
 		}
 		catch (const nlohmann::json::exception& e)
 		{
@@ -56,6 +57,7 @@ void GameSettings::Save() const
 	json["invertCameraY"] = values_.invertCameraY;
 	json["vibration"] = values_.vibration;
 	json["easyMode"] = values_.easyMode;
+	json["cueMode"] = values_.cueMode;
 
 	const auto path = KCE::PathManager::ResolveApplicationResource(kSettingsPath);
 	std::error_code error;
@@ -75,6 +77,7 @@ void GameSettings::Set(const Values& values)
 	values_.bgmVolume = std::clamp(values_.bgmVolume, 0, kMaxVolume);
 	values_.seVolume = std::clamp(values_.seVolume, 0, kMaxVolume);
 	values_.cameraSensitivity = std::clamp(values_.cameraSensitivity, kMinSensitivity, kMaxSensitivity);
+	values_.cueMode = std::clamp(values_.cueMode, 0, kCueModeCount - 1);
 	SoundBoard::GetInstance().SetUserVolume(static_cast<float>(values_.bgmVolume) / kMaxVolume,
 		static_cast<float>(values_.seVolume) / kMaxVolume);
 }

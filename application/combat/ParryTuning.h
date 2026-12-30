@@ -62,6 +62,11 @@ public:
 	float earlyGaugeScale = 0.4f;
 	float earlyFeedbackScale = 0.5f;
 
+	// --- 周りへの影響 ---
+	// パリィした敵から、この距離（m）までの近接の敵が、この秒だけよろける
+	float neighborRadius = 3.5f;
+	float neighborStaggerSec = 0.6f;
+
 	// --- 演出・デバッグ ---
 	// パリィの演出の強さ（0〜1）。ヒット演出のプロファイル hit/parry.json に掛かる
 	float feedbackIntensity = 1.0f;

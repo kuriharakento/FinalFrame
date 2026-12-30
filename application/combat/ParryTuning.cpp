@@ -28,6 +28,8 @@ ParryTuning::ParryTuning()
 	Register("earlyGaugeScale", &earlyGaugeScale);
 	Register("earlyFeedbackScale", &earlyFeedbackScale);
 
+	Register("neighborRadius", &neighborRadius);
+	Register("neighborStaggerSec", &neighborStaggerSec);
 	Register("feedbackIntensity", &feedbackIntensity);
 	Register("showParryWindow", &showParryWindow);
 }

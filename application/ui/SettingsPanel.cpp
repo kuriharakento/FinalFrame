@@ -21,6 +21,7 @@ using KCE::Vector4;
 enum Row
 {
 	kRowDifficulty,
+	kRowCue,
 	kRowBgm,
 	kRowSe,
 	kRowSensitivity,
@@ -29,7 +30,10 @@ enum Row
 	kRowBack,
 	kRowCount,
 };
-constexpr const char* kRowLabels[kRowCount] = { "難しさ", "BGM の音量", "効果音の音量", "カメラの感度", "視点の上下反転", "パッドの振動", "もどる" };
+constexpr const char* kRowLabels[kRowCount] = { "難しさ", "合図の表示", "BGM の音量", "効果音の音量", "カメラの感度", "視点の上下反転", "パッドの振動", "もどる" };
+
+// CueMode の番号の順
+constexpr const char* kCueModeLabels[GameSettings::kCueModeCount] = { "自動", "出す", "出さない" };
 
 // スティックを倒したとみなすしきい値
 constexpr float kStickThreshold = 0.6f;
@@ -53,7 +57,7 @@ constexpr float kRuleY = 280.0f;
 constexpr float kRuleWidth = 72.0f;
 constexpr float kRuleHeight = 4.0f;
 constexpr float kRowTopY = 360.0f;
-constexpr float kRowPitch = 76.0f;
+constexpr float kRowPitch = 70.0f;
 constexpr float kRowWidth = 480.0f;
 constexpr float kValueX = 720.0f;
 constexpr float kGaugeStep = 30.0f;
@@ -132,7 +136,7 @@ void SettingsPanel::Update()
 	}
 
 	// 決定で切り替わる行だけ光らせる（音量などは決定では動かない）
-	if (select && (cursor_ == kRowDifficulty || cursor_ == kRowInvertY || cursor_ == kRowVibration))
+	if (select && (cursor_ == kRowDifficulty || cursor_ == kRowCue || cursor_ == kRowInvertY || cursor_ == kRowVibration))
 	{
 		motion_.Flash();
 	}
@@ -143,6 +147,12 @@ void SettingsPanel::Update()
 	switch (cursor_)
 	{
 	case kRowDifficulty: values.easyMode = (change != 0 || select) ? !values.easyMode : values.easyMode; break;
+	case kRowCue:
+	{
+		const int step = change != 0 ? change : (select ? 1 : 0);
+		values.cueMode = (values.cueMode + step + GameSettings::kCueModeCount) % GameSettings::kCueModeCount;
+		break;
+	}
 	case kRowBgm: values.bgmVolume += change; break;
 	case kRowSe: values.seVolume += change; break;
 	case kRowSensitivity: values.cameraSensitivity += change; break;
@@ -155,7 +165,7 @@ void SettingsPanel::Update()
 	// 端で押し続けた分は、値が変わらないので書かない
 	if (after.bgmVolume != before.bgmVolume || after.seVolume != before.seVolume
 		|| after.cameraSensitivity != before.cameraSensitivity || after.invertCameraY != before.invertCameraY
-		|| after.vibration != before.vibration || after.easyMode != before.easyMode)
+		|| after.vibration != before.vibration || after.easyMode != before.easyMode || after.cueMode != before.cueMode)
 	{
 		settings.Save();
 		// 変えた後の音量で鳴らすので、効果音の大きさを耳で確かめられる
@@ -194,7 +204,8 @@ void SettingsPanel::Submit(HudCanvas& canvas, float visible)
 		const float textY = y + kValueInsetY;
 		switch (i)
 		{
-		case kRowDifficulty: canvas.Text(values.easyMode ? "やさしい（合図が出る）" : "ふつう", kValueX, textY, kValueFontSize, color, TextAlign::Left, false); break;
+		case kRowDifficulty: canvas.Text(values.easyMode ? "やさしい（受付が長い）" : "ふつう", kValueX, textY, kValueFontSize, color, TextAlign::Left, false); break;
+		case kRowCue: canvas.Text(kCueModeLabels[values.cueMode], kValueX, textY, kValueFontSize, color, TextAlign::Left, false); break;
 		case kRowBgm: DrawGauge(canvas, values.bgmVolume, GameSettings::kMaxVolume, y, color); break;
 		case kRowSe: DrawGauge(canvas, values.seVolume, GameSettings::kMaxVolume, y, color); break;
 		case kRowSensitivity: DrawGauge(canvas, values.cameraSensitivity, GameSettings::kMaxSensitivity, y, color); break;

@@ -6,7 +6,7 @@
   "telegraphSec": 1.15,
   "telegraphScaleUp": 0.3,
   "attackActiveSec": 0.12,
-  "attackRecoverySec": 0.6,
+  "attackRecoverySec": 0.9,
   "attackReach": 1.2,
   "attackRadius": 1.0,
   "lungeDistance": 0.8,
@@ -26,5 +26,8 @@
   "recoilDegrees": 28.0,
   "recoilSquash": 0.2,
   "recoilSec": 0.34,
-  "recoilGuardedRatio": 0.35
+  "recoilGuardedRatio": 0.35,
+  "brokenSec": 3.0,
+  "brokenDamageScale": 1.6,
+  "shieldHits": 8
 }

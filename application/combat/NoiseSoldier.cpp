@@ -155,6 +155,9 @@ NoiseSoldierTuning::NoiseSoldierTuning()
 	Register("hitProfile", &hitProfile);
 	Register("hitIntensity", &hitIntensity);
 	Register("hitStunSec", &hitStunSec);
+	Register("brokenSec", &brokenSec);
+	Register("shieldHits", &shieldHits);
+	Register("brokenDamageScale", &brokenDamageScale);
 	Register("deathDelaySec", &deathDelaySec);
 	Register("bodyRadius", &bodyRadius);
 	Register("debrisCount", &debrisCount);
@@ -225,6 +228,9 @@ void NoiseSoldier::Spawn(const NoiseSoldierTuning& tuning, const Vector3& positi
 	facing_ = { 0.0f, 0.0f, 1.0f };
 	attackHitChecked_ = false;
 	shielded_ = false;
+	brokenTimer_ = 0.0f;
+	brokenHoldSec_ = tuning.brokenSec;
+	shieldHitsLeft_ = tuning.shieldHits;
 	shieldHitAge_ = -1.0f;
 	shieldBreakAge_ = -1.0f;
 	pendingPlayerHit_ = false;
@@ -425,6 +431,28 @@ void NoiseSoldier::NegateCurrentAttack()
 	pendingPlayerHit_ = false;
 }
 
+int NoiseSoldier::ScaleSlashDamage(const NoiseSoldierTuning& tuning, int damage) const
+{
+	const float scale = brokenTimer_ > 0.0f ? tuning.brokenDamageScale : 1.0f;
+	return (std::max)(static_cast<int>(std::lround(static_cast<float>(damage) * scale)), 1);
+}
+
+void NoiseSoldier::Flinch(float sec)
+{
+	// 崩れている敵の隙は、短くしない
+	if (!IsAlive() || !object_ || runner_.IsRunning() || brokenTimer_ > 0.0f)
+	{
+		return;
+	}
+	NegateCurrentAttack();
+	EnterState(State::Hit);
+	parryStunSec_ = sec;
+	if (physics_)
+	{
+		physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+	}
+}
+
 void NoiseSoldier::ApplyParryBreak(float stunSec)
 {
 	BreakShield();
@@ -433,6 +461,7 @@ void NoiseSoldier::ApplyParryBreak(float stunSec)
 		return;
 	}
 	NegateCurrentAttack();
+	brokenTimer_ = brokenHoldSec_;
 	if (runner_.IsRunning())
 	{
 		// 秒が 0 以下のときは、旧実装と同じで通常ののけぞりにする
@@ -700,6 +729,7 @@ void NoiseSoldier::UpdateState(const NoiseSoldierTuning& tuning, const Vector3& 
 	}
 	const float dt = object_->GetDeltaTime();
 	timer_ += dt;
+	brokenTimer_ = (std::max)(brokenTimer_ - dt, 0.0f);
 
 	// アリーナの外へ出ていたら戻す（ノックバック対策）
 	Vector3 pos = object_->GetPosition();

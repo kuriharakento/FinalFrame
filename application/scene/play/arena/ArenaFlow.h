@@ -1,15 +1,23 @@
 #pragma once
 
 #include <cstddef>
+#include <string>
+#include <vector>
 
 #include "ArenaTuning.h"
 
-/** @brief 1ウェーブで出す敵の数 */
+/** @brief まとめて出す敵の数。1つのウェーブは、この組をいくつか順に出す */
 struct ArenaWave
 {
+	// 何ウェーブ目か（1始まり）
+	int wave = 1;
 	int soldiers = 0;
+	// soldiers とは別に出す、盾持ちの雑魚
+	int shields = 0;
 	int rushers = 0;
 	int shooters = 0;
+	// 出た時に画面へ出す短い言葉（空なら何も出さない）
+	std::string tip;
 };
 
 /** @brief 本編の進み方の調整値（json/arena/waves.json） */
@@ -20,8 +28,11 @@ public:
 
 	ArenaFlowTuning();
 
-	/** @brief index 番目のウェーブの数。kWaveCount 未満を渡す */
-	ArenaWave GetWave(size_t index) const;
+	/** @brief 敵の組の表を読む。読めなければ、ウェーブごとに雑魚3体の組のまま */
+	bool LoadGroups(const std::string& relativePath);
+
+	// 出す順に並んだ組。wave は 1 から kWaveCount まで昇順
+	std::vector<ArenaWave> groups;
 
 	// 始まってから最初のウェーブまで
 	float introSec = 1.2f;
@@ -30,20 +41,12 @@ public:
 	// ボス撃破 / 体力0 から結果を出すまで
 	float clearDelaySec = 3.0f;
 	float defeatDelaySec = 1.8f;
+	// 同じウェーブの中で、次の組が出るまで
+	float groupIntervalSec = 0.8f;
 	// ウェーブの合間に戻る体力
 	int healBetweenWaves = 25;
-	// 雑魚の何体に1体が盾を持つか（0 で無し）
-	int shieldEvery = 3;
-	// ウェーブごとの敵の数（雑魚 / 突進型 / 射撃型）
-	int wave1Soldiers = 3;
-	int wave1Rushers = 0;
-	int wave1Shooters = 0;
-	int wave2Soldiers = 2;
-	int wave2Rushers = 1;
-	int wave2Shooters = 1;
-	int wave3Soldiers = 3;
-	int wave3Rushers = 1;
-	int wave3Shooters = 2;
+	// 同じウェーブの次の組が来る時の回復量
+	int healBetweenGroups = 30;
 };
 
 /** @brief このフレームに流れから頼まれたこと */
@@ -52,16 +55,18 @@ struct ArenaFlowEvent
 	enum class Type
 	{
 		None,
-		SpawnWave, // wave の数だけ敵を出す。number は何ウェーブ目か（1始まり）
+		SpawnWave, // wave の数だけ敵を出す。number は何ウェーブ目か（1始まり）。firstOfWave はそのウェーブの最初の組
 		SpawnBoss,
 		WaveCleared, // ウェーブを倒しきった（次のウェーブがあるときだけ。ボス前は出さない）
 		Cleared,
 		Defeated,
 	};
 	Type type = Type::None;
-	ArenaWave wave{};
+	// SpawnWave で出す組。tuning の groups の要素で、所有しない
+	const ArenaWave* wave = nullptr;
 	// WaveCleared では、いま倒しきったのが何ウェーブ目か
 	int number = 0;
+	bool firstOfWave = false;
 };
 
 /**
@@ -85,10 +90,10 @@ public:
 	 */
 	ArenaFlowEvent Update(float dt, size_t aliveEnemies, bool playerDown, bool bossDefeated);
 
-	/** @brief 次のウェーブを待っている間は、その番号（0始まり）。ほかは -1。出る場所の予告に使う */
-	int GetComingWave() const
+	/** @brief 次の組を待っている間は、その番号（tuning の groups の添字）。ほかは -1。出る場所の予告に使う */
+	int GetComingGroup() const
 	{
-		return state_ == State::Waiting && nextWave_ < ArenaFlowTuning::kWaveCount ? static_cast<int>(nextWave_) : -1;
+		return state_ == State::Waiting && tuning_ && nextGroup_ < tuning_->groups.size() ? static_cast<int>(nextGroup_) : -1;
 	}
 
 private:
@@ -105,5 +110,5 @@ private:
 	const ArenaFlowTuning* tuning_ = nullptr;
 	State state_ = State::Done;
 	float timer_ = 0.0f;
-	size_t nextWave_ = 0;
+	size_t nextGroup_ = 0;
 };
