@@ -317,7 +317,10 @@ void MyGame::Update()
 	SoundBoard::GetInstance().Update(RealClock().GetDeltaTime());
 
 	// パーティクルマネージャーの更新
+	// GPU パーティクルのシミュレーションはここで積まれる
+	renderProfiler_->BeginPass(mainView_->GetName().c_str(), "ParticleCompute");
 	ParticleManager::GetInstance()->Update(cameraManager_.get());
+	renderProfiler_->EndPass();
 	renderProfiler_->EndCpuSection(RenderProfiler::CpuSection::Update);
 }
 
@@ -703,7 +706,13 @@ void MyGame::Draw()
 #endif
 
 	imguiManager_->End();
+#ifdef USE_IMGUI
+	renderProfiler_->BeginPass(mainView_->GetName().c_str(), "ImGui");
 	imguiManager_->Draw();
+	renderProfiler_->EndPass();
+#else
+	imguiManager_->Draw();
+#endif
 	renderProfiler_->EndCpuSection(RenderProfiler::CpuSection::ImGui);
 	dxCommon_->SetCpuTimingEnabled(renderProfiler_->IsEnabled());
 	dxCommon_->PostDraw();
