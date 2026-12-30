@@ -1,6 +1,11 @@
 #include "ArenaFlow.h"
 
 #include <algorithm>
+#include <fstream>
+#include <nlohmann/json.hpp>
+
+#include "base/Logger.h"
+#include "engine/base/PathManager.h"
 
 ArenaFlowTuning::ArenaFlowTuning()
 {
@@ -9,26 +14,38 @@ ArenaFlowTuning::ArenaFlowTuning()
 	Register("clearDelaySec", &clearDelaySec);
 	Register("defeatDelaySec", &defeatDelaySec);
 	Register("healBetweenWaves", &healBetweenWaves);
-	Register("shieldEvery", &shieldEvery);
-	Register("wave1Soldiers", &wave1Soldiers);
-	Register("wave1Rushers", &wave1Rushers);
-	Register("wave1Shooters", &wave1Shooters);
-	Register("wave2Soldiers", &wave2Soldiers);
-	Register("wave2Rushers", &wave2Rushers);
-	Register("wave2Shooters", &wave2Shooters);
-	Register("wave3Soldiers", &wave3Soldiers);
-	Register("wave3Rushers", &wave3Rushers);
-	Register("wave3Shooters", &wave3Shooters);
+	Register("healBetweenGroups", &healBetweenGroups);
+	Register("groupIntervalSec", &groupIntervalSec);
+	// 表が読めなくても進めるように
+	for (int wave = 1; wave <= static_cast<int>(kWaveCount); ++wave)
+	{
+		groups.push_back({ wave, 3 });
+	}
 }
 
-ArenaWave ArenaFlowTuning::GetWave(size_t index) const
+bool ArenaFlowTuning::LoadGroups(const std::string& relativePath)
 {
-	const ArenaWave waves[kWaveCount] = {
-		{ wave1Soldiers, wave1Rushers, wave1Shooters },
-		{ wave2Soldiers, wave2Rushers, wave2Shooters },
-		{ wave3Soldiers, wave3Rushers, wave3Shooters },
-	};
-	return waves[(std::min)(index, kWaveCount - 1)];
+	std::ifstream input(KCE::PathManager::ResolveApplicationResource(relativePath));
+	const nlohmann::json json = input ? nlohmann::json::parse(input, nullptr, false) : nlohmann::json();
+	if (!json.is_object() || !json.contains("groups") || !json["groups"].is_array() || json["groups"].empty())
+	{
+		KCE::Logger::Log("ArenaFlowTuning: " + relativePath + " を読めません（今の組のまま）\n", KCE::Logger::LogLevel::Warning);
+		return false;
+	}
+	std::vector<ArenaWave> loaded;
+	for (const nlohmann::json& item : json["groups"])
+	{
+		ArenaWave group;
+		group.wave = std::clamp(item.value("wave", 1), 1, static_cast<int>(kWaveCount));
+		group.soldiers = item.value("soldiers", 0);
+		group.shields = item.value("shields", 0);
+		group.rushers = item.value("rushers", 0);
+		group.shooters = item.value("shooters", 0);
+		group.tip = item.value("tip", std::string());
+		loaded.push_back(std::move(group));
+	}
+	groups = std::move(loaded);
+	return true;
 }
 
 void ArenaFlow::Start(const ArenaFlowTuning* tuning)
@@ -36,7 +53,7 @@ void ArenaFlow::Start(const ArenaFlowTuning* tuning)
 	tuning_ = tuning;
 	state_ = State::Waiting;
 	timer_ = tuning_ ? tuning_->introSec : 0.0f;
-	nextWave_ = 0;
+	nextGroup_ = 0;
 }
 
 ArenaFlowEvent ArenaFlow::Update(float dt, size_t aliveEnemies, bool playerDown, bool bossDefeated)
@@ -61,11 +78,13 @@ ArenaFlowEvent ArenaFlow::Update(float dt, size_t aliveEnemies, bool playerDown,
 		{
 			break;
 		}
-		if (nextWave_ < ArenaFlowTuning::kWaveCount)
+		if (nextGroup_ < tuning_->groups.size())
 		{
 			event.type = ArenaFlowEvent::Type::SpawnWave;
-			event.wave = tuning_->GetWave(nextWave_);
-			event.number = static_cast<int>(++nextWave_);
+			event.wave = &tuning_->groups[nextGroup_];
+			event.number = event.wave->wave;
+			event.firstOfWave = nextGroup_ == 0 || tuning_->groups[nextGroup_ - 1].wave != event.number;
+			++nextGroup_;
 			state_ = State::Fighting;
 		}
 		else
@@ -78,11 +97,14 @@ ArenaFlowEvent ArenaFlow::Update(float dt, size_t aliveEnemies, bool playerDown,
 		if (aliveEnemies == 0)
 		{
 			state_ = State::Waiting;
-			timer_ = tuning_->intervalSec;
-			if (nextWave_ < ArenaFlowTuning::kWaveCount)
+			const bool last = nextGroup_ >= tuning_->groups.size();
+			const int cleared = tuning_->groups[nextGroup_ - 1].wave;
+			const bool sameWave = !last && tuning_->groups[nextGroup_].wave == cleared;
+			timer_ = sameWave ? tuning_->groupIntervalSec : tuning_->intervalSec;
+			if (!sameWave && !last)
 			{
 				event.type = ArenaFlowEvent::Type::WaveCleared;
-				event.number = static_cast<int>(nextWave_);
+				event.number = cleared;
 			}
 		}
 		break;

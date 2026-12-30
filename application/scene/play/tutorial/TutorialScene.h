@@ -224,6 +224,8 @@ private:
 	PlayerDodge dodge_;
 	JustDodgeEffect justDodge_;
 	ParryTuning parryTuning_;
+	// 本編の受付の長さ（最後の1回に使う）
+	ParryTuning stageParryTuning_;
 	PlayerParry parry_;
 	// 敵（的を含む）の置き場
 	NoiseSoldierField soldiers_;

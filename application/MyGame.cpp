@@ -231,6 +231,23 @@ void MyGame::Initialize()
 	LoadPump::SetPresenter([this](RiftPassage& passage)
 	{
 		srvManager_->PreDraw();
+#ifdef USE_IMGUI
+		// エディタを出している間は Scene の枠の中へ描いて、ほかの窓は前のフレームの絵を出し続ける
+		if (!gameViewOnly_)
+		{
+			sceneRenderTexture_->BeginRender();
+			Draw2DSetting();
+			passage.Draw();
+			sceneRenderTexture_->EndRender();
+
+			dxCommon_->PreDraw();
+			if (imguiManager_->DrawPreviousFrame(sceneRenderTexture_->GetOpaqueGPUHandle().ptr))
+			{
+				dxCommon_->PostDraw();
+				return;
+			}
+		}
+#endif
 		dxCommon_->PreDraw();
 		Draw2DSetting();
 		passage.Draw();
@@ -317,7 +334,10 @@ void MyGame::Update()
 	SoundBoard::GetInstance().Update(RealClock().GetDeltaTime());
 
 	// パーティクルマネージャーの更新
+	// GPU パーティクルのシミュレーションはここで積まれる
+	renderProfiler_->BeginPass(mainView_->GetName().c_str(), "ParticleCompute");
 	ParticleManager::GetInstance()->Update(cameraManager_.get());
+	renderProfiler_->EndPass();
 	renderProfiler_->EndCpuSection(RenderProfiler::CpuSection::Update);
 }
 
@@ -703,7 +723,13 @@ void MyGame::Draw()
 #endif
 
 	imguiManager_->End();
+#ifdef USE_IMGUI
+	renderProfiler_->BeginPass(mainView_->GetName().c_str(), "ImGui");
 	imguiManager_->Draw();
+	renderProfiler_->EndPass();
+#else
+	imguiManager_->Draw();
+#endif
 	renderProfiler_->EndCpuSection(RenderProfiler::CpuSection::ImGui);
 	dxCommon_->SetCpuTimingEnabled(renderProfiler_->IsEnabled());
 	dxCommon_->PostDraw();
