@@ -7,8 +7,10 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <optional>
 
 #include "base/Camera.h"
+#include "base/CpuScope.h"
 #include "camera/FollowCameraController.h"
 #include "base/Logger.h"
 #include "engine/base/PathManager.h"
@@ -388,6 +390,9 @@ constexpr float kBossHudHeight = 1.8f;
 
 void ArenaScene::Initialize()
 {
+	// 準備のどこが重いかをプロファイラで見られるようにする。段が変わるたびに付け替える
+	std::optional<KCE::CpuScope> stage;
+	stage.emplace(KCE::ScopeName("Arena:ステージ"));
 	// 絵を出しながら準備するので、入れ物は最初に作る
 	passage_.Initialize(sceneManager_);
 	if (passage_.IsArriving())
@@ -423,6 +428,7 @@ void ArenaScene::Initialize()
 	swordLight_.Initialize(sceneManager_->GetLightManager());
 
 	// プレイヤー
+	stage.emplace(KCE::ScopeName("Arena:プレイヤー"));
 	player_ = manager->CreateGameObject("Arena_Player");
 	if (player_)
 	{
@@ -469,6 +475,7 @@ void ArenaScene::Initialize()
 	}
 
 	// ヒット演出の調整値を読む（無ければ既定値のまま）
+	stage.emplace(KCE::ScopeName("Arena:演出の読み込み"));
 	for (size_t i = 0; i < kHitProfileCount; ++i)
 	{
 		strcpy_s(hitPaths_[i].data(), kHitPathLength, kHitPaths[i]);
@@ -485,6 +492,7 @@ void ArenaScene::Initialize()
 		playerStatus_->SetMaxHp(comboTuning_.playerMaxHp);
 		playerStatus_->SetHp(comboTuning_.playerMaxHp);
 	}
+	stage.emplace(KCE::ScopeName("Arena:敵"));
 	soldiers_.Initialize(manager, &hitPlayer_, kArenaHalfSize - kPlayerRadius);
 	// 本編は進行が敵を出す。確認用は最初から何体か置く
 	sandbox_ = PlaySettings::arenaSandbox;
@@ -498,6 +506,7 @@ void ArenaScene::Initialize()
 		SpawnSoldiers(kInitialSoldierCount);
 	}
 	LoadPump::Tick();
+	stage.emplace(KCE::ScopeName("Arena:進行と演出"));
 	flowTuning_.Load(kWavesPath);
 	flowTuning_.LoadGroups(kWaveGroupsPath);
 	flow_.Start(&flowTuning_);
@@ -534,6 +543,7 @@ void ArenaScene::Initialize()
 	}
 	PlaySettings::quickEntrance = false;
 	LoadPump::Tick();
+	stage.emplace(KCE::ScopeName("Arena:残り"));
 	resultScreen_.Initialize(sceneManager_);
 	parryCount_ = 0;
 	justDodgeCount_ = 0;
