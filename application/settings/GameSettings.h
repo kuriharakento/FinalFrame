@@ -27,6 +27,8 @@ public:
 		bool easyMode = false;
 		// 合図の表示（CueMode の番号。0 自動 / 1 出す / 2 出さない）
 		int cueMode = 0;
+		// 使う武器（combat/Weapon.h の kWeapons の番号）
+		int weapon = 0;
 	};
 
 	/** @brief アプリに1つだけの実体 */

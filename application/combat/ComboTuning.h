@@ -47,6 +47,20 @@ struct ComboStepTuning
 	float slashLength = 2.4f;
 	// 動きの緩急の強さ。0 で一定の速さ、1 で「構えて止まる・一瞬で振る・振り切って止まる」。技の長さと判定は変えない
 	float tempo = 0.0f;
+	// 当てたザコを吹き飛ばす距離（m）。0 なら飛ばさない（下の launch〜 は使わない）
+	float launchMeters = 0.0f;
+	// 宙にいる秒、いちばん高い所（m）、後ろへ回る数
+	float launchSec = 0.0f;
+	float launchHeight = 0.0f;
+	float launchFlips = 0.0f;
+	// 飛ばす向きに混ぜる横の割合。-1 で攻撃の向きの左、1 で右、0 なら自機から離れる向き
+	float launchSide = 0.0f;
+	// 飛ばした相手が動けない秒（敵の時計）。振りかぶりや突進も中断させる
+	float launchStunSec = 0.0f;
+	// 振りと命中の音の高さ（半音）。下げると重く聞こえる
+	float soundSemitones = 0.0f;
+	// 振り下ろした所の床を割る半径（m）。0 なら割らない。敵に当たらなくても出る
+	float groundRadius = 0.0f;
 };
 
 /**

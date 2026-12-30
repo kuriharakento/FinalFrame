@@ -251,6 +251,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="combat\MotionTempo.h" />
     <ClInclude Include="combat\PlayerGear.h" />
     <ClInclude Include="combat\PlayerModel.h" />
+    <ClInclude Include="combat\Weapon.h" />
     <ClInclude Include="combat\PlayerParry.h" />
     <ClInclude Include="combat\PlayerSkills.h" />
     <ClInclude Include="combat\RushEnemy.h" />

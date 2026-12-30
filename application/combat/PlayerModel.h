@@ -96,6 +96,26 @@ public:
 	float parryClipEnd = 1.0f;
 	// 剣の軌跡の大きさ。刃先に近いほど外へ広げる（1 で剣の長さどおり）
 	float slashScale = 1.6f;
+	// 軌跡の帯の内側の端（刃の根元が 0、先端が 1）。小さいほど太い
+	float trailInnerRatio = 0.3f;
+	// 軌跡が残る長さ（クリップの秒）
+	float trailLengthSec = 0.22f;
+	// 段ごとの、弧の広がり（slashScale で足す分への倍率）と明るさ
+	float trailSpread1 = 0.45f;
+	float trailSpread2 = 1.0f;
+	float trailSpread3 = 2.1f;
+	float trailGlow1 = 0.65f;
+	float trailGlow2 = 0.9f;
+	float trailGlow3 = 1.25f;
+	// 締めの叩きつけ専用の弧（m）。刃の通り道の代わりに、頭上から床まで落ちる太い弧を描く。高さ 0 なら使わない
+	float slamArcHeight = 0.0f;
+	// 前へ届く距離と、横へふくらむ幅（後ろのカメラから面で見せる）
+	float slamArcReach = 0.0f;
+	float slamArcBulge = 0.0f;
+	// 帯の太さ（0〜1。外の縁から持ち手の側へ、どこまで塗るか）
+	float slamArcThickness = 0.0f;
+	// 頭上から床へ落ちきるまでのクリップの時間
+	float slamArcFall = 0.0f;
 
 	// 首のマフラーの揺れ方
 	PlayerScarfTuning scarf;
@@ -123,6 +143,12 @@ public:
 
 	/** @brief 参照を手放す。GameObject は管理元が片付ける */
 	void Finalize();
+
+	/**
+	 * @brief 持つ武器を変える。モデル・剣の軌跡・見た目の調整値を読み直す。GameObject は作り直さない。
+	 * @param tuningPath 武器の player_model の JSON。モデルが作られていなければ、見た目は今のまま
+	 */
+	void ChangeWeapon(const std::string& tuningPath);
 
 	/**
 	 * @brief 今の状態に合うアニメーションへ切り替える。プレイヤーの大きさと色が決まった後に呼ぶ。

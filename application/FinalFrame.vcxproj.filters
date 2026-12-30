@@ -404,6 +404,9 @@
     <ClInclude Include="combat\PlayerModel.h">
       <Filter>combat</Filter>
     </ClInclude>
+    <ClInclude Include="combat\Weapon.h">
+      <Filter>combat</Filter>
+    </ClInclude>
     <ClInclude Include="combat\PlayerParry.h">
       <Filter>combat</Filter>
     </ClInclude>

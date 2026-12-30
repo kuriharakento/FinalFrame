@@ -110,6 +110,14 @@ public:
 		return first;
 	}
 
+	/** @brief 床を割る技で、この振りの最初の1回だけ true */
+	bool ConsumeGroundImpact()
+	{
+		const bool first = !groundImpactUsed_;
+		groundImpactUsed_ = true;
+		return first;
+	}
+
 private:
 	/** @brief 指定の技を始める。向きはここで決める */
 	void StartStep(size_t step, const KCE::Vector3& moveDirection, float currentYaw);
@@ -142,4 +150,6 @@ private:
 	unsigned int hitMask_ = 0;
 	// 今の振りで、カメラの演出をもう出したか
 	bool cameraImpactUsed_ = false;
+	// 今の振りで、床の演出をもう出したか
+	bool groundImpactUsed_ = false;
 };

@@ -234,6 +234,8 @@ struct Reaction
 	float airSec = 0.0f;
 	float airHeight = 0.0f;
 	float flips = 0.0f;
+	// 倒れても飛び続ける
+	bool carryDead = false;
 };
 
 // 崩れから戻るときの揺り返し（ラジアン）と、モデルを元に戻す所（戻りの割合）
@@ -299,7 +301,43 @@ public:
 		reactionRealAge_ = 0.0f;
 		reactionAge_ = 0.0f;
 		launched_ = 0.0f;
+		lifted_ = 0.0f;
 		reacting_ = true;
+	}
+
+	/** @brief 倒れたときに呼ぶ。斬られた傾きは消して、倒れても続く吹き飛びだけ残す */
+	void ResetForDeath()
+	{
+		active_ = false;
+		reacting_ = reacting_ && reaction_.carryDead;
+	}
+
+	/** @brief 倒れてから砕けるまでの秒。倒れても飛ぶ吹き飛びの間は、宙にいる分だけ延ばす */
+	float HoldDeath(float deathSec) const
+	{
+		return reacting_ && reaction_.carryDead ? (std::max)(deathSec, reaction_.airSec) : deathSec;
+	}
+
+	/**
+	 * @brief 倒れた体を、吹き飛びの続きの分だけ動かす。向きと大きさは触らない。
+	 * @details Apply を呼ばない倒れ方（中心へ縮むなど）のために、前のフレームからの差だけ足す
+	 */
+	void ApplyFlight(KCE::GameObject& object)
+	{
+		if (!reacting_ || !reaction_.carryDead || reaction_.airSec <= 0.0f)
+		{
+			return;
+		}
+		reactionAge_ += object.GetDeltaTime();
+		const float slide = 1.0f - (std::min)(reactionAge_ / (reaction_.airSec * kLaunchSlideRatio), 1.0f);
+		const float moved = reaction_.launchMeters * (1.0f - slide * slide);
+		const float air = (std::min)(reactionAge_ / reaction_.airSec, 1.0f);
+		const float height = reaction_.airHeight * 4.0f * air * (1.0f - air);
+		KCE::Vector3 position = object.GetPosition() + reaction_.direction * (moved - launched_);
+		position.y += height - lifted_;
+		launched_ = moved;
+		lifted_ = height;
+		object.SetPosition(position);
 	}
 
 	/** @brief 崩れている間に見せたいモデル。None なら今の状態のまま */
@@ -463,6 +501,8 @@ private:
 	float reactionAge_ = 0.0f;
 	// 吹き飛びで、もう動いた距離（m）
 	float launched_ = 0.0f;
+	// 倒れた体に足している高さ（m）
+	float lifted_ = 0.0f;
 	// 重ねる前と後の大きさ
 	bool written_ = false;
 	KCE::Vector3 sourceScale_ = { 1.0f, 1.0f, 1.0f };

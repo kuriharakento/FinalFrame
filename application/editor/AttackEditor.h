@@ -53,6 +53,9 @@ public:
 	/** @brief 編集対象をつなぐ。ArenaScene の初期化のあとに呼ぶ */
 	void SetContext(const AttackEditorContext& context) { context_ = context; }
 
+	/** @brief 編集対象を別のファイルから読み直したときに呼ぶ。Undo と「元の値」を、今の値から取り直す */
+	void Rebase();
+
 	/** @brief Settings の中から呼ぶ。開くチェックボックスと、開いていればエディタのウィンドウを出す */
 	void DrawImGui();
 
