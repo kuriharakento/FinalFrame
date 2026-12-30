@@ -728,7 +728,8 @@ void ArenaScene::CommonUpdate()
 		UpdateFlow(dt);
 	}
 	// 合体攻撃で斬っている間は、自機をそちらが動かす
-	if (!union_.IsLocking())
+	// クリア演出の間は操作を受け付けない（動くと、演出のカメラから自機が外れる）
+	if (!union_.IsLocking() && endingSec_ < 0.0f)
 	{
 		UpdatePlayerSkills(dt);
 		// スキル中は、ほかの操作を受け付けない
@@ -766,7 +767,11 @@ void ArenaScene::CommonUpdate()
 	separation_.Add(rushers_);
 	separation_.Add(shooters_);
 	separation_.Add(boss_);
-	separation_.Solve(player_, dodge_.IsBusy() || skills_.IsBusy() || union_.IsLocking(), kArenaHalfSize - kPlayerRadius, dt);
+	// クリア演出の間は、残った敵にも押させない
+	if (endingSec_ < 0.0f)
+	{
+		separation_.Solve(player_, dodge_.IsBusy() || skills_.IsBusy() || union_.IsLocking(), kArenaHalfSize - kPlayerRadius, dt);
+	}
 	// 敵の攻撃が当たる前に、ジャスト回避を判定する（成立したら、その攻撃は無かったことになる）
 	ProcessParry();
 	ProcessJustDodge();
@@ -1276,6 +1281,7 @@ void ArenaScene::StartEnding()
 
 	// 撃破した場所で、カメラの向きを決める。カメラは clearShow_ が毎フレーム動かす
 	const Vector3 position = player_->GetPosition();
+	endingPosition_ = position;
 	const float viewYaw = ClearShow::ChooseViewYaw(position);
 	clearShow_.Start(position, viewYaw);
 	CinematicShot shot;
@@ -1296,7 +1302,12 @@ void ArenaScene::PoseEnding()
 {
 	endingPosePending_ = false;
 	endingSec_ = 0.0f;
-	const Vector3 position = player_->GetPosition();
+	// 切り替わりを待つ間にも動けるので、カメラを決めた位置へ戻して、残っている勢いを消す
+	const Vector3 position = endingPosition_;
+	player_->SetPosition(position);
+	physics_->SetMovementVelocity({ 0.0f, 0.0f, 0.0f });
+	physics_->SetExternalVelocity({ 0.0f, 0.0f, 0.0f });
+	skills_.Reset();
 
 	// 途中の動きは止めて、カメラのほうを向く
 	combat_.Reset();

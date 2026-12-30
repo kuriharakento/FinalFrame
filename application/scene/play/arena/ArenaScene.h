@@ -479,6 +479,8 @@ private:
 	// 切り替わりを待っているか。演出のカメラの向き（ラジアン）
 	bool endingPosePending_ = false;
 	float endingYaw_ = 0.0f;
+	// 演出を始めた位置。演出の間、自機はここから動かさない
+	KCE::Vector3 endingPosition_{};
 	/** @brief クリアの演出を進める。破片の吸い込み・お供の光・世界の直り具合・カメラを、経過秒から決める */
 	void UpdateEnding(float dt);
 
