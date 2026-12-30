@@ -94,6 +94,11 @@
             "linear": false
         },
         {
+            "path": "./Resources/textures/sky/ruins_filled.dds",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
             "path": "./Resources/textures/sky/ruins_restored.dds",
             "lifetime": "Resident",
             "linear": false

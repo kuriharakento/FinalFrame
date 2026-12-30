@@ -1,10 +1,11 @@
-"""遺跡の空（壊れた空 / 直した空）を描いて、ミップ付き BC7 のキューブマップ DDS にする。
+"""遺跡の空（壊れた空 / 欠けを埋めた空 / 直した空）を描いて、ミップ付き BC7 のキューブマップ DDS にする。
 
 blender --background --factory-startup --python tools/blender/make_sky.py
 見比べ用の絵だけ出すとき: ... make_sky.py -- --preview <フォルダ>
 
 面ごとではなく「向き」に対して色を決めるので、面のつなぎ目や真上・真下の歪みが出ない。
-2枚は同じ雲の配置で、色と欠けだけが違う。
+3枚は同じ雲の配置で、色と欠けだけが違う。
+欠けを埋めた空は、壊れた空から欠けを除いた物。直った空へ混ぜる前に挟んで、欠けの縁が透けて残らないようにする。
 """
 import math
 import os
@@ -423,10 +424,10 @@ def break_sky(color, d, palette, pixel):
     return color
 
 
-def render(d, broken, pixel):
+def render(d, broken, pixel, holes=None):
     palette = BROKEN if broken else RESTORED
     color = paint_sky(d, palette)
-    if broken:
+    if broken if holes is None else holes:
         color = break_sky(color, d, palette, pixel)
     return np.clip(color, 0.0, 1.0)
 
@@ -575,8 +576,8 @@ def main():
         preview(args[args.index("--preview") + 1])
         return
     os.makedirs(OUT, exist_ok=True)
-    for name, broken in (("ruins_broken", True), ("ruins_restored", False)):
-        faces = [render(face_directions(i, SIZE), broken, 2.0 / SIZE) for i in range(6)]
+    for name, broken, holes in (("ruins_broken", True, True), ("ruins_filled", True, False), ("ruins_restored", False, False)):
+        faces = [render(face_directions(i, SIZE), broken, 2.0 / SIZE, holes) for i in range(6)]
         write_dds(os.path.join(OUT, name + ".dds"), faces)
         print(name, os.path.getsize(os.path.join(OUT, name + ".dds")))
 

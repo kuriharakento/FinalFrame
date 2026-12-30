@@ -56,6 +56,8 @@ constexpr float kArenaSize = 45.0f;
 constexpr float kArenaHalfSize = kArenaSize * 0.5f;
 // 絵を描いた空に残す霧の割合。地平線が少しなじむ程度
 constexpr float kPaintedSkyFogScale = 0.15f;
+// 直り具合がここまでは欠けを埋めるだけで、そこから色が直る
+constexpr float kSkyHoleFillRatio = 0.3f;
 // 以前の広さに対する倍率。固定の出現距離などをこれに比例させる
 constexpr float kArenaScale = kArenaSize / kArenaBaseSize;
 // グリッド線の間隔（m）。kArenaSize を割り切れる値にする
@@ -435,7 +437,8 @@ void ArenaScene::Initialize()
 	if (const PlaySettings::StageSky* sky = PlaySettings::GetStageSky())
 	{
 		sceneManager_->GetSkybox()->SetTexture(sky->broken);
-		sceneManager_->GetSkybox()->SetBlendTexture(sky->restored);
+		sceneManager_->GetSkybox()->SetBlendTexture(sky->filled);
+		skyHolesFilled_ = false;
 		stageField_.SetSkyFogScale(kPaintedSkyFogScale);
 	}
 
@@ -961,7 +964,28 @@ void ArenaScene::UpdateWorldLook()
 	stageField_.SetGrade(corruption_.GetGrade());
 	stageField_.Update(player_->GetPosition(), realDt);
 	corruption_.Update(player_->GetPosition(), realDt);
-	sceneManager_->GetSkybox()->SetBlend(1.0f - corruption_.GetAmount());
+	UpdateSky();
+}
+
+void ArenaScene::UpdateSky()
+{
+	KCE::Skybox* skybox = sceneManager_->GetSkybox();
+	const float restored = 1.0f - corruption_.GetAmount();
+	const PlaySettings::StageSky* sky = PlaySettings::GetStageSky();
+	if (!sky)
+	{
+		skybox->SetBlend(restored);
+		return;
+	}
+	// 先に欠けを埋めてから色を直す。一度に混ぜると、欠けの紫の縁が薄い四角になって残る
+	const bool filled = restored >= kSkyHoleFillRatio;
+	if (filled != skyHolesFilled_)
+	{
+		skyHolesFilled_ = filled;
+		skybox->SetTexture(filled ? sky->filled : sky->broken);
+		skybox->SetBlendTexture(filled ? sky->restored : sky->filled);
+	}
+	skybox->SetBlend(filled ? (restored - kSkyHoleFillRatio) / (1.0f - kSkyHoleFillRatio) : restored / kSkyHoleFillRatio);
 }
 
 void ArenaScene::UpdateSwordLight()
@@ -1390,7 +1414,7 @@ void ArenaScene::UpdateEnding(float dt)
 	stageField_.SetGrade(corruption_.GetGrade());
 	stageField_.SetRestoreProgress(restored);
 	// 空も同じ値で、壊れた絵から直った絵へ
-	sceneManager_->GetSkybox()->SetBlend(1.0f - corruption_.GetAmount());
+	UpdateSky();
 	if (KCE::Camera* active = sceneManager_->GetCameraManager()->GetActiveCamera())
 	{
 		clearShow_.ApplyCamera(endingSec_, *active);

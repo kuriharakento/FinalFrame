@@ -24,13 +24,14 @@ inline const char* GetStageFieldPath()
 struct StageSky
 {
 	const char* broken;
+	const char* filled; // 壊れた色のまま、欠けだけ埋めた空
 	const char* restored;
 };
 
 /** @brief 選んでいるフィールドの空。nullptr なら共通の空のまま */
 inline const StageSky* GetStageSky()
 {
-	static constexpr StageSky kRuins = { "./Resources/textures/sky/ruins_broken.dds", "./Resources/textures/sky/ruins_restored.dds" };
+	static constexpr StageSky kRuins = { "./Resources/textures/sky/ruins_broken.dds", "./Resources/textures/sky/ruins_filled.dds", "./Resources/textures/sky/ruins_restored.dds" };
 	return forestField ? nullptr : &kRuins;
 }
 } // namespace PlaySettings
