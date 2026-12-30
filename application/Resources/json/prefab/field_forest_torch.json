@@ -1,0 +1,51 @@
+{
+    "version": 1,
+    "name": "forest_torch",
+    "tag": "Stage:Torch",
+    "transform": {
+        "translate": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "rotate": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "scale": {
+            "x": 1.0,
+            "y": 1.0,
+            "z": 1.0
+        }
+    },
+    "model": "forest/torch",
+    "components": [],
+    "children": [
+        {
+            "version": 1,
+            "name": "flame",
+            "tag": "Stage:Flame",
+            "transform": {
+                "translate": {
+                    "x": 0.0,
+                    "y": 1.8,
+                    "z": 0.0
+                },
+                "rotate": {
+                    "x": 0.0,
+                    "y": -4.6248446,
+                    "z": 0.0
+                },
+                "scale": {
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                }
+            },
+            "model": "forest/flame",
+            "components": [],
+            "children": []
+        }
+    ]
+}

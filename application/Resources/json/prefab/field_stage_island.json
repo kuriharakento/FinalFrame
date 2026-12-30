@@ -1,0 +1,25 @@
+{
+    "version": 1,
+    "name": "stage_island",
+    "tag": "Stage:Island",
+    "transform": {
+        "translate": {
+            "x": 40.0,
+            "y": 20.0,
+            "z": 0.0
+        },
+        "rotate": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "scale": {
+            "x": 7.0,
+            "y": 7.0,
+            "z": 7.0
+        }
+    },
+    "model": "stage/island",
+    "components": [],
+    "children": []
+}

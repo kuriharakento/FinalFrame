@@ -1,0 +1,4465 @@
+{
+    "version": 2,
+    "models": [
+        {
+            "name": "ground_01",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/ground",
+                "name": "Level_field_forest_ground_01",
+                "persistent": true,
+                "tag": "Stage:Ground",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "floor_01",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/floor_a",
+                "name": "Level_field_forest_floor_01",
+                "persistent": true,
+                "tag": "Stage:Tile",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "floor_02",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/floor_b",
+                "name": "Level_field_forest_floor_02",
+                "persistent": true,
+                "tag": "Stage:Tile",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.39269909262657166,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "floor_03",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/floor_a",
+                "name": "Level_field_forest_floor_03",
+                "persistent": true,
+                "tag": "Stage:Tile",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.7853981852531433,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "floor_04",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/floor_b",
+                "name": "Level_field_forest_floor_04",
+                "persistent": true,
+                "tag": "Stage:Tile",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.1780972480773926,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "floor_05",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/floor_a",
+                "name": "Level_field_forest_floor_05",
+                "persistent": true,
+                "tag": "Stage:Tile",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.5707963705062866,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "floor_06",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/floor_b",
+                "name": "Level_field_forest_floor_06",
+                "persistent": true,
+                "tag": "Stage:Tile",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.9634954929351807,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "floor_07",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/floor_a",
+                "name": "Level_field_forest_floor_07",
+                "persistent": true,
+                "tag": "Stage:Tile",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.356194496154785,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "floor_08",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/floor_b",
+                "name": "Level_field_forest_floor_08",
+                "persistent": true,
+                "tag": "Stage:Tile",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.7488937377929688,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "floor_09",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/floor_a",
+                "name": "Level_field_forest_floor_09",
+                "persistent": true,
+                "tag": "Stage:Tile",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.1415927410125732,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "floor_10",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/floor_b",
+                "name": "Level_field_forest_floor_10",
+                "persistent": true,
+                "tag": "Stage:Tile",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.5342917442321777,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "floor_11",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/floor_a",
+                "name": "Level_field_forest_floor_11",
+                "persistent": true,
+                "tag": "Stage:Tile",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.9269909858703613,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "floor_12",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/floor_b",
+                "name": "Level_field_forest_floor_12",
+                "persistent": true,
+                "tag": "Stage:Tile",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.319690227508545,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "floor_13",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/floor_a",
+                "name": "Level_field_forest_floor_13",
+                "persistent": true,
+                "tag": "Stage:Tile",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.71238899230957,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "floor_14",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/floor_b",
+                "name": "Level_field_forest_floor_14",
+                "persistent": true,
+                "tag": "Stage:Tile",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.105088233947754,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "floor_15",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/floor_a",
+                "name": "Level_field_forest_floor_15",
+                "persistent": true,
+                "tag": "Stage:Tile",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.4977874755859375,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "floor_16",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/floor_b",
+                "name": "Level_field_forest_floor_16",
+                "persistent": true,
+                "tag": "Stage:Tile",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.890486240386963,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9999939799308777,
+                        "y": 1.0,
+                        "z": 0.9999939799308777
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_01",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_01",
+                "persistent": true,
+                "tag": "Stage:Pillar",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.511557102203369,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 0.9982661008834839,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": 35.62358093261719,
+                        "y": 0.0,
+                        "z": 3.7441892623901367
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_02",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_02",
+                "persistent": true,
+                "tag": "Stage:Pillar:0.283378392",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.517801761627197,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 1.479770302772522,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": 34.0666618347168,
+                        "y": 0.0,
+                        "z": 11.068928718566895
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_03",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_03",
+                "persistent": true,
+                "tag": "Stage:Pillar:0.233722866",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.101717948913574,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 1.1642838716506958,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": 31.02086067199707,
+                        "y": 0.0,
+                        "z": 17.909902572631836
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_04",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_04",
+                "persistent": true,
+                "tag": "Stage:Pillar:0.79221487",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.3859989643096924,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 1.5566952228546143,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": 26.61930274963379,
+                        "y": 0.0,
+                        "z": 23.968128204345703
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_05",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_05",
+                "persistent": true,
+                "tag": "Stage:Pillar:0.691462696",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.1748416423797607,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 1.5579841136932373,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": 21.054353713989258,
+                        "y": 0.0,
+                        "z": 28.978832244873047
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_06",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_06",
+                "persistent": true,
+                "tag": "Stage:Pillar:0.555352569",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.5230939388275146,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 1.2046763896942139,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": 14.569226264953613,
+                        "y": 0.0,
+                        "z": 32.7230224609375
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_broken_01",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar_broken",
+                "name": "Level_field_forest_pillar_broken_01",
+                "persistent": true,
+                "tag": "Stage:Pillar:0.852798164:1.52566779",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.0689905658364296,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 0.9928700923919678,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": -14.569229125976563,
+                        "y": 0.0,
+                        "z": 32.723018646240234
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_07",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_07",
+                "persistent": true,
+                "tag": "Stage:Pillar:0.507631004",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.007561683654785,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 1.329530119895935,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": -21.054359436035156,
+                        "y": 0.0,
+                        "z": 28.97882652282715
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_08",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_08",
+                "persistent": true,
+                "tag": "Stage:Pillar:0.757106364",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 6.063567638397217,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 0.9646672606468201,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": -26.61930274963379,
+                        "y": 0.0,
+                        "z": 23.968128204345703
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_09",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_09",
+                "persistent": true,
+                "tag": "Stage:Pillar:0.347337157",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.01626455783844,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 1.2895218133926392,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": -31.02086067199707,
+                        "y": 0.0,
+                        "z": 17.90990447998047
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_broken_02",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar_broken",
+                "name": "Level_field_forest_pillar_broken_02",
+                "persistent": true,
+                "tag": "Stage:Pillar:0:1.17883933",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.6754353046417236,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 0.7894889712333679,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": -34.0666618347168,
+                        "y": 0.0,
+                        "z": 11.068921089172363
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_10",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_10",
+                "persistent": true,
+                "tag": "Stage:Pillar",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.302401065826416,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 1.1383675336837769,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": -34.066654205322266,
+                        "y": 0.0,
+                        "z": -11.068936347961426
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_11",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_11",
+                "persistent": true,
+                "tag": "Stage:Pillar",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.0140429735183716,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 0.9444456696510315,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": -31.020856857299805,
+                        "y": 0.0,
+                        "z": -17.909908294677734
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_12",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_12",
+                "persistent": true,
+                "tag": "Stage:Pillar",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.1648865938186646,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 1.4673881530761719,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": -26.61930274963379,
+                        "y": 0.0,
+                        "z": -23.968128204345703
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_13",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_13",
+                "persistent": true,
+                "tag": "Stage:Pillar",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.7695417404174805,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 0.8838852643966675,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": -21.054346084594727,
+                        "y": 0.0,
+                        "z": -28.978836059570313
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_14",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_14",
+                "persistent": true,
+                "tag": "Stage:Pillar",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.8986852169036865,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 1.0262748003005981,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": -14.56922721862793,
+                        "y": 0.0,
+                        "z": -32.723018646240234
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_15",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_15",
+                "persistent": true,
+                "tag": "Stage:Pillar",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.188365459442139,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 1.544062614440918,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": -7.447347640991211,
+                        "y": 0.0,
+                        "z": -35.03705596923828
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_16",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_16",
+                "persistent": true,
+                "tag": "Stage:Pillar",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.467463493347168,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 0.9005092978477478,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": 4.2714688675005164e-07,
+                        "y": 0.0,
+                        "z": -35.81980514526367
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_17",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_17",
+                "persistent": true,
+                "tag": "Stage:Pillar",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.728358268737793,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 1.3139346837997437,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": 7.4473652839660645,
+                        "y": 0.0,
+                        "z": -35.03705596923828
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_18",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_18",
+                "persistent": true,
+                "tag": "Stage:Pillar",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.9366267919540405,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 1.3562967777252197,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": 14.569243431091309,
+                        "y": 0.0,
+                        "z": -32.7230110168457
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_19",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_19",
+                "persistent": true,
+                "tag": "Stage:Pillar",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.6118626594543457,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 1.0830442905426025,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": 21.05436134338379,
+                        "y": 0.0,
+                        "z": -28.978824615478516
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_20",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_20",
+                "persistent": true,
+                "tag": "Stage:Pillar",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.1806037724018097,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 0.9594923853874207,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": 26.619304656982422,
+                        "y": 0.0,
+                        "z": -23.96812629699707
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_21",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_21",
+                "persistent": true,
+                "tag": "Stage:Pillar",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.3303020000457764,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 1.5466705560684204,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": 31.02086639404297,
+                        "y": 0.0,
+                        "z": -17.909894943237305
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_broken_03",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar_broken",
+                "name": "Level_field_forest_pillar_broken_03",
+                "persistent": true,
+                "tag": "Stage:Pillar:0:1.32245541",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.476774215698242,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 0.8165618181228638,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": 34.0666618347168,
+                        "y": 0.0,
+                        "z": -11.068926811218262
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "pillar_22",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_pillar_22",
+                "persistent": true,
+                "tag": "Stage:Pillar:0.0619535968",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.0694968700408936,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9375,
+                        "y": 1.4348058700561523,
+                        "z": 0.9375
+                    },
+                    "translate": {
+                        "x": 35.62358093261719,
+                        "y": 0.0,
+                        "z": -3.7441787719726563
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_01",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_a",
+                "name": "Level_field_forest_rock_01",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.0986311435699463,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 2.5420985221862793,
+                        "y": 3.061527967453003,
+                        "z": 2.5420985221862793
+                    },
+                    "translate": {
+                        "x": 26.2965087890625,
+                        "y": -0.20000000298023224,
+                        "z": -31.08789825439453
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_02",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_b",
+                "name": "Level_field_forest_rock_02",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.9217894077301025,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 2.313326835632324,
+                        "y": 2.586169481277466,
+                        "z": 2.313326835632324
+                    },
+                    "translate": {
+                        "x": -38.49752426147461,
+                        "y": -0.20000000298023224,
+                        "z": 14.127113342285156
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_03",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_c",
+                "name": "Level_field_forest_rock_03",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.225992202758789,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 2.260455369949341,
+                        "y": 2.0783908367156982,
+                        "z": 2.260455369949341
+                    },
+                    "translate": {
+                        "x": 36.56709671020508,
+                        "y": -0.20000000298023224,
+                        "z": -22.48118019104004
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_04",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_a",
+                "name": "Level_field_forest_rock_04",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.660591959953308,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.3169808387756348,
+                        "y": 1.2233814001083374,
+                        "z": 1.3169808387756348
+                    },
+                    "translate": {
+                        "x": 49.45365524291992,
+                        "y": -0.20000000298023224,
+                        "z": 2.1564202308654785
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_05",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_b",
+                "name": "Level_field_forest_rock_05",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.46943473815918,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 2.5300817489624023,
+                        "y": 2.1589653491973877,
+                        "z": 2.5300817489624023
+                    },
+                    "translate": {
+                        "x": -25.920677185058594,
+                        "y": -0.20000000298023224,
+                        "z": -25.159032821655273
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_06",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_c",
+                "name": "Level_field_forest_rock_06",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.3733801543712616,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.4076380729675293,
+                        "y": 1.7082195281982422,
+                        "z": 1.4076380729675293
+                    },
+                    "translate": {
+                        "x": 21.946352005004883,
+                        "y": -0.20000000298023224,
+                        "z": -29.51259994506836
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_07",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_a",
+                "name": "Level_field_forest_rock_07",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.959667205810547,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 2.027020215988159,
+                        "y": 2.4028632640838623,
+                        "z": 2.027020215988159
+                    },
+                    "translate": {
+                        "x": 39.567665100097656,
+                        "y": -0.20000000298023224,
+                        "z": 3.9166014194488525
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_08",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_b",
+                "name": "Level_field_forest_rock_08",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.048288345336914,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 2.6142659187316895,
+                        "y": 2.8320751190185547,
+                        "z": 2.6142659187316895
+                    },
+                    "translate": {
+                        "x": -34.52802658081055,
+                        "y": -0.20000000298023224,
+                        "z": -24.927278518676758
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_09",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_c",
+                "name": "Level_field_forest_rock_09",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 6.278679847717285,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.4363348484039307,
+                        "y": 1.2520620822906494,
+                        "z": 1.4363348484039307
+                    },
+                    "translate": {
+                        "x": -43.406002044677734,
+                        "y": -0.20000000298023224,
+                        "z": -20.245615005493164
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_10",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_a",
+                "name": "Level_field_forest_rock_10",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.9864091873168945,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.93967866897583,
+                        "y": 2.1097922325134277,
+                        "z": 1.93967866897583
+                    },
+                    "translate": {
+                        "x": 28.379867553710938,
+                        "y": -0.20000000298023224,
+                        "z": -38.138919830322266
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_11",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_b",
+                "name": "Level_field_forest_rock_11",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.8937655687332153,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.5865111351013184,
+                        "y": 1.4626038074493408,
+                        "z": 1.5865111351013184
+                    },
+                    "translate": {
+                        "x": 39.024017333984375,
+                        "y": -0.20000000298023224,
+                        "z": -9.390703201293945
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_12",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_c",
+                "name": "Level_field_forest_rock_12",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.12992361187934875,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 2.281724691390991,
+                        "y": 2.219195604324341,
+                        "z": 2.281724691390991
+                    },
+                    "translate": {
+                        "x": -15.493050575256348,
+                        "y": -0.20000000298023224,
+                        "z": -46.8281135559082
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_13",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_c",
+                "name": "Level_field_forest_rock_13",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.256344318389893,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.8865500688552856,
+                        "y": 1.9809328317642212,
+                        "z": 1.8865500688552856
+                    },
+                    "translate": {
+                        "x": -18.765220642089844,
+                        "y": -0.20000000298023224,
+                        "z": -30.208316802978516
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_14",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_a",
+                "name": "Level_field_forest_rock_14",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.660427570343018,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.248877763748169,
+                        "y": 1.4231963157653809,
+                        "z": 1.248877763748169
+                    },
+                    "translate": {
+                        "x": -28.294689178466797,
+                        "y": -0.20000000298023224,
+                        "z": -23.993919372558594
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_15",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_c",
+                "name": "Level_field_forest_rock_15",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.411855697631836,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 2.1952948570251465,
+                        "y": 2.824267625808716,
+                        "z": 2.1952948570251465
+                    },
+                    "translate": {
+                        "x": -40.59886932373047,
+                        "y": -0.20000000298023224,
+                        "z": -15.150261878967285
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_16",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_a",
+                "name": "Level_field_forest_rock_16",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.484297752380371,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.7114189863204956,
+                        "y": 1.6900700330734253,
+                        "z": 1.7114189863204956
+                    },
+                    "translate": {
+                        "x": 40.53589630126953,
+                        "y": -0.20000000298023224,
+                        "z": 8.837291717529297
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_17",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_b",
+                "name": "Level_field_forest_rock_17",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.85561990737915,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 2.0236876010894775,
+                        "y": 1.6822506189346313,
+                        "z": 2.0236876010894775
+                    },
+                    "translate": {
+                        "x": -42.79891586303711,
+                        "y": -0.20000000298023224,
+                        "z": 22.087263107299805
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_18",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_c",
+                "name": "Level_field_forest_rock_18",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.288367748260498,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 2.22511887550354,
+                        "y": 2.6214816570281982,
+                        "z": 2.22511887550354
+                    },
+                    "translate": {
+                        "x": 4.593969821929932,
+                        "y": -0.20000000298023224,
+                        "z": -45.188377380371094
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_19",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_a",
+                "name": "Level_field_forest_rock_19",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.2315346002578735,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 2.1129167079925537,
+                        "y": 2.372405529022217,
+                        "z": 2.1129167079925537
+                    },
+                    "translate": {
+                        "x": 19.20827865600586,
+                        "y": -0.20000000298023224,
+                        "z": 33.86195373535156
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_20",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_b",
+                "name": "Level_field_forest_rock_20",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.1325273513793945,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 2.650449514389038,
+                        "y": 2.6695122718811035,
+                        "z": 2.650449514389038
+                    },
+                    "translate": {
+                        "x": 27.590900421142578,
+                        "y": -0.20000000298023224,
+                        "z": 29.024654388427734
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_21",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_c",
+                "name": "Level_field_forest_rock_21",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.7838461995124817,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 2.2196567058563232,
+                        "y": 2.128302574157715,
+                        "z": 2.2196567058563232
+                    },
+                    "translate": {
+                        "x": 40.93255615234375,
+                        "y": -0.20000000298023224,
+                        "z": -20.752756118774414
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "rock_22",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/rock_b",
+                "name": "Level_field_forest_rock_22",
+                "persistent": true,
+                "tag": "Stage:Rock",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.1820486783981323,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 2.5442914962768555,
+                        "y": 3.057807207107544,
+                        "z": 2.5442914962768555
+                    },
+                    "translate": {
+                        "x": 8.939059257507324,
+                        "y": -0.20000000298023224,
+                        "z": -46.47322463989258
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "arch_01",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/arch",
+                "name": "Level_field_forest_arch_01",
+                "persistent": true,
+                "tag": "Stage:Pillar",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 36.31980514526367
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "arch_02",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/arch",
+                "name": "Level_field_forest_arch_02",
+                "persistent": true,
+                "tag": "Stage:Pillar",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": -1.5707963705062866,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": -36.31980514526367,
+                        "y": 0.0,
+                        "z": 0.0
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_01",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_01",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.7558445930480957,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.4036922454833984,
+                        "y": 1.4036922454833984,
+                        "z": 1.4036922454833984
+                    },
+                    "translate": {
+                        "x": 42.98068618774414,
+                        "y": -0.20000000298023224,
+                        "z": 0.5048247575759888
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_02",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_02",
+                "persistent": true,
+                "tag": "Stage:Wood:0.174596697",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.587355613708496,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0914885997772217,
+                        "y": 1.0914885997772217,
+                        "z": 1.0914885997772217
+                    },
+                    "translate": {
+                        "x": 40.238582611083984,
+                        "y": -0.20000000298023224,
+                        "z": 8.223731994628906
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_03",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_03",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.0006144046783447,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9953914880752563,
+                        "y": 0.9953914880752563,
+                        "z": 0.9953914880752563
+                    },
+                    "translate": {
+                        "x": 41.25139236450195,
+                        "y": -0.20000000298023224,
+                        "z": 10.849469184875488
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_04",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_04",
+                "persistent": true,
+                "tag": "Stage:Wood:0.446356952",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.2085888385772705,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.1021569967269897,
+                        "y": 1.1021569967269897,
+                        "z": 1.1021569967269897
+                    },
+                    "translate": {
+                        "x": 40.212860107421875,
+                        "y": -0.20000000298023224,
+                        "z": 13.737332344055176
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_05",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_05",
+                "persistent": true,
+                "tag": "Stage:Wood:0.381627202",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.9792779684066772,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.1752476692199707,
+                        "y": 1.1752476692199707,
+                        "z": 1.1752476692199707
+                    },
+                    "translate": {
+                        "x": 38.68601989746094,
+                        "y": -0.20000000298023224,
+                        "z": 22.286672592163086
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_06",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_06",
+                "persistent": true,
+                "tag": "Stage:Wood:0.202036723",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.2464628219604492,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0487350225448608,
+                        "y": 1.0487350225448608,
+                        "z": 1.0487350225448608
+                    },
+                    "translate": {
+                        "x": 33.52001953125,
+                        "y": -0.20000000298023224,
+                        "z": 22.67060661315918
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_07",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_07",
+                "persistent": true,
+                "tag": "Stage:Wood:0.62565583",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.3798487186431885,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.4955723285675049,
+                        "y": 1.4955723285675049,
+                        "z": 1.4955723285675049
+                    },
+                    "translate": {
+                        "x": 39.07184982299805,
+                        "y": -0.20000000298023224,
+                        "z": 28.88642120361328
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_08",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_08",
+                "persistent": true,
+                "tag": "Stage:Wood:0.485177577",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.7345622181892395,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0843162536621094,
+                        "y": 1.0843162536621094,
+                        "z": 1.0843162536621094
+                    },
+                    "translate": {
+                        "x": 25.4799747467041,
+                        "y": -0.20000000298023224,
+                        "z": 24.604984283447266
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_09",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_09",
+                "persistent": true,
+                "tag": "Stage:Wood:0.899999976",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.940809726715088,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.970218300819397,
+                        "y": 0.970218300819397,
+                        "z": 0.970218300819397
+                    },
+                    "translate": {
+                        "x": 25.738204956054688,
+                        "y": -0.20000000298023224,
+                        "z": 29.14982795715332
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_10",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_10",
+                "persistent": true,
+                "tag": "Stage:Wood:0.761410415",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.1969716548919678,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.3420190811157227,
+                        "y": 1.3420190811157227,
+                        "z": 1.3420190811157227
+                    },
+                    "translate": {
+                        "x": 26.200326919555664,
+                        "y": -0.20000000298023224,
+                        "z": 37.84001541137695
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_11",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_11",
+                "persistent": true,
+                "tag": "Stage:Wood:0.60134095",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.6888301372528076,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0782017707824707,
+                        "y": 1.0782017707824707,
+                        "z": 1.0782017707824707
+                    },
+                    "translate": {
+                        "x": 20.124141693115234,
+                        "y": -0.20000000298023224,
+                        "z": 42.226898193359375
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_12",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_12",
+                "persistent": true,
+                "tag": "Stage:Wood:0.899999976",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 6.026211261749268,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.1989290714263916,
+                        "y": 1.1989290714263916,
+                        "z": 1.1989290714263916
+                    },
+                    "translate": {
+                        "x": 12.453964233398438,
+                        "y": -0.20000000298023224,
+                        "z": 34.88917541503906
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_13",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_13",
+                "persistent": true,
+                "tag": "Stage:Wood:0.801705837",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.2725583612918854,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.326925277709961,
+                        "y": 1.326925277709961,
+                        "z": 1.326925277709961
+                    },
+                    "translate": {
+                        "x": 13.640700340270996,
+                        "y": -0.20000000298023224,
+                        "z": 43.593170166015625
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_14",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_14",
+                "persistent": true,
+                "tag": "Stage:Wood:0.86082989",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.140510082244873,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0754754543304443,
+                        "y": 1.0754754543304443,
+                        "z": 1.0754754543304443
+                    },
+                    "translate": {
+                        "x": -12.007891654968262,
+                        "y": -0.20000000298023224,
+                        "z": 39.460140228271484
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_15",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_15",
+                "persistent": true,
+                "tag": "Stage:Wood:0.595486641",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 6.03208065032959,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.4509198665618896,
+                        "y": 1.4509198665618896,
+                        "z": 1.4509198665618896
+                    },
+                    "translate": {
+                        "x": -15.59345817565918,
+                        "y": -0.20000000298023224,
+                        "z": 40.08979797363281
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_16",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_16",
+                "persistent": true,
+                "tag": "Stage:Wood:0.899999976",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.6913230419158936,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.942077100276947,
+                        "y": 0.942077100276947,
+                        "z": 0.942077100276947
+                    },
+                    "translate": {
+                        "x": -20.702383041381836,
+                        "y": -0.20000000298023224,
+                        "z": 42.54140853881836
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_17",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_17",
+                "persistent": true,
+                "tag": "Stage:Wood:0.651797295",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.569519281387329,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9660510420799255,
+                        "y": 0.9660510420799255,
+                        "z": 0.9660510420799255
+                    },
+                    "translate": {
+                        "x": -23.16701316833496,
+                        "y": -0.20000000298023224,
+                        "z": 35.80344009399414
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_18",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_18",
+                "persistent": true,
+                "tag": "Stage:Wood:0.899999976",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.046218395233154,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.311865210533142,
+                        "y": 1.311865210533142,
+                        "z": 1.311865210533142
+                    },
+                    "translate": {
+                        "x": -27.152339935302734,
+                        "y": -0.20000000298023224,
+                        "z": 33.99322509765625
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_19",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_19",
+                "persistent": true,
+                "tag": "Stage:Wood:0.697960377",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.1117225885391235,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9838122725486755,
+                        "y": 0.9838122725486755,
+                        "z": 0.9838122725486755
+                    },
+                    "translate": {
+                        "x": -24.826990127563477,
+                        "y": -0.20000000298023224,
+                        "z": 27.072307586669922
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_20",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_20",
+                "persistent": true,
+                "tag": "Stage:Wood:0.372394651",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.4941024780273438,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9341078996658325,
+                        "y": 0.9341078996658325,
+                        "z": 0.9341078996658325
+                    },
+                    "translate": {
+                        "x": -34.45589828491211,
+                        "y": -0.20000000298023224,
+                        "z": 29.635461807250977
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_21",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_21",
+                "persistent": true,
+                "tag": "Stage:Wood:0.615618587",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.410367488861084,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0226335525512695,
+                        "y": 1.0226335525512695,
+                        "z": 1.0226335525512695
+                    },
+                    "translate": {
+                        "x": -42.452999114990234,
+                        "y": -0.20000000298023224,
+                        "z": 24.901111602783203
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_22",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_22",
+                "persistent": true,
+                "tag": "Stage:Wood:0.363504738",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.3115602731704712,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.3863542079925537,
+                        "y": 1.3863542079925537,
+                        "z": 1.3863542079925537
+                    },
+                    "translate": {
+                        "x": -38.89672088623047,
+                        "y": -0.20000000298023224,
+                        "z": 22.12761688232422
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_23",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_23",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.9845868945121765,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.3520151376724243,
+                        "y": 1.3520151376724243,
+                        "z": 1.3520151376724243
+                    },
+                    "translate": {
+                        "x": -34.59455490112305,
+                        "y": -0.20000000298023224,
+                        "z": 13.79316234588623
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_24",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_24",
+                "persistent": true,
+                "tag": "Stage:Wood:0.23677817",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.6625632643699646,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.1699138879776,
+                        "y": 1.1699138879776,
+                        "z": 1.1699138879776
+                    },
+                    "translate": {
+                        "x": -44.06019973754883,
+                        "y": -0.20000000298023224,
+                        "z": 9.890178680419922
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_25",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_25",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.695992469787598,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.3920440673828125,
+                        "y": 1.3920440673828125,
+                        "z": 1.3920440673828125
+                    },
+                    "translate": {
+                        "x": -46.250389099121094,
+                        "y": -0.20000000298023224,
+                        "z": -12.041728973388672
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_26",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_26",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.07106271386146545,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.4914162158966064,
+                        "y": 1.4914162158966064,
+                        "z": 1.4914162158966064
+                    },
+                    "translate": {
+                        "x": -38.866188049316406,
+                        "y": -0.20000000298023224,
+                        "z": -13.296631813049316
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_27",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_27",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.245771408081055,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0623352527618408,
+                        "y": 1.0623352527618408,
+                        "z": 1.0623352527618408
+                    },
+                    "translate": {
+                        "x": -42.8715934753418,
+                        "y": -0.20000000298023224,
+                        "z": -19.818052291870117
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_28",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_28",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.371201515197754,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.1054418087005615,
+                        "y": 1.1054418087005615,
+                        "z": 1.1054418087005615
+                    },
+                    "translate": {
+                        "x": -32.13251876831055,
+                        "y": -0.20000000298023224,
+                        "z": -21.088956832885742
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_29",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_29",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.6152114868164063,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.1789772510528564,
+                        "y": 1.1789772510528564,
+                        "z": 1.1789772510528564
+                    },
+                    "translate": {
+                        "x": -31.833097457885742,
+                        "y": -0.20000000298023224,
+                        "z": -28.411785125732422
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_30",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_30",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.62001895904541,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9441050887107849,
+                        "y": 0.9441050887107849,
+                        "z": 0.9441050887107849
+                    },
+                    "translate": {
+                        "x": -35.81148910522461,
+                        "y": -0.20000000298023224,
+                        "z": -32.91055679321289
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_31",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_31",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.467942237854004,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.3186228275299072,
+                        "y": 1.3186228275299072,
+                        "z": 1.3186228275299072
+                    },
+                    "translate": {
+                        "x": -30.331050872802734,
+                        "y": -0.20000000298023224,
+                        "z": -37.549835205078125
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_32",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_32",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.793393611907959,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.084367275238037,
+                        "y": 1.084367275238037,
+                        "z": 1.084367275238037
+                    },
+                    "translate": {
+                        "x": -24.919239044189453,
+                        "y": -0.20000000298023224,
+                        "z": -34.63847732543945
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_33",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_33",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.8387455940246582,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.239953875541687,
+                        "y": 1.239953875541687,
+                        "z": 1.239953875541687
+                    },
+                    "translate": {
+                        "x": -18.103548049926758,
+                        "y": -0.20000000298023224,
+                        "z": -32.558467864990234
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_34",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_34",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.358814716339111,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9277960062026978,
+                        "y": 0.9277960062026978,
+                        "z": 0.9277960062026978
+                    },
+                    "translate": {
+                        "x": -17.738447189331055,
+                        "y": -0.20000000298023224,
+                        "z": -44.16808319091797
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_35",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_35",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.0865392684936523,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0248984098434448,
+                        "y": 1.0248984098434448,
+                        "z": 1.0248984098434448
+                    },
+                    "translate": {
+                        "x": -10.749711036682129,
+                        "y": -0.20000000298023224,
+                        "z": -47.125614166259766
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_36",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_36",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.3610985577106476,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.4200739860534668,
+                        "y": 1.4200739860534668,
+                        "z": 1.4200739860534668
+                    },
+                    "translate": {
+                        "x": -7.358044147491455,
+                        "y": -0.20000000298023224,
+                        "z": -35.90170669555664
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_37",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_37",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.672166347503662,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.2128865718841553,
+                        "y": 1.2128865718841553,
+                        "z": 1.2128865718841553
+                    },
+                    "translate": {
+                        "x": -2.275538921356201,
+                        "y": -0.20000000298023224,
+                        "z": -43.44192886352539
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_38",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_38",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.206116795539856,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.3952200412750244,
+                        "y": 1.3952200412750244,
+                        "z": 1.3952200412750244
+                    },
+                    "translate": {
+                        "x": 0.16369059681892395,
+                        "y": -0.20000000298023224,
+                        "z": -38.81952667236328
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_39",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_39",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.9589574337005615,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.073913812637329,
+                        "y": 1.073913812637329,
+                        "z": 1.073913812637329
+                    },
+                    "translate": {
+                        "x": 5.943600654602051,
+                        "y": -0.20000000298023224,
+                        "z": -35.392303466796875
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_40",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_40",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.9363380670547485,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.3623261451721191,
+                        "y": 1.3623261451721191,
+                        "z": 1.3623261451721191
+                    },
+                    "translate": {
+                        "x": 10.373817443847656,
+                        "y": -0.20000000298023224,
+                        "z": -36.97157669067383
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_41",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_41",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.077837944030762,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.1103780269622803,
+                        "y": 1.1103780269622803,
+                        "z": 1.1103780269622803
+                    },
+                    "translate": {
+                        "x": 18.322551727294922,
+                        "y": -0.20000000298023224,
+                        "z": -41.42976379394531
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_42",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_42",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.9601768851280212,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.125254511833191,
+                        "y": 1.125254511833191,
+                        "z": 1.125254511833191
+                    },
+                    "translate": {
+                        "x": 22.052825927734375,
+                        "y": -0.20000000298023224,
+                        "z": -44.84866714477539
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_43",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_43",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.2845377922058105,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.086530089378357,
+                        "y": 1.086530089378357,
+                        "z": 1.086530089378357
+                    },
+                    "translate": {
+                        "x": 21.629016876220703,
+                        "y": -0.20000000298023224,
+                        "z": -36.171783447265625
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_44",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_44",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 4.002851963043213,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.3031758069992065,
+                        "y": 1.3031758069992065,
+                        "z": 1.3031758069992065
+                    },
+                    "translate": {
+                        "x": 28.661575317382813,
+                        "y": -0.20000000298023224,
+                        "z": -34.2056770324707
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_45",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_45",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.6932073831558228,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.2914321422576904,
+                        "y": 1.2914321422576904,
+                        "z": 1.2914321422576904
+                    },
+                    "translate": {
+                        "x": 29.089061737060547,
+                        "y": -0.20000000298023224,
+                        "z": -31.36749839782715
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_46",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_46",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.603702545166016,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.3026150465011597,
+                        "y": 1.3026150465011597,
+                        "z": 1.3026150465011597
+                    },
+                    "translate": {
+                        "x": 38.65320587158203,
+                        "y": -0.20000000298023224,
+                        "z": -31.957073211669922
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_47",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_47",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.922927141189575,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0723294019699097,
+                        "y": 1.0723294019699097,
+                        "z": 1.0723294019699097
+                    },
+                    "translate": {
+                        "x": 42.13740921020508,
+                        "y": -0.20000000298023224,
+                        "z": -27.187349319458008
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_48",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_48",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.021245241165161,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.2493658065795898,
+                        "y": 1.2493658065795898,
+                        "z": 1.2493658065795898
+                    },
+                    "translate": {
+                        "x": 39.628814697265625,
+                        "y": -0.20000000298023224,
+                        "z": -19.990009307861328
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_49",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_49",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.898519039154053,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.2120357751846313,
+                        "y": 1.2120357751846313,
+                        "z": 1.2120357751846313
+                    },
+                    "translate": {
+                        "x": 41.46339416503906,
+                        "y": -0.20000000298023224,
+                        "z": -13.995597839355469
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_50",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_50",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.03780011832714081,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0898603200912476,
+                        "y": 1.0898603200912476,
+                        "z": 1.0898603200912476
+                    },
+                    "translate": {
+                        "x": 37.75413513183594,
+                        "y": -0.20000000298023224,
+                        "z": -9.473184585571289
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_51",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_51",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.1850674152374268,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.4085659980773926,
+                        "y": 1.4085659980773926,
+                        "z": 1.4085659980773926
+                    },
+                    "translate": {
+                        "x": 44.76164245605469,
+                        "y": -0.20000000298023224,
+                        "z": -7.513716697692871
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "tree_52",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/tree",
+                "name": "Level_field_forest_tree_52",
+                "persistent": true,
+                "tag": "Stage:Wood",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.772806406021118,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0650722980499268,
+                        "y": 1.0650722980499268,
+                        "z": 1.0650722980499268
+                    },
+                    "translate": {
+                        "x": 43.753700256347656,
+                        "y": -0.20000000298023224,
+                        "z": -0.91611248254776
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "landmark_01",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/pillar",
+                "name": "Level_field_forest_landmark_01",
+                "persistent": true,
+                "tag": "Stage:Landmark",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.0,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 3.609999895095825,
+                        "y": 1.899999976158142,
+                        "z": 3.609999895095825
+                    },
+                    "translate": {
+                        "x": 0.0,
+                        "y": -0.20000000298023224,
+                        "z": 58.31980514526367
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "torch_01",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [
+                    {
+                        "children": [],
+                        "components": [],
+                        "model": "forest/flame",
+                        "name": "flame",
+                        "tag": "Stage:Flame",
+                        "transform": {
+                            "rotate": {
+                                "x": 0.0,
+                                "y": -4.624844551086426,
+                                "z": 0.0
+                            },
+                            "scale": {
+                                "x": 1.0,
+                                "y": 1.0,
+                                "z": 1.0
+                            },
+                            "translate": {
+                                "x": 0.0,
+                                "y": 1.7999999523162842,
+                                "z": 0.0
+                            }
+                        },
+                        "version": 1
+                    }
+                ],
+                "components": [],
+                "model": "forest/torch",
+                "name": "Level_field_forest_torch_01",
+                "persistent": true,
+                "tag": "Stage:Torch",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.614455699920654,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": 11.25,
+                        "y": 0.0,
+                        "z": 24.5
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "torch_02",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [
+                    {
+                        "children": [],
+                        "components": [],
+                        "model": "forest/flame",
+                        "name": "flame",
+                        "tag": "Stage:Flame",
+                        "transform": {
+                            "rotate": {
+                                "x": 0.0,
+                                "y": 2.313769817352295,
+                                "z": 0.0
+                            },
+                            "scale": {
+                                "x": 1.0,
+                                "y": 1.0,
+                                "z": 1.0
+                            },
+                            "translate": {
+                                "x": 0.0,
+                                "y": 1.7999999523162842,
+                                "z": 0.0
+                            }
+                        },
+                        "version": 1
+                    }
+                ],
+                "components": [],
+                "model": "forest/torch",
+                "name": "Level_field_forest_torch_02",
+                "persistent": true,
+                "tag": "Stage:Torch",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.6219884157180786,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": -24.5,
+                        "y": 0.0,
+                        "z": 11.25
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "torch_03",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [
+                    {
+                        "children": [],
+                        "components": [],
+                        "model": "forest/flame",
+                        "name": "flame",
+                        "tag": "Stage:Flame",
+                        "transform": {
+                            "rotate": {
+                                "x": 0.0,
+                                "y": -0.15514922142028809,
+                                "z": 0.0
+                            },
+                            "scale": {
+                                "x": 1.0,
+                                "y": 1.0,
+                                "z": 1.0
+                            },
+                            "translate": {
+                                "x": 0.0,
+                                "y": 1.7999999523162842,
+                                "z": 0.0
+                            }
+                        },
+                        "version": 1
+                    }
+                ],
+                "components": [],
+                "model": "forest/torch",
+                "name": "Level_field_forest_torch_03",
+                "persistent": true,
+                "tag": "Stage:Torch",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.7203588485717773,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": 24.5,
+                        "y": 0.0,
+                        "z": -11.25
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "torch_04",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [
+                    {
+                        "children": [],
+                        "components": [],
+                        "model": "forest/flame",
+                        "name": "flame",
+                        "tag": "Stage:Flame",
+                        "transform": {
+                            "rotate": {
+                                "x": 0.0,
+                                "y": 1.457470417022705,
+                                "z": 0.0
+                            },
+                            "scale": {
+                                "x": 1.0,
+                                "y": 1.0,
+                                "z": 1.0
+                            },
+                            "translate": {
+                                "x": 0.0,
+                                "y": 1.7999999523162842,
+                                "z": 0.0
+                            }
+                        },
+                        "version": 1
+                    }
+                ],
+                "components": [],
+                "model": "forest/torch",
+                "name": "Level_field_forest_torch_04",
+                "persistent": true,
+                "tag": "Stage:Torch",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.2020976543426514,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": -11.25,
+                        "y": 0.0,
+                        "z": -24.5
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "torch_05",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [
+                    {
+                        "children": [],
+                        "components": [],
+                        "model": "forest/flame",
+                        "name": "flame",
+                        "tag": "Stage:Flame",
+                        "transform": {
+                            "rotate": {
+                                "x": 0.0,
+                                "y": 2.3958699703216553,
+                                "z": 0.0
+                            },
+                            "scale": {
+                                "x": 1.0,
+                                "y": 1.0,
+                                "z": 1.0
+                            },
+                            "translate": {
+                                "x": 0.0,
+                                "y": 1.7999999523162842,
+                                "z": 0.0
+                            }
+                        },
+                        "version": 1
+                    }
+                ],
+                "components": [],
+                "model": "forest/torch",
+                "name": "Level_field_forest_torch_05",
+                "persistent": true,
+                "tag": "Stage:Torch",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.0573413372039795,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": -11.25,
+                        "y": 0.0,
+                        "z": 24.5
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "torch_06",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [
+                    {
+                        "children": [],
+                        "components": [],
+                        "model": "forest/flame",
+                        "name": "flame",
+                        "tag": "Stage:Flame",
+                        "transform": {
+                            "rotate": {
+                                "x": 0.0,
+                                "y": 2.094799518585205,
+                                "z": 0.0
+                            },
+                            "scale": {
+                                "x": 1.0,
+                                "y": 1.0,
+                                "z": 1.0
+                            },
+                            "translate": {
+                                "x": 0.0,
+                                "y": 1.7999999523162842,
+                                "z": 0.0
+                            }
+                        },
+                        "version": 1
+                    }
+                ],
+                "components": [],
+                "model": "forest/torch",
+                "name": "Level_field_forest_torch_06",
+                "persistent": true,
+                "tag": "Stage:Torch",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.86606502532959,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": -24.5,
+                        "y": 0.0,
+                        "z": -11.25
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "torch_07",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [
+                    {
+                        "children": [],
+                        "components": [],
+                        "model": "forest/flame",
+                        "name": "flame",
+                        "tag": "Stage:Flame",
+                        "transform": {
+                            "rotate": {
+                                "x": 0.0,
+                                "y": -0.675361156463623,
+                                "z": 0.0
+                            },
+                            "scale": {
+                                "x": 1.0,
+                                "y": 1.0,
+                                "z": 1.0
+                            },
+                            "translate": {
+                                "x": 0.0,
+                                "y": 1.7999999523162842,
+                                "z": 0.0
+                            }
+                        },
+                        "version": 1
+                    }
+                ],
+                "components": [],
+                "model": "forest/torch",
+                "name": "Level_field_forest_torch_07",
+                "persistent": true,
+                "tag": "Stage:Torch",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.3366312980651855,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": 24.5,
+                        "y": 0.0,
+                        "z": 11.25
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "torch_08",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [
+                    {
+                        "children": [],
+                        "components": [],
+                        "model": "forest/flame",
+                        "name": "flame",
+                        "tag": "Stage:Flame",
+                        "transform": {
+                            "rotate": {
+                                "x": 0.0,
+                                "y": -1.0937530994415283,
+                                "z": 0.0
+                            },
+                            "scale": {
+                                "x": 1.0,
+                                "y": 1.0,
+                                "z": 1.0
+                            },
+                            "translate": {
+                                "x": 0.0,
+                                "y": 1.7999999523162842,
+                                "z": 0.0
+                            }
+                        },
+                        "version": 1
+                    }
+                ],
+                "components": [],
+                "model": "forest/torch",
+                "name": "Level_field_forest_torch_08",
+                "persistent": true,
+                "tag": "Stage:Torch",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.709249258041382,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0
+                    },
+                    "translate": {
+                        "x": 11.25,
+                        "y": 0.0,
+                        "z": -24.5
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "crystal_01",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/crystal",
+                "name": "Level_field_forest_crystal_01",
+                "persistent": true,
+                "tag": "Stage:Crystal",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 5.264217853546143,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9443466663360596,
+                        "y": 0.9443466663360596,
+                        "z": 0.9443466663360596
+                    },
+                    "translate": {
+                        "x": 33.37420654296875,
+                        "y": 0.0,
+                        "z": 7.093906402587891
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "crystal_02",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/crystal",
+                "name": "Level_field_forest_crystal_02",
+                "persistent": true,
+                "tag": "Stage:Crystal",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.9375486373901367,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 0.9338855743408203,
+                        "y": 0.9338855743408203,
+                        "z": 0.9338855743408203
+                    },
+                    "translate": {
+                        "x": 10.543599128723145,
+                        "y": 0.0,
+                        "z": 32.44986343383789
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "crystal_03",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/crystal",
+                "name": "Level_field_forest_crystal_03",
+                "persistent": true,
+                "tag": "Stage:Crystal",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.6458611488342285,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.0387380123138428,
+                        "y": 1.0387380123138428,
+                        "z": 1.0387380123138428
+                    },
+                    "translate": {
+                        "x": -22.830608367919922,
+                        "y": 0.0,
+                        "z": 25.355955123901367
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "crystal_04",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/crystal",
+                "name": "Level_field_forest_crystal_04",
+                "persistent": true,
+                "tag": "Stage:Crystal",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.7015042304992676,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.032023310661316,
+                        "y": 1.032023310661316,
+                        "z": 1.032023310661316
+                    },
+                    "translate": {
+                        "x": -10.543587684631348,
+                        "y": 0.0,
+                        "z": -32.44986343383789
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "crystal_05",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/crystal",
+                "name": "Level_field_forest_crystal_05",
+                "persistent": true,
+                "tag": "Stage:Crystal",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 6.115514755249023,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 1.168979287147522,
+                        "y": 1.168979287147522,
+                        "z": 1.168979287147522
+                    },
+                    "translate": {
+                        "x": 22.830610275268555,
+                        "y": 0.0,
+                        "z": -25.355953216552734
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "island_01",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/island",
+                "name": "Level_field_forest_island_01",
+                "persistent": true,
+                "tag": "Stage:Island",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.3440258502960205,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 6.841940879821777,
+                        "y": 6.841940879821777,
+                        "z": 6.841940879821777
+                    },
+                    "translate": {
+                        "x": 69.34242248535156,
+                        "y": 22.79071044921875,
+                        "z": -9.572286605834961
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "island_02",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/island",
+                "name": "Level_field_forest_island_02",
+                "persistent": true,
+                "tag": "Stage:Island",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 0.5432831048965454,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 5.659967422485352,
+                        "y": 5.659967422485352,
+                        "z": 5.659967422485352
+                    },
+                    "translate": {
+                        "x": 15.376270294189453,
+                        "y": 28.945161819458008,
+                        "z": 68.29033660888672
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "island_03",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/island",
+                "name": "Level_field_forest_island_03",
+                "persistent": true,
+                "tag": "Stage:Island",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 2.722609281539917,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 7.295602798461914,
+                        "y": 7.295602798461914,
+                        "z": 7.295602798461914
+                    },
+                    "translate": {
+                        "x": -48.63461685180664,
+                        "y": 23.531230926513672,
+                        "z": 50.345550537109375
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "island_04",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/island",
+                "name": "Level_field_forest_island_04",
+                "persistent": true,
+                "tag": "Stage:Island",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 3.1296842098236084,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 9.546615600585938,
+                        "y": 9.546615600585938,
+                        "z": 9.546615600585938
+                    },
+                    "translate": {
+                        "x": -58.10837936401367,
+                        "y": 19.690784454345703,
+                        "z": -39.03096008300781
+                    }
+                },
+                "version": 1
+            }
+        },
+        {
+            "name": "island_05",
+            "prefab": "",
+            "renderingType": "Forward",
+            "object": {
+                "children": [],
+                "components": [],
+                "model": "forest/island",
+                "name": "Level_field_forest_island_05",
+                "persistent": true,
+                "tag": "Stage:Island",
+                "transform": {
+                    "rotate": {
+                        "x": 0.0,
+                        "y": 1.0715433359146118,
+                        "z": 0.0
+                    },
+                    "scale": {
+                        "x": 6.162209987640381,
+                        "y": 6.162209987640381,
+                        "z": 6.162209987640381
+                    },
+                    "translate": {
+                        "x": 31.98331642150879,
+                        "y": 22.656055450439453,
+                        "z": -62.2661018371582
+                    }
+                },
+                "version": 1
+            }
+        }
+    ],
+    "texts3d": [],
+    "sprites": [],
+    "cameras": [],
+    "lights": [],
+    "monitors": []
+}

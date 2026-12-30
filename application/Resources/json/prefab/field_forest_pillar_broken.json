@@ -1,0 +1,25 @@
+{
+    "version": 1,
+    "name": "forest_pillar_broken",
+    "tag": "Stage:Pillar:0:1.05882359",
+    "transform": {
+        "translate": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "rotate": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+        },
+        "scale": {
+            "x": 0.9375,
+            "y": 0.9375,
+            "z": 0.9375
+        }
+    },
+    "model": "forest/pillar_broken",
+    "components": [],
+    "children": []
+}
