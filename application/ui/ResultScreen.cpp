@@ -124,10 +124,13 @@ constexpr float kReachedY = 316.0f;
 constexpr float kReachedSize = 92.0f;
 constexpr float kSurvivedY = 470.0f;
 constexpr float kDefeatRowsDelay = 0.8f;
-constexpr float kTipY = 652.0f;
-constexpr float kTipPitch = 74.0f;
-constexpr float kTipIconHeight = 48.0f;
-constexpr float kTipTextX = 256.0f;
+// 次にやること。条件を上、ボタンと動きを下に大きく置く
+constexpr float kTipLeadY = 648.0f;
+constexpr float kTipLeadSize = 64.0f;
+constexpr float kTipActionY = 745.0f;
+constexpr float kTipActionSize = 100.0f;
+constexpr float kTipIconHeight = 80.0f;
+constexpr float kTipIconGap = 24.0f;
 constexpr float kDeadVine = 0.62f;
 constexpr float kDeadFlickerHz = 18.0f;
 constexpr float kDeadFlickerSec = 1.1f;
@@ -486,22 +489,14 @@ void ResultScreen::SubmitDefeat()
 	canvas_.Text(text, kRightX, kSurvivedY, kRowValueSize, kBone, TextAlign::Right, false, 0.0f, GlyphRole::Number);
 	shapes.Line({ kLeftX, kRuleY }, { kRightX, kRuleY }, kWireWidth, WithAlpha(kCyan, kHalf * kHalf));
 
-	// 次に試すこと。色は、戦いの合図と同じ
-	const auto tip = [&](InputIcon icon, const char* label, const Vector4& color)
-	{
-		const float y = kTipY;
-		canvas_.Icon(icon, kLeftX, y, kTipIconHeight);
-		canvas_.Text(label, kTipTextX, y + (kTipIconHeight - kRowLabelSize * kTextLineRatio) * kHalf, kRowLabelSize, color, TextAlign::Left, false);
-	};
-	// 最後に受けた攻撃に合わせて、1つだけ伝える
-	if (stats_.lastHitRed)
-	{
-		tip(usingGamepad_ ? InputIcon::PadA : InputIcon::KeySpace, "赤は回避", kRed);
-	}
-	else
-	{
-		tip(usingGamepad_ ? InputIcon::PadB : InputIcon::KeyK, "金に光ったらパリィ", kPollenDark);
-	}
+	// 次に試すこと。最後に受けた攻撃に合わせて1つだけ。色は、戦いの合図と同じ
+	const bool red = stats_.lastHitRed;
+	const InputIcon icon = red ? (usingGamepad_ ? InputIcon::PadA : InputIcon::KeySpace) : (usingGamepad_ ? InputIcon::PadB : InputIcon::KeyK);
+	const Vector4& color = red ? kRed : kPollenDark;
+	canvas_.Text(red ? "赤は" : "金に光ったら", kLeftX, kTipLeadY, kTipLeadSize, color, TextAlign::Left, false, 0.0f, GlyphRole::Heading);
+	const float iconY = kTipActionY + (kTipActionSize * kTextLineRatio - kTipIconHeight) * kHalf;
+	const float textX = kLeftX + canvas_.Icon(icon, kLeftX, iconY, kTipIconHeight) + kTipIconGap;
+	canvas_.Text(red ? "回避" : "パリィ", textX, kTipActionY, kTipActionSize, color, TextAlign::Left, false, kRightX - textX, GlyphRole::Heading);
 	canvas_.SetAlpha(1.0f);
 	SubmitChoices(Progress(age_, kInputDelay, kInputDelay + kChoiceSec));
 }
