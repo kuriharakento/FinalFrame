@@ -5,6 +5,7 @@
     { "wave": 1, "shields": 1, "tip": "盾はパリィで砕け" },
     { "wave": 2, "rushers": 1, "tip": "赤は回避" },
     { "wave": 2, "soldiers": 1, "shields": 1, "rushers": 1, "shooters": 1 },
-    { "wave": 3, "soldiers": 2, "shields": 1, "rushers": 1, "shooters": 2 }
+    { "wave": 3, "soldiers": 1, "shields": 1, "rushers": 0, "shooters": 1 },
+    { "wave": 3, "soldiers": 1, "shields": 0, "rushers": 1, "shooters": 1 }
   ]
 }
