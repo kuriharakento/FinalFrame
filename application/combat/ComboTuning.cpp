@@ -65,6 +65,7 @@ ComboTuning::ComboTuning()
 		Register(prefix + "launchSide", &s.launchSide);
 		Register(prefix + "launchStunSec", &s.launchStunSec);
 		Register(prefix + "soundSemitones", &s.soundSemitones);
+		Register(prefix + "groundRadius", &s.groundRadius);
 		if (i >= kStepCount)
 		{
 			Register(prefix + "motionStep", &s.motionStep);

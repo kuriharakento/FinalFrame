@@ -610,7 +610,7 @@ void NoiseSoldier::ApplyMotion(const NoiseSoldierTuning& tuning)
 	}
 	if (state_ == State::Dead)
 	{
-		const float progress = std::clamp(timer_ / (std::max)(EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec), kMinDuration), 0.0f, 1.0f);
+		const float progress = std::clamp(timer_ / (std::max)(recoil_.HoldDeath(EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec)), kMinDuration), 0.0f, 1.0f);
 		if (EffectLayers::GetInstance().IsEnabled())
 		{
 			ApplyImplode(progress);
@@ -812,7 +812,7 @@ void NoiseSoldier::UpdateState(const NoiseSoldierTuning& tuning, const Vector3& 
 		break;
 
 	case State::Dead:
-		if (timer_ >= EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec) && !pendingShatter_)
+		if (timer_ >= recoil_.HoldDeath(EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec)) && !pendingShatter_)
 		{
 			pendingShatter_ = true;
 		}

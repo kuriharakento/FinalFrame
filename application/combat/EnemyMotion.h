@@ -312,6 +312,12 @@ public:
 		reacting_ = reacting_ && reaction_.carryDead;
 	}
 
+	/** @brief 倒れてから砕けるまでの秒。倒れても飛ぶ吹き飛びの間は、宙にいる分だけ延ばす */
+	float HoldDeath(float deathSec) const
+	{
+		return reacting_ && reaction_.carryDead ? (std::max)(deathSec, reaction_.airSec) : deathSec;
+	}
+
 	/**
 	 * @brief 倒れた体を、吹き飛びの続きの分だけ動かす。向きと大きさは触らない。
 	 * @details Apply を呼ばない倒れ方（中心へ縮むなど）のために、前のフレームからの差だけ足す

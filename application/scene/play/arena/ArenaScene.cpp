@@ -135,6 +135,10 @@ constexpr float kLaunchRiseSec = 0.08f;
 constexpr float kLaunchDownSec = 0.2f;
 constexpr float kLaunchReturnSec = 0.35f;
 constexpr float kLaunchStretch = 0.25f;
+// 叩きつけの色（自機の青緑）と、床に残る傷の長さ（割る半径に対する倍率）、交差させる角度（ラジアン）
+constexpr Vector3 kGroundImpactColor = { 0.4f, 2.6f, 3.4f };
+constexpr float kGroundScarLength = 1.8f;
+constexpr float kGroundScarSpread = 0.7f;
 
 // 攻撃中のプレイヤーの見た目（scale は基本の大きさへの倍率）。予備動作は沈んで縮み、判定中は前へ伸びる
 constexpr Vector3 kAnticipationScaleDelta = { 0.12f, -0.18f, -0.12f };
@@ -1781,6 +1785,28 @@ void ArenaScene::ApplyWeapon()
 	attackEditor_.Rebase();
 }
 
+void ArenaScene::PlayGroundImpact(const ComboStepTuning& step)
+{
+	const Vector3 forward = combat_.GetDirection();
+	const float yaw = combat_.GetYaw();
+	const Vector3 at = { player_->GetPosition().x + forward.x * step.hitForwardOffset, 0.05f, player_->GetPosition().z + forward.z * step.hitForwardOffset };
+	EffectLayers& layers = EffectLayers::GetInstance();
+	layers.PlaySlam(at, step.groundRadius, kGroundImpactColor);
+	// 刃が食い込んだ線と、そこから走る割れ
+	for (const float turn : { 0.0f, -kGroundScarSpread, kGroundScarSpread })
+	{
+		layers.PlayScar(at, { std::sin(yaw + turn), 0.0f, std::cos(yaw + turn) }, step.groundRadius * (turn == 0.0f ? kGroundScarLength : 1.0f), kGroundImpactColor);
+	}
+	// 当たらなくても、揺れと重い音は出す
+	HitContext context;
+	context.attacker = nullptr;
+	context.direction = forward;
+	context.position = at;
+	context.hasPosition = true;
+	context.semitones = step.soundSemitones;
+	hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
+}
+
 template <class Enemy>
 void ArenaScene::LaunchEnemy(Enemy& enemy, const Vector3& pushDirection, bool lethal)
 {
@@ -1822,6 +1848,10 @@ void ArenaScene::ProcessPlayerAttackHits()
 	combat_.GetHitSphere(player_->GetPosition(), center, radius);
 	const ComboStepTuning& step = combat_.GetStep();
 	const NoiseSoldierTuning& enemyTuning = soldiers_.GetTuning();
+	if (step.groundRadius > 0.0f && combat_.ConsumeGroundImpact())
+	{
+		PlayGroundImpact(step);
+	}
 	// 反撃の窓の間は、ダメージが増えてヒット演出も強くなる
 	// ジャスト回避とパリィの反撃の窓が重なっていたら、強いほうの倍率を使う（掛け合わせない）
 	const int damage = static_cast<int>(std::lround(static_cast<float>(step.damage) * GetCounterMultiplier()));

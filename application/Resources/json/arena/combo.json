@@ -138,5 +138,10 @@
   "sweep_targetHoldSec": 0.0,
   "sweep_flashScale": 1.0,
   "thrust_targetHoldSec": 0.0,
-  "thrust_flashScale": 1.0
+  "thrust_flashScale": 1.0,
+  "step1_groundRadius": 0.0,
+  "step2_groundRadius": 0.0,
+  "step3_groundRadius": 0.0,
+  "sweep_groundRadius": 0.0,
+  "thrust_groundRadius": 0.0
 }

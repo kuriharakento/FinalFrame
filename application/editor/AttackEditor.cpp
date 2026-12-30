@@ -897,6 +897,7 @@ void AttackEditor::DrawComboProperties(size_t step)
 	ImGui::SliderFloat("横へ飛ばす割合（左 -1 〜 右 1）", &s.launchSide, -1.0f, 1.0f);
 	ImGui::DragFloat("飛んだ相手が動けない秒", &s.launchStunSec, 0.01f, 0.0f, 4.0f);
 	ImGui::SliderFloat("音の高さ（半音）", &s.soundSemitones, -12.0f, 12.0f);
+	ImGui::DragFloat("床を割る半径（m。0 で割らない）", &s.groundRadius, 0.05f, 0.0f, 8.0f);
 	ComboTuning& combo = *context_.combo;
 	if (step >= ComboTuning::kStepCount)
 	{

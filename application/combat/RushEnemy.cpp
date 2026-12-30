@@ -372,7 +372,7 @@ void RushEnemy::ApplyMotion(const RushEnemyTuning& tuning)
 		break;
 	case State::Dead:
 		kind = EnemyMotion::Kind::Death;
-		progress = std::clamp(timer_ / (std::max)(EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec), kMinDuration), 0.0f, 1.0f);
+		progress = std::clamp(timer_ / (std::max)(recoil_.HoldDeath(EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec)), kMinDuration), 0.0f, 1.0f);
 		break;
 	default:
 		break;
@@ -502,7 +502,7 @@ void RushEnemy::UpdateState(const RushEnemyTuning& tuning, const Vector3& player
 		break;
 
 	case State::Dead:
-		if (timer_ >= EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec) && !pendingVanish_)
+		if (timer_ >= recoil_.HoldDeath(EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec)) && !pendingVanish_)
 		{
 			pendingVanish_ = true;
 		}

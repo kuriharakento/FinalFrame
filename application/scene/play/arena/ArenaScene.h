@@ -305,6 +305,9 @@ private:
 	template <class Enemy>
 	void LaunchEnemy(Enemy& enemy, const KCE::Vector3& pushDirection, bool lethal);
 
+	/** @brief 振り下ろした所の床を割る。衝撃の輪・土煙・割れた跡・揺れ */
+	void PlayGroundImpact(const struct ComboStepTuning& step);
+
 	/**
 	 * @brief プロファイル名（weak / medium / strong）を hitProfiles_ の番号にする。
 	 * @return 見つからなければ 0（弱）

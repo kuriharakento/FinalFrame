@@ -59,6 +59,8 @@ struct ComboStepTuning
 	float launchStunSec = 0.0f;
 	// 振りと命中の音の高さ（半音）。下げると重く聞こえる
 	float soundSemitones = 0.0f;
+	// 振り下ろした所の床を割る半径（m）。0 なら割らない。敵に当たらなくても出る
+	float groundRadius = 0.0f;
 };
 
 /**

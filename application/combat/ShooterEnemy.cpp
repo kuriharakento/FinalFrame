@@ -535,7 +535,7 @@ void ShooterEnemy::UpdateState(const ShooterEnemyTuning& tuning, const Vector3& 
 		break;
 
 	case State::Dead:
-		if (timer_ >= EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec))
+		if (timer_ >= recoil_.HoldDeath(EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec)))
 		{
 			pendingVanish_ = true;
 		}
@@ -572,7 +572,7 @@ void ShooterEnemy::ApplyMotion(const ShooterEnemyTuning& tuning)
 		break;
 	case State::Dead:
 		kind = EnemyMotion::Kind::Death;
-		progress = ratio(EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec));
+		progress = ratio(recoil_.HoldDeath(EffectLayers::GetInstance().GetDeathSec(tuning.deathDelaySec)));
 		break;
 	default:
 		break;

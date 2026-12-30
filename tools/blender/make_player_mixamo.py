@@ -210,22 +210,22 @@ def segment(start, end, size_start, size_end, color):
 
 if GREATSWORD:
     # 影だけで刀と分かる形: 長い柄、横に張った鍔、幅の広い刃、先が太くなって斜めに落ちる
-    segment(-0.38, -0.32, (0.055, 0.04), (0.055, 0.04), METAL)
-    segment(-0.32, 0.14, (0.03, 0.03), (0.03, 0.03), DARK)
-    segment(0.14, 0.22, (0.24, 0.05), (0.18, 0.045), METAL)
-    segment(0.22, 0.42, (0.075, 0.04), (0.075, 0.035), METAL)
-    segment(0.42, SWORD_LENGTH - 0.34, (0.12, 0.028), (0.16, 0.024), DARK)
-    segment(SWORD_LENGTH - 0.34, SWORD_LENGTH - 0.24, (0.16, 0.024), (0.21, 0.022), DARK)
-    segment(SWORD_LENGTH - 0.24, SWORD_LENGTH, (0.21, 0.022), (0.012, 0.004), METAL)
+    # 柄は床と見分けられる明るさと太さにして、鍔は手のすぐ先に置く（手から浮いて見えないように）
+    segment(-0.38, -0.30, (0.065, 0.055), (0.065, 0.055), METAL)
+    segment(-0.30, 0.09, (0.042, 0.042), (0.042, 0.042), METAL)
+    segment(0.09, 0.19, (0.26, 0.075), (0.2, 0.07), METAL)
+    segment(0.19, SWORD_LENGTH - 0.34, (0.12, 0.062), (0.16, 0.055), DARK)
+    segment(SWORD_LENGTH - 0.34, SWORD_LENGTH - 0.24, (0.16, 0.055), (0.21, 0.05), DARK)
+    segment(SWORD_LENGTH - 0.24, SWORD_LENGTH, (0.21, 0.05), (0.012, 0.006), METAL)
     # 刃の両縁と中心を光らせる
     for offset in (-1.0, 1.0):
         saved = grip
         grip = saved + side * (offset * 0.125)
-        segment(0.40, SWORD_LENGTH - 0.34, (0.018, 0.034), (0.022, 0.030), GLOW)
+        segment(0.19, SWORD_LENGTH - 0.34, (0.022, 0.068), (0.026, 0.060), GLOW)
         grip = saved + side * (offset * 0.15)
-        segment(SWORD_LENGTH - 0.34, SWORD_LENGTH - 0.2, (0.022, 0.030), (0.022, 0.028), GLOW)
+        segment(SWORD_LENGTH - 0.34, SWORD_LENGTH - 0.2, (0.026, 0.060), (0.026, 0.055), GLOW)
         grip = saved
-    segment(0.46, SWORD_LENGTH - 0.45, (0.014, 0.036), (0.014, 0.032), GLOW)
+    segment(0.26, SWORD_LENGTH - 0.45, (0.028, 0.074), (0.024, 0.064), GLOW)
 else:
     segment(-0.30, 0.10, (0.025, 0.025), (0.025, 0.025), DARK)
     segment(0.10, 0.14, (0.14, 0.035), (0.14, 0.035), METAL)
@@ -296,7 +296,11 @@ if GREATSWORD:
     scene.frame_set(0)
     rest = arm.data.bones[PREFIX + "RightHand"].matrix_local
     hand_blade = rest.to_3x3().normalized().inverted() @ axis
-    greatsword_motion.author(arm, bpy.data.actions["idle"], hand_blade, FPS)
+    hand_flat = rest.to_3x3().normalized().inverted() @ flat
+    greatsword_motion.author(arm, bpy.data.actions["idle"], hand_blade, hand_flat, FPS)
+    for name in ("dodge", "death"):
+        action = bpy.data.actions[name]
+        greatsword_motion.lift(arm, action, hand_blade, SWORD_LENGTH, [int(v) for v in action.frame_range])
 
 # --- 剣の軌跡。ゲーム側が同じ軌道に光の線を引く。座標はエンジンの向き（X 反転、Y が上、Z が前） ---
 rest_inverse = arm.data.bones[PREFIX + "RightHand"].matrix_local.inverted()
