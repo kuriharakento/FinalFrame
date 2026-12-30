@@ -117,6 +117,7 @@ constexpr const char* kHitClip = "hit";
 
 // クリアの動き。1段目の攻撃のクリップを、ゆっくり流して使う。お供が力を溜めると剣を掲げて、放つ瞬間に足元へ下ろす
 constexpr const char* kVictoryClip = "attack1";
+constexpr const char* kClearClip = "clear";
 constexpr float kVictoryFadeSec = 0.3f;
 struct VictoryKey
 {
@@ -238,6 +239,10 @@ void PlayerModel::Initialize(KCE::GameObjectManager* manager, KCE::GameObject* p
 			// 1体しかいないので共有の得が無い。時刻が30fpsに丸められて、動きが粗くなるのも避ける
 			skinned->GetAnimator()->SetPoseSharingEnabled(false);
 			LoadTrail(candidate);
+			// クリア専用の動きがあるかは、アニメーションの名前が入っているかで見る
+			std::ifstream gltf(KCE::PathManager::ResolveApplicationResource("models/" + candidate + "/" + candidate + ".gltf"));
+			const std::string text{ std::istreambuf_iterator<char>(gltf), std::istreambuf_iterator<char>() };
+			hasClearClip_ = text.find(std::string("\"name\": \"") + kClearClip + "\"") != std::string::npos;
 			// 骨の行列が決まった後に動かすので、人型より後に足す
 			auto* gear = model_->AddComponent<PlayerGear>();
 			gear_ = gear->Build(renderer_) ? gear : nullptr;
@@ -732,6 +737,11 @@ void PlayerModel::UpdateVictory(float elapsedSec)
 	hitRemaining_ = 0.0f;
 	leanRemaining_ = 0.0f;
 	ApplyLean();
+	if (hasClearClip_)
+	{
+		UpdatePhased(Motion::Victory, kClearClip, 0, 0, elapsedSec, kVictoryFadeSec);
+		return;
+	}
 	if (elapsedSec < kVictoryKeys[0].sec)
 	{
 		UpdateLocomotion(0.0f);

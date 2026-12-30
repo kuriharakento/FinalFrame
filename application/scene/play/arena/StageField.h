@@ -157,14 +157,14 @@ public:
 	KCE::Vector3 awakenFoliageColor = { 0.5f, 0.38f, 0.28f };
 	KCE::Vector3 awakenIslandColor = { 0.34f, 0.46f, 0.26f };
 	KCE::Vector3 awakenLandmarkColor = { 1.0f, 1.0f, 1.0f };
-	KCE::Vector3 awakenMoteColor = { 2.2f, 1.5f, 0.5f };
+	KCE::Vector3 awakenMoteColor = { 1.2f, 2.3f, 1.5f };
 	KCE::Vector3 blossomColor = { 0.95f, 0.62f, 0.75f };
 	KCE::Vector3 flowerColor = { 0.85f, 0.85f, 0.85f };
 	KCE::Vector3 petalColor = { 1.5f, 0.85f, 1.1f };
 	// 枯れ木に花を咲かせるか（葉のある森では使わない）
 	bool blossomEnabled = true;
 	// 草花のかたまりと、舞う花びらの数（シーンを開き直すと反映）
-	int flowerCount = 170;
+	int flowerCount = 300;
 	int petalCount = 70;
 };
 
@@ -217,6 +217,10 @@ public:
 
 	/** @brief クリア演出で使う草花・木の花・花びらを、隠して作っておく。Initialize の後に1回呼ぶ。呼ばなければ何も増えない */
 	void PrepareAwakening();
+	/** @brief クリア演出で近い所から直せるように、切り分けた床と地面を隠して置いておく */
+	void PrepareSplitFloor(size_t builtCount);
+	/** @brief 切り分けた床を元の床の置き場所に合わせて、直り始めていれば入れ替える */
+	void SyncSplitFloor();
 
 	/**
 	 * @brief 世界を直す準備をする。この時点では見た目は変わらない。SetRestoreProgress で進める。
@@ -289,10 +293,17 @@ private:
 		bool used = true;
 		// Level の置き物の表示用なら真
 		bool prop = false;
-		// 欠けた柱が、元の姿に入れ替わって隠れている
+		// 別の物に入れ替わって隠れている（欠けた柱、切り分けた床と、その元の床）
 		bool swapped = false;
 		// 欠けた柱が立ち直ったときの、縦の倍率
 		float wholeHeight = 0.0f;
+		// Level で表示にしてある（入れ替えで隠す前の状態）
+		bool shown = true;
+		// クリア演出で切り分けた床と地面だけ持つ、面の中ほどの位置。波が届く順を決める
+		KCE::Vector3 anchor;
+		bool anchored = false;
+		// 同じ位置を、元の床の置き場所と大きさを掛ける前の値で持つ
+		KCE::Vector3 anchorLocal;
 	};
 
 	/** @brief 点光源の 1 個。実体は LightManager が持つので、名前で触る。 */
@@ -376,7 +387,7 @@ private:
 	void DrawCircle(float radius, float y, const KCE::Vector3& color, int segments) const;
 
 	static constexpr size_t kNoPiece = static_cast<size_t>(-1);
-	static constexpr size_t kMaxPieces = 600;
+	static constexpr size_t kMaxPieces = 900;
 	static constexpr size_t kMaxCracks = 40;
 	static constexpr size_t kMaxTorches = 8;
 	static constexpr size_t kMaxCrystals = 6;
@@ -491,6 +502,16 @@ private:
 		int base = -1;
 	};
 	std::vector<Bloom> blooms_;
+	/** @brief クリア演出で入れ替える、床か地面 1 枚ぶん（添字は pieces_） */
+	struct SplitFloor
+	{
+		size_t whole = 0;
+		size_t begin = 0;
+		size_t count = 0;
+		// 切り分けた元のモデル。元の床が消されて別の物に使い回されたら、入れ替えない
+		std::string model;
+	};
+	std::vector<SplitFloor> splitFloors_;
 	// 舞う花びら（pieces_ の添字の範囲）
 	size_t petalBegin_ = 0;
 	size_t petalEnd_ = 0;
