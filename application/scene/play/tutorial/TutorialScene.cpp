@@ -152,6 +152,8 @@ constexpr float kBossMaxRecoil = 0.9f;
 constexpr float kMaxSlashMarkHeight = 1.5f;
 // 出口の目印の高さ（m）
 constexpr float kRiftGuideHeight = 4.6f;
+// 体が面を通るのは、吸い込みがこれだけ進んだ所
+constexpr float kSuctionPassRate = 0.85f;
 // 出口を見上げるカメラへ移る速さ（指数で近づける）
 constexpr float kRiftViewSharpness = 3.0f;
 // 金と赤が混ざる手順で、出す順番（防いだ回数で進む）。間違えたら同じ色をもう一度
@@ -395,6 +397,7 @@ void TutorialScene::Initialize()
 	room_.Initialize(sceneManager_->GetLightManager(), half);
 	LoadPump::Tick();
 	rift_.Initialize(sceneManager_->GetObject3dCommon(), sceneManager_->GetLightManager(), PlaySettings::forestField ? RiftView::Forest : RiftView::Ruins);
+	rift_.SetPostProcess(sceneManager_->GetPostProcessManager());
 
 	// プレイヤー。光る輪が少し先に見える所から始める
 	const Vector3 startPosition = { 0.0f, kPlayerScale.y, -kPlayerStartBack };
@@ -2234,6 +2237,11 @@ void TutorialScene::UpdateSuction(float realDt)
 		return;
 	}
 	suctionAge_ += realDt;
+	// 体が面に届くところで、波を立てる
+	if (suctionAge_ - realDt < kSuctionBodySec * kSuctionPassRate && suctionAge_ >= kSuctionBodySec * kSuctionPassRate)
+	{
+		rift_.Pass();
+	}
 	const Vector3 center = rift_.GetCenter();
 	const Vector3 front = rift_.GetFront();
 
@@ -2329,6 +2337,7 @@ bool TutorialScene::UpdateMenu()
 	}
 	else if (decided == 1)
 	{
+		passage_.SetDestination(RiftView::Net);
 		passage_.Leave(kRetrySceneName);
 	}
 	else if (decided == 2)

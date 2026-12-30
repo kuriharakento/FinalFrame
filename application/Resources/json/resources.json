@@ -97,6 +97,26 @@
             "path": "./Resources/textures/sky/ruins_restored.dds",
             "lifetime": "Resident",
             "linear": false
+        },
+        {
+            "path": "./Resources/textures/rift/view_ruins.png",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
+            "path": "./Resources/textures/rift/view_forest.png",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
+            "path": "./Resources/textures/rift/view_net.png",
+            "lifetime": "Resident",
+            "linear": false
+        },
+        {
+            "path": "./Resources/textures/rift/view_lobby.png",
+            "lifetime": "Resident",
+            "linear": false
         }
     ],
     "audio": []
