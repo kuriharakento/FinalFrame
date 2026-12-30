@@ -27,6 +27,15 @@ constexpr const char* kFallbackModelName = "player_dummy";
 
 // 剣の軌跡を、刃のどこまで外へ出すか（0 が根元、1 が先端）
 constexpr float kTrailOuterRatio = 1.08f;
+// 叩きつけの弧の形（m）。頭上の始まり、床の終わり、帯の内側を寄せる持ち手の位置
+constexpr float kPi = 3.14159265f;
+constexpr float kSlamTopRight = 1.2f;
+constexpr float kSlamTopForward = -0.2f;
+constexpr float kSlamEndRight = -1.6f;
+constexpr float kSlamFloorHeight = 0.08f;
+constexpr float kSlamPivotRight = 0.3f;
+constexpr float kSlamPivotHeight = 0.7f;
+constexpr float kSlamPivotForward = 0.2f;
 // 締めの溜め: 剣へ集まる線の本数、届く距離（m）、線の長さ（距離に対する比）、集まり直す回数
 constexpr int kChargeLines = 40;
 // 横からの当たりとみなす割合。これより正面寄りは、ひねる向きを交互にする
@@ -185,6 +194,11 @@ PlayerModelTuning::PlayerModelTuning()
 	Register("trailGlow1", &trailGlow1);
 	Register("trailGlow2", &trailGlow2);
 	Register("trailGlow3", &trailGlow3);
+	Register("slamArcHeight", &slamArcHeight);
+	Register("slamArcReach", &slamArcReach);
+	Register("slamArcBulge", &slamArcBulge);
+	Register("slamArcThickness", &slamArcThickness);
+	Register("slamArcFall", &slamArcFall);
 
 	Register("scarfGravity", &scarf.gravity);
 	Register("scarfBackPush", &scarf.backPush);
@@ -416,6 +430,34 @@ void PlayerModel::DrawSlashTrail() const
 	// 振り終わったあとは全体を細らせて消す
 	const float after = (std::max)(0.0f, clipTime_ - tuning_.attackActiveEnd) / trailLength;
 	const float strength = std::clamp(1.0f - after, 0.0f, 1.0f);
+	if (EffectLayers::GetInstance().IsEnabled() && variant_ + 1 == ComboTuning::kStepCount && tuning_.slamArcHeight > 0.0f)
+	{
+		const float fall = std::clamp((clipTime_ - start) / (std::max)(tuning_.slamArcFall, kMinDivisor), 0.0f, 1.0f);
+		// 自機から見た座標（右, 上, 前）をワールドに直す
+		const auto toWorld = [&](float x, float y, float z)
+		{
+			return Vector3{ position.x + x * cosYaw + z * sinYaw, position.y - feetOffset_ + y, position.z - x * sinYaw + z * cosYaw };
+		};
+		EffectLayers::Arc arc;
+		arc.dissolve = 1.0f - strength;
+		arc.weight = 1.0f;
+		for (size_t i = 0; i <= EffectLayers::kArcSteps; ++i)
+		{
+			const float along = static_cast<float>(i) / static_cast<float>(EffectLayers::kArcSteps);
+			// t は 0 が頭上、1 が床。落ちている途中は、今の所まで描く
+			const float t = along * fall;
+			const float angle = t * kPi * 0.5f;
+			const float x = Lerp(kSlamTopRight, kSlamEndRight, t) + tuning_.slamArcBulge * std::sin(t * kPi);
+			const float y = kSlamFloorHeight + (tuning_.slamArcHeight - kSlamFloorHeight) * std::cos(angle);
+			const float z = Lerp(kSlamTopForward, tuning_.slamArcReach, std::sin(angle));
+			// 内側は持ち手の方へ寄せる。尾は細く、先は太く
+			const float inward = tuning_.slamArcThickness * std::sqrt(along);
+			arc.outer[i] = toWorld(x, y, z);
+			arc.inner[i] = toWorld(Lerp(x, kSlamPivotRight, inward), Lerp(y, kSlamPivotHeight, inward), Lerp(z, kSlamPivotForward, inward));
+		}
+		EffectLayers::GetInstance().SetArc(arc);
+		return;
+	}
 	if (EffectLayers::GetInstance().IsEnabled())
 	{
 		// 記録点を曲線でつないで、1枚の面にする。後ろほど内側を削って三日月にする

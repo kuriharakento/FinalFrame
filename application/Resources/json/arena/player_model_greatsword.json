@@ -41,5 +41,10 @@
   "trailSpread3": 1.3,
   "trailGlow1": 0.9,
   "trailGlow2": 1.0,
-  "trailGlow3": 1.25
+  "trailGlow3": 1.25,
+  "slamArcHeight": 3.3,
+  "slamArcReach": 1.2,
+  "slamArcBulge": -1.3,
+  "slamArcThickness": 0.62,
+  "slamArcFall": 0.09
 }

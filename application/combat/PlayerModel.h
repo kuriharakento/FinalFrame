@@ -107,6 +107,15 @@ public:
 	float trailGlow1 = 0.65f;
 	float trailGlow2 = 0.9f;
 	float trailGlow3 = 1.25f;
+	// 締めの叩きつけ専用の弧（m）。刃の通り道の代わりに、頭上から床まで落ちる太い弧を描く。高さ 0 なら使わない
+	float slamArcHeight = 0.0f;
+	// 前へ届く距離と、横へふくらむ幅（後ろのカメラから面で見せる）
+	float slamArcReach = 0.0f;
+	float slamArcBulge = 0.0f;
+	// 帯の太さ（0〜1。外の縁から持ち手の側へ、どこまで塗るか）
+	float slamArcThickness = 0.0f;
+	// 頭上から床へ落ちきるまでのクリップの時間
+	float slamArcFall = 0.0f;
 
 	// 首のマフラーの揺れ方
 	PlayerScarfTuning scarf;
