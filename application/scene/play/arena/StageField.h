@@ -23,11 +23,10 @@ class LightManager;
 struct StageGrade
 {
 	float weight = 0.0f;
-	// 環境光・主光・燭台の明かり・床の線に掛ける倍率
+	// 環境光・主光・燭台の明かりに掛ける倍率
 	KCE::Vector3 ambientScale = { 1.0f, 1.0f, 1.0f };
 	KCE::Vector3 sunScale = { 1.0f, 1.0f, 1.0f };
 	float torchScale = 1.0f;
-	float lineScale = 1.0f;
 	// 寄せる先の霧の色と、濃さの倍率
 	KCE::Vector3 fogColor = { 0.0f, 0.0f, 0.0f };
 	float fogDensityScale = 1.0f;
@@ -74,7 +73,7 @@ public:
 	// 蛍の最大数と、魔法陣から立ち上る光の最大数
 	int fireflyCount = 40;
 	int riserCount = 14;
-	// 星・蛍・割れ目と、草花の並びを決める乱数の種
+	// 星・蛍と、草花の並びを決める乱数の種
 	int skySeed = 12345;
 	int flowerSeed = 12345;
 
@@ -89,11 +88,9 @@ public:
 	KCE::Vector3 landmarkColor = { 1.0f, 1.0f, 1.0f };
 	KCE::Vector3 foliageColor = { 0.3f, 0.26f, 0.24f };
 	KCE::Vector3 islandColor = { 0.2f, 0.22f, 0.27f };
-	// 魔法陣の線（HDR。足元の攻撃範囲の赤と離れた青緑）
+	// 魔法陣の明かりと、光の立ち上りの色（HDR。足元の攻撃範囲の赤と離れた青緑）
 	KCE::Vector3 runeColor = { 0.15f, 0.9f, 1.0f };
-	KCE::Vector3 crackColor = { 0.1f, 0.15f, 0.16f };
 	// 戦える範囲の縁の線
-	KCE::Vector3 edgeColor = { 0.1f, 0.55f, 0.65f };
 	KCE::Vector3 starColor = { 1.1f, 1.5f, 1.7f };
 	KCE::Vector3 fireflyColor = { 0.5f, 1.4f, 1.6f };
 	KCE::Vector3 riserColor = { 0.3f, 1.4f, 1.7f };
@@ -130,10 +127,6 @@ public:
 	float fogMaxOpacity = 0.85f;
 
 	// --- 動き ---
-	// 魔法陣の線の強さ（HDR の倍率）と、脈打つ幅・速さ
-	float runeIntensity = 1.0f;
-	float runePulseAmount = 0.25f;
-	float runePulseSpeed = 1.2f;
 	// 蛍の大きさ・昇る速さ・漂う高さの上限
 	float fireflySize = 0.14f;
 	float fireflyRiseSpeed = 0.5f;
@@ -169,7 +162,7 @@ public:
 };
 
 /**
- * @brief ステージ1のフィールド。置き物（床・柱・岩・門・木・燭台・水晶・浮島）の色と演出、魔法陣・光の粒・ライト・霧を受け持つ。
+ * @brief ステージ1のフィールド。置き物（床・柱・岩・門・木・燭台・水晶・浮島）の色と演出、光の粒・ライト・霧を受け持つ。
  *
  * - 置き物は Level の要素。GameObject のタグ "Stage:種類[:色ムラ[:立ち直る高さ]]" で扱いを決める
  * - Level の実物は描かずに置き場所の元にして、同じ姿の表示用を作る。色や位置を実行中に変えても、保存に混ざらない
@@ -196,7 +189,7 @@ public:
 	void Finalize();
 
 	/**
-	 * @brief 毎フレームの更新（蛍・光の立ち上り・遠景の追従・魔法陣の脈動）。確保しない。
+	 * @brief 毎フレームの更新（蛍・光の立ち上り・遠景の追従）。確保しない。
 	 * @param playerPosition 遠景を重ねる基準（プレイヤーの位置）
 	 * @param dt 経過秒（実時間。ヒットストップに止められない）
 	 */
@@ -239,14 +232,15 @@ public:
 	/** @brief 壊れ具合による光と霧の変え方を渡す。次の Update から効く。渡さなければ今までどおり */
 	void SetGrade(const StageGrade& grade) { grade_ = grade; }
 
+	/** @brief 空にかける霧の倍率。絵を描いた空は、霧で塗りつぶさないように下げる */
+	void SetSkyFogScale(float scale) { skyFogScale_ = scale; }
+
 	/**
 	 * @brief 広場の外に立つ柱・木・門を集める（壊れた見た目を付ける相手）。
 	 * @param out 足す先。中身の所有は GameObjectManager
 	 */
 	void CollectBackdrop(std::vector<KCE::GameObject*>& out) const;
 
-	/** @brief 床の線（魔法陣・割れ目・縁）の明るさ。戦闘中は下げて、攻撃の範囲を見やすくする。なめらかに変わる */
-	void SetLineBrightness(float brightness) { lineBrightnessTarget_ = brightness; }
 
 	/**
 	 * @brief カメラの位置を渡す。目の前を通る光の粒は、画面を塞ぐので消す。次の Update から効く。
@@ -257,7 +251,7 @@ public:
 		hasViewPosition_ = true;
 	}
 
-	/** @brief 魔法陣・割れ目・縁の線を描く。無効のときは何もしない。 */
+	/** @brief 動きだした時に広がる波を線で描く。無効のときは何もしない。 */
 	void DrawLines() const;
 
 	/** @brief 飾りが有効か。無効なら呼び出し側は旧グリッドを描く。 */
@@ -367,7 +361,6 @@ private:
 	void AddLight(const std::string& name, LightKind kind, const KCE::Vector3& position, float phase);
 	void BuildSky();
 	void BuildParticles();
-	void BuildCracks();
 	void ApplyFogAndLights(bool on);
 	void ApplyVisibility();
 	/** @brief 床の色と高さを、飾りのオン / オフに合わせる。 */
@@ -383,21 +376,14 @@ private:
 	/** @brief 動きだした後の色。変わらない物は元の色 */
 	KCE::Vector3 AwakenColorOf(const Piece& piece) const;
 
-	/** @brief 魔法陣の円を線で描く。 */
-	void DrawCircle(float radius, float y, const KCE::Vector3& color, int segments) const;
-
 	static constexpr size_t kNoPiece = static_cast<size_t>(-1);
 	static constexpr size_t kMaxPieces = 900;
-	static constexpr size_t kMaxCracks = 40;
 	static constexpr size_t kMaxTorches = 8;
 	static constexpr size_t kMaxCrystals = 6;
 
 	StageFieldTuning tuning_;
 	// 実際に効いているか（tuning_.enabled を ApplyVisibility で反映した結果）
 	bool active_ = false;
-	// 床の線の明るさと、その目標
-	float lineBrightness_ = 1.0f;
-	float lineBrightnessTarget_ = 1.0f;
 	KCE::GameObjectManager* manager_ = nullptr;
 	KCE::LightManager* lightManager_ = nullptr;
 	KCE::GameObject* baseFloor_ = nullptr;
@@ -444,14 +430,6 @@ private:
 	std::vector<Mote> fireflies_;
 	std::vector<Mote> risers_;
 	float riserTimer_ = 0.0f;
-
-	// 割れ目（線分の列）。作るときに決めて、毎フレーム線で描く
-	struct Crack
-	{
-		KCE::Vector3 a;
-		KCE::Vector3 b;
-	};
-	std::vector<Crack> cracks_;
 
 	// 魔法陣の脈動の時間
 	float time_ = 0.0f;
@@ -519,6 +497,8 @@ private:
 	// 壊れ具合による光と霧の変え方（SetGrade）と、水晶に塗ってある分の重み
 	StageGrade grade_;
 	float paintedGradeWeight_ = 0.0f;
+	// 空にかける霧の倍率（SetSkyFogScale）
+	float skyFogScale_ = 1.0f;
 
 	// カメラの位置（SetViewPosition）。渡されなければ粒は消さない
 	KCE::Vector3 viewPosition_ = { 0.0f, 0.0f, 0.0f };

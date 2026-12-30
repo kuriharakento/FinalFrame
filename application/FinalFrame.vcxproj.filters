@@ -260,6 +260,9 @@
     <ClCompile Include="scene\play\arena\StageField.cpp">
       <Filter>scene\play\arena</Filter>
     </ClCompile>
+    <ClCompile Include="scene\play\arena\BoundaryWall.cpp">
+      <Filter>scene\play\arena</Filter>
+    </ClCompile>
     <ClCompile Include="feedback\SwordLight.cpp">
       <Filter>feedback</Filter>
     </ClCompile>
@@ -564,6 +567,9 @@
       <Filter>scene\play\arena</Filter>
     </ClInclude>
     <ClInclude Include="scene\play\arena\StageField.h">
+      <Filter>scene\play\arena</Filter>
+    </ClInclude>
+    <ClInclude Include="scene\play\arena\BoundaryWall.h">
       <Filter>scene\play\arena</Filter>
     </ClInclude>
     <ClInclude Include="feedback\SwordLight.h">

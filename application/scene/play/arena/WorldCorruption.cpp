@@ -11,7 +11,6 @@
 #include "graphics/3d/Model.h"
 #include "graphics/3d/Object3d.h"
 #include "manager/effect/PostProcessManager.h"
-#include "manager/graphics/LineManager.h"
 #include "manager/scene/LightManager.h"
 #include "ui/LoadPump.h"
 
@@ -36,36 +35,11 @@ constexpr uint32_t kSeed = 90210u;
 // これより小さければ、壊れていないとみなす
 constexpr float kMinAmount = 0.001f;
 
-// 床のひび。石畳の上面（0.01）より上、魔法陣の線（0.02）より下
-constexpr float kFloorVeinHeight = 0.015f;
-constexpr int kInsideVeins = 9;
-constexpr int kOutsideVeins = 22;
-constexpr int kInsideSegments = 9;
-constexpr int kOutsideSegments = 13;
-constexpr int kVeinBranches = 3;
-constexpr int kBranchSegments = 4;
-constexpr float kSegmentMin = 0.35f;
-constexpr float kSegmentMax = 1.1f;
-constexpr float kVeinBend = 0.95f;
-constexpr float kBranchAngle = 0.9f;
-// 外側のひびを置く範囲（戦える範囲の半幅に対する割合）
+// 縁の外の欠けた粒を置く範囲（戦える範囲の半幅に対する割合）
 constexpr float kOutsideMinRatio = 1.02f;
-constexpr float kOutsideMaxRatio = 1.4f;
-constexpr float kInsideMinRatio = 0.35f;
-constexpr float kInsideMaxRatio = 0.85f;
-// 1本を太く見せるために並べる線の数と間隔（m）。先へ行くほど細くする
-constexpr int kVeinLanes = 3;
-constexpr float kVeinLaneGap = 0.018f;
-// 光の流れ。点の間隔ぶんの位相と、山の鋭さ
-constexpr float kFlowPerPoint = 0.55f;
 
-// 柱や木のひび
 constexpr size_t kMaxBrokenBackdrops = 26;
-constexpr int kPillarVeinPoints = 16;
-constexpr float kPillarVeinTopRatio = 0.75f;
-constexpr float kPillarVeinSway = 0.35f;
-constexpr float kPillarVeinSpread = 0.7f;
-constexpr int kPillarVeins = 2;
+constexpr float kBlockFacingSpread = 0.7f;
 // 面から浮かせる量（m）。面に埋まって途切れるのを防ぐ
 constexpr float kSurfaceLift = 0.03f;
 constexpr float kRayStart = 40.0f;
@@ -107,11 +81,6 @@ constexpr float kSkyJump = 2.4f;
 constexpr float kSkyStart = 0.5f;
 constexpr int kSkyBrightEvery = 3;
 
-// ずれの横線。景色の高さに沿って、この数だけ引く
-constexpr int kShiftBars = 5;
-constexpr float kShiftBarHalf = 1.3f;
-constexpr float kShiftBarHeight = 1.3f;
-constexpr float kShiftBarBrightness = 0.6f;
 // ずれは2段で戻す（コマ落ちのように見せる）
 constexpr float kShiftHalf = 0.5f;
 
@@ -128,19 +97,6 @@ Vector3 LerpV(const Vector3& a, const Vector3& b, float t)
 Vector4 ToColor(const Vector3& c)
 {
 	return { c.x, c.y, c.z, 1.0f };
-}
-
-/** @brief 線が丸ごと画面の外か（左・右・カメラの後ろだけ見る） */
-bool IsLineOffScreen(const Vector3& a, const Vector3& b, const KCE::Matrix4x4& viewProjection)
-{
-	const auto& m = viewProjection.m;
-	const auto clipX = [&m](const Vector3& p) { return p.x * m[0][0] + p.y * m[1][0] + p.z * m[2][0] + m[3][0]; };
-	const auto clipW = [&m](const Vector3& p) { return p.x * m[0][3] + p.y * m[1][3] + p.z * m[2][3] + m[3][3]; };
-	const float ax = clipX(a);
-	const float aw = clipW(a);
-	const float bx = clipX(b);
-	const float bw = clipW(b);
-	return (aw <= 0.0f && bw <= 0.0f) || (ax < -aw && bx < -bw) || (ax > aw && bx > bw);
 }
 
 float Hash01(int seed)
@@ -219,7 +175,6 @@ WorldCorruptionTuning::WorldCorruptionTuning()
 	Register("ambientScale", &ambientScale);
 	Register("sunScale", &sunScale);
 	Register("torchScale", &torchScale);
-	Register("lineScale", &lineScale);
 	Register("fogColor", &fogColor);
 	Register("fogDensityScale", &fogDensityScale);
 	Register("fogSkyAmount", &fogSkyAmount);
@@ -235,12 +190,6 @@ WorldCorruptionTuning::WorldCorruptionTuning()
 	Register("phase2LightTint", &phase2LightTint);
 	Register("phase2FogColor", &phase2FogColor);
 	Register("phase2Boost", &phase2Boost);
-	Register("crackColor", &crackColor);
-	Register("crackInside", &crackInside);
-	Register("crackOutside", &crackOutside);
-	Register("crackPillar", &crackPillar);
-	Register("crackFlowSpeed", &crackFlowSpeed);
-	Register("crackRest", &crackRest);
 	Register("holeColor", &holeColor);
 	Register("glowBlockColor", &glowBlockColor);
 	Register("blockRiseHeight", &blockRiseHeight);
@@ -276,15 +225,16 @@ void WorldCorruption::Initialize(KCE::GameObjectManager* manager, KCE::LightMana
 	phase2_ = 0.0f;
 	shiftTimer_ = 0.0f;
 	shifts_ = {};
-	points_.clear();
-	veins_.clear();
 	blocks_.clear();
 	backdrops_.clear();
 	sky_.clear();
 
-	BuildFloorVeins(arenaHalfSize);
+	BuildFloorBreaks(arenaHalfSize);
 	BuildBackdrop(stage);
-	BuildSky();
+	if (skyPlatesEnabled_)
+	{
+		BuildSky();
+	}
 
 	if (lightManager_)
 	{
@@ -367,7 +317,6 @@ StageGrade WorldCorruption::GetGrade() const
 	grade.ambientScale = tuning_.ambientScale;
 	grade.sunScale = tuning_.sunScale;
 	grade.torchScale = tuning_.torchScale;
-	grade.lineScale = tuning_.lineScale;
 	grade.fogColor = tuning_.fogColor;
 	grade.fogDensityScale = tuning_.fogDensityScale;
 	grade.fogSkyAmount = tuning_.fogSkyAmount;
@@ -411,48 +360,8 @@ KCE::GameObject* WorldCorruption::MakeBox(const std::string& name, const Vector4
 	return object;
 }
 
-void WorldCorruption::AddVein(VeinKind kind, const Vector3& start, float heading, int segments, int branches)
+void WorldCorruption::BuildFloorBreaks(float arenaHalfSize)
 {
-	Vein vein;
-	vein.begin = points_.size();
-	vein.kind = kind;
-	vein.phase = Rand01() * kTwoPi;
-	Vector3 p = start;
-	float angle = heading;
-	for (int i = 0; i <= segments; ++i)
-	{
-		points_.push_back({ p, { -std::sin(angle), 0.0f, std::cos(angle) } });
-		angle += RandRange(-kVeinBend, kVeinBend);
-		// 向きがぐるぐる回らないように、元の向きへ戻す
-		angle = LerpF(angle, heading, 0.3f);
-		const float length = RandRange(kSegmentMin, kSegmentMax);
-		p = { p.x + std::cos(angle) * length, p.y, p.z + std::sin(angle) * length };
-	}
-	vein.count = points_.size() - vein.begin;
-	veins_.push_back(vein);
-	for (int i = 0; i < branches; ++i)
-	{
-		// 途中の点から枝を出す
-		const size_t from = vein.begin + 1 + static_cast<size_t>(Rand01() * static_cast<float>(vein.count - 2));
-		const Vector3 origin = points_[from].position;
-		AddVein(kind, origin, heading + (i % 2 == 0 ? kBranchAngle : -kBranchAngle), kBranchSegments, 0);
-	}
-}
-
-void WorldCorruption::BuildFloorVeins(float arenaHalfSize)
-{
-	for (int i = 0; i < kInsideVeins + kOutsideVeins; ++i)
-	{
-		const bool inside = i < kInsideVeins;
-		const int count = inside ? kInsideVeins : kOutsideVeins;
-		const float angle = kTwoPi * (static_cast<float>(i) + Rand01()) / static_cast<float>(count);
-		const float distance = arenaHalfSize * (inside ? RandRange(kInsideMinRatio, kInsideMaxRatio) : RandRange(kOutsideMinRatio, kOutsideMaxRatio));
-		const Vector3 start = { std::cos(angle) * distance, kFloorVeinHeight, std::sin(angle) * distance };
-		// 外側のひびは縁に沿わせる。中へ伸びると、足元の合図と混ざる
-		const float heading = inside ? Rand01() * kTwoPi : angle + kTwoPi * 0.25f;
-		AddVein(inside ? VeinKind::Inside : VeinKind::Outside, start, heading, inside ? kInsideSegments : kOutsideSegments, kVeinBranches);
-	}
-
 	// 縁の外で、石畳が粒になって浮いている所
 	const Vector4 stone = { 0.2f, 0.2f, 0.23f, 1.0f };
 	for (int i = 0; i < kFloorBreaks; ++i)
@@ -522,37 +431,8 @@ void WorldCorruption::BuildBackdrop(const StageField& stage)
 			return true;
 		};
 
-		for (int k = 0; k < kPillarVeins; ++k)
-		{
-			Vein vein;
-			vein.begin = points_.size();
-			vein.kind = VeinKind::Pillar;
-			vein.phase = Rand01() * kTwoPi;
-			float angle = facing + RandRange(-kPillarVeinSpread, kPillarVeinSpread);
-			Vector3 last;
-			for (int i = 0; i < kPillarVeinPoints; ++i)
-			{
-				const float height = top * kPillarVeinTopRatio * static_cast<float>(i) / static_cast<float>(kPillarVeinPoints - 1);
-				angle += RandRange(-kPillarVeinSway, kPillarVeinSway);
-				Vector3 point;
-				Vector3 outward;
-				// 面が無いか、前の点から大きく飛んだら、そこで終わる
-				if (!surface(height, angle, point, outward) || (i > 0 && (point - last).Length() > top * kPillarVeinSway * 0.5f + 0.5f))
-				{
-					break;
-				}
-				points_.push_back({ point, { -outward.z, 0.0f, outward.x } });
-				last = point;
-			}
-			vein.count = points_.size() - vein.begin;
-			if (vein.count > 1)
-			{
-				veins_.push_back(vein);
-			}
-		}
-
 		// 欠けた所。粒のマス目にそろえて、四角く抜けたように見せる
-		const float baseAngle = facing + RandRange(-kPillarVeinSpread, kPillarVeinSpread);
+		const float baseAngle = facing + RandRange(-kBlockFacingSpread, kBlockFacingSpread);
 		const float baseHeight = top * RandRange(kBlockMinRatio, kBlockMaxRatio);
 		for (int k = 0; k < kHolesPerBackdrop + kFloatsPerBackdrop; ++k)
 		{
@@ -782,87 +662,6 @@ void WorldCorruption::UpdateSky(const Vector3& playerPosition)
 	}
 }
 
-void WorldCorruption::DrawLines(const KCE::Matrix4x4& viewProjection) const
-{
-	if (!ready_ || amount_ <= kMinAmount)
-	{
-		return;
-	}
-	KCE::LineManager* lines = KCE::LineManager::GetInstance();
-	const auto drawLine = [&](const Vector3& from, const Vector3& to, const Vector4& color)
-	{
-		if (!IsLineOffScreen(from, to, viewProjection))
-		{
-			lines->DrawLine(from, to, color);
-		}
-	};
-	const float boost = Boost();
-
-	for (const Vein& vein : veins_)
-	{
-		const float place = vein.kind == VeinKind::Inside ? tuning_.crackInside : (vein.kind == VeinKind::Outside ? tuning_.crackOutside : tuning_.crackPillar);
-		// 壊れ具合の分だけ根元から伸びる
-		const float reach = amount_ * static_cast<float>(vein.count - 1);
-		const size_t shownSegments = (std::min)(vein.count - 1, static_cast<size_t>(std::ceil(reach)));
-		for (size_t i = 0; i < shownSegments; ++i)
-		{
-			const VeinPoint& a = points_[vein.begin + i];
-			const VeinPoint& b = points_[vein.begin + i + 1];
-			// 先の1区間は、伸びている途中の長さまで
-			const float part = (std::min)(1.0f, reach - static_cast<float>(i));
-			const Vector3 end = LerpV(a.position, b.position, part);
-			const float taper = 1.0f - static_cast<float>(i) / static_cast<float>(vein.count);
-			const float wave = 0.5f + 0.5f * std::sin(static_cast<float>(i) * kFlowPerPoint - time_ * tuning_.crackFlowSpeed * boost + vein.phase);
-			const float brightness = place * boost * amount_ * LerpF(tuning_.crackRest, 1.0f, wave * wave * wave) * (0.4f + 0.6f * taper);
-			const Vector4 color = ToColor(tuning_.crackColor * brightness);
-			for (int lane = 0; lane < kVeinLanes; ++lane)
-			{
-				const float offset = (static_cast<float>(lane) - static_cast<float>(kVeinLanes - 1) * 0.5f) * kVeinLaneGap;
-				const float nextTaper = 1.0f - static_cast<float>(i + 1) / static_cast<float>(vein.count);
-				drawLine(a.position + a.side * (offset * taper), end + b.side * (offset * nextTaper), color);
-			}
-		}
-	}
-
-	// 欠けた跡の縁。四角く抜けた所が分かるように囲う
-	const Vector4 edge = ToColor(tuning_.crackColor * (tuning_.crackPillar * tuning_.crackRest * amount_ * boost));
-	for (const Block& block : blocks_)
-	{
-		const float size = block.size * VisibleRatio(block.order);
-		if (block.kind != BlockKind::Hole || size <= 0.0f)
-		{
-			continue;
-		}
-		const bool onFloor = block.outward.x == 0.0f && block.outward.z == 0.0f;
-		// 手前の面だけ囲う。床の粒は上の面
-		const Vector3 right = onFloor ? Vector3{ size, 0.0f, 0.0f } : Vector3{ -block.outward.z * size, 0.0f, block.outward.x * size };
-		const Vector3 up = onFloor ? Vector3{ 0.0f, 0.0f, size } : Vector3{ 0.0f, size, 0.0f };
-		const Vector3 front = block.anchor + (onFloor ? Vector3{ 0.0f, size, 0.0f } : block.outward * size) * 1.02f;
-		drawLine(front - right - up, front + right - up, edge);
-		drawLine(front + right - up, front + right + up, edge);
-		drawLine(front + right + up, front - right + up, edge);
-		drawLine(front - right + up, front - right - up, edge);
-	}
-
-	// ずれている景色に、横の走査線を重ねる
-	for (const Shift& shift : shifts_)
-	{
-		if (shift.target < 0)
-		{
-			continue;
-		}
-		const Vector3& home = backdrops_[static_cast<size_t>(shift.target)].home;
-		const Vector4 color = ToColor(tuning_.crackColor * (kShiftBarBrightness * amount_));
-		for (int i = 0; i < kShiftBars; ++i)
-		{
-			const int seed = shift.target * kShiftBars + i;
-			const Vector3 center = home + shift.side * (Hash01(seed) - 0.5f) + Vector3{ 0.0f, kShiftBarHeight * (static_cast<float>(i) + Hash01(seed + 1)), 0.0f };
-			const Vector3 half = shift.side * (kShiftBarHalf * (0.4f + Hash01(seed + 2)));
-			drawLine(center - half, center + half, color);
-		}
-	}
-}
-
 void WorldCorruption::ApplyColors()
 {
 	for (const Block& block : blocks_)
@@ -891,8 +690,8 @@ void WorldCorruption::DrawImGui()
 	{
 		ApplyColors();
 	}
-	ImGui::TextDisabled("明かり・霧・ひび・ブルームは即時。startAmount は次に始めたときの値");
-	ImGui::Text("ひび %d 本 / 粒 %d 個 / 空 %d 枚", static_cast<int>(veins_.size()), static_cast<int>(blocks_.size()), static_cast<int>(sky_.size()));
+	ImGui::TextDisabled("明かり・霧・ブルームは即時。startAmount は次に始めたときの値");
+	ImGui::Text("粒 %d 個 / 空 %d 枚", static_cast<int>(blocks_.size()), static_cast<int>(sky_.size()));
 	tuning_.DrawTuningImGui();
 #endif
 }

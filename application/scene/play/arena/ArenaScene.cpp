@@ -20,6 +20,7 @@
 #include "gameobject/component/action/common/StatusComponent.h"
 #include "combat/CombatDebugDraw.h"
 #include "gameobject/manager/GameObjectManager.h"
+#include "graphics/3d/Skybox.h"
 #include "input/GameInput.h"
 #include "input/Input.h"
 #include "feedback/EffectLayers.h"
@@ -53,24 +54,18 @@ using KCE::Vector4;
 constexpr float kArenaBaseSize = 30.0f;
 constexpr float kArenaSize = 45.0f;
 constexpr float kArenaHalfSize = kArenaSize * 0.5f;
+// 絵を描いた空に残す霧の割合。地平線が少しなじむ程度
+constexpr float kPaintedSkyFogScale = 0.15f;
+// 直り具合がここまでは欠けを埋めるだけで、そこから色が直る
+constexpr float kSkyHoleFillRatio = 0.3f;
 // 以前の広さに対する倍率。固定の出現距離などをこれに比例させる
 constexpr float kArenaScale = kArenaSize / kArenaBaseSize;
-// グリッド線の間隔（m）。kArenaSize を割り切れる値にする
-constexpr float kGridSpacing = 1.5f;
-// グリッド線を床より少し浮かせる（Z ファイト防止）
-constexpr float kGridLift = 0.01f;
-// 外周の線の高さ。床の線より上にもう1周して、端を見やすくする
-constexpr float kBorderTopHeight = 0.6f;
 
 // 床（キューブを薄く潰す）。上面が y=0 になるように置く
 constexpr float kFloorThickness = 0.2f;
 constexpr Vector3 kFloorScale = { kArenaHalfSize, kFloorThickness * 0.5f, kArenaHalfSize };
 constexpr Vector3 kFloorPosition = { 0.0f, -kFloorThickness * 0.5f, 0.0f };
 constexpr Vector4 kFloorColor = { 0.02f, 0.03f, 0.06f, 1.0f };
-
-// 線の色。HDR（1 超え）にしておけばブルームで光る
-constexpr Vector4 kGridColor = { 0.05f, 0.35f, 0.5f, 1.0f };
-constexpr Vector4 kBorderColor = { 0.2f, 1.2f, 1.6f, 1.0f };
 
 // プレイヤー（仮のキューブ）。足元が y=0 になるように置く
 constexpr Vector3 kPlayerScale = { 0.5f, 0.9f, 0.5f };
@@ -253,8 +248,6 @@ constexpr float kHurtRoomSpeed = 8.0f;
 // 被弾の光は控えめにして、体の動きを見せる
 constexpr float kHurtFxRatio = 0.45f;
 constexpr char kAttackCuePath[] = "json/arena/attack_cue.json";
-// 戦闘中の床の線の明るさ。攻撃の範囲と混ざらないように下げる
-constexpr float kFightLineBrightness = 0.3f;
 // ステージ1のフィールドの調整値（ステージ2、3は JSON を差し替える）
 // 構え（受け止める姿勢）。低く横に広がる。HDR の白青で光る
 constexpr Vector4 kPlayerParryColor = { 2.2f, 2.6f, 3.2f, 1.0f };
@@ -423,9 +416,20 @@ void ArenaScene::Initialize()
 	LoadPump::Tick();
 	stageField_.Initialize(manager, sceneManager_->GetLightManager(), floor, kArenaHalfSize, PlaySettings::GetStageFieldPath());
 	LoadPump::Tick();
+	// 欠けた空を描いた絵があるなら、板の乱れは重ねない
+	corruption_.SetSkyPlatesEnabled(PlaySettings::GetStageSky() == nullptr);
 	corruption_.Initialize(manager, sceneManager_->GetLightManager(), sceneManager_->GetPostProcessManager(), stageField_, kArenaHalfSize);
 	LoadPump::Tick();
 	swordLight_.Initialize(sceneManager_->GetLightManager());
+	boundaryWall_.Initialize(sceneManager_->GetObject3dCommon(), kArenaHalfSize);
+	// 専用の空があるフィールドは、壊れた空と直った空に差し替える
+	if (const PlaySettings::StageSky* sky = PlaySettings::GetStageSky())
+	{
+		sceneManager_->GetSkybox()->SetTexture(sky->broken);
+		sceneManager_->GetSkybox()->SetBlendTexture(sky->filled);
+		skyHolesFilled_ = false;
+		stageField_.SetSkyFogScale(kPaintedSkyFogScale);
+	}
 
 	// プレイヤー
 	stage.emplace(KCE::ScopeName("Arena:プレイヤー"));
@@ -662,6 +666,7 @@ void ArenaScene::OnFinalize()
 	swordLight_.Finalize();
 	corruption_.Finalize();
 	stageField_.Finalize();
+	sceneManager_->GetSkybox()->ResetTexture();
 	cinematics_.Stop();
 	attackFx_.Finalize();
 	union_.Finalize();
@@ -889,7 +894,6 @@ void ArenaScene::UpdateBossIntro()
 	UpdateFollowCamera(0.0f);
 	ApplyBossMood();
 	const bool fighting = soldiers_.GetAliveCount() + rushers_.GetAliveCount() + shooters_.GetAliveCount() > 0 || boss_.GetBoss().IsAlive();
-	stageField_.SetLineBrightness(fighting ? kFightLineBrightness : 1.0f);
 	UpdateWorldLook();
 	// 時計は止まっているので、向きと見た目だけが整う
 	boss_.Update(player_->GetPosition());
@@ -948,6 +952,29 @@ void ArenaScene::UpdateWorldLook()
 	stageField_.SetGrade(corruption_.GetGrade());
 	stageField_.Update(player_->GetPosition(), realDt);
 	corruption_.Update(player_->GetPosition(), realDt);
+	boundaryWall_.Update(realDt);
+	UpdateSky();
+}
+
+void ArenaScene::UpdateSky()
+{
+	KCE::Skybox* skybox = sceneManager_->GetSkybox();
+	const float restored = 1.0f - corruption_.GetAmount();
+	const PlaySettings::StageSky* sky = PlaySettings::GetStageSky();
+	if (!sky)
+	{
+		skybox->SetBlend(restored);
+		return;
+	}
+	// 先に欠けを埋めてから色を直す。一度に混ぜると、欠けの紫の縁が薄い四角になって残る
+	const bool filled = restored >= kSkyHoleFillRatio;
+	if (filled != skyHolesFilled_)
+	{
+		skyHolesFilled_ = filled;
+		skybox->SetTexture(filled ? sky->filled : sky->broken);
+		skybox->SetBlendTexture(filled ? sky->restored : sky->filled);
+	}
+	skybox->SetBlend(filled ? (restored - kSkyHoleFillRatio) / (1.0f - kSkyHoleFillRatio) : restored / kSkyHoleFillRatio);
 }
 
 void ArenaScene::UpdateSwordLight()
@@ -1375,6 +1402,8 @@ void ArenaScene::UpdateEnding(float dt)
 	corruption_.SetAmount((std::min)(corruption_.GetAmount(), 1.0f - restored));
 	stageField_.SetGrade(corruption_.GetGrade());
 	stageField_.SetRestoreProgress(restored);
+	// 空も同じ値で、壊れた絵から直った絵へ
+	UpdateSky();
 	if (KCE::Camera* active = sceneManager_->GetCameraManager()->GetActiveCamera())
 	{
 		clearShow_.ApplyCamera(endingSec_, *active);
@@ -3591,6 +3620,11 @@ void ArenaScene::DrawTransparent(KCE::CameraManager* camera)
 	attackCue_.DrawSurfaces();
 	entrance_.DrawSurfaces();
 	telegraph_.DrawSurfaces();
+	// 端の壁は、壊れた世界の物。直るにつれて消える
+	if (player_)
+	{
+		boundaryWall_.Draw(player_->GetPosition(), corruption_.GetAmount());
+	}
 	BaseScene::DrawTransparent(camera);
 }
 
@@ -3757,35 +3791,8 @@ void ArenaScene::DrawJustDodgeLines() const
 
 void ArenaScene::DrawArenaLines() const
 {
-	// ステージの飾りが有効なら、魔法陣と縁の線に置き換える
-	if (stageField_.IsEnabled())
-	{
-		stageField_.DrawLines();
-		corruption_.DrawLines(sceneManager_->GetCameraManager()->GetActiveCamera()->GetViewProjectionMatrix());
-		return;
-	}
-	KCE::LineManager* lines = KCE::LineManager::GetInstance();
-	// グリッド（XZ 平面）
-	for (float v = -kArenaHalfSize; v <= kArenaHalfSize + 0.001f; v += kGridSpacing)
-	{
-		lines->DrawLine({ -kArenaHalfSize, kGridLift, v }, { kArenaHalfSize, kGridLift, v }, kGridColor);
-		lines->DrawLine({ v, kGridLift, -kArenaHalfSize }, { v, kGridLift, kArenaHalfSize }, kGridColor);
-	}
-	// 外周を下と上の2周で囲う
-	const Vector3 corners[4] = {
-		{ -kArenaHalfSize, 0.0f, -kArenaHalfSize }, { kArenaHalfSize, 0.0f, -kArenaHalfSize },
-		{ kArenaHalfSize, 0.0f, kArenaHalfSize }, { -kArenaHalfSize, 0.0f, kArenaHalfSize },
-	};
-	for (int i = 0; i < 4; ++i)
-	{
-		Vector3 a = corners[i];
-		Vector3 b = corners[(i + 1) % 4];
-		a.y = b.y = kGridLift;
-		lines->DrawLine(a, b, kBorderColor);
-		a.y = b.y = kBorderTopHeight;
-		lines->DrawLine(a, b, kBorderColor);
-		lines->DrawLine({ a.x, kGridLift, a.z }, { a.x, kBorderTopHeight, a.z }, kBorderColor);
-	}
+	// 床と外周に飾りの線は出さない。端は boundaryWall_ が近づいた時だけ見せる
+	stageField_.DrawLines();
 }
 
 void ArenaScene::DrawDebugImGui()

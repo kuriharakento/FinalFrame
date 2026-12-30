@@ -582,10 +582,6 @@ void TitleScene::SubmitCredits()
 void TitleScene::Draw3D()
 {
 	stageField_.DrawLines();
-	if (camera_)
-	{
-		corruption_.DrawLines(camera_->GetViewProjectionMatrix());
-	}
 	companion_.DrawLines();
 }
 

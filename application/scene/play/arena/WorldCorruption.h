@@ -35,9 +35,8 @@ public:
 	// 環境光と主光に掛ける色
 	KCE::Vector3 ambientScale = { 0.36f, 0.34f, 0.46f };
 	KCE::Vector3 sunScale = { 0.2f, 0.22f, 0.38f };
-	// 燭台の明かりと、床の魔法陣の線に掛ける倍率
+	// 燭台の明かりに掛ける倍率
 	float torchScale = 0.7f;
-	float lineScale = 0.5f;
 	KCE::Vector3 fogColor = { 0.03f, 0.022f, 0.065f };
 	float fogDensityScale = 1.2f;
 	// 空にかける霧の量。1 を超えると、夕焼けの色がほとんど消える
@@ -58,18 +57,8 @@ public:
 	// --- 第2形態（ボスの色味をこれに置き換える）---
 	KCE::Vector3 phase2LightTint = { 0.8f, 0.5f, 0.9f };
 	KCE::Vector3 phase2FogColor = { 0.075f, 0.012f, 0.1f };
-	// ひび・粒・空の乱れを強める倍率
+	// 粒・空の乱れを強める倍率
 	float phase2Boost = 1.7f;
-
-	// --- ひび ---
-	KCE::Vector3 crackColor = { 0.95f, 0.2f, 2.4f };
-	// 戦う場所の床・その外側の床・柱や木
-	float crackInside = 0.22f;
-	float crackOutside = 0.8f;
-	float crackPillar = 1.0f;
-	// 光がひびを流れる速さと、流れていない所の明るさ
-	float crackFlowSpeed = 1.6f;
-	float crackRest = 0.35f;
 
 	// --- 欠けた粒 ---
 	KCE::Vector3 holeColor = { 0.012f, 0.008f, 0.025f };
@@ -104,8 +93,8 @@ struct LitEnemy
 /**
  * @brief 世界の壊れ具合を 0〜1 の1つの値で動かす。1 が壊れた暗い世界、0 が直った明るい世界。
  *
- * - 暗さは StageGrade で StageField に渡す。ここで持つのは、ひび・欠けた粒・景色のずれ・空の乱れ・ブルーム
- * - 途中の値では、ひびが縮み、粒が元の場所へ戻りながら減っていく
+ * - 暗さは StageGrade で StageField に渡す。ここで持つのは、欠けた粒・景色のずれ・空の乱れ・ブルーム
+ * - 途中の値では、粒が元の場所へ戻りながら減っていく
  * - 共有のブルームを触るので、Finalize で元に戻す
  * - 毎フレームの確保はしない。単一スレッド（メインスレッド）から使う
  */
@@ -113,7 +102,7 @@ class WorldCorruption
 {
 public:
 	/**
-	 * @brief ひびと粒を作る。StageField::Initialize の後に呼ぶ。
+	 * @brief 欠けた粒と乱れを作る。StageField::Initialize の後に呼ぶ。
 	 * @param manager 所有者（GameObjectManager）
 	 * @param lightManager 非所有。シーンより長く生きる
 	 * @param postProcess ブルームを変える先。非所有。シーンより長く生きる。nullptr なら触らない
@@ -127,6 +116,8 @@ public:
 
 	/** @brief 壊れ具合を決める（0〜1）。毎フレーム呼んでよい */
 	void SetAmount(float amount);
+	/** @brief 空の乱れの板を出すか。欠けた空の絵があるフィールドでは出さない。Initialize の前に呼ぶ */
+	void SetSkyPlatesEnabled(bool enabled) { skyPlatesEnabled_ = enabled; }
 	float GetAmount() const { return amount_; }
 
 	/**
@@ -150,42 +141,10 @@ public:
 	 */
 	void Update(const KCE::Vector3& playerPosition, float dt);
 
-	/**
-	 * @brief ひびと、欠けた所の縁を線で描く（Draw3D で呼ぶ）。
-	 *
-	 * 線は物の描画と同じ1フレーム分の領域を使う。本数が多いので、画面の外の分は省いてあふれを防ぐ
-	 * @param viewProjection 今のカメラのビュー射影行列
-	 */
-	void DrawLines(const KCE::Matrix4x4& viewProjection) const;
-
 	/** @brief ImGui（壊れ具合・調整値・Save/Load） */
 	void DrawImGui();
 
 private:
-	/** @brief ひびの場所。明るさを分ける */
-	enum class VeinKind
-	{
-		Inside,
-		Outside,
-		Pillar,
-	};
-
-	/** @brief ひびの折れ線の点。side は太さの向き */
-	struct VeinPoint
-	{
-		KCE::Vector3 position;
-		KCE::Vector3 side;
-	};
-
-	/** @brief ひび1本。points_ の範囲を指す */
-	struct Vein
-	{
-		size_t begin = 0;
-		size_t count = 0;
-		VeinKind kind = VeinKind::Outside;
-		float phase = 0.0f;
-	};
-
 	enum class BlockKind
 	{
 		Hole,  // 欠けた跡。動かない
@@ -236,10 +195,9 @@ private:
 		int seed = 0;
 	};
 
-	void BuildFloorVeins(float arenaHalfSize);
+	void BuildFloorBreaks(float arenaHalfSize);
 	void BuildBackdrop(const StageField& stage);
 	void BuildSky();
-	void AddVein(VeinKind kind, const KCE::Vector3& start, float heading, int segments, int branches);
 	void AddBlock(BlockKind kind, const KCE::Vector3& anchor, const KCE::Vector3& outward, float size, const KCE::Vector4& color);
 	KCE::GameObject* MakeBox(const std::string& name, const KCE::Vector4& color, bool emissive);
 	void UpdateBlocks();
@@ -270,8 +228,6 @@ private:
 	KCE::PostProcessManager* postProcess_ = nullptr;
 
 	// 作るときだけ確保して、あとは使い回す
-	std::vector<VeinPoint> points_;
-	std::vector<Vein> veins_;
 	std::vector<Block> blocks_;
 	std::vector<Backdrop> backdrops_;
 	std::vector<SkyPlate> sky_;
@@ -282,6 +238,8 @@ private:
 	size_t enemyCount_ = 0;
 	float shiftTimer_ = 0.0f;
 	// 0 になったあと、1回だけ片付けるための印
+	// 空の乱れの板を作るか（SetSkyPlatesEnabled）
+	bool skyPlatesEnabled_ = true;
 	bool shown_ = false;
 
 	// 触る前のブルーム
