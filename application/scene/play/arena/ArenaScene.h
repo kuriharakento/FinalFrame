@@ -442,7 +442,7 @@ private:
 	// ヒット演出の実行側
 	HitFeedbackPlayer hitPlayer_;
 	// ヒット演出の調整値（弱・中・強）と、読み書きするパス（ImGui で書き換えて Before/After を切り替えられる）
-	static constexpr size_t kHitProfileCount = 5;
+	static constexpr size_t kHitProfileCount = 6;
 	static constexpr size_t kHitPathLength = 128;
 	std::array<HitFeedbackProfile, kHitProfileCount> hitProfiles_{};
 	std::array<std::array<char, kHitPathLength>, kHitProfileCount> hitPaths_{};

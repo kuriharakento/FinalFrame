@@ -115,14 +115,18 @@ constexpr char kShakePaths[3][40] = {
 	"json/arena/shake/strong.json",
 };
 constexpr const char* kShakeLabels[3] = { "1: 弱", "2: 中", "3: 強" };
-constexpr char kHitPaths[5][40] = {
+constexpr char kHitPaths[6][40] = {
 	"json/arena/hit/weak.json",
 	"json/arena/hit/medium.json",
 	"json/arena/hit/strong.json",
+	// 大剣の2つは、まだファイルを読んでいない（既定の演出で出る）
+	"",
+	"",
+	"json/arena/hit/sword_finish.json",
 };
-constexpr const char* kHitLabels[5] = { "4: 弱", "5: 中", "6: 強", "大剣: 薙ぎ", "大剣: 叩きつけ" };
+constexpr const char* kHitLabels[6] = { "4: 弱", "5: 中", "6: 強", "大剣: 薙ぎ", "大剣: 叩きつけ", "刀: 締め" };
 // ヒット演出のプロファイル名（コンボ・敵の JSON の hitProfile と合わせる）。kHitPaths と同じ並び
-constexpr const char* kHitProfileNames[5] = { "weak", "medium", "strong", "great_swing", "great_slam" };
+constexpr const char* kHitProfileNames[6] = { "weak", "medium", "strong", "great_swing", "great_slam", "sword_finish" };
 // 吹き飛ばした相手の崩れ方。傾き（度）、傾ききる秒、着地のあと寝ている秒、起きる秒、伸びる割合
 constexpr float kLaunchLeanDegrees = 40.0f;
 constexpr float kLaunchRiseSec = 0.08f;
@@ -1890,7 +1894,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 		context.position.y = (std::min)(enemyPosition.y, kMaxSlashMarkHeight);
 		context.hasPosition = true;
 		context.shakesCamera = combat_.ConsumeCameraImpact();
-		if (context.shakesCamera && camera_ && combat_.GetMoveIndex() == ComboTuning::kStepCount - 1)
+		if (context.shakesCamera && camera_ && combat_.IsFinisher())
 		{
 			camera_->StartZoom(comboTuning_.finisherZoomFovDegrees * kDegToRad, comboTuning_.finisherZoomSec);
 		}
@@ -1949,7 +1953,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 		reel(soldier);
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
 		hud_.NotifyPlayerHit();
-		skills_.AddGauge(skillTuning_.gainHit);
+		skills_.AddGauge(skillTuning_.gainHit * step.gaugeScale);
 	}
 
 	// 突進型。当てた記録の番号は、ノイズ兵の枠のあとに続ける
@@ -1980,7 +1984,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 		reel(rusher);
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
 		hud_.NotifyPlayerHit();
-		skills_.AddGauge(skillTuning_.gainHit);
+		skills_.AddGauge(skillTuning_.gainHit * step.gaugeScale);
 	}
 
 	// 射撃型。当てた記録の番号は、突進型の枠のあとに続ける
@@ -2005,7 +2009,7 @@ void ArenaScene::ProcessPlayerAttackHits()
 		reel(shooter);
 		hitPlayer_.Play(hitProfiles_[ResolveHitProfile(step.hitProfile)], context);
 		hud_.NotifyPlayerHit();
-		skills_.AddGauge(skillTuning_.gainHit);
+		skills_.AddGauge(skillTuning_.gainHit * step.gaugeScale);
 	}
 
 	// ボス。当てた記録の番号は、射撃型の枠のあとに続ける
@@ -2029,9 +2033,9 @@ void ArenaScene::ProcessPlayerAttackHits()
 		boss_.GetBoss().StartRecoil(recoilDirection(bossPosition), (std::min)(step.recoilScale, kBossMaxRecoil) * success_.GetRecoilScale());
 		const HitContext context = makeContext(boss_.GetBoss().GetGameObject(), bossPosition, boss_.GetTuning().bodyRadius);
 		reel(boss_.GetBoss());
-		boss_.ApplyPlayerHit(step.damage, GetCounterMultiplier(), IsCounterActive(), context, hitProfiles_[ResolveHitProfile(step.hitProfile)]);
+		boss_.ApplyPlayerHit(step.damage, GetCounterMultiplier(), IsCounterActive(), context, hitProfiles_[ResolveHitProfile(step.hitProfile)], step.gaugeScale);
 		hud_.NotifyPlayerHit();
-		skills_.AddGauge(skillTuning_.gainHit);
+		skills_.AddGauge(skillTuning_.gainHit * step.gaugeScale);
 	}
 }
 

@@ -38,11 +38,11 @@ const ComboStepTuning& PlayerCombat::GetStep() const
 
 size_t PlayerCombat::GetStepIndex() const
 {
-	if (stepIndex_ < ComboTuning::kStepCount || !tuning_)
+	if (stepIndex_ < ComboTuning::kMaxStepCount || !tuning_)
 	{
 		return stepIndex_;
 	}
-	return static_cast<size_t>(std::clamp(GetStep().motionStep, 1, static_cast<int>(ComboTuning::kStepCount)) - 1);
+	return static_cast<size_t>(std::clamp(GetStep().motionStep, 1, static_cast<int>(tuning_->GetStepCount())) - 1);
 }
 
 void PlayerCombat::OpenThrustWindow()
@@ -154,7 +154,7 @@ void PlayerCombat::Update(float dt, bool attackTriggered, const KCE::Vector3& mo
 	{
 		timer_ += dt;
 		const bool thrust = stepIndex_ == ComboTuning::kThrust;
-		const bool hasNext = thrust || stepIndex_ + 1 < ComboTuning::kStepCount;
+		const bool hasNext = thrust || stepIndex_ + 1 < tuning_->GetStepCount();
 		if (buffered && hasNext && timer_ >= GetStep().chainStartSec)
 		{
 			// 次の段へ。後隙を途中で打ち切ってつなぐ

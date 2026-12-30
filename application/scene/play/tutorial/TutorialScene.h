@@ -257,7 +257,7 @@ private:
 	BodySeparation separation_;
 	// ヒット演出の実行側と、弱・中・強のプロファイル
 	HitFeedbackPlayer hitPlayer_;
-	static constexpr size_t kHitProfileCount = 3;
+	static constexpr size_t kHitProfileCount = 4;
 	std::array<HitFeedbackProfile, kHitProfileCount> hitProfiles_{};
 	HitFeedbackProfile justDodgeProfile_;
 	HitFeedbackProfile parryProfile_;

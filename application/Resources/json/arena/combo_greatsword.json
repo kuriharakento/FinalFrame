@@ -143,5 +143,11 @@
   "step2_groundRadius": 0.0,
   "step3_groundRadius": 3.4,
   "sweep_groundRadius": 0.0,
-  "thrust_groundRadius": 0.0
+  "thrust_groundRadius": 0.0,
+  "stepCount": 3,
+  "step1_gaugeScale": 1.0,
+  "step2_gaugeScale": 1.0,
+  "step3_gaugeScale": 1.0,
+  "sweep_gaugeScale": 1.0,
+  "thrust_gaugeScale": 1.0
 }

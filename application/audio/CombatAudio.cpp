@@ -74,8 +74,8 @@ void CombatAudio::UpdatePlayer()
 		if (phase == AttackPhase::Active && lastAttackPhase_ != AttackPhase::Active)
 		{
 			const size_t move = sources_.combat->GetMoveIndex();
-			const bool heavy = move + 1 == ComboTuning::kStepCount || move == ComboTuning::kSweep;
-			const SwingVoice voice = heavy ? kHeavySwing : move == 0 ? kFirstSwing : kSecondSwing;
+			const bool heavy = sources_.combat->IsFinisher() || move == ComboTuning::kSweep;
+			const SwingVoice voice = heavy ? kHeavySwing : move % 2 == 0 ? kFirstSwing : kSecondSwing;
 			board.Play(heavy ? SoundNames::kSwingHeavy : SoundNames::kSwingLight, voice.volume, voice.semitones + sources_.combat->GetStep().soundSemitones);
 		}
 		lastAttackPhase_ = phase;

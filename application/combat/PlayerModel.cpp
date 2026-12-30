@@ -115,7 +115,7 @@ float Hash01(int seed)
 
 constexpr const char* kIdleClip = "idle";
 constexpr const char* kRunClip = "run";
-constexpr const char* kAttackClips[ComboTuning::kStepCount] = { "attack1", "attack2", "attack3" };
+constexpr const char* kAttackClips[ComboTuning::kMaxStepCount] = { "attack1", "attack2", "attack3", "attack4", "attack5" };
 constexpr const char* kDodgeClip = "dodge";
 constexpr const char* kParryClip = "parry";
 constexpr const char* kHitClip = "hit";
@@ -329,7 +329,11 @@ void PlayerModel::LoadTrail(const std::string& modelName)
 		trailSamplesPerSec_ = json.value("samplesPerSec", trailSamplesPerSec_);
 		for (size_t i = 0; i < trail_.size(); ++i)
 		{
-			trail_[i] = json.at("clips").at(kAttackClips[i]).get<std::vector<std::array<float, 6>>>();
+			// 段数の少ない武器は、後ろの段の軌跡を持たない
+			if (json.at("clips").contains(kAttackClips[i]))
+			{
+				trail_[i] = json.at("clips").at(kAttackClips[i]).get<std::vector<std::array<float, 6>>>();
+			}
 		}
 	}
 	catch (const std::exception& e)
@@ -389,7 +393,7 @@ void PlayerModel::DrawSlashTrail() const
 	}
 	if (clipTime_ <= tuning_.attackAnticipationEnd)
 	{
-		if (variant_ + 1 == ComboTuning::kStepCount)
+		if (variant_ + 1 == stepCount_)
 		{
 			DrawCharge(clipTime_ / (std::max)(tuning_.attackAnticipationEnd, kMinDivisor));
 		}
@@ -397,7 +401,8 @@ void PlayerModel::DrawSlashTrail() const
 	}
 	const float spreads[] = { tuning_.trailSpread1, tuning_.trailSpread2, tuning_.trailSpread3 };
 	const float glows[] = { tuning_.trailGlow1, tuning_.trailGlow2, tuning_.trailGlow3 };
-	const size_t weight = (std::min)(variant_, std::size(spreads) - 1);
+	// 軌跡の太さは 軽い・中・締め の3つ。段が増えても、締め以外は締めの太さにしない
+	const size_t weight = variant_ + 1 >= stepCount_ ? std::size(spreads) - 1 : (std::min)(variant_, std::size(spreads) - 2);
 	const float stepScale = 1.0f + (tuning_.slashScale - 1.0f) * spreads[weight];
 	const float glow = glows[weight];
 	const float trailLength = (std::max)(tuning_.trailLengthSec, kMinDivisor);
@@ -435,7 +440,7 @@ void PlayerModel::DrawSlashTrail() const
 	// 振り終わったあとは全体を細らせて消す
 	const float after = (std::max)(0.0f, clipTime_ - tuning_.attackActiveEnd) / trailLength;
 	const float strength = std::clamp(1.0f - after, 0.0f, 1.0f);
-	if (EffectLayers::GetInstance().IsEnabled() && variant_ + 1 == ComboTuning::kStepCount && tuning_.slamArcHeight > 0.0f)
+	if (EffectLayers::GetInstance().IsEnabled() && variant_ + 1 == stepCount_ && tuning_.slamArcHeight > 0.0f)
 	{
 		const float fall = std::clamp((clipTime_ - start) / (std::max)(tuning_.slamArcFall, kMinDivisor), 0.0f, 1.0f);
 		// 自機から見た座標（右, 上, 前）をワールドに直す
@@ -686,7 +691,7 @@ void PlayerModel::PlaySkill(float sec)
 		return;
 	}
 	hitRemaining_ = sec;
-	renderer_->RestartAnimation(kAttackClips[ComboTuning::kStepCount - 1], false, tuning_.attackFadeSec);
+	renderer_->RestartAnimation(kAttackClips[stepCount_ - 1], false, tuning_.attackFadeSec);
 	renderer_->SetSpeed(tuning_.attackClipEnd / sec);
 	motion_ = Motion::Hit;
 }
@@ -711,7 +716,7 @@ void PlayerModel::PoseFinal(float motion, bool restart)
 	}
 	if (restart)
 	{
-		renderer_->RestartAnimation(kAttackClips[ComboTuning::kStepCount - 1], false, tuning_.locomotionFadeSec);
+		renderer_->RestartAnimation(kAttackClips[stepCount_ - 1], false, tuning_.locomotionFadeSec);
 		// 時刻はこっちで決めるので、自動では進めない
 		renderer_->SetSpeed(0.0f);
 		motion_ = Motion::Hit;
@@ -729,6 +734,7 @@ void PlayerModel::Update(float dt, const PlayerCombat& combat, const PlayerDodge
 	{
 		return;
 	}
+	stepCount_ = combat.GetStepCount();
 	ApplyVisibility();
 	ApplyTransform();
 	hitRemaining_ = (std::max)(0.0f, hitRemaining_ - dt);
@@ -793,7 +799,7 @@ void PlayerModel::Update(float dt, const PlayerCombat& combat, const PlayerDodge
 			heavySwing_ = heavyNext_;
 		}
 		thrusting_ = combat.GetMoveIndex() == ComboTuning::kThrust;
-		const size_t step = heavySwing_ ? ComboTuning::kStepCount - 1 : (std::min)(combat.GetStepIndex(), ComboTuning::kStepCount - 1);
+		const size_t step = heavySwing_ ? stepCount_ - 1 : (std::min)(combat.GetStepIndex(), stepCount_ - 1);
 		UpdatePhased(Motion::Attack, kAttackClips[step], step, static_cast<int>(phase), clipTime, tuning_.attackFadeSec);
 	}
 	else if (hitRemaining_ <= 0.0f)

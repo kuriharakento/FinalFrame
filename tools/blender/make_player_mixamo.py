@@ -37,6 +37,20 @@ ATTACKS = {
     "attack3": ("great sword jump attack", (0.70, 1.07, 1.23, 1.33)),
 }
 
+# 通常の剣は5段。振る向きが毎回変わるように選ぶ。締め（attack5）は跳び斬り。大剣は3段のまま
+if not GREATSWORD:
+    ATTACKS = {
+        # 右上から左下
+        "attack1": ATTACKS["attack1"],
+        # 左から右へ水平
+        "attack2": ATTACKS["attack2"],
+        # 低い構えで右から左
+        "attack3": ("great sword slash (5)", (0.20, 0.36, 0.56, 0.85)),
+        # 高い所を左から右
+        "attack4": ("great sword slash (2)", (1.56, 1.67, 1.83, 2.00)),
+        "attack5": ATTACKS["attack3"],
+    }
+
 args = [a for a in sys.argv[sys.argv.index("--") + 1:] if not a.startswith("--")]
 source_dir = os.path.abspath(args[0])
 out_dir = os.path.abspath(args[1])

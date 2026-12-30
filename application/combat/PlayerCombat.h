@@ -63,7 +63,11 @@ public:
 	bool IsSweepReady() const;
 
 	AttackPhase GetPhase() const { return phase_; }
-	/** @brief 体の動きに使う段（0〜kStepCount-1）。分岐のときは、借りている段 */
+	/** @brief この武器のコンボの段数 */
+	size_t GetStepCount() const { return tuning_ ? tuning_->GetStepCount() : 1; }
+	/** @brief 今の技がコンボの最後の段（締め）か */
+	bool IsFinisher() const { return stepIndex_ + 1 == GetStepCount(); }
+	/** @brief 体の動きに使う段（0〜段数-1）。分岐のときは、借りている段 */
 	size_t GetStepIndex() const;
 	/** @brief 今の技（ComboTuning::steps の番号。分岐も含む）。Idle のときは次に出す段 */
 	size_t GetMoveIndex() const { return stepIndex_; }

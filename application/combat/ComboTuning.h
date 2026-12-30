@@ -61,6 +61,8 @@ struct ComboStepTuning
 	float soundSemitones = 0.0f;
 	// 振り下ろした所の床を割る半径（m）。0 なら割らない。敵に当たらなくても出る
 	float groundRadius = 0.0f;
+	// この段を当てたときに、必殺技のゲージとボスの崩しが増える量の倍率。段が多い武器は下げて、1周の量を揃える
+	float gaugeScale = 1.0f;
 };
 
 /**
@@ -71,15 +73,20 @@ struct ComboStepTuning
 class ComboTuning : public ArenaTuningBase
 {
 public:
-	// コンボの段数
-	static constexpr size_t kStepCount = 3;
+	// 持てる段数の上限。実際の段数は武器ごとの stepCount
+	static constexpr size_t kMaxStepCount = 5;
 	// 分岐。段のうしろに並べる
-	static constexpr size_t kSweep = kStepCount;      // 2段目のあと、間を空けて押す。囲まれたときの締め
-	static constexpr size_t kThrust = kStepCount + 1; // 回避直後に押す。離れた相手に詰める入り。2段目につながる
-	static constexpr size_t kMoveCount = kStepCount + 2;
+	static constexpr size_t kSweep = kMaxStepCount;      // 2段目のあと、間を空けて押す。囲まれたときの締め
+	static constexpr size_t kThrust = kMaxStepCount + 1; // 回避直後に押す。離れた相手に詰める入り。2段目につながる
+	static constexpr size_t kMoveCount = kMaxStepCount + 2;
 
 	ComboTuning();
 
+	/** @brief この武器のコンボの段数（1〜kMaxStepCount）。最後の段が締め */
+	size_t GetStepCount() const { return static_cast<size_t>(stepCount < 1 ? 1 : stepCount > static_cast<int>(kMaxStepCount) ? static_cast<int>(kMaxStepCount) : stepCount); }
+
+	// コンボの段数
+	int stepCount = 3;
 	// 段と分岐
 	std::array<ComboStepTuning, kMoveCount> steps;
 	// 2段目の判定が消えてから、薙ぎ払いを受け付ける時間の始まりと終わり（秒）。始まりは2段目の後隙に合わせる
@@ -100,7 +107,7 @@ public:
 	float playerInvincibleSec = 0.6f;
 	// 斬った向きの線が消えるまで（秒。実時間）
 	float slashMarkSec = 0.16f;
-	// 3段目を当てたときのカメラの寄り（視野角の差。度。負で寄る）と、戻りきるまで（秒）
+	// 締めを当てたときのカメラの寄り（視野角の差。度。負で寄る）と、戻りきるまで（秒）
 	float finisherZoomFovDegrees = -5.0f;
 	float finisherZoomSec = 0.35f;
 	// 判定の範囲を線で描くか（デバッグ表示）

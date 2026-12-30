@@ -7,13 +7,16 @@ const ComboStepTuning kDefaultSteps[ComboTuning::kMoveCount] = {
 	{ 0.14f, 0.10f, 0.22f, 0.08f, 1.1f, 1.0f, 0.9f, 0.8f, 10, 0.70f, "weak", 1, 0.05f, 1.0f, 0.7f, 2.4f },
 	{ 0.14f, 0.10f, 0.24f, 0.10f, 1.2f, 1.1f, 0.9f, 1.0f, 12, 0.85f, "medium", 2, 0.08f, 1.0f, 0.9f, 2.9f },
 	{ 0.28f, 0.14f, 0.45f, 0.45f, 1.5f, 1.3f, 0.9f, 2.0f, 25, 1.00f, "strong", 3, 0.15f, 1.35f, 1.3f, 4.2f },
+	// 4段目と5段目。持つ武器だけが使う（数値は JSON で上書きする）
+	{ 0.06f, 0.06f, 0.20f, 0.10f, 1.25f, 1.1f, 0.9f, 0.6f, 9, 0.85f, "medium", 4, 0.02f, 1.0f, 0.9f, 2.9f },
+	{ 0.10f, 0.10f, 0.36f, 0.36f, 1.5f, 1.3f, 0.9f, 1.4f, 20, 1.00f, "strong", 5, 0.06f, 1.35f, 1.3f, 4.2f },
 	// 薙ぎ払い: 体のまわり全部に届く代わりに、1体へのダメージは締めより低い
 	{ 0.20f, 0.14f, 0.42f, 0.42f, 3.0f, 0.0f, 0.9f, 0.3f, 16, 0.90f, "medium", 1, 0.10f, 1.1f, 1.1f, 3.0f },
 	// 突き: 遠くへ速く届く代わりに、細い
 	{ 0.07f, 0.13f, 0.26f, 0.10f, 0.9f, 1.3f, 0.9f, 4.0f, 14, 0.85f, "medium", 2, 0.07f, 1.0f, 0.9f, 2.7f },
 };
 // JSON の項目名の頭
-const char* const kMovePrefixes[ComboTuning::kMoveCount] = { "step1_", "step2_", "step3_", "sweep_", "thrust_" };
+const char* const kMovePrefixes[ComboTuning::kMoveCount] = { "step1_", "step2_", "step3_", "step4_", "step5_", "sweep_", "thrust_" };
 } // namespace
 
 ComboTuning::ComboTuning()
@@ -36,7 +39,7 @@ ComboTuning::ComboTuning()
 		steps[i].impactScale = kDefaultSteps[i].impactScale;
 		steps[i].recoilScale = kDefaultSteps[i].recoilScale;
 		steps[i].slashLength = kDefaultSteps[i].slashLength;
-		steps[i].motionStep = i < kStepCount ? static_cast<int>(i) + 1 : kDefaultSteps[i].motionStep;
+		steps[i].motionStep = i < kMaxStepCount ? static_cast<int>(i) + 1 : kDefaultSteps[i].motionStep;
 
 		const std::string prefix = kMovePrefixes[i];
 		ComboStepTuning& s = steps[i];
@@ -66,11 +69,13 @@ ComboTuning::ComboTuning()
 		Register(prefix + "launchStunSec", &s.launchStunSec);
 		Register(prefix + "soundSemitones", &s.soundSemitones);
 		Register(prefix + "groundRadius", &s.groundRadius);
-		if (i >= kStepCount)
+		Register(prefix + "gaugeScale", &s.gaugeScale);
+		if (i >= kMaxStepCount)
 		{
 			Register(prefix + "motionStep", &s.motionStep);
 		}
 	}
+	Register("stepCount", &stepCount);
 	Register("sweepStartSec", &sweepStartSec);
 	Register("sweepEndSec", &sweepEndSec);
 	Register("thrustWindowSec", &thrustWindowSec);
