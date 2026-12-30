@@ -482,7 +482,7 @@ bool BossEncounter::OverlapsSphere(const Vector3& center, float radius) const
 	return dx * dx + dz * dz <= reach * reach;
 }
 
-void BossEncounter::ApplyPlayerHit(int damage, float counterMultiplier, bool counterActive, HitContext context, const HitFeedbackProfile& profile)
+void BossEncounter::ApplyPlayerHit(int damage, float counterMultiplier, bool counterActive, HitContext context, const HitFeedbackProfile& profile, float gaugeScale)
 {
 	if (!feedback_ || !boss_.IsAlive())
 	{
@@ -504,7 +504,7 @@ void BossEncounter::ApplyPlayerHit(int damage, float counterMultiplier, bool cou
 	}
 	feedback_->Play(profile, context);
 	// 反撃の窓の最中に当てると、崩しゲージが多く溜まる
-	boss_.AddStagger(counterActive ? tuning_.staggerOnCounterHit : tuning_.staggerOnHit);
+	boss_.AddStagger((counterActive ? tuning_.staggerOnCounterHit : tuning_.staggerOnHit) * gaugeScale);
 	FlushEvents();
 }
 

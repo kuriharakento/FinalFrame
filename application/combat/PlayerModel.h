@@ -318,11 +318,13 @@ private:
 	// 直前の動き。新しく始まったかを見分ける
 	Motion motion_ = Motion::None;
 	size_t variant_ = 0;
+	// 今の武器のコンボの段数。最後の段が締め
+	size_t stepCount_ = 3;
 	int phaseIndex_ = 0;
 	// 今見せているクリップの時刻（秒）
 	float clipTime_ = 0.0f;
 
 	// 段ごとの剣の軌跡。1サンプルは 根元xyz・先端xyz（モデル基準）。読み込みは Initialize だけ
-	std::array<std::vector<std::array<float, 6>>, ComboTuning::kStepCount> trail_;
+	std::array<std::vector<std::array<float, 6>>, ComboTuning::kMaxStepCount> trail_;
 	float trailSamplesPerSec_ = 60.0f;
 };

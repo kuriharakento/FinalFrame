@@ -66,13 +66,14 @@ constexpr char kAttackCuePath[] = "json/arena/attack_cue.json";
 constexpr char kJustDodgeHitPath[] = "json/arena/hit/just_dodge.json";
 constexpr char kParryHitPath[] = "json/arena/hit/parry.json";
 constexpr char kParryEarlyHitPath[] = "json/arena/hit/parry_early.json";
-constexpr char kHitPaths[3][40] = {
+constexpr char kHitPaths[4][40] = {
 	"json/arena/hit/weak.json",
 	"json/arena/hit/medium.json",
 	"json/arena/hit/strong.json",
+	"json/arena/hit/sword_finish.json",
 };
 // ヒット演出のプロファイル名（コンボ・敵の JSON の hitProfile と合わせる）。kHitPaths と同じ並び
-constexpr const char* kHitProfileNames[3] = { "weak", "medium", "strong" };
+constexpr const char* kHitProfileNames[4] = { "weak", "medium", "strong", "sword_finish" };
 
 // 数値
 constexpr float kDegToRad = std::numbers::pi_v<float> / 180.0f;
@@ -1302,7 +1303,7 @@ void TutorialScene::ProcessPlayerAttackHits()
 		context.slashDirection = slashDirection;
 		context.slashLength = step.slashLength;
 		context.slashSec = comboTuning_.slashMarkSec;
-		boss_.ApplyPlayerHit(step.damage, GetCounterMultiplier(), IsCounterActive(), context, hitProfiles_[ResolveHitProfile(step.hitProfile)]);
+		boss_.ApplyPlayerHit(step.damage, GetCounterMultiplier(), IsCounterActive(), context, hitProfiles_[ResolveHitProfile(step.hitProfile)], step.gaugeScale);
 		hud_.NotifyPlayerHit();
 	}
 }

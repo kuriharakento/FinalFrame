@@ -114,7 +114,7 @@ public:
 	 * @param context 誰が誰に当てたか（target はこちらで差し替える）
 	 * @param profile 通常のヒット演出
 	 */
-	void ApplyPlayerHit(int damage, float counterMultiplier, bool counterActive, HitContext context, const HitFeedbackProfile& profile);
+	void ApplyPlayerHit(int damage, float counterMultiplier, bool counterActive, HitContext context, const HitFeedbackProfile& profile, float gaugeScale = 1.0f);
 
 	/**
 	 * @brief 硬い体（Boss::IsHardened）に弾かれた演出だけを出す。ダメージも崩しゲージも入らない。

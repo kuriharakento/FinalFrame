@@ -124,7 +124,7 @@ float BossActiveLength(const BossAttackDef& d)
 
 // ------------------------------------------------------------
 // コンボの技の名前（ComboTuning::steps と同じ並び）
-constexpr const char* kMoveNames[ComboTuning::kMoveCount] = { "コンボ 1 段目", "コンボ 2 段目", "コンボ 3 段目", "薙ぎ払い", "突き" };
+constexpr const char* kMoveNames[ComboTuning::kMoveCount] = { "コンボ 1 段目", "コンボ 2 段目", "コンボ 3 段目", "コンボ 4 段目", "コンボ 5 段目", "薙ぎ払い", "突き" };
 
 // ------------------------------------------------------------
 // 一覧
@@ -210,7 +210,7 @@ bool AttackEditor::BuildTimeline(const Selection& selection, Timeline& out) cons
 		const ComboStepTuning& s = context_.combo->steps[selection.index];
 		out.bands = { Band{ kAnticipation, kTelegraphColor, s.anticipationSec }, Band{ kActive, kActiveColor, s.activeSec }, Band{ kRecover, kRecoveryColor, s.recoverySec } };
 		// 締めの技は次へつながらない
-		if (selection.index != ComboTuning::kStepCount - 1 && selection.index != ComboTuning::kSweep)
+		if (selection.index != context_.combo->GetStepCount() - 1 && selection.index != ComboTuning::kSweep)
 		{
 			out.chainTime = s.anticipationSec + s.activeSec + s.chainStartSec;
 		}
@@ -888,6 +888,7 @@ void AttackEditor::DrawComboProperties(size_t step)
 	ImGui::DragFloat("判定の高さ（m）", &s.hitHeight, 0.01f, 0.0f, 3.0f);
 	ImGui::DragFloat("前進する距離（m）", &s.advanceDistance, 0.01f, 0.0f, 6.0f);
 	ImGui::DragInt("ダメージ", &s.damage, 0.2f, 0, 999);
+	ImGui::DragFloat("ゲージと崩しの増える量（倍率）", &s.gaugeScale, 0.01f, 0.0f, 3.0f);
 	ImGui::SliderFloat("ヒット演出の強さ", &s.intensity, 0.0f, 1.0f);
 	DrawProfileCombo("ヒット演出", s.hitProfile);
 	ImGui::DragFloat("吹き飛ばす距離（m。0 で飛ばさない）", &s.launchMeters, 0.05f, 0.0f, 20.0f);
@@ -899,9 +900,10 @@ void AttackEditor::DrawComboProperties(size_t step)
 	ImGui::SliderFloat("音の高さ（半音）", &s.soundSemitones, -12.0f, 12.0f);
 	ImGui::DragFloat("床を割る半径（m。0 で割らない）", &s.groundRadius, 0.05f, 0.0f, 8.0f);
 	ComboTuning& combo = *context_.combo;
-	if (step >= ComboTuning::kStepCount)
+	ImGui::SliderInt("コンボの段数（最後の段が締め）", &combo.stepCount, 1, static_cast<int>(ComboTuning::kMaxStepCount));
+	if (step >= ComboTuning::kMaxStepCount)
 	{
-		ImGui::SliderInt("体の動き（コンボの何段目を借りるか）", &s.motionStep, 1, static_cast<int>(ComboTuning::kStepCount));
+		ImGui::SliderInt("体の動き（コンボの何段目を借りるか）", &s.motionStep, 1, static_cast<int>(combo.GetStepCount()));
 	}
 	if (step == ComboTuning::kSweep)
 	{
